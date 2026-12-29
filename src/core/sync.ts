@@ -2,6 +2,7 @@ import { makeBackup, openBackup, restore } from './backup'
 import { now } from './clock'
 import { cleanCode, utf8 } from './crypto'
 import { db, kvGet, kvSet } from './db'
+import { copyPages } from './journal'
 import type { Plan } from './planner'
 import { makeTrail } from './publish'
 
@@ -49,8 +50,19 @@ export async function syncNow(phrase: string, again = true): Promise<{ pages: nu
       if (!r.ok) throw new Error('The copy on the server is incomplete. Nothing was changed.')
       parts.push(await r.blob())
     }
-    const res = await restore(await openBackup(new Blob(parts), phrase))
+    const box = await openBackup(new Blob(parts), phrase)
+    const res = await restore(box)
+    await copyPages().catch(() => {})
     pages = res.pages
+    // What did not come in here would be missing from the next copy too, and the next copy takes the place of this one.
+    if (res.left)
+      throw new Error(
+        `Every page and ticket came over, but ${res.left} photos or files found no room here. The copy on the server stays as it is. Free some space, then sync again.`,
+      )
+    if (box.check.damaged.length)
+      throw new Error(
+        'Part of the copy on the server is damaged. What could be read is here. Sync once on the other device, then here again.',
+      )
   }
   const box = await makeBackup(phrase)
   const id = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`
