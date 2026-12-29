@@ -31,7 +31,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   JH: { at: -0.6, far: 1, up: 2.6, aim: 5 },
   BR: { at: 0.1, far: 1.6, up: 3, aim: 6.4 },
   UP: { at: -0.55, far: 1.4, up: 6.6, aim: 3.4 },
-  HR: { at: -0.62, far: 0.68, up: 1.1, aim: 3.6, slow: 0.51 },
+  HR: { at: -0.62, far: 0.75, up: 1.1, aim: 3.6, slow: 0.51 },
   PB: { at: -0.6, far: 0.8, up: 1, aim: 5 },
   HP: { at: -0.62, far: 1.2, up: 7, aim: 3, lean: -2.5 },
   UK: { at: -0.5, far: 1.3, up: 2.6, aim: 6 },
