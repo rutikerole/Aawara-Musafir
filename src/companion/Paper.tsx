@@ -1,16 +1,35 @@
 import { STATES } from '../atlas/states'
 import { istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { beThereBy, legsOn, optionOf } from '../core/planner'
+import { beThereBy, departure, legsOn, optionOf } from '../core/planner'
+import type { Leg, LegOption } from '../core/types'
 import { Top } from '../ui/kit'
 import { HELP } from './Help'
 import { optionName } from './Now'
 import { useLive, useTrip } from './store'
 
+/** Someone who has just missed a train needs the next one, not an earlier one. If only an earlier one exists, the card says so. */
+function backup(l: Leg, main: LegOption, date: string): { o: LegOption; early: boolean } | null {
+  const go = departure(main, date)
+  const rest = l.planB.filter((o) => o !== main && o.confidence !== 'unverified')
+  const later = rest.find((o) => {
+    const at = departure(o, date)
+    return !at || !go || at > go
+  })
+  const o = later ?? rest[0]
+  return o ? { o, early: !later } : null
+}
+
+const label = (scope: string, text: string) => {
+  const state = STATES[scope as 'MH']?.name
+  return !state || text.startsWith(state) ? text : `${state}: ${text}`
+}
+
 /** Two A4 sides that do the job of the whole app when the phone is dead. */
 export function Paper() {
   const t = useTrip()
   const papers = useLive(() => db.papers.toArray()) ?? []
+  const common = new Set(HELP.emergency.filter((e) => e.scope === 'national').map((e) => e.number))
   const people = papers.filter((p) => /person/i.test(p.label) && p.number)
   return (
     <main className="paper">
@@ -57,7 +76,7 @@ export function Paper() {
               return (
                 <tr key={d.date}>
                   <td>
-                    <b>{i + 1}</b> {prettyDate(d.date)}
+                    <b>{i + 1}</b> <span className="pdate">{prettyDate(d.date)}</span>
                     <br />
                     {d.src.states.join(' ')}
                   </td>
@@ -75,9 +94,20 @@ export function Paper() {
                       const by = m ? beThereBy(m) : null
                       return (
                         <div key={l.id}>
-                          {optionName(o)} {o.dep ? <b>{o.dep}</b> : 'time ?'}
-                          {by ? ` (be there ${istTime(by)})` : ''}
-                          {o.confidence === 'unverified' ? ' ⚠ check' : ''}
+                          {optionName(o)}{' '}
+                          {o.dep ? (
+                            <>
+                              <b>{o.dep}</b>
+                              {by ? `, be there ${istTime(by)}` : ''}
+                              {o.arr ? `, in ${o.arr}${o.arrDayOffset ? ' next day' : ''}` : ''}
+                            </>
+                          ) : (
+                            <>
+                              no fixed time{m ? ', go by ' : ''}
+                              {m && <b>{istTime(m.start)}</b>}
+                            </>
+                          )}
+                          {o.confidence === 'unverified' ? '. Not confirmed: ask there' : ''}
                         </div>
                       )
                     })}
@@ -91,9 +121,17 @@ export function Paper() {
                     )}
                   </td>
                   <td>
-                    {legs.map((l) => (
-                      <div key={l.id}>{l.planB[0] ? `${optionName(l.planB[0])} ${l.planB[0].dep ?? ''}` : ''}</div>
-                    ))}
+                    {legs.map((l) => {
+                      const b = backup(l, optionOf(l, t.plan), l.date)
+                      if (!b) return null
+                      return (
+                        <div key={l.id}>
+                          {b.early ? 'Only earlier: ' : legs.length > 1 ? `To ${l.to.split(' (')[0]}: ` : ''}
+                          {optionName(b.o)} {b.o.dep && <b>{b.o.dep}</b>}
+                          {b.o.depDayOffset ? (b.o.depDayOffset > 0 ? ' next day' : ' the day before') : ''}
+                        </div>
+                      )
+                    })}
                   </td>
                 </tr>
               )
@@ -103,13 +141,23 @@ export function Paper() {
         <h2>Numbers</h2>
         <p className="nums">
           {HELP.emergency
-            .filter((e) => e.number)
+            .filter(
+              (e) =>
+                e.number && e.confidence !== 'unverified' && !/^SBI/.test(e.label) && (e.scope === 'national' || !common.has(e.number)),
+            )
             .map((e) => (
               <span key={e.scope + e.number + e.label}>
-                {e.scope !== 'national' ? `${STATES[e.scope as 'MH']?.name ?? e.scope}: ` : ''}
-                {e.label} <b>{e.number}</b>
+                {label(e.scope, e.label)} <b>{e.number}</b>
+                {e.confidence === 'single' ? '*' : ''}
               </span>
             ))}
+        </p>
+        <p className="em">* Found in one place only. If it does not answer, dial 112.</p>
+        <p className="blanks">
+          <span>Call for me:</span>
+          <span>Blood group:</span>
+          <span>Bank, block card:</span>
+          <span>SIM, block:</span>
         </p>
         <h2>If you are stuck</h2>
         <ul>

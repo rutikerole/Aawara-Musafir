@@ -9,7 +9,9 @@ import { Matchstick, Walker } from '../ui/Walker'
 import { Broke } from './Fix'
 import { toggleCheck, useChecks, useTrip } from './store'
 
-export const optionName = (o: LegOption) => [o.number, o.name].filter(Boolean).join(' ')
+/** Trains and flights are known by their number. A bus code only matters on the booking page, so it goes last. */
+export const optionName = (o: LegOption) =>
+  !o.number ? o.name : o.mode === 'train' || o.mode === 'flight' ? `${o.number} ${o.name}` : `${o.name} (${o.number})`
 export const mapsUrl = (lat: number, lng: number, q?: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q ?? `${lat},${lng}`)}`
 
