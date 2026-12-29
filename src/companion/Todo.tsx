@@ -19,9 +19,9 @@ export function When({ d }: { d: Due }) {
   if (d.due === null) return null
   const hard = Boolean(d.mark) && !d.past
   return (
-    <small className={hard && d.late ? 'due is-late' : hard && d.due - now < 6 * 3600_000 ? 'due is-near' : 'due'}>
+    <small className={d.fixed && d.late && !d.past ? 'due is-late' : hard && d.due - now < 6 * 3600_000 ? 'due is-near' : 'due'}>
       {dueSay(d, now)}
-      {d.mark && !d.past && !d.late && ` ${d.mark[0]?.toUpperCase()}${d.mark.slice(1)}.`}
+      {d.mark && !d.past && !(d.late && d.fixed) && ` ${d.mark[0]?.toUpperCase()}${d.mark.slice(1)}.`}
     </small>
   )
 }
@@ -115,7 +115,7 @@ export function TodoList({ limit, skip }: { limit?: number; skip?: string }) {
   return (
     <>
       {live.length === 0 && <p>All done. Nothing waits for you.</p>}
-      {(all || !limit) && live.some((d) => d.mark) && live.some((d) => !d.mark) && (
+      {(all || !limit) && live.some((d) => d.fixed) && live.some((d) => !d.fixed) && (
         <p className="dim">"By" is a real deadline. "About" is the order I would do them in.</p>
       )}
       {(all || !limit) && late.length > 3 && (

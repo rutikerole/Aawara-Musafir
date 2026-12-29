@@ -48,7 +48,7 @@ export function dueSay(d: Due, now: number): string {
   const day = dayWord(istDate(d.due), istDate(now))
   if (d.past) return `Was for ${day}.`
   // Only an hour that somebody else set is a deadline. The others are the order I would do them in, and say so.
-  if (!d.mark) return d.late ? `Planned for ${day}.` : `${cap(day)}, about ${istTime(d.due)}.`
+  if (!d.fixed) return d.late ? `Planned for ${day}.` : `${cap(day)}, about ${istTime(d.due)}.`
   if (d.late) return `Late: was due ${day}, ${istTime(d.due)}.`
   return `${day === 'today' ? `Today by ${istTime(d.due)}, in ${duration(d.due - now)}` : `${cap(day)} by ${istTime(d.due)}`}.`
 }
@@ -268,7 +268,7 @@ export function glance(t: {
   const todo: Row | undefined = top && {
     big: top.title,
     small: `${dueSay(top, now)}${live.length > 1 ? ` ${live.length - 1} more below.` : ''}`,
-    tone: top.mark && (top.late || (top.due !== null && top.due - now < 6 * HOUR)) ? 'now' : 'plain',
+    tone: top.mark && ((top.fixed && top.late) || (top.due !== null && top.due - now < 6 * HOUR)) ? 'now' : 'plain',
   }
   return { ride, sleep, book, todo, leg, ticket: next?.b, wake }
 }

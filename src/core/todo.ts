@@ -18,6 +18,8 @@ export interface Due {
   why: string
   /** What that hour is: "Tatkal opens". */
   mark?: string
+  /** Somebody else set that hour: a window opens, an office closes. Every other hour is only the order to do things in. */
+  fixed: boolean
   url?: string | null
   minutes?: number
   parts: DuePart[]
@@ -35,6 +37,7 @@ export interface Have {
 }
 
 const HOUR = 3600_000
+const WINDOW = /\b(opens|closes?|leave now|before you sleep|before the train)\b/i
 const ms = (s: string) => istToMs(s.slice(0, 10), s.slice(11, 16) || '20:00')
 
 /** Everything still to do, the most urgent first. What the plan no longer needs is gone, what moved with it has its new date. */
@@ -89,20 +92,21 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     const until = x.until ? ms(x.until) + moved * 24 * HOUR : last || null
     const late = due !== null && due < at
     const past = until !== null && until < at
+    const fixed = WINDOW.test(x.mark ?? '')
     // Late and still useful comes first. Late for days already, it must not hide what he has to do within the next hours.
-    // Late with no end ("print your papers") waits longer still.
+    // Late with no end ("print your papers") waits longer still, but not on the day it was meant for: ten minutes late is not late.
     // A window that opens within the hour does not wait for anything.
     const rank = past
       ? Number.MAX_SAFE_INTEGER
-      : due !== null && x.mark && !late && due - at < HOUR
+      : due !== null && fixed && !late && due - at < HOUR
         ? at - 2
         : due === null
           ? Number.MAX_SAFE_INTEGER - 1
           : !late
             ? due
-            : until === null
+            : until === null && at - due > 14 * HOUR
               ? at + 12 * HOUR
-              : at - due < 24 * HOUR || until - at < 36 * HOUR
+              : until === null || at - due < 24 * HOUR || until - at < 36 * HOUR
                 ? at - 1
                 : at + 3 * HOUR
     out.push({
@@ -111,6 +115,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       title: say(x.title),
       why: say(x.why),
       mark: x.mark,
+      fixed,
       url: x.url,
       minutes: x.minutes,
       parts,

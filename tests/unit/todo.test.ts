@@ -53,6 +53,31 @@ describe('what he must do himself', () => {
     expect(say('2027-01-01', '20:40')).toEqual(['tonight', 'old'])
     expect(say('2026-12-30', '20:40')).toEqual(['old', 'tonight'])
   })
+  it('a morning of bookings keeps its order: a note is not a deadline, and ten minutes late is not late', () => {
+    const q: TripPack = {
+      ...made,
+      todo: [
+        { id: 'first', title: 'Book the first train', why: '', by: '2026-12-30T09:30', until: '2026-12-31T14:00', mark: 'seats are going' },
+        { id: 'second', title: 'Book the night train', why: '', by: '2026-12-30T10:15' },
+        { id: 'third', title: 'Book another', why: '', by: '2026-12-30T10:30', mark: '4 berths left' },
+        { id: 'office', title: 'Apply', why: '', by: '2026-12-30T15:00', until: '2027-01-14T18:00', mark: 'the office closes' },
+      ],
+    }
+    const list = (time: string) => dueList(q, buildPlan(q, []), istToMs('2026-12-30', time), have())
+    const say = (time: string) => list(time).map((d) => d.id)
+    expect(say('08:30')).toEqual(['first', 'second', 'third', 'office'])
+    expect(say('10:20')).toEqual(['first', 'second', 'third', 'office'])
+    expect(say('13:00')).toEqual(['first', 'second', 'third', 'office'])
+    // The one hour that somebody else set does jump the queue.
+    expect(say('14:20')).toEqual(['office', 'first', 'second', 'third'])
+    const at = istToMs('2026-12-30', '08:30')
+    expect(list('08:30').map((d) => dueSay(d, at))).toEqual([
+      'Today, about 09:30.',
+      'Today, about 10:15.',
+      'Today, about 10:30.',
+      'Today by 15:00, in 6 h 30 min.',
+    ])
+  })
   it('stays until he ticks it, however late it is', () => {
     expect(ids('2027-01-20', '09:00')).toEqual(expect.arrayContaining(['soon', 'far', 'undated']))
     expect(ids('2027-01-20', '09:00', have({ checks: new Set(['todo.soon']) }))).not.toContain('soon')
