@@ -22,7 +22,7 @@ beforeEach(() => {
   d = new AawaraDB(`t${n++}`)
 })
 const page = (id: string, day: number, text: string, rev = 1) => ({
-  ...blankEntry(id, day, ['GA'], 1000),
+  ...blankEntry(id, day, ['PB'], 1000),
   text,
   rev,
   updatedAt: 1000 + rev,
@@ -31,8 +31,8 @@ const page = (id: string, day: number, text: string, rev = 1) => ({
 describe('the journal never loses words', () => {
   it('brings back text typed in the instant before the tab was killed', async () => {
     await saveEntry(page('2027-01-01', 2, 'The sea was'), d)
-    writeWal({ id: '2027-01-01', text: 'The sea was loud and I was not afraid', title: '', rev: 2, at: 5, day: 2, states: ['GA'] })
-    const { entry, rescued } = await openEntry('2027-01-01', 2, ['ZZ'], 9, d)
+    writeWal({ id: '2027-01-01', text: 'The sea was loud and I was not afraid', title: '', rev: 2, at: 5, day: 2, states: ['PB'] })
+    const { entry, rescued } = await openEntry('2027-01-01', 2, ['PB'], 9, d)
     expect(entry.text).toBe('The sea was loud and I was not afraid')
     expect(rescued).toBe(true)
     // the second copy stays, and says the same as the first
@@ -84,12 +84,12 @@ describe('the journal never loses words', () => {
   })
   it('a photo whose page was closed too early finds its way back, once', async () => {
     const id = await addFile(new Blob(['jpeg'], { type: 'image/jpeg' }), 'p.jpg', d, '2027-01-03')
-    expect((await openEntry('2027-01-03', 4, ['ZZ'], 9, d)).entry.photos.map((p) => p.fileId)).toEqual([id])
-    const { entry } = await openEntry('2027-01-03', 4, ['ZZ'], 9, d)
+    expect((await openEntry('2027-01-03', 4, ['PB'], 9, d)).entry.photos.map((p) => p.fileId)).toEqual([id])
+    const { entry } = await openEntry('2027-01-03', 4, ['PB'], 9, d)
     expect(entry.photos).toHaveLength(1)
     // taken off on purpose: it stays off
     await saveEntry({ ...entry, photos: [], gone: [{ fileId: id, caption: '' }], rev: entry.rev + 1 }, d)
-    expect((await openEntry('2027-01-03', 4, ['ZZ'], 9, d)).entry.photos).toEqual([])
+    expect((await openEntry('2027-01-03', 4, ['PB'], 9, d)).entry.photos).toEqual([])
   })
   it('the database is thrown away: words, plan and tickets come back from the second copy', async () => {
     const e = page('2027-01-01', 2, 'The sea was loud')
@@ -316,7 +316,7 @@ describe('privacy', () => {
     }
     expect(toPublicPage(e, 1, (id) => (id === 'p' ? '/p.webp' : undefined))).toEqual({
       n: 1,
-      states: ['GA'],
+      states: ['PB'],
       title: '',
       text: 'hello',
       photos: [{ src: '/p.webp', caption: 'c' }],

@@ -17,7 +17,7 @@ const T = { legId: 'T3', option: 0, title: 'x', date: '2027-01-02' }
 const page = (text: string, rev: number) => ({
   id: '2027-01-02',
   day: 3,
-  states: ['GA' as const],
+  states: ['PB' as const],
   text,
   title: '',
   mood: null,
@@ -140,9 +140,9 @@ describe('what he typed waits until it can be written', () => {
 describe('the journal page always opens', () => {
   it('on a full phone, with words that only the second copy has, and says where they are', async () => {
     await saveEntry(page('The first evening, long and already on the disk.', 1), d)
-    writeWal({ id: '2027-01-02', text: 'Another evening', title: '', rev: 5, at: 5, day: 3, states: ['GA'] })
+    writeWal({ id: '2027-01-02', text: 'Another evening', title: '', rev: 5, at: 5, day: 3, states: ['PB'] })
     vi.spyOn(d.journalRevs, 'add').mockRejectedValue(quota())
-    const o = await openEntry('2027-01-02', 3, ['ZZ'], 9, d)
+    const o = await openEntry('2027-01-02', 3, ['PB'], 9, d)
     expect(o).toMatchObject({ entry: { text: 'Another evening' }, state: 'words-only' })
     // the older words are not overwritten while they cannot be put aside
     expect((await d.journal.get('2027-01-02'))?.text).toMatch(/first evening/)
@@ -150,9 +150,9 @@ describe('the journal page always opens', () => {
   it('when the database never answers', async () => {
     vi.useFakeTimers()
     try {
-      writeWal({ id: '2027-01-02', text: 'Still here', title: '', rev: 5, at: 5, day: 3, states: ['GA'] })
+      writeWal({ id: '2027-01-02', text: 'Still here', title: '', rev: 5, at: 5, day: 3, states: ['PB'] })
       vi.spyOn(d.journal, 'get').mockReturnValue(new Promise(() => {}) as never)
-      const o = openEntry('2027-01-02', 3, ['ZZ'], 9, d)
+      const o = openEntry('2027-01-02', 3, ['PB'], 9, d)
       await vi.advanceTimersByTimeAsync(3100)
       expect(await o).toMatchObject({ entry: { text: 'Still here', rev: 5 }, state: 'slow' })
       const s = saveEntry(page('Still here and on', 6), d)

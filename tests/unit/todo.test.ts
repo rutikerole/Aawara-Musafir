@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { bookings } from '../../src/core/bookings'
+import { type BookingView, bookings } from '../../src/core/bookings'
 import { listsFor } from '../../src/core/checklists'
 import { addDays, istDate, istTime, istToMs } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
-import { dueSay, glance } from '../../src/core/glance'
+import { dueSay, glance, nextToBook } from '../../src/core/glance'
 import { buildPlan, focusAt, lostTrack, moments, nightAt, nightDate, type PlanOp, setOption, waysOn } from '../../src/core/planner'
 import { dueList, type Have } from '../../src/core/todo'
 import type { TripPack } from '../../src/core/types'
@@ -155,3 +155,15 @@ for (const [name, pack] of packs)
       expect(bad.slice(0, 12)).toEqual([])
     })
   })
+
+it('a seat for tomorrow that is on sale comes before a window that opens later, but not before one that opens now', () => {
+  const at = istToMs('2027-01-04', '17:00')
+  const H = 3600_000
+  const seat = (id: string, departs: number, opens: number | null) =>
+    ({ leg: { id }, option: { book: { rule: 'tatkal-ac' } }, status: 'to-book', departs, opens }) as unknown as BookingView
+  const all = [seat('later', at + 37 * H, at + 17 * H), seat('tomorrow', at + 20.5 * H, at - 7 * H), seat('far', at + 90 * H, null)]
+  const first = (now: number) => nextToBook(all, now)?.b.leg.id
+  expect(first(at)).toBe('tomorrow')
+  expect(first(at + 16.8 * H)).toBe('later')
+  expect(first(at + 17.1 * H)).toBe('tomorrow')
+})

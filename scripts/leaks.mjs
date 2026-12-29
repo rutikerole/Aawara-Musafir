@@ -30,8 +30,13 @@ const isNum = (s) => /^(\d{5}|[A-Z0-9]{2}\d{3,4})$/.test(s)
 const numbers = [...needles.keys()].filter(isNum)
 const phrases = [...needles.keys()].filter((s) => !isNum(s))
 const numRe = new RegExp(`(?<![\\w.#-])(${numbers.join('|')})(?![\\w.-])`, 'g')
+// A date and a state in quotes on one line, as a test would write it, and both true.
+const stays = new Map(trip.days.map((d) => [d.date, d.states]))
+const when = /(20\d\d-\d\d-\d\d)[^\n]{0,40}?['"]([A-Z]{2})['"]/g
 const hits = []
 const scan = (text, where, data = false) => {
+  for (const m of text.matchAll(when))
+    if (stays.get(m[1])?.includes(m[2])) hits.push(`${where}: a day of the trip beside its state: ${m[1]} ${m[2]}`)
   for (const p of phrases) if (text.includes(p)) hits.push(`${where}: ${needles.get(p)}: "${p.slice(0, 50)}"`)
   if (!data)
     for (const m of text.matchAll(numRe))

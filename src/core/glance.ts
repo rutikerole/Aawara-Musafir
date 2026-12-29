@@ -65,7 +65,12 @@ export function nextToBook(
         (b.status === 'to-book' || b.status === 'waitlisted' || b.status === 'cancelled') &&
         b.option.book.rule !== 'on-the-spot',
     )
-    .map((b) => ({ b, due: b.opens !== null && b.opens > at ? Math.min(b.opens, b.departs - 2 * HOUR) : b.departs - 2 * HOUR }))
+    .map((b) => {
+      const last = b.departs - 2 * HOUR
+      if (b.opens !== null && b.opens > at) return { b, due: Math.min(b.opens, last) }
+      // On sale already and leaving within a day or so: this comes first, unless another window opens this very half hour.
+      return { b, due: b.departs - at < 30 * HOUR ? Math.min(at + HOUR / 2, last) : last }
+    })
     .sort((a, b) => a.due - b.due)[0]
 }
 
