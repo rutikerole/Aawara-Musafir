@@ -1,19 +1,41 @@
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { INDIA, ISLANDS, kmBetween, project, unitsPerKm } from '../atlas/project'
+import { INDIA, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
-import { istToMs, prettyDate } from '../core/clock'
-import { arrival, departure, legsOn, nightAt, optionOf, sits } from '../core/planner'
-import type { StateCode, Streets, TripDay } from '../core/types'
+import { istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { arrival, departure, focusAt, landing, legsOn, nightAt, nightDate, optionOf, sits } from '../core/planner'
+import type { StateCode, TripDay } from '../core/types'
 import { toast } from '../ui/kit'
 import { link } from '../ui/router'
+import { BARE, type Dot, dot, FAR_KM, frame as frameOf, NEAR, streetView } from './map/frame'
+import { GLYPH, SIGN } from './map/glyph'
+import { country, groundOf, type Ink, inks, relief, STREET, soft, streets, thing, town, walker, way } from './map/ink'
+import type { Box } from './map/label'
+import { kmText, type Laid, layout, NEED, type Stopping, type Thing, type View } from './map/layout'
+import {
+  type AnyStreets,
+  bearing,
+  exitSide,
+  minutes,
+  nearest,
+  streetAt,
+  type Town,
+  toDegrees,
+  townAt,
+  townOf,
+  Walks,
+  wind,
+} from './map/town'
+import { type Goal, sceneAt, shortName } from './map/where'
+import { mapsUrl, ShowDriver } from './Now'
 import { useTrip } from './store'
 
+type At = [number, number]
 interface Stop {
   day: number
   date: string
   x: number
   y: number
-  at: [number, number]
+  at: At
   name: string
   title: string
   states: StateCode[]
@@ -21,8 +43,8 @@ interface Stop {
   here: boolean
 }
 interface Seg {
-  a: [number, number]
-  b: [number, number]
+  a: At
+  b: At
   fly: boolean
   done: boolean
   now: boolean
@@ -30,53 +52,16 @@ interface Seg {
 interface Spot {
   x: number
   y: number
-  at: [number, number]
+  at: At
   text: string
   place: string
   kind: string
   date: string
+  past: boolean
 }
-interface View {
-  x: number
-  y: number
-  k: number
-}
-const PAPER = '#fff3d6'
-const MAX = 1100
-/** About two kilometres across a phone: he sees the next few streets. */
-const NEAR = 620
-const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
-
-const paths = new Map<string, Path2D>()
-const shape = (id: string, d: string) => {
-  let p = paths.get(id)
-  if (!p) {
-    p = new Path2D(d)
-    paths.set(id, p)
-  }
-  return p
-}
-let relief: HTMLImageElement | null = null
-
-/** The print of a state he has walked, and the frame it hangs in: the outline of the state itself. */
-const prints = new Map<string, { img: HTMLImageElement; box: DOMRect }>()
-function printOf(id: string, d: string, ready: () => void) {
-  const have = prints.get(id)
-  if (have) return have.img.complete && have.img.naturalWidth ? have : null
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-  path.setAttribute('d', d)
-  svg.append(path)
-  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'
-  document.body.append(svg)
-  const box = path.getBBox()
-  svg.remove()
-  const img = new Image()
-  img.onload = ready
-  img.src = `/prints/${id}.webp`
-  prints.set(id, { img, box })
-  return null
-}
+const MAX = 1500
+/** Further than this nobody should walk with a bag, so the kilometres count and not the minutes. */
+const BAG_KM = 2.8
 
 /** From far away, nights that lie on top of each other become one mark. It opens into all of them. */
 function heaps(stops: Stop[], k: number): Stop[][] {
@@ -90,25 +75,69 @@ function heaps(stops: Stop[], k: number): Stop[][] {
   }
   return out.filter((h) => h.length > 2).map((h) => h.sort((a, b) => a.day - b.day))
 }
+const bend = (s: Seg): At => {
+  const dx = s.b[0] - s.a[0]
+  const dy = s.b[1] - s.a[1]
+  const f = (s.fly ? 0.2 : 0.07) * (dx >= 0 ? 1 : -1)
+  return [(s.a[0] + s.b[0]) / 2 + dy * f, (s.a[1] + s.b[1]) / 2 - dx * f]
+}
+
+/** A picture of the slow part, a little larger than the screen. While a finger moves the map, only the picture moves. */
+const layer: { cv: HTMLCanvasElement | null; v: View | null; key: string } = { cv: null, v: null, key: '' }
+const SPARE = 180
+
+export function Sign({ glyph, paper, ink, round }: { glyph: string; paper: string; ink: string; round?: boolean }) {
+  return (
+    <svg className="sign" viewBox="0 0 34 34" aria-hidden="true">
+      <rect x="1" y="1" width="32" height="32" rx={round ? 16 : 7} fill={paper} />
+      <path d={GLYPH[glyph]} fill={ink} fillRule="evenodd" transform="translate(6.5 6.5) scale(.875)" />
+    </svg>
+  )
+}
+const Arrow = ({ deg }: { deg: number }) => (
+  <svg className="arrow" viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${Math.round(deg)}deg)` }}>
+    <path d="M12 2l7.500 18L12 15.500 4.500 20z" fill="currentColor" />
+  </svg>
+)
+
+type Pick = { type: 'stop'; stop: Stop } | { type: 'spot'; spot: Spot } | null
 
 export function MapView() {
   const t = useTrip()
   const cv = useRef<HTMLCanvasElement>(null)
+  const dock = useRef<HTMLDivElement>(null)
+  const tools = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLElement>(null)
+  const head = useRef<HTMLParagraphElement>(null)
+  const zoomer = useRef<HTMLDivElement>(null)
   const view = useRef<View | null>(null)
   const fly = useRef<{ from: View; to: View; t0: number } | null>(null)
   const raf = useRef(0)
-  const fingers = useRef(new Map<number, [number, number]>())
+  const laid = useRef<{ l: Laid; k: number; x: number; y: number; key: object } | null>(null)
+  const rest = useRef(0)
+  const fingers = useRef(new Map<number, At>())
   const moved = useRef(0)
-  const [pick, setPick] = useState<{ type: 'stop'; stop: Stop } | { type: 'spot'; spot: Spot } | null>(null)
-  const [me, setMe] = useState<{ at: [number, number]; acc: number } | null>(null)
+  const lastTap = useRef<{ at: number; p: At } | null>(null)
+  const slide = useRef<{ p: At; y: number } | null>(null)
+  const [pick, setPick] = useState<Pick>(null)
+  const [me, setMe] = useState<{ at: At; acc: number } | null>(null)
+  const [gps, setGps] = useState<'off' | 'looking' | 'on' | 'denied' | 'lost'>('off')
   /** 0 the whole country, 1 a day, 2 the streets. */
   const [level, setLevel] = useState(0)
+  /** The streets of another evening, when he looks ahead. */
+  const [ahead, setAhead] = useState<{ day: number; at: number } | null>(null)
+  /** What he tapped. Without a tap the map shows the way to what comes first. */
+  const [chosen, setChosen] = useState<Goal | Goal['id'] | null>(null)
+  const [skip, setSkip] = useState(0)
+  const [driver, setDriver] = useState<TripDay | null>(null)
 
+  const night = useMemo(() => nightAt(t.pack, t.plan, t.line, t.now, t.done), [t.pack, t.plan, t.line, t.now, t.done])
   const { stops, segs, spots, walked } = useMemo(() => {
     const stops: Stop[] = []
     const spots: Spot[] = []
     const segs: Seg[] = []
     const walked = new Set<StateCode>()
+    const tonight = nightDate(t.now)
     for (const d of t.plan.days) {
       if (d.type !== 'trip') continue
       const s: TripDay = d.src
@@ -116,20 +145,36 @@ export function MapView() {
       if (left || d.date === t.today) for (const c of s.states) walked.add(c)
       const base =
         s.stay?.lat != null && s.stay.lng != null ? s.stay : [...s.timeline].reverse().find((i) => i.lat != null && i.lng != null)
-      if (base?.lat != null && base.lng != null) {
-        const [x, y] = project(base.lat, base.lng)
+      // Tonight is where he really sleeps. After a missed train that is not what the page of the day says.
+      const real =
+        d.date !== tonight
+          ? undefined
+          : night?.kind === 'bed'
+            ? night.day?.stay?.lat != null
+              ? { ...night.day.stay, name: night.day === s ? s.base : night.day.base }
+              : night.spot
+            : night?.kind === 'ride'
+              ? night.m.option?.from
+              : undefined
+      const spot = real?.lat != null && real.lng != null ? real : base
+      if (spot?.lat != null && spot.lng != null) {
+        const [x, y] = project(spot.lat, spot.lng)
+        const name =
+          real && spot === real && (night?.kind !== 'bed' || !/berth|train|\bbus\b/i.test(real.name))
+            ? real.name
+            : // A berth is not a place. On the map such a night stands where he got on.
+              /berth|train|\bbus\b/i.test(s.base)
+              ? (legsOn(t.pack, s, t.plan)
+                  .map((l) => optionOf(l, t.plan).from.name)
+                  .at(-1) ?? s.base)
+              : s.base
         stops.push({
           day: s.day,
           date: d.date,
           x,
           y,
-          at: [base.lat, base.lng],
-          // A berth is not a place. On the map such a night stands where he got on.
-          name: /berth|train|\bbus\b/i.test(s.base)
-            ? (legsOn(t.pack, s, t.plan)
-                .map((l) => optionOf(l, t.plan).from.name)
-                .at(-1) ?? s.base)
-            : s.base,
+          at: [spot.lat, spot.lng],
+          name: name.replace(/, [^,]*on your ticket$/, ''),
           title: s.title,
           states: s.states,
           left,
@@ -139,34 +184,121 @@ export function MapView() {
       for (const i of s.timeline) {
         if (i.lat == null || i.lng == null || i.kind === 'sleep') continue
         const [x, y] = project(i.lat, i.lng)
-        spots.push({ x, y, at: [i.lat, i.lng], text: i.text, place: i.place || i.text, kind: i.kind, date: d.date })
+        const past = istToMs(d.date, i.at) + (i.mins ?? 45) * 60_000 < t.now
+        spots.push({ x, y, at: [i.lat, i.lng], text: i.text, place: i.place || i.text, kind: i.kind, date: d.date, past })
       }
       for (const leg of legsOn(t.pack, s, t.plan)) {
         const o = optionOf(leg, t.plan)
         const on = sits(t.plan, d, leg)
-        if (o.from.lat == null || o.from.lng == null || o.to.lat == null || o.to.lng == null) continue
+        const to = landing(leg, o)
+        if (o.from.lat == null || o.from.lng == null || to.lat == null || to.lng == null) continue
         const go = departure(o, on) ?? istToMs(on, '12:00')
         const end = arrival(o, on) ?? go + 3 * 36e5
+        const m = t.line.find((x) => x.leg?.id === leg.id)
         segs.push({
           a: project(o.from.lat, o.from.lng),
-          b: project(o.to.lat, o.to.lng),
+          b: project(to.lat, to.lng),
           fly: o.mode === 'flight',
-          done: end <= t.now,
-          now: go <= t.now && t.now < end,
+          done: m ? m.end <= t.now && !m.cannot : end <= t.now,
+          now: m ? m.start <= t.now && t.now < m.end && !m.cannot : go <= t.now && t.now < end,
         })
       }
     }
     return { stops, segs, spots, walked }
-  }, [t.plan, t.pack, t.today, t.now])
+  }, [t.plan, t.pack, t.today, t.now, t.line, night])
   const here = stops.find((s) => s.here) ?? (t.phase === 'after' ? stops.at(-1) : stops[0])
 
+  // ---------- the facts of the close map ----------
+  const scene = useMemo(() => {
+    if (!ahead) return sceneAt(t)
+    return sceneAt({ ...t, now: ahead.at, today: istDate(ahead.at), focus: focusAt(t.line, ahead.at, t.done) })
+  }, [t, ahead])
+  const all = t.pack.streets as unknown as AnyStreets
+  const mine = me && !ahead ? me : null
+  /** Where the way begins: the phone's own word, or the plan's. Small steps do not start a new search. */
+  const spotRef = useRef<At | null>(null)
+  if (!mine) spotRef.current = null
+  else if (!spotRef.current || kmBetween(spotRef.current, mine.at) > 0.03) spotRef.current = mine.at
+  const from: At | undefined = spotRef.current ?? scene.start?.at
+  const fromKey = from ? `${from}` : ''
+  const ground = useMemo(() => {
+    const p = fromKey ? (fromKey.split(',').map(Number) as At) : undefined
+    const at = p && townAt(all, p)
+    return { town: at, walks: at && p ? new Walks(at, p) : undefined }
+  }, [all, fromKey])
+  const wayTo = useCallback(
+    (to: At) => {
+      if (!from) return null
+      const inTown = ground.walks && townAt(all, to) === ground.town
+      const w = inTown ? ground.walks?.to(to) : undefined
+      const km = (w?.metres ?? 0) > 0 && w ? w.metres / 1000 : kmBetween(from, to)
+      return { km, known: Boolean(w?.path.length), w, deg: bearing(from, to), foot: km <= BAG_KM }
+    },
+    [all, from, ground],
+  )
+  const goal: Goal | undefined =
+    chosen && typeof chosen === 'object' ? chosen : (scene.goals.find((g) => g.id === (chosen ?? scene.aim)) ?? scene.goals[0])
+  const road = goal ? wayTo(goal.at) : null
+  /** Drawn from the station to the bed even when he is not there yet. */
+  const line = useMemo(() => {
+    if (!goal || !from || !road || road.km < 0.05) return null
+    if (road.known && road.w && ground.town) {
+      const tn = ground.town
+      const u = unitsPerKm(tn.at[0]) / 1000
+      const [ox, oy] = project(...tn.at)
+      return { known: true, p: road.w.path.map((n, i) => (i % 2 ? oy - n * u : ox + n * u)) }
+    }
+    return { known: false, p: [...project(...from), ...project(...goal.at)] }
+  }, [goal, from, road, ground.town])
+
+  const stopping = useMemo((): Stopping[] => {
+    const out: Stopping[] = []
+    for (const s of spots) {
+      if (/station|junction|airport|bus stand|terminal/i.test(s.place) && s.kind !== 'see' && s.kind !== 'eat') continue
+      const had = out.find((o) => kmBetween(o.at, s.at) < 0.06)
+      if (had) had.past &&= s.past
+      else out.push({ at: s.at, name: s.place, kind: s.kind, past: s.past })
+    }
+    for (const s of stops) if (!s.here) out.push({ at: s.at, name: `Night ${s.day}`, kind: 'sleep', past: s.left })
+    return out
+  }, [spots, stops])
+
+  const standing = scene.riding ?? null
   const again = useRef<() => void>(() => {})
+
+  /** What the buttons and the card leave free, and the boxes that lie inside of it. */
+  const free = useCallback((): { area: Box; boxes: Box[]; scale: At } => {
+    const c = cv.current
+    if (!c) return { area: [0, 0, 390, 700], boxes: [], scale: [14, 690] }
+    const o = c.getBoundingClientRect()
+    const box = (e: Element | null): Box | null => {
+      if (!e) return null
+      const r = e.getBoundingClientRect()
+      return r.width ? [r.left - o.left, r.top - o.top, r.width, r.height] : null
+    }
+    const area: Box = [0, 0, o.width, o.height]
+    const boxes: Box[] = []
+    const d = box(dock.current)
+    if (d) {
+      if (d[2] > o.width * 0.75) area[3] = Math.min(area[3], d[1])
+      else if (d[3] > o.height * 0.6) {
+        area[0] = d[0] + d[2]
+        area[2] = o.width - area[0]
+      } else boxes.push(d)
+    }
+    for (const e of [head.current, zoomer.current]) {
+      const b = box(e)
+      if (b) boxes.push([b[0] - 6, b[1] - 6, b[2] + 12, b[3] + 12])
+    }
+    const aside = d && boxes.includes(d) ? d[0] + d[2] : area[0]
+    return { area, boxes, scale: [aside + 14, area[1] + area[3] - 10] }
+  }, [])
+
   const draw = useCallback(() => {
     raf.current = 0
     const c = cv.current
     const g = c?.getContext('2d')
-    const v0 = view.current
-    if (!c || !g || !v0) return
+    if (!c || !g || !view.current) return
     if (fly.current) {
       const f = fly.current
       const u = Math.min(1, (performance.now() - f.t0) / 650)
@@ -179,268 +311,186 @@ export function MapView() {
       if (u >= 1) {
         view.current = f.to
         fly.current = null
-      } else raf.current = requestAnimationFrame(draw)
+      }
+      raf.current = requestAnimationFrame(draw)
     }
     const v = view.current as View
     const dpr = c.width / c.clientWidth
     const W = c.clientWidth
     const H = c.clientHeight
+    const ink = inks()
     const px = 1 / v.k
-    const fg = css('--fg')
-    const night = document.documentElement.dataset.light === 'night'
-    const sea = css('--bg')
-    const key = night ? '#0b1026' : css('--key')
-    const line = css('--mark')
-    const blank = night ? '#26305a' : PAPER
-    g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.fillStyle = sea
-    g.fillRect(0, 0, W, H)
-    g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (W / 2 - v.x * v.k), dpr * (H / 2 - v.y * v.k))
-    // the misregistered second plate, one step off, like a cheap label
-    g.save()
-    g.translate(3.2 * px, 3.6 * px)
-    g.fillStyle = night ? '#000' : css('--deep')
-    for (const [id, s] of Object.entries(INDIA.states)) g.fill(shape(id, s.d))
-    g.restore()
-    const deep = v.k > 9
-    for (const [id, s] of Object.entries(INDIA.states)) {
-      const p = shape(id, s.d)
-      const on = walked.has(id as StateCode)
-      g.fillStyle = on ? STATES[id as StateCode].inks.land : blank
-      g.globalAlpha = on && deep ? 0.55 : 1
-      if (on && deep) {
-        g.save()
-        g.globalAlpha = 1
-        g.fillStyle = blank
-        g.fill(p)
-        g.restore()
-      }
-      g.fill(p)
-      g.globalAlpha = 1
-      // Closer in, a walked state is its own print. It steps back again where the streets begin.
-      const seen = on ? Math.min(1, Math.max(0, (v.k - 1.3) / 1.2)) * Math.min(1, Math.max(0, (40 - v.k) / 20)) : 0
-      const pic = seen > 0 ? printOf(id, s.d, () => again.current()) : null
-      if (pic) {
-        const { img, box } = pic
-        const f = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight)
-        g.save()
-        g.clip(p)
-        g.globalAlpha = seen * (night ? 0.7 : 0.95)
-        g.drawImage(
-          img,
-          box.x + (box.width - img.naturalWidth * f) / 2,
-          box.y + (box.height - img.naturalHeight * f) * 0.7,
-          img.naturalWidth * f,
-          img.naturalHeight * f,
-        )
-        g.restore()
-      }
-    }
-    g.fillStyle = blank
-    for (const s of INDIA.territories) g.fill(shape(s.n, s.d))
-    if (relief?.complete && relief.naturalWidth) {
-      g.save()
-      g.globalCompositeOperation = 'multiply'
-      g.imageSmoothingQuality = 'high'
-      g.globalAlpha = Math.max(0, (night ? 0.75 : 0.85) - Math.max(0, v.k - 1.5) / 14)
-      g.drawImage(relief, 0, 0, INDIA.w, INDIA.h)
-      g.restore()
-    }
-    g.lineJoin = 'round'
-    g.strokeStyle = night ? 'rgba(253,240,208,.34)' : key
-    g.globalAlpha = night ? 1 : 0.62
-    g.lineWidth = 1.1 * px
-    for (const [id, s] of Object.entries(INDIA.states)) g.stroke(shape(id, s.d))
-    for (const s of INDIA.territories) g.stroke(shape(s.n, s.d))
-    g.globalAlpha = 1
-    // Lakshadweep and the far Andaman islands: never smaller than a mark you can see
-    for (const [x, y] of ISLANDS) {
-      g.beginPath()
-      g.arc(x, y, Math.max(2 * px, 0.35), 0, 7)
-      g.fillStyle = blank
-      g.fill()
-      g.stroke()
-    }
-
-    // Streets where he sleeps and around the stations he changes at. Only what is on the screen.
-    if (v.k > 26)
-      for (const s of Object.values(t.pack.streets ?? {}) as Streets[]) {
+    const busy = Boolean(fly.current) || fingers.current.size > 0
+    const towns: Town[] = []
+    if (v.k > 9)
+      for (const s of Object.values(all ?? {})) {
         const [x, y] = project(...s.at)
-        const r = 2.5 * unitsPerKm(s.at[0])
-        if (Math.abs(x - v.x) < r + W / 2 / v.k && Math.abs(y - v.y) < r + H / 2 / v.k) streets(g, s, v, W, H, night, key)
+        const r = 9 * unitsPerKm(s.at[0])
+        if (Math.abs(x - v.x) < r + W / 2 / v.k && Math.abs(y - v.y) < r + H / 2 / v.k) towns.push(townOf(s))
       }
+    base(g, v, W, H, dpr, busy, `${ink.night}|${ink.sea}|${[...walked].join()}|${relief.img?.complete}`, (b, bv, bw, bh) => {
+      paintBase(b, bv, bw, bh, dpr, walked, ink, towns, () => {
+        layer.key = ''
+        again.current()
+      })
+    })
 
-    // the road
-    const road = (s: Seg) => {
-      g.beginPath()
-      g.moveTo(...s.a)
-      const dx = s.b[0] - s.a[0]
-      const dy = s.b[1] - s.a[1]
-      const bend = s.fly ? 0.2 : 0.07
-      const side = dx >= 0 ? 1 : -1
-      g.quadraticCurveTo((s.a[0] + s.b[0]) / 2 + dy * bend * side, (s.a[1] + s.b[1]) / 2 - dx * bend * side, ...s.b)
+    // The road of the whole trip. Between streets a straight red line would look like a way to walk.
+    const roads = 1 - Math.min(1, Math.max(0, (v.k - 70) / 90))
+    if (roads > 0) {
+      g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (W / 2 - v.x * v.k), dpr * (H / 2 - v.y * v.k))
+      g.globalAlpha = roads
+      const trace = (s: Seg) => {
+        // There and back is one road: both start at the same end, or their dashes fill each other's gaps.
+        const [a, b] = s.a[0] < s.b[0] ? [s.a, s.b] : [s.b, s.a]
+        g.beginPath()
+        g.moveTo(...a)
+        g.quadraticCurveTo(...bend(s), ...b)
+      }
+      g.lineCap = 'round'
+      for (const s of segs) {
+        if (s.done || s.now) continue
+        trace(s)
+        g.strokeStyle = ink.night ? '#fdf0d0' : ink.key
+        g.lineWidth = 2.4 * px
+        g.setLineDash(s.fly ? [1 * px, 7 * px] : [7 * px, 6 * px])
+        g.stroke()
+      }
+      g.setLineDash([])
+      for (const s of segs) {
+        if (!s.done && !s.now) continue
+        trace(s)
+        g.strokeStyle = ink.blank
+        g.lineWidth = 7 * px
+        g.stroke()
+        g.strokeStyle = ink.mark
+        g.lineWidth = 4 * px
+        g.stroke()
+      }
+      g.globalAlpha = 1
     }
-    g.lineCap = 'round'
-    for (const s of segs) {
-      if (s.done || s.now) continue
-      road(s)
-      g.strokeStyle = night ? '#fdf0d0' : key
-      g.lineWidth = 2.4 * px
-      g.setLineDash(s.fly ? [1 * px, 7 * px] : [7 * px, 6 * px])
-      g.stroke()
-    }
-    g.setLineDash([])
-    for (const s of segs) {
-      if (!s.done && !s.now) continue
-      road(s)
-      g.strokeStyle = blank
-      g.lineWidth = 7 * px
-      g.stroke()
-      g.strokeStyle = line
-      g.lineWidth = 4 * px
-      g.stroke()
-    }
-    // words and marks live in screen space so they never blur or shrink
+
+    // Words and marks live in screen space so they never blur or shrink.
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const S = (x: number, y: number): [number, number] => [(x - v.x) * v.k + W / 2, (y - v.y) * v.k + H / 2]
-    // The count in the corner is there first.
-    const taken: [number, number, number, number][] = [[0, 0, 130, 74]]
-    const free = (x: number, y: number, w: number, h: number) => {
-      if (taken.some(([a, b, c2, d]) => x < a + c2 && x + w > a && y < b + d && y + h > b)) return false
-      taken.push([x, y, w, h])
-      return true
-    }
-    const word = (
-      s: string,
-      x: number,
-      y: number,
-      size: number,
-      weight = 700,
-      ink = night ? '#fdf0d0' : key,
-      force = false,
-      halo = night ? '#0b1026' : blank,
-    ) => {
+    const S = (x: number, y: number): At => [(x - v.x) * v.k + W / 2, (y - v.y) * v.k + H / 2]
+    const em = Math.min(1.5, Math.max(1, Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 18 || 1))
+    const measure = (s: string, size: number, weight: number) => {
       g.font = `${weight} ${size}px Anek, system-ui, sans-serif`
-      const w = g.measureText(s).width
-      if (!free(x - 2, y - size, w + 4, size + 5) && !force) return
-      g.lineWidth = 4
-      g.strokeStyle = halo
-      g.lineJoin = 'round'
-      g.strokeText(s, x, y)
-      g.fillStyle = ink
-      g.fillText(s, x, y)
+      return g.measureText(s).width
     }
-    const order = [...stops].sort((a, b) => Number(b.here) - Number(a.here))
-    const piled = heaps(stops, v.k)
-    for (const h of piled) {
-      const [x, y] = S(h.reduce((n, o) => n + o.x, 0) / h.length, h.reduce((n, o) => n + o.y, 0) / h.length)
-      const [a, b] = [h[0]?.day ?? 0, h.at(-1)?.day ?? 0]
-      const says = b - a === h.length - 1 ? `${a}–${b}` : `${h.length} days`
-      g.font = '800 13px Anek, system-ui, sans-serif'
-      const w = g.measureText(says).width + 20
-      g.beginPath()
-      g.roundRect(x - w / 2, y - 13, w, 26, 13)
-      g.fillStyle = h.every((o) => o.left) ? line : night ? '#fdf0d0' : blank
-      g.fill()
-      g.lineWidth = 2
-      g.strokeStyle = night ? '#0b1026' : key
-      g.stroke()
-      g.fillStyle = h.every((o) => o.left) ? (night ? '#1a0f08' : '#fff') : key
-      g.textAlign = 'center'
-      g.fillText(says, x, y + 4.6)
-      g.textAlign = 'left'
-      taken.push([x - w / 2, y - 13, w, 26])
-    }
-    for (const s of order) {
-      if (!s.here && piled.some((h) => h.includes(s))) continue
-      const [x, y] = S(s.x, s.y)
-      if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
-      // Where days lie on top of each other, the later ones are a plain dot until he comes closer.
-      const wide = v.k < 1.1 ? 7.5 : 11
-      const tight =
-        !s.here && order.some((o) => o !== s && (o.here || o.day < s.day) && Math.hypot((o.x - s.x) * v.k, (o.y - s.y) * v.k) < wide * 1.5)
-      // Two nights in one town are one mark.
-      if (tight && order.some((o) => o.day < s.day && Math.hypot((o.x - s.x) * v.k, (o.y - s.y) * v.k) < 6)) continue
-      const r = s.here ? 0 : tight ? 4 : wide
-      if (r) {
-        g.beginPath()
-        g.arc(x, y, r, 0, 7)
-        g.fillStyle = s.left ? line : night ? '#fdf0d0' : blank
-        g.fill()
-        g.lineWidth = 2
-        g.strokeStyle = night ? '#0b1026' : key
-        g.stroke()
-        g.fillStyle = s.left ? (night ? '#1a0f08' : '#fff') : key
-        g.font = `800 ${v.k < 1.1 ? 9.5 : 12}px Anek, system-ui, sans-serif`
-        g.textAlign = 'center'
-        if (!tight) g.fillText(String(s.day), x, y + (v.k < 1.1 ? 3.4 : 4.3))
-        g.textAlign = 'left'
+    const seat = standing
+      ? (() => {
+          const [a, b] = [project(...standing.from), project(...standing.to)]
+          const s = segs.find((x) => Math.hypot(x.a[0] - a[0], x.a[1] - a[1]) + Math.hypot(x.b[0] - b[0], x.b[1] - b[1]) < 0.01)
+          const m = s ? bend(s) : ([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as At)
+          const u = standing.part
+          return [0, 1].map((i) => (1 - u) ** 2 * (a[i] as number) + 2 * u * (1 - u) * (m[i] as number) + u * u * (b[i] as number)) as At
+        })()
+      : null
+
+    if (v.k > 60) {
+      const e = line
+      const bed = scene.goals.find((x) => x.soft)
+      if (bed?.soft) {
+        const [x, y] = S(...project(...bed.at))
+        soft(g, x, y, Math.max(38, (bed.soft / 1000) * unitsPerKm(bed.at[0]) * v.k * 1.35), ink)
       }
-      taken.push([x - r, y - r, r * 2, r * 2])
-    }
-    if (here) {
-      const [x, y] = S(here.x, here.y)
-      walker(g, x, y, night ? '#fdf0d0' : key, line)
-      taken.push([x - 16, y - 46, 36, 50])
-    }
-    for (const s of order) {
-      const [x, y] = S(s.x, s.y)
-      if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
-      if (v.k > 0.62 || s.here) word(s.name, x + (s.here ? 20 : 15), y + 5, s.here ? 16 : 14, s.here ? 800 : 650)
-    }
-    if (v.k < 9)
-      for (const [id, s] of Object.entries(INDIA.states)) {
-        const [x, y] = S(...(s.c as [number, number]))
-        const n = v.k > 1.5 ? STATES[id as StateCode].name : id
-        g.font = `600 ${v.k > 1.5 ? 14 : 11}px Anek, system-ui, sans-serif`
-        const w = g.measureText(n).width
-        g.globalAlpha = 0.72
-        word(n, x - w / 2, y + 4, v.k > 1.5 ? 14 : 11, 600, fg, false, 'transparent')
-        g.globalAlpha = 1
+      if (e) {
+        const p = e.p.map((n, i) => (i % 2 ? (n - v.y) * v.k + H / 2 : (n - v.x) * v.k + W / 2))
+        way(g, p, e.known, ink)
       }
-    if (v.k > 26)
-      for (const s of spots) {
-        const [x, y] = S(s.x, s.y)
-        if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue
-        g.beginPath()
-        g.arc(x, y, 6, 0, 7)
-        g.fillStyle = s.kind === 'eat' ? '#2c8f56' : s.kind === 'move' ? (night ? '#fdf0d0' : key) : line
-        g.fill()
-        g.lineWidth = 2
-        g.strokeStyle = blank
-        g.stroke()
-        const short = s.place.length > 30 ? `${s.place.slice(0, 28)}…` : s.place
-        word(short, x + 10, y + 5, 13, 650)
+      if (me) ring(g, S(...project(...me.at)), (me.acc / 1000) * unitsPerKm(me.at[0]) * v.k)
+      const key = stopping
+      const old = laid.current
+      const stale =
+        !old || old.key !== key || Math.abs(old.k / v.k - 1) > 0.004 || Math.hypot(old.x - v.x, old.y - v.y) * v.k > (busy ? 1e9 : 1)
+      if (stale && !busy) {
+        const { area, boxes, scale } = free()
+        const l = layout({
+          scene,
+          towns,
+          view: v,
+          w: W,
+          h: H,
+          area,
+          em,
+          measure,
+          stops: stopping,
+          aim: goal,
+          me: mine?.at,
+          path: e?.p.map((n, i) => (i % 2 ? (n - v.y) * v.k + H / 2 : (n - v.x) * v.k + W / 2)),
+          boxes: [...boxes, [scale[0] - 14, scale[1] - 24 * em, 205 * em, 24 * em + 10]],
+        })
+        laid.current = { l, k: v.k, x: v.x, y: v.y, key }
+        // For the tests: what was put where.
+        c.dataset.things = l.things.map((x) => x.id).join('|')
       }
-    if (me) {
-      const [mx, myy] = project(...me.at)
-      const [x, y] = S(mx, myy)
-      g.beginPath()
-      g.arc(x, y, Math.max(10, (me.acc / 1000) * unitsPerKm(me.at[0]) * v.k), 0, 7)
-      g.fillStyle = 'rgba(28,110,242,.18)'
-      g.fill()
-      g.beginPath()
-      g.arc(x, y, 7, 0, 7)
-      g.fillStyle = '#1c6ef2'
-      g.fill()
-      g.lineWidth = 3
-      g.strokeStyle = '#fff'
-      g.stroke()
+      const now = laid.current
+      // While two fingers change the scale, names would run into each other. They come back at rest.
+      if (now && Math.abs(now.k / v.k - 1) < 0.25) {
+        const [dx, dy] = [(now.x - v.x) * v.k, (now.y - v.y) * v.k]
+        if (Math.abs(now.k / v.k - 1) < 0.004) streets(g, now.l, dx, dy, ink)
+        for (const th of [...now.l.things].reverse()) if (th.look !== 'edge' || !busy) thing(g, th, S, ink)
+      } else if (from) walker(g, ...S(...project(...from)), ink.night ? '#fdf0d0' : ink.key, ink.mark)
+      if (standing && !me) {
+        const [x, y] = S(...(seat as At))
+        if (x > 0 && y > 0 && x < W && y < H) walker(g, x, y, ink.night ? '#fdf0d0' : ink.key, ink.mark)
+      }
+    } else
+      far(g, {
+        v,
+        W,
+        H,
+        S,
+        ink,
+        stops,
+        spots,
+        seat: seat ?? (from ? project(...from) : here ? [here.x, here.y] : null),
+        here,
+        ...(standing && scene.start ? { to: scene.start.name } : {}),
+        me,
+        scale: free().scale,
+      })
+
+    // Scale: the only honest way to say near or far. In a town it also speaks of minutes.
+    const lat = scene.start?.at[0] ?? 22
+    const unit = unitsPerKm(v.k > 60 ? lat : 22) * v.k
+    const km = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05].find((n) => n * unit < 96) ?? 0.05
+    const [x0, y0] = free().scale
+    const label = km < 1 ? `${km * 1000} m` : `${km} km`
+    const says = v.k > 60 && km <= 2 ? `${label}, ${minutes(km * 1000)} min` : label
+    g.font = `700 ${12.5 * em}px Anek, system-ui, sans-serif`
+    g.lineJoin = 'round'
+    g.strokeStyle = v.k > 60 ? ink.halo : ink.sea
+    g.lineWidth = 4
+    g.strokeText(says, x0, y0 - 8)
+    g.strokeRect(x0, y0 - 3, km * unit, 3)
+    g.fillStyle = v.k > 60 ? (ink.night ? '#fdf0d0' : ink.key) : ink.fg
+    g.fillText(says, x0, y0 - 8)
+    c.dataset.k = v.k.toFixed(2)
+    if (v.k > 60) {
+      // Whoever draws from OpenStreetMap says so on the map.
+      const w = g.measureText(says).width
+      g.font = `600 ${10 * em}px Anek, system-ui, sans-serif`
+      g.strokeText('© OpenStreetMap', x0 + w + 10, y0 - 8)
+      g.globalAlpha = 0.8
+      g.fillText('© OpenStreetMap', x0 + w + 10, y0 - 8)
+      g.globalAlpha = 1
     }
-    // scale: the only honest way to say near or far
-    const lat = 22
-    const km = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1].find((n) => n * unitsPerKm(lat) * v.k < 96) ?? 0.1
-    const len = km * unitsPerKm(lat) * v.k
-    g.fillStyle = fg
-    g.fillRect(16, H - 20, len, 3)
-    g.font = '700 12px Anek, system-ui, sans-serif'
-    g.fillText(km < 1 ? `${km * 1000} m` : `${km} km`, 16, H - 26)
-  }, [stops, segs, spots, walked, me, here, t.pack.streets])
+    g.fillRect(x0, y0 - 3, km * unit, 3)
+    g.fillRect(x0, y0 - 6, 2, 6)
+    g.fillRect(x0 + km * unit - 2, y0 - 6, 2, 6)
+  }, [stops, segs, spots, walked, me, mine, here, all, scene, standing, stopping, goal, line, from, free])
 
   const paint = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(draw)
   }, [draw])
   again.current = paint
+  // Other facts, other marks.
+  useEffect(() => {
+    laid.current = null
+    paint()
+  }, [paint])
 
   const fit = useCallback((): View => {
     const c = cv.current
@@ -448,14 +498,19 @@ export function MapView() {
     const H = c?.clientHeight ?? 700
     return { x: INDIA.w / 2, y: INDIA.h / 2, k: Math.min(W / (INDIA.w + 30), H / (INDIA.h + 60)) }
   }, [])
-  const levelOf = useCallback((k: number) => (k > 200 ? 2 : k > fit().k * 1.6 ? 1 : 0), [fit])
+  /** Where the streets begin. A wide street view may begin a little earlier than usual. */
+  const door = useRef(200)
+  const levelOf = useCallback((k: number) => (k > door.current ? 2 : k > fit().k * 1.6 ? 1 : 0), [fit])
+  const first = useRef(false)
   const fitMe = useCallback(
-    (to: View) => {
+    (to: View, lv?: number) => {
       if (!view.current) return
+      door.current = lv === 2 ? Math.min(200, to.k * 0.7) : 200
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-      if (still) view.current = to
+      // The first look is for a tired eye: no flight, only the streets.
+      if (still || first.current) view.current = to
       else fly.current = { from: view.current, to, t0: performance.now() }
-      setLevel(levelOf(to.k))
+      setLevel(lv ?? levelOf(to.k))
       cancelAnimationFrame(raf.current)
       raf.current = requestAnimationFrame(draw)
     },
@@ -463,29 +518,41 @@ export function MapView() {
   )
 
   useEffect(() => {
-    if (!relief) {
-      relief = new Image()
-      relief.src = '/relief.webp'
+    if (!relief.img) {
+      relief.img = new Image()
+      relief.img.src = '/relief.webp'
     }
-    relief.addEventListener('load', paint)
-    document.fonts?.ready.then(paint)
+    const img = relief.img
+    img.addEventListener('load', paint)
+    document.fonts?.ready.then(() => {
+      laid.current = null
+      paint()
+    })
     const c = cv.current
     if (!c) return
+    const bar = document.querySelector<HTMLElement>('.tabs')
     const size = () => {
+      const page = c.parentElement
+      // The bar with the names grows with the letters.
+      if (page && bar) page.style.bottom = `${bar.offsetHeight}px`
       const dpr = Math.min(2, devicePixelRatio || 1)
       c.width = Math.round(c.clientWidth * dpr)
       c.height = Math.round(c.clientHeight * dpr)
+      laid.current = null
       if (!view.current) view.current = fit()
+      if (page) page.dataset.big = String(Number.parseFloat(getComputedStyle(document.documentElement).fontSize) > 25)
       paint()
     }
     size()
     const ro = new ResizeObserver(size)
     ro.observe(c)
+    if (dock.current) ro.observe(dock.current)
+    if (bar) ro.observe(bar)
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
-      zoom(Math.exp(-e.deltaY * 0.0022), e.offsetX, e.offsetY)
+      zoomAt(Math.exp(-e.deltaY * 0.0022), e.offsetX, e.offsetY)
     }
-    const zoom = (f: number, px: number, py: number) => {
+    const zoomAt = (f: number, px: number, py: number) => {
       const v = view.current
       if (!v) return
       const k = Math.min(MAX, Math.max(fit().k * 0.85, v.k * f))
@@ -498,22 +565,49 @@ export function MapView() {
     c.addEventListener('wheel', wheel, { passive: false })
     return () => {
       ro.disconnect()
-      relief?.removeEventListener('load', paint)
+      img.removeEventListener('load', paint)
       c.removeEventListener('wheel', wheel)
       cancelAnimationFrame(raf.current)
       raf.current = 0
     }
   }, [paint, fit, levelOf])
 
-  const spotAt = (e: PointerEvent) => {
+  // ---------- fingers ----------
+  const spotAt = (e: PointerEvent): At => {
     const r = (cv.current as HTMLCanvasElement).getBoundingClientRect()
-    return [e.clientX - r.left, e.clientY - r.top] as [number, number]
+    return [e.clientX - r.left, e.clientY - r.top]
+  }
+  /** Zooms on one point of the screen and keeps it under the finger. */
+  const zoomTo = (f: number, [px, py]: At, glide = false) => {
+    // Two quick taps on a button are two steps, not one and a half.
+    const v = (glide && fly.current?.to) || view.current
+    const c = cv.current
+    if (!v || !c) return
+    const k = Math.min(MAX, Math.max(fit().k * 0.85, v.k * f))
+    const dx = px - c.clientWidth / 2
+    const dy = py - c.clientHeight / 2
+    const to = { k, x: v.x + dx / v.k - dx / k, y: v.y + dy / v.k - dy / k }
+    if (glide) return fitMe(to, level === 2 && k > door.current ? 2 : undefined)
+    view.current = to
+    setLevel(levelOf(k))
+    paint()
+  }
+  const zoomBy = (f: number) => {
+    const { area } = free()
+    zoomTo(f, [area[0] + area[2] / 2, area[1] + area[3] / 2], true)
   }
   const down = (e: PointerEvent) => {
     ;(e.target as Element).setPointerCapture(e.pointerId)
-    fingers.current.set(e.pointerId, spotAt(e))
+    const p = spotAt(e)
+    fingers.current.set(e.pointerId, p)
     fly.current = null
-    if (fingers.current.size === 1) moved.current = 0
+    clearTimeout(rest.current)
+    if (fingers.current.size === 1) {
+      moved.current = 0
+      const l = lastTap.current
+      // A second tap that stays down zooms with the thumb alone: up is out, down is in.
+      slide.current = l && e.timeStamp - l.at < 320 && Math.hypot(l.p[0] - p[0], l.p[1] - p[1]) < 44 ? { p, y: p[1] } : null
+    } else slide.current = null
   }
   const move = (e: PointerEvent) => {
     const old = fingers.current.get(e.pointerId)
@@ -524,7 +618,9 @@ export function MapView() {
     const list = [...fingers.current]
     if (list.length === 1) {
       moved.current += Math.hypot(p[0] - old[0], p[1] - old[1])
-      view.current = { ...v, x: v.x - (p[0] - old[0]) / v.k, y: v.y - (p[1] - old[1]) / v.k }
+      if (slide.current) {
+        if (moved.current > 9) zoomTo(Math.exp((p[1] - old[1]) * 0.011), slide.current.p)
+      } else view.current = { ...v, x: v.x - (p[0] - old[0]) / v.k, y: v.y - (p[1] - old[1]) / v.k }
     } else {
       moved.current = 99
       const other = list.find(([id]) => id !== e.pointerId)?.[1] ?? p
@@ -541,12 +637,30 @@ export function MapView() {
     fingers.current.set(e.pointerId, p)
     paint()
   }
+  const lift = (e: PointerEvent) => {
+    fingers.current.delete(e.pointerId)
+    paint()
+  }
   const up = (e: PointerEvent) => {
     const p = fingers.current.get(e.pointerId)
-    fingers.current.delete(e.pointerId)
+    lift(e)
     const v = view.current
     const c = cv.current
+    const twice = slide.current
+    slide.current = null
     if (!p || !v || !c || moved.current > 9 || fingers.current.size) return
+    if (twice) {
+      lastTap.current = null
+      return zoomTo(2.2, p, true)
+    }
+    lastTap.current = { at: e.timeStamp, p }
+    if (v.k > 60) {
+      const hit =
+        laid.current &&
+        touched(laid.current.l.things, p, (x, y) => [(x - v.x) * v.k + c.clientWidth / 2, (y - v.y) * v.k + c.clientHeight / 2])
+      if (hit) choose(hit)
+      return
+    }
     const at = (o: { x: number; y: number }) =>
       Math.hypot((o.x - v.x) * v.k + c.clientWidth / 2 - p[0], (o.y - v.y) * v.k + c.clientHeight / 2 - p[1])
     const near = <T extends { x: number; y: number }>(list: T[]) => [...list].sort((a, b) => at(a) - at(b))[0]
@@ -558,142 +672,420 @@ export function MapView() {
     else if (stop && at(stop) < 34) setPick({ type: 'stop', stop })
     else setPick(null)
   }
-
-  const frame = (all: { x: number; y: number }[], part = 0.62): View => {
-    const [x0, x1] = [Math.min(...all.map((p) => p.x)), Math.max(...all.map((p) => p.x))]
-    const [y0, y1] = [Math.min(...all.map((p) => p.y)), Math.max(...all.map((p) => p.y))]
-    const W = cv.current?.clientWidth ?? 390
-    const H = cv.current?.clientHeight ?? 700
-    return {
-      x: (x0 + x1) / 2,
-      y: (y0 + y1) / 2,
-      k: Math.min(150, Math.max(1.2, Math.min((W * part) / (x1 - x0 || 0.01), (H * 0.5) / (y1 - y0 || 0.01)))),
-    }
-  }
-  /** The whole of one day in one look: where it starts, what is in it, where he sleeps. */
-  const whole = (s: Stop): View => {
-    const v = frame([s, ...spots.filter((p) => p.date === s.date)])
-    return { ...v, k: Math.max(2.4, v.k) }
-  }
-  /** Down to the street of the next thing, close enough to walk by. */
-  const street = (): View | null => {
-    const next = [t.focus.next, t.focus.current].find((m) => m?.item.lat != null && m.item.lng != null)?.item
-    const p = next?.lat != null && next.lng != null ? project(next.lat, next.lng) : here ? [here.x, here.y] : null
-    return p ? { x: p[0] as number, y: p[1] as number, k: NEAR } : null
-  }
-  const watch = useRef(0)
-  useEffect(() => () => navigator.geolocation?.clearWatch(watch.current), [])
-  const locate = () => {
-    if (me) {
-      fitMe({ x: project(...me.at)[0], y: project(...me.at)[1], k: Math.max(view.current?.k ?? 1, NEAR) })
+  const choose = (h: Thing) => {
+    if (h.goal) {
+      setChosen(h.goal.id === 'other' ? h.goal : h.goal.id)
+      if (h.look === 'edge') look(h.goal)
       return
     }
-    if (!navigator.geolocation) return toast('This phone will not share its position.')
-    toast('Looking for you. This works without signal, outdoors.')
+    if (!h.mark && h.look !== 'pin' && h.look !== 'board') return
+    const s = h.mark ? SIGN[h.mark.kind] : undefined
+    const at = h.mark ? markAt(h.mark) : degrees(h.at)
+    if (!at) return
+    setChosen({
+      id: 'other',
+      at,
+      head: h.mark?.name ? (s?.say ?? '') : '',
+      name: h.mark ? h.mark.name || (s?.say ?? 'This place') : h.id.replace(/^(stop|board) /, ''),
+      ...(s && h.mark ? { need: h.mark.kind } : {}),
+      glyph: h.glyph ?? 'step',
+    })
+  }
+  const markAt = (m: { x: number; y: number }): At | undefined => {
+    for (const s of Object.values(all ?? {})) {
+      const tn = townOf(s)
+      if (tn.pois.includes(m as never) || tn.marks.includes(m as never)) return toDegrees(tn, m.x, m.y)
+    }
+    return
+  }
+
+  // ---------- where to look ----------
+  const pane = () => ({ ...free(), w: cv.current?.clientWidth ?? 390, h: cv.current?.clientHeight ?? 700 })
+  const frame = (list: Dot[], part?: number, most?: number, least?: number): View => frameOf(pane(), list, part, most, least)
+  /** The whole of one day in one look: where he is, what is in it, where he sleeps. */
+  const whole = (s: Stop): View =>
+    frame([s, ...(from && s.here ? [dot(from)] : []), ...spots.filter((p) => p.date === s.date)], 0.62, 260, 2.4)
+  const down2 = () => {
+    const v = streetView(pane(), scene.goals, from, !ground.town)
+    if (v) fitMe(v, 2)
+  }
+  const look = (g: Goal) => {
+    const near = from && kmBetween(from, g.at) <= FAR_KM
+    const bare = !ground.town && !townAt(all, g.at)
+    fitMe(frame([...(near && from ? [dot(from)] : []), dot(g.at)], 0.62, bare ? BARE : NEAR, bare ? 5 : 60), 2)
+  }
+  // The card changes the room for the map, so the picture is framed once more when it stands.
+  const opened = useRef(false)
+  const streetNow = useRef(down2)
+  streetNow.current = down2
+  const waiting = useRef<1 | 2 | 0>(0)
+  const openStreets = () => {
+    setPick(null)
+    setChosen(null)
+    setLevel(2)
+    waiting.current = 2
+  }
+  const openDay = () => {
+    setPick(null)
+    setAhead(null)
+    setChosen(null)
+    setLevel(1)
+    waiting.current = 1
+  }
+  useEffect(() => {
+    if (!waiting.current || level !== waiting.current) return
+    waiting.current = 0
+    if (level === 2) streetNow.current()
+    else if (here) fitMe(whole(here), 1)
+    first.current = false
+  })
+  // In a town he opens the map to see the streets. On the way, the country.
+  const inTown = t.phase === 'during' && scene.start?.how === 'plan' && Boolean(ground.town)
+  useEffect(() => {
+    if (opened.current) return
+    opened.current = true
+    if (inTown) {
+      setLevel(2)
+      first.current = true
+      waiting.current = 2
+    }
+  }, [inTown])
+
+  // ---------- finding him ----------
+  const close = level === 2 && !pick
+  const closeRef = useRef(close)
+  closeRef.current = close
+  const watch = useRef(0)
+  useEffect(() => () => navigator.geolocation?.clearWatch(watch.current), [])
+  const seen = useRef(down2)
+  seen.current = down2
+  const locate = () => {
+    setAhead(null)
+    setPick(null)
+    if (me) {
+      fitMe(frame([dot(me.at)], 0.62, Math.max(NEAR, Math.min(view.current?.k ?? 1, MAX))), 2)
+      return
+    }
+    if (!navigator.geolocation) {
+      setGps('denied')
+      return toast('This phone will not share its position.')
+    }
+    setGps('looking')
+    // Beside the streets there is a line for it. A message on top would hide the way.
+    if (!close) toast('Looking for you. This works without signal, outdoors.')
+    navigator.geolocation.clearWatch(watch.current)
     let first = true
     watch.current = navigator.geolocation.watchPosition(
       (p) => {
-        const at: [number, number] = [p.coords.latitude, p.coords.longitude]
+        const at: At = [p.coords.latitude, p.coords.longitude]
         setMe({ at, acc: p.coords.accuracy })
-        if (first) fitMe({ x: project(...at)[0], y: project(...at)[1], k: NEAR })
+        setGps('on')
+        if (first) {
+          setLevel(2)
+          setChosen(null)
+          waiting.current = 2
+        }
         first = false
       },
-      (e) => toast(e.code === 1 ? 'Location is switched off for this app.' : 'No position yet. Go outside and try again.'),
+      (e) => {
+        setGps(e.code === 1 ? 'denied' : 'lost')
+        if (!closeRef.current) toast(e.code === 1 ? 'Location is switched off for this app.' : 'No position yet. Go outside and try again.')
+      },
       { enableHighAccuracy: true, timeout: 45_000, maximumAge: 30_000 },
     )
   }
-  // The three places he may need from where he stands, nearest facts first.
-  const around = useMemo(() => {
-    if (!me) return []
-    const out: { what: string; name: string; at: [number, number] }[] = []
-    const next = t.focus.next ?? t.focus.current
-    if (next?.item.lat != null && next.item.lng != null)
-      out.push({ what: 'Next', name: next.item.place || next.item.text, at: [next.item.lat, next.item.lng] })
-    const night = nightAt(t.pack, t.plan, t.line, t.now, t.done)
-    const bed = night?.kind === 'bed' ? night.day?.stay : undefined
-    if (bed?.lat != null && bed.lng != null) out.push({ what: 'Tonight', name: bed.area, at: [bed.lat, bed.lng] })
-    let best: { d: number; name: string; at: [number, number] } | undefined
-    for (const s of Object.values(t.pack.streets ?? {}) as Streets[]) {
-      if (kmBetween(me.at, s.at as [number, number]) > 30) continue
-      const lat = 1 / 111_320
-      const lng = lat / Math.cos((s.at[0] * Math.PI) / 180)
-      for (const [kind, x, y, name] of s.pois) {
-        if (kind !== 'h') continue
-        const at: [number, number] = [s.at[0] + y * lat, s.at[1] + x * lng]
-        const d = kmBetween(me.at, at)
-        if (!best || d < best.d) best = { d, name: name || 'Hospital', at }
-      }
+
+  // ---------- what he may need ----------
+  const needs = useMemo(() => {
+    if (!from || !ground.town) return []
+    const tn = ground.town
+    return NEED.flatMap((want) => {
+      const n = nearest(tn, want, from)
+      const metres = n ? (ground.walks?.to(n.at).metres ?? n.metres) : Number.POSITIVE_INFINITY
+      // Most banks have a machine at the door. One close by beats a sure one far away, but it is called a bank.
+      const bank = want === 'a' && metres > 700 ? nearest(tn, 'k', from) : undefined
+      const there = bank ? (ground.walks?.to(bank.at).metres ?? bank.metres) : Number.POSITIVE_INFINITY
+      if (there < metres * 0.6 && there < 3500) return [{ k: 'k', metres: there }]
+      return metres < 3500 ? [{ k: want as string, metres }] : []
+    })
+  }, [from, ground])
+  const missing = NEED.filter((k) => !needs.some((n) => n.k === k || (k === 'a' && n.k === 'k'))).map((k) =>
+    k === 'a' ? 'ATM' : (SIGN[k]?.say ?? '').toLowerCase(),
+  )
+  const need = (k: string) => {
+    if (!from || !ground.town) return
+    const again2 = typeof chosen === 'object' && chosen?.need === k
+    const turn = again2 ? skip + 1 : 0
+    const n = nearest(ground.town, k, from, turn)
+    if (!n) return
+    setSkip(turn)
+    const say = SIGN[k]?.say ?? ''
+    const g: Goal = {
+      id: 'other',
+      at: n.at,
+      need: k,
+      head: n.m.name ? say : turn ? 'Another one' : 'The nearest',
+      name: n.m.name || say,
+      glyph: SIGN[k]?.glyph ?? 'step',
     }
-    if (best) out.push({ what: 'Hospital', name: best.name, at: best.at })
-    return out
-  }, [me, t.focus, t.pack, t.plan, t.line, t.now, t.done])
-  const away = (at: [number, number]) => {
-    const d = me ? kmBetween(me.at, at) : 0
-    return d < 1 ? `${Math.round(d * 100) * 10} m` : `${d.toFixed(d < 20 ? 1 : 0)} km`
+    setChosen(g)
+    look(g)
   }
+
+  const eveningOf = (s: Stop) => {
+    const last = t.line.filter((m) => m.leg && !m.cannot && istDate(m.end) === s.date).at(-1)
+    const at = last && Number(istTime(last.end).slice(0, 2)) >= 12 ? last.end + 60_000 : istToMs(s.date, '20:00')
+    return { day: s.day, at }
+  }
+  // One thing he asked for is all he wants to read. The rest comes back with one tap.
+  const rows = typeof chosen === 'object' && chosen ? [chosen] : scene.goals
+  useEffect(() => {
+    if (chosen !== undefined) card.current?.scrollTo(0, 0)
+  }, [chosen])
   const sel = pick?.type === 'stop' ? pick.stop : pick?.type === 'spot' ? pick.spot : null
-  const far = sel && me ? kmBetween(me.at, sel.at) : null
-  const hasStreets = pick?.type === 'stop' && t.pack.streets?.[pick.stop.day]
+  const farOff = sel && me ? kmBetween(me.at, sel.at) : null
+  const street = ground.town && from && mine ? streetAt(ground.town, from) : undefined
+  const lost = mine && scene.start && kmBetween(mine.at, scene.start.at) > 40 ? kmBetween(mine.at, scene.start.at) : 0
+  const title = mine ? (street ? `On ${street}` : 'You are here') : shortName(scene.start?.name ?? here?.name ?? '')
+  const under = ahead
+    ? scene.riding
+      ? `Day ${ahead.day}: you get off here at ${scene.riding.till}`
+      : `Day ${ahead.day}, ${istTime(ahead.at)}, by the plan`
+    : mine
+      ? mine.acc > 400
+        ? `Only roughly: within ${kmText(mine.acc / 1000)}`
+        : `Your phone says so, within ${Math.max(5, Math.round(mine.acc / 5) * 5)} m`
+      : scene.start?.how === 'ahead'
+        ? `You get off here at ${scene.riding?.till}`
+        : t.phase === 'before'
+          ? 'It starts here'
+          : 'You are here, by the plan'
+  const words =
+    goal && road
+      ? `${goal.head}: ${goal.name}, ${road.foot ? `${minutes(road.km * 1000)} minutes on foot` : kmText(road.km)}, ${wind(road.deg)}.`
+      : ''
 
   return (
-    <main className="map">
+    <main className="map" data-level={level}>
       <h1 className="sr">Map</h1>
       <canvas
         ref={cv}
         role="img"
-        aria-label={`Map of India. ${walked.size} states walked, ${t.plan.states.length - walked.size} ahead.${here ? ` He is at ${here.name}.` : ''}`}
+        aria-label={
+          close
+            ? `Street map. ${title}. ${under}. ${words}`
+            : `Map of India. ${walked.size} states walked, ${t.plan.states.length - walked.size} ahead.${here ? ` He is at ${here.name}.` : ''}`
+        }
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
-        onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
+        onPointerCancel={lift}
       />
-      <p className="map-count">
-        <b>{walked.size}</b> of {t.plan.states.length}
-      </p>
-      <div className="map-tools">
-        {level > 0 && (
-          <button type="button" onClick={() => fitMe(fit())}>
-            All India
-          </button>
-        )}
-        {level === 1 && here ? (
-          <button
-            type="button"
-            onClick={() => {
-              const to = street()
-              if (to) fitMe(to)
-            }}
-          >
-            Streets
-          </button>
-        ) : (
-          here && (
-            <button type="button" onClick={() => fitMe(whole(here))}>
-              {t.phase === 'before' ? 'The start' : t.phase === 'after' ? 'The end' : 'Today'}
-            </button>
-          )
-        )}
-        <button type="button" onClick={locate}>
-          {me ? 'Me' : 'Find me'}
-        </button>
-      </div>
-      {!pick && level > 0 && around.length > 0 && (
-        <section className="map-card near">
-          {around.map((a) => (
-            <a key={a.what} href={`geo:${a.at.join(',')}?q=${a.at.join(',')}(${encodeURIComponent(a.name)})`}>
-              <small>{a.what}</small>
-              <b>{a.name}</b>
-              <span>{away(a.at)}</span>
-            </a>
-          ))}
-          <p className="dim">Straight line. The walk is longer. Tap one for directions.</p>
-        </section>
+      {close ? (
+        <p className="map-where" ref={head}>
+          <b>{title}</b>
+          <small>{under}</small>
+        </p>
+      ) : (
+        <p className="map-count" ref={head}>
+          <b>{walked.size}</b> of {t.plan.states.length}
+          {scene.riding && scene.start && t.phase === 'during' && (
+            <small>
+              On the way to {shortName(scene.start.name)}, {scene.riding.till}
+            </small>
+          )}
+        </p>
       )}
+      <div className="map-dock" ref={dock}>
+        <div className="map-zoom" ref={zoomer}>
+          <button type="button" aria-label="Closer" onClick={() => zoomBy(2)}>
+            +
+          </button>
+          <button type="button" aria-label="Further away" onClick={() => zoomBy(0.5)}>
+            −
+          </button>
+        </div>
+        <div className="map-tools" ref={tools}>
+          {level > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setPick(null)
+                setAhead(null)
+                fitMe(fit())
+              }}
+            >
+              All India
+            </button>
+          ) : (
+            <span aria-current="true">All India</span>
+          )}
+          {here &&
+            (level === 1 ? (
+              <span aria-current="true">{t.phase === 'before' ? 'The start' : t.phase === 'after' ? 'The end' : 'Today'}</span>
+            ) : (
+              <button type="button" onClick={openDay}>
+                {t.phase === 'before' ? 'The start' : t.phase === 'after' ? 'The end' : 'Today'}
+              </button>
+            ))}
+          {level === 2 ? (
+            <span aria-current="true">Streets</span>
+          ) : (
+            (level === 1 || ground.town) &&
+            from && (
+              <button type="button" onClick={openStreets}>
+                Streets
+              </button>
+            )
+          )}
+          <button type="button" className="find" onClick={locate} aria-busy={gps === 'looking'}>
+            {me ? 'Me' : gps === 'looking' ? 'Looking' : 'Find me'}
+          </button>
+        </div>
+        {close && (
+          <section className="map-near" ref={card} aria-label="Around you">
+            {gps === 'looking' && !me && (
+              <p className="map-note" role="status">
+                <b>Looking for you.</b> This works without signal, outdoors.
+              </p>
+            )}
+            {gps === 'denied' && !me && (
+              <p className="map-note" role="status">
+                <b>Location is off for this app.</b> The map shows where the plan says you are. To switch it on: phone settings, apps, your
+                browser, permissions, location.
+              </p>
+            )}
+            {gps === 'lost' && !me && (
+              <p className="map-note" role="status">
+                <b>No position yet.</b> Stand outside, away from the roof. I keep looking. Until then this is where the plan says you are.
+              </p>
+            )}
+            {lost > 0 && (
+              <p className="map-note" role="status">
+                <b>You are {kmText(lost)} from where the plan thinks.</b> If something broke, tell me on the first screen.
+              </p>
+            )}
+            {scene.stuck?.option && (
+              <a className="map-note red" {...link('/go')}>
+                <b>
+                  {scene.stuck.leg?.from} to {scene.stuck.leg?.to} is out of reach.
+                </b>{' '}
+                Choose what still goes.
+              </a>
+            )}
+            <ul>
+              {rows.map((g) => {
+                const r = wayTo(g.at)
+                const on = g === goal
+                const near = r && r.km < 0.06
+                // The plan gave the station's own point for "near the station". Its minutes are the better answer.
+                const about = near && g.soft && scene.boards.some((b) => kmBetween(b.at, g.at) < 0.06)
+                const back = SIGN[g.need ?? '']
+                return (
+                  <li key={g.id + g.at.join()} data-on={on}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setChosen(g.id === 'other' ? g : g.id)
+                        look(g)
+                      }}
+                    >
+                      <Sign
+                        glyph={g.glyph}
+                        round={back?.round}
+                        paper={
+                          back?.paper ??
+                          (g.id === 'ride' ? '#ffd21f' : g.id === 'bed' ? 'var(--way)' : g.glyph === 'eat' ? '#12804a' : 'var(--fg)')
+                        }
+                        ink={
+                          back?.ink ??
+                          (g.id === 'ride' ? '#1f1230' : g.id === 'bed' ? 'var(--on-way)' : g.glyph === 'eat' ? '#fff' : 'var(--bg)')
+                        }
+                      />
+                      <span className="what">
+                        {g.head && <small>{g.head}</small>}
+                        <b>{shortName(g.name)}</b>
+                      </span>
+                      {about && (
+                        <span className="far">
+                          <b>{g.walk ? `${g.walk} min` : 'Near'}</b>
+                          <small>{g.walk ? 'near here' : 'ask the way'}</small>
+                        </span>
+                      )}
+                      {r && !about && !g.vague && (
+                        <span className="far">
+                          <b>{near ? 'Here' : r.foot ? `${minutes(r.km * 1000)} min` : kmText(r.km)}</b>
+                          {!near && (
+                            <small>
+                              <Arrow deg={r.deg} />
+                              {r.foot ? kmText(r.km) : r.known ? 'by road' : 'straight line'}
+                              <i className="sr"> {wind(r.deg)}</i>
+                            </small>
+                          )}
+                        </span>
+                      )}
+                    </button>
+                    {on && (
+                      <p className="how">
+                        {g.say && <span>{g.say} </span>}
+                        {r && !g.vague && (!near || (about && g.tip)) && (
+                          <span>{(r.km > BAG_KM || about) && g.tip ? `${g.tip} ` : hint(r, ground.town, from, !mine)}</span>
+                        )}
+                        {!g.vague && (
+                          <a href={mapsUrl(g.at[0], g.at[1])} target="_blank" rel="noreferrer">
+                            Maps app
+                          </a>
+                        )}
+                        {g.id === 'other' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChosen(null)
+                              seen.current()
+                            }}
+                          >
+                            Back
+                          </button>
+                        )}
+                        {g.id === 'bed' && night?.kind === 'bed' && night.day?.showDriver && !ahead && (
+                          <button type="button" onClick={() => setDriver(night.kind === 'bed' ? (night.day ?? null) : null)}>
+                            Show the driver
+                          </button>
+                        )}
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            {scene.night && <p className="map-note">{scene.night}</p>}
+            {ground.town ? (
+              <div className="needs">
+                {needs.map(({ k, metres }) => {
+                  const s = SIGN[k]
+                  if (!s) return null
+                  return (
+                    <button key={k} type="button" aria-pressed={typeof chosen === 'object' && chosen?.need === k} onClick={() => need(k)}>
+                      <Sign glyph={s.glyph} paper={s.paper} ink={s.ink} round={s.round} />
+                      <small>{s.say}</small>
+                      <b>{kmText(metres / 1000)}</b>
+                    </button>
+                  )
+                })}
+                {missing.length > 0 && <p style={{ gridColumn: `span ${missing.length}` }}>Not mapped: {missing.join(', ')}</p>}
+              </div>
+            ) : (
+              <p className="map-note">No streets are saved for this place. Places, distances and directions are right.</p>
+            )}
+          </section>
+        )}
+      </div>
       {pick?.type === 'stop' && (
         <section className="map-card">
           <p className="dim">
             Day {pick.stop.day} · {prettyDate(pick.stop.date)}
-            {far !== null && ` · ${far < 1 ? `${Math.round(far * 1000)} m` : `${far.toFixed(far < 20 ? 1 : 0)} km`} from you`}
+            {farOff !== null && ` · ${kmText(farOff)} from you`}
           </p>
           <h2>{pick.stop.name}</h2>
           {pick.stop.states.at(-1) && (
@@ -704,10 +1096,17 @@ export function MapView() {
             <a {...link(`/plan/${pick.stop.day}`)} className="btn main">
               Open the day
             </a>
-            <button type="button" className="btn" onClick={() => fitMe({ x: pick.stop.x, y: pick.stop.y, k: 150 })}>
-              {hasStreets ? 'Streets' : 'Closer'}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setAhead(pick.stop.here ? null : eveningOf(pick.stop))
+                openStreets()
+              }}
+            >
+              Streets
             </button>
-            <a className="btn" href={`geo:${pick.stop.at.join(',')}?q=${pick.stop.at.join(',')}(${encodeURIComponent(pick.stop.name)})`}>
+            <a className="btn" href={mapsUrl(pick.stop.at[0], pick.stop.at[1])} target="_blank" rel="noreferrer">
               Maps app
             </a>
           </div>
@@ -718,139 +1117,314 @@ export function MapView() {
           <h2>{pick.spot.place}</h2>
           <p>{pick.spot.text}</p>
           <div className="row">
-            <a className="btn" href={`geo:${pick.spot.at.join(',')}?q=${pick.spot.at.join(',')}(${encodeURIComponent(pick.spot.place)})`}>
+            <a className="btn" href={mapsUrl(pick.spot.at[0], pick.spot.at[1])} target="_blank" rel="noreferrer">
               Maps app
             </a>
           </div>
         </section>
       )}
+      {driver && <ShowDriver day={driver} onClose={() => setDriver(null)} />}
     </main>
   )
 }
 
-/** Real streets around one place, from OpenStreetMap, packed in the trip so they open without signal. */
-function streets(g: CanvasRenderingContext2D, s: Streets, v: View, W: number, H: number, night: boolean, key: string) {
-  const [ox, oy] = project(s.at[0], s.at[1])
-  if (Math.abs(ox - v.x) * v.k > W + 900 || Math.abs(oy - v.y) * v.k > H + 900) return
-  const u = unitsPerKm(s.at[0]) / 1000
-  const wide = [0, 13, 9, 6.5, 4, 2.4] as const
-  const trace = (pts: number[]) => {
-    g.beginPath()
-    for (let i = 0; i < pts.length; i += 2) g[i ? 'lineTo' : 'moveTo'](ox + (pts[i] as number) * u, oy - (pts[i + 1] as number) * u)
-  }
-  g.save()
-  g.lineJoin = 'round'
-  g.lineCap = 'round'
-  for (const p of s.water) {
-    trace(p)
-    g.fillStyle = night ? '#16407a' : '#8cc7d6'
-    g.fill()
-  }
-  for (const pass of [0, 1])
-    for (const [cls, pts] of s.roads) {
-      if (cls === 0) {
-        if (!pass) continue
-        trace(pts)
-        g.strokeStyle = key === '#0b1026' ? '#8e97c0' : key
-        g.lineWidth = 3 * u
-        g.setLineDash([9 * u, 7 * u])
-        g.stroke()
-        g.setLineDash([])
-        continue
-      }
-      trace(pts)
-      const w = Math.max((wide[cls as 1] ?? 3) * u, (cls < 3 ? 2 : 1) / v.k)
-      g.lineWidth = pass ? w : w + 3 / v.k
-      g.strokeStyle = pass
-        ? night
-          ? cls < 3
-            ? '#e2b660'
-            : '#7c86b4'
-          : cls < 3
-            ? '#ffc861'
-            : '#ffffff'
-        : night
-          ? '#0b1026'
-          : 'rgba(31,18,48,.4)'
-      g.stroke()
+type Way = { km: number; known: boolean; w?: { metres: number; path: number[]; by: string[] }; deg: number; foot: boolean }
+/** The way in words. If the map knows none, it says that this is only a direction. */
+function hint(r: Way, tn: Town | undefined, from: At | undefined, atStation: boolean): string {
+  if (!r.known || !r.w || !tn || !from)
+    return r.foot
+      ? `Go ${wind(r.deg)}. This is a straight line, the walk is longer. Ask the way. `
+      : `It lies to the ${wind(r.deg)}. The road is longer than this line.${r.km < 30 ? ' Take an auto or a cab.' : ''} `
+  const side = atStation ? exitSide(tn, from, r.w) : undefined
+  return `${side ? `Your way starts on the ${side} side of the tracks. ` : ''}${r.w.by.length ? `By ${r.w.by.join(', then ')}. ` : `Go ${wind(r.deg)}, as the map shows. `}`
+}
+
+const degrees = ([x, y]: At): At => {
+  // The other way round than project(): map units back to a place, for a tap.
+  const [x0, y0] = project(0, 0)
+  const [x1] = project(0, 1)
+  const lng = (x - x0) / (x1 - x0)
+  const r = 180 / Math.PI
+  const lat = r * (2 * Math.atan(Math.exp(((y0 - y) / (x1 - x0)) * (1 / r))) - Math.PI / 2)
+  return [lat, lng]
+}
+
+/** The thing under the thumb. A thumb is 44 pixels wide, a sign is not. */
+function touched(list: Thing[], p: At, S: (x: number, y: number) => At): Thing | undefined {
+  let best: { d: number; t: Thing } | undefined
+  for (const t of list) {
+    if (t.look === 'you') continue
+    const [x, y] = t.look === 'edge' ? [t.x, t.y] : S(...t.at)
+    const [dx, dy] = [x - t.x, y - t.y]
+    for (const b of [t.box, t.words]) {
+      if (!b) continue
+      const cx = Math.max(b[0] + dx - p[0], 0, p[0] - b[0] - dx - b[2])
+      const cy = Math.max(b[1] + dy - p[1], 0, p[1] - b[1] - dy - b[3])
+      const d = Math.hypot(cx, cy) + (t.goal ? 0 : t.mark && t.look === 'land' ? 6 : 3)
+      if (d < 22 && (!best || d < best.d)) best = { d, t }
     }
-  g.restore()
-  if (v.k < 70) return
-  const MARK: Record<string, [string, string]> = {
-    h: ['+', '#d02030'],
-    p: ['Rx', '#1b8a4b'],
-    a: ['₹', '#2a4fb0'],
-    s: ['ST', '#1f1230'],
-    b: ['B', '#1f1230'],
-    w: ['W', '#2b7f96'],
-    c: ['P', '#24478f'],
   }
-  // Hospitals first. A mark or a name that would sit on another one waits until he comes closer.
-  const taken: [number, number, number, number][] = []
+  return best?.t
+}
+
+function base(
+  g: CanvasRenderingContext2D,
+  v: View,
+  W: number,
+  H: number,
+  dpr: number,
+  busy: boolean,
+  key: string,
+  paint: (g: CanvasRenderingContext2D, v: View, W: number, H: number) => void,
+) {
+  const w = W + 2 * SPARE
+  const h = H + 2 * SPARE
+  layer.cv ??= document.createElement('canvas')
+  const cv = layer.cv
+  const full = `${key}|${w}|${h}|${dpr}`
+  const old = layer.key === full ? layer.v : null
+  const f = old ? v.k / old.k : 0
+  /** Where the middle of the picture lies on the screen now. */
+  const cx = old ? (old.x - v.x) * v.k : 0
+  const cy = old ? (old.y - v.y) * v.k : 0
+  const covers = old && Math.abs(cx) + W / 2 <= (w / 2) * f && Math.abs(cy) + H / 2 <= (h / 2) * f
+  const good = busy ? covers && f > 0.6 && f < 1.9 : covers && f === 1
+  if (!good) {
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr)
+      cv.height = Math.round(h * dpr)
+    }
+    const b = cv.getContext('2d')
+    if (!b) return
+    b.setTransform(dpr, 0, 0, dpr, 0, 0)
+    paint(b, v, w, h)
+    layer.v = v
+    layer.key = full
+  }
+  const o = layer.v as View
+  const s = v.k / o.k
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  const x = ((o.x - v.x) * v.k + W / 2 - (w / 2) * s) * dpr
+  const y = ((o.y - v.y) * v.k + H / 2 - (h / 2) * s) * dpr
+  g.imageSmoothingQuality = 'medium'
+  // At the same scale the picture sits on whole pixels, or it would look out of focus.
+  if (s === 1) g.drawImage(cv, Math.round(x), Math.round(y))
+  else g.drawImage(cv, x, y, cv.width * s, cv.height * s)
+}
+
+function paintBase(
+  g: CanvasRenderingContext2D,
+  v: View,
+  W: number,
+  H: number,
+  dpr: number,
+  walked: ReadonlySet<StateCode>,
+  ink: Ink,
+  towns: Town[],
+  again: () => void,
+) {
+  g.fillStyle = ink.sea
+  g.fillRect(0, 0, W, H)
+  const flat = Math.min(1, Math.max(0, (v.k - 55) / (STREET - 55)))
+  const map = () => g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (W / 2 - v.x * v.k), dpr * (H / 2 - v.y * v.k))
+  if (flat < 1) {
+    map()
+    country(g, v, walked, ink, again)
+  }
+  if (flat > 0) {
+    const near = [...towns].sort((a, b) => {
+      const d = (t: Town) => {
+        const [x, y] = project(...t.at)
+        return Math.hypot(x - v.x, y - v.y)
+      }
+      return d(a) - d(b)
+    })[0]
+    g.fillStyle = groundOf(g, near, ink)
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.globalAlpha = flat
+    g.fillRect(0, 0, W, H)
+    g.globalAlpha = 1
+  }
+  map()
+  const seen = Math.min(1, Math.max(0, (v.k - 9) / 9))
+  for (const t of towns) town(g, t, v, ink, seen)
+}
+
+/** Blue like every phone draws it: the ring is how sure the phone is. */
+function ring(g: CanvasRenderingContext2D, [x, y]: At, r: number) {
+  g.beginPath()
+  g.arc(x, y, Math.max(16, r), 0, 7)
+  g.fillStyle = 'rgba(28,110,242,.2)'
+  g.fill()
+  g.lineWidth = 2
+  g.strokeStyle = 'rgba(28,110,242,.75)'
+  g.stroke()
+}
+
+/** Everything that is written on the map of the country and of one day. */
+function far(
+  g: CanvasRenderingContext2D,
+  o: {
+    v: View
+    W: number
+    H: number
+    S: (x: number, y: number) => At
+    ink: Ink
+    stops: Stop[]
+    spots: Spot[]
+    seat: At | null
+    here?: Stop
+    /** On the way: the place where he gets down. */
+    to?: string
+    me: { at: At; acc: number } | null
+    scale: At
+  },
+) {
+  const { v, W, H, S, ink, stops, spots, seat, here, me } = o
+  const { night, key, blank, mark, fg } = ink
+  // The count in the corner is there first.
+  const taken: Box[] = [
+    [0, 0, 130, 74],
+    [o.scale[0] - 14, o.scale[1] - 26, 124, 36],
+  ]
   const free = (x: number, y: number, w: number, h: number) => {
-    if (taken.some(([a, b, c, d]) => x < a + c && x + w > a && y < b + d && y + h > b)) return false
+    if (taken.some(([a, b, c2, d]) => x < a + c2 && x + w > a && y < b + d && y + h > b)) return false
     taken.push([x, y, w, h])
     return true
   }
-  const first = 'hspcabw'
-  for (const [kind, x, y, name] of [...s.pois].sort((a, b) => first.indexOf(a[0]) - first.indexOf(b[0]))) {
-    const m = MARK[kind]
-    if (!m) continue
-    const X = (ox + x * u - v.x) * v.k
-    const Y = (oy - y * u - v.y) * v.k
-    if (Math.abs(X) > W || Math.abs(Y) > H || !free(X - 9, Y - 9, 18, 18)) continue
-    g.save()
-    g.translate(ox + x * u, oy - y * u)
-    g.scale(1 / v.k, 1 / v.k)
-    g.beginPath()
-    g.arc(0, 0, 9, 0, 7)
-    g.fillStyle = m[1]
-    g.fill()
-    g.fillStyle = '#fff'
-    g.font = '800 11px Anek, system-ui, sans-serif'
-    g.textAlign = 'center'
-    g.fillText(m[0], 0, 4)
-    g.font = '600 12px Anek, system-ui, sans-serif'
-    const long = name && name.length > 26 ? `${name.slice(0, 24)}…` : name
-    const wide = long ? g.measureText(long).width : 0
-    if (long && v.k > (kind === 'h' ? 150 : 420) && free(X - wide / 2 - 3, Y + 11, wide + 6, 15)) {
-      g.lineWidth = 3
-      g.strokeStyle = night ? '#0b1026' : PAPER
-      g.strokeText(long, 0, 22)
-      g.fillStyle = night ? '#fdf0d0' : m[1]
-      g.fillText(long, 0, 22)
-    }
-    g.restore()
+  const word = (
+    s: string,
+    x: number,
+    y: number,
+    size: number,
+    weight = 700,
+    color = night ? '#fdf0d0' : key,
+    halo = night ? '#0b1026' : blank,
+    /** The width of its mark. A word that would leave the screen stands on the other side of it. */
+    mark = 0,
+  ) => {
+    g.font = `${weight} ${size}px Anek, system-ui, sans-serif`
+    const w = g.measureText(s).width
+    if (mark && x + w > W - 4 && x - mark < W) x -= w + mark
+    if (!free(x - 2, y - size, w + 4, size + 5)) return
+    g.lineWidth = 4
+    g.strokeStyle = halo
+    g.lineJoin = 'round'
+    g.strokeText(s, x, y)
+    g.fillStyle = color
+    g.fillText(s, x, y)
   }
-}
-
-const BODY = [
-  'M41 78 L52 78 L46 105 L36 104 Z M36.4 101 L45.6 102 L39 127 L31 126 Z M31 122 L39 124 L38 132 L21 132 Q22 127 31 126 Z',
-  'M46 78 L56 78 L62 103 L53 106 Z M53.5 101 L62 101 L74 125 L66 129 Z M66 124 L74 122 L82 128 L70 134 Z',
-  'M60 36 Q79 34 80 53 Q81 74 65 76 L56 74 Z M39 38 Q50 31 62 37 L61 62 L64 86 Q50 92 37 85 L41 60 Z M43 30 L55 30 L56 41 L43 41 Z',
-  'M37 21 Q36 9 48 8 Q60 8 60 20 Q60 32 49 33 Q40 33 39 27 L34.5 25.5 Z M33 14 Q47 0 62 11 L66 16 L58 18 Q46 13 36 19 Z',
-  'M43 41 Q50 39 51 46 L42 64 L25 63 L25 56 L37 56 Z M23.5 34 L27 33.4 L17.4 133 L14 133 Z',
-]
-let body: Path2D | null = null
-/** The same walker as everywhere, standing on the spot, with a halo so he is found at a glance. */
-function walker(g: CanvasRenderingContext2D, x: number, y: number, ink: string, mark: string) {
-  body ??= new Path2D(BODY.join(' '))
-  g.save()
-  g.translate(x, y)
-  g.beginPath()
-  g.arc(0, 0, 7, 0, 7)
-  g.fillStyle = mark
-  g.fill()
-  g.lineWidth = 2
-  g.strokeStyle = ink
-  g.stroke()
-  g.scale(-0.34, 0.34)
-  g.translate(-46, -136)
-  g.lineWidth = 14
-  g.lineJoin = 'round'
-  g.strokeStyle = PAPER
-  g.stroke(body)
-  g.fillStyle = '#1f1230'
-  g.fill(body)
-  g.restore()
+  const w0 = seat && S(...seat)
+  if (w0) taken.push([w0[0] - 16, w0[1] - 46, 36, 54])
+  const order = [...stops].sort((a, b) => Number(b.here) - Number(a.here))
+  const piled = heaps(stops, v.k)
+  for (const h of piled) {
+    let [x, y] = S(h.reduce((n, s) => n + s.x, 0) / h.length, h.reduce((n, s) => n + s.y, 0) / h.length)
+    const [a, b] = [h[0]?.day ?? 0, h.at(-1)?.day ?? 0]
+    const says = b - a === h.length - 1 ? `${a}–${b}` : `${h.length} days`
+    g.font = '800 13px Anek, system-ui, sans-serif'
+    const w = g.measureText(says).width + 20
+    // He stands in front of his own days, so the mark steps down from under his feet.
+    if (w0 && Math.abs(x - w0[0]) < w / 2 + 18 && y > w0[1] - 60 && y < w0[1] + 22) y = w0[1] + 24
+    // On a small screen two piles may meet. The later one makes room.
+    const spot = [
+      [0, 0],
+      [0, 28],
+      [0, -28],
+      [w, 0],
+      [-w, 0],
+      [w * 0.7, 28],
+    ].find(([a, b]) => free(x + (a as number) - w / 2, y + (b as number) - 13, w, 26))
+    if (spot) {
+      x += spot[0] as number
+      y += spot[1] as number
+    }
+    g.beginPath()
+    g.roundRect(x - w / 2, y - 13, w, 26, 13)
+    g.fillStyle = h.every((s) => s.left) ? mark : night ? '#fdf0d0' : blank
+    g.fill()
+    g.lineWidth = 2
+    g.strokeStyle = night ? '#0b1026' : key
+    g.stroke()
+    g.fillStyle = h.every((s) => s.left) ? (night ? '#1a0f08' : '#fff') : key
+    g.textAlign = 'center'
+    g.fillText(says, x, y + 4.6)
+    g.textAlign = 'left'
+  }
+  for (const s of order) {
+    if (piled.some((h) => h.includes(s))) continue
+    const [x, y] = S(s.x, s.y)
+    if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
+    // Under his feet there is already his own mark.
+    if (w0 && Math.hypot(x - w0[0], y - w0[1]) < 24) continue
+    // Where days lie on top of each other, the later ones are a plain dot until he comes closer.
+    const wide = v.k < 1.1 ? 7.5 : 11
+    const tight = order.some((p) => p !== s && p.day < s.day && Math.hypot((p.x - s.x) * v.k, (p.y - s.y) * v.k) < wide * 1.5)
+    // Two nights in one town are one mark.
+    if (tight && order.some((p) => p.day < s.day && Math.hypot((p.x - s.x) * v.k, (p.y - s.y) * v.k) < 6)) continue
+    const r = tight ? 4 : wide
+    g.beginPath()
+    g.arc(x, y, r, 0, 7)
+    g.fillStyle = s.left ? mark : night ? '#fdf0d0' : blank
+    g.fill()
+    g.lineWidth = 2
+    g.strokeStyle = night ? '#0b1026' : key
+    g.stroke()
+    g.fillStyle = s.left ? (night ? '#1a0f08' : '#fff') : key
+    g.font = `800 ${v.k < 1.1 ? 9.5 : 12}px Anek, system-ui, sans-serif`
+    g.textAlign = 'center'
+    if (!tight) g.fillText(String(s.day), x, y + (v.k < 1.1 ? 3.4 : 4.3))
+    g.textAlign = 'left'
+    taken.push([x - r, y - r, r * 2, r * 2])
+  }
+  if (w0) {
+    walker(g, w0[0], w0[1], night ? '#fdf0d0' : key, mark)
+    const name = o.to
+      ? `To ${shortName(o.to)}`
+      : here && Math.hypot((here.x - (seat as At)[0]) * v.k, (here.y - (seat as At)[1]) * v.k) < 30
+        ? here.name
+        : ''
+    if (name) word(name, w0[0] + 20, w0[1] + 5, 16, 800, undefined, undefined, 40)
+  }
+  for (const s of order) {
+    const [x, y] = S(s.x, s.y)
+    if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
+    if (v.k > 0.62) word(s.name, x + 15, y + 5, 14, 650, undefined, undefined, 30)
+  }
+  if (v.k > 26)
+    for (const s of spots) {
+      const [x, y] = S(s.x, s.y)
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue
+      if (!free(x - 7, y - 7, 14, 14)) continue
+      g.beginPath()
+      g.arc(x, y, 6, 0, 7)
+      g.fillStyle = s.kind === 'eat' ? '#2c8f56' : s.kind === 'move' ? (night ? '#fdf0d0' : key) : mark
+      g.fill()
+      g.lineWidth = 2
+      g.strokeStyle = blank
+      g.stroke()
+      word(s.place.length > 30 ? `${s.place.slice(0, 28)}…` : s.place, x + 10, y + 5, 13, 650, undefined, undefined, 20)
+    }
+  if (v.k < 26)
+    for (const [id, s] of Object.entries(INDIA.states)) {
+      const [x, y] = S(...(s.c as At))
+      const n = v.k > 1.5 ? STATES[id as StateCode].name : id
+      const size = v.k > 1.5 ? 14 : 11
+      g.font = `600 ${size}px Anek, system-ui, sans-serif`
+      const w = g.measureText(n).width
+      g.globalAlpha = 0.72
+      word(n, x - w / 2, y + 4, size, 600, fg, 'transparent')
+      g.globalAlpha = 1
+    }
+  if (me) {
+    const at = S(...project(...me.at))
+    ring(g, at, (me.acc / 1000) * unitsPerKm(me.at[0]) * v.k)
+    g.beginPath()
+    g.arc(at[0], at[1], 7, 0, 7)
+    g.fillStyle = '#1c6ef2'
+    g.fill()
+    g.lineWidth = 3
+    g.strokeStyle = '#fff'
+    g.stroke()
+  }
 }
