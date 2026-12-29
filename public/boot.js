@@ -42,6 +42,19 @@
     p.className = 'b-go'
     p.textContent = page === 'go' ? 'Your trip is coming to this phone. After this one time it opens without a signal.' : 'One moment.'
     boot.append(p)
+    // Whoever opens this in trouble does not wait for anything.
+    const q = document.createElement('p')
+    q.className = 'b-go b-call'
+    for (const [n, what] of [
+      ['112', 'Danger'],
+      ['139', 'Trains'],
+    ]) {
+      const a = document.createElement('a')
+      a.href = `tel:${n}`
+      a.textContent = `${what} ${n}`
+      q.append(a)
+    }
+    boot.append(q)
   }
   if (!boot || (page && page !== 'walk') || !S[slug]) return
   const el = (tag, cls) => {

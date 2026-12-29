@@ -172,3 +172,20 @@ test.describe('the light version', () => {
     await expect(page.getByText('28 states. One person walking.')).toBeInViewport()
   })
 })
+
+test('the companion on a slow line shows the two numbers that cannot wait', async ({ page, context }) => {
+  let free = () => {}
+  const held = new Promise<void>((ok) => {
+    free = ok
+  })
+  await context.route(/App-.*\.js/, async (r) => {
+    await held
+    await r.continue().catch(() => {})
+  })
+  await page.goto('/go', { waitUntil: 'commit' })
+  await expect(page.getByRole('link', { name: 'Danger 112' })).toHaveAttribute('href', 'tel:112')
+  await expect(page.getByRole('link', { name: 'Trains 139' })).toBeVisible()
+  await expect.poll(() => page.locator('.b-call').evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
+  free()
+  await expect(page.locator('#boot')).toHaveCount(0, { timeout: 20_000 })
+})

@@ -1028,21 +1028,21 @@
   {
     "id": "sk-2",
     "state": "SK",
-    "place": "Blue Duke, Dzongu",
-    "title": "The state butterfly, sunbathing",
-    "alt": "A large blue and green butterfly with a white band across its wings lies flat and open on grey stone.",
-    "w": 2200,
-    "h": 1467,
+    "place": "Tsomgo Lake",
+    "title": "It snowed on the yak too",
+    "alt": "A black yak with a white face, red wool wound around its horns and snowflakes in its hair, stands at the edge of a grey mountain lake.",
+    "w": 1650,
+    "h": 2200,
     "focal": [
-      0.45,
-      0.55
+      0.485,
+      0.42
     ],
-    "author": "Thamblyok",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Thamblyok",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Open_wing_basking_upon_cemented_floor_of_Bassarona_durga_(Moore,_1858)_-_Blue_Duke_WLB_IMG_4446.jpg",
-    "taken": "2023-06"
+    "author": "Sivakumar",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sivakumar",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:YakInChanguLake.JPG",
+    "taken": "2012-04"
   },
   {
     "id": "sk-3",
