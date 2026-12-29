@@ -219,6 +219,21 @@ export function focusAt(list: Moment[], at: number, done: ReadonlySet<string>): 
   return { current, next: ahead[0], later: ahead.slice(1, 5), ...(stuck ? { stuck } : {}) }
 }
 
+/**
+ * The state he is in at this moment, not the one the day ends in: breakfast in Gangtok is Sikkim even if the night train is not.
+ * On the way, the second half of a journey belongs to where it goes.
+ */
+export function stateAt(list: Moment[], at: number): StateCode | undefined {
+  let s: StateCode | undefined
+  for (const m of list) {
+    if (m.start > at) break
+    if (m.cannot) continue
+    if (m.item.state) s = m.item.state
+    if (m.leg && at >= (m.start + m.end) / 2) s = m.leg.states.at(-1) ?? s
+  }
+  return s ?? list.find((m) => m.item.state)?.item.state
+}
+
 /** The leg he means when he says "it broke": the one he is on or has just missed, and the one after it. */
 export function legsInHand(list: Moment[], at: number, done: ReadonlySet<string>): { gone?: Moment; next?: Moment } {
   const legs = list.filter((m) => m.leg && !m.cannot && !done.has(m.key))

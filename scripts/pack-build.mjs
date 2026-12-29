@@ -18,6 +18,7 @@ const vite = await createServer({
 })
 const { runsOn, fogHit, buildPlan, problemsIn, repairs, leaves, departure, arrival, legsOn, moments } =
   await vite.ssrLoadModule('/src/core/planner.ts')
+const { STATES } = await vite.ssrLoadModule('/src/atlas/states.ts')
 const { bookings } = await vite.ssrLoadModule('/src/core/bookings.ts')
 const { istToMs } = await vite.ssrLoadModule('/src/core/clock.ts')
 const { checkPack, readPackFile } = await vite.ssrLoadModule('/src/core/pack.ts')
@@ -106,6 +107,26 @@ for (const p of rules?.permits ?? []) {
   p.steps = p.steps?.map((t) => t.replace(/^\d+\.\s*/, ''))
 }
 
+// Which state a place is in, from the same shapes the map is drawn with.
+const fine = '.cache/geo/placed.geojson'
+const codeOf = new Map(Object.entries(STATES).map(([c, x]) => [x.name, c]))
+const shapes = !fs.existsSync(fine)
+  ? null
+  : JSON.parse(fs.readFileSync(fine, 'utf8')).features.map((f) => ({
+      code: codeOf.get(f.properties.ST_NM),
+      polys: f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates,
+    }))
+if (!shapes) bad(`${fine} is missing: run node scripts/geo-build.mjs, or the app cannot tell which state a moment is in`)
+const inRing = (r, x, y) => {
+  let odd = false
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [[ax, ay], [bx, by]] = [r[i], r[j]]
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd
+  }
+  return odd
+}
+const stateOf = (lat, lng) =>
+  shapes?.find((s) => s.polys.some((p) => inRing(p[0], lng, lat) && !p.slice(1).some((h) => inRing(h, lng, lat))))?.code
 // One step per leg carries the leg: the moment it leaves. "Get down at Gaya" must not say "be there by".
 const legById = new Map(legs.map((l) => [l.id, l]))
 const mark = (d) => {
@@ -148,6 +169,7 @@ const mark = (d) => {
       })
     }
   }
+  for (const t of line) if (t.lat && t.lng) t.state = stateOf(t.lat, t.lng)
   return {
     ...d,
     timeline: line
@@ -233,7 +255,10 @@ const pack = {
   problems: mine.problems ?? blocks.flatMap(([, b]) => b?.problems ?? []),
   couldNotVerify: mine.couldNotVerify ?? [...blocks.flatMap(([, b]) => b?.couldNotVerify ?? []), ...(rules?.couldNotVerify ?? [])],
   budget: mine.budget ?? { totalInr: 0, perDayInr: 0, note: '' },
-  todo: mine.todo ?? [],
+  todo: (mine.todo ?? []).map((t) => {
+    const [, d, m] = /^(\d{1,2}) (Dec|Jan)\b/.exec(t.deadline ?? '') ?? []
+    return d ? { ...t, on: `${m === 'Dec' ? '2026-12' : '2027-01'}-${d.padStart(2, '0')}` } : t
+  }),
 }
 const streets = read('private/plan/streets.json')
 if (streets) pack.streets = streets

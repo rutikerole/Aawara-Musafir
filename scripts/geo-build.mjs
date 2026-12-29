@@ -53,6 +53,23 @@ execFileSync(
   ],
   { stdio: 'ignore' },
 )
+// Finer shapes, only for asking "which state is this place in" when the trip pack is made. Never shipped.
+execFileSync(
+  'npx',
+  [
+    'mapshaper',
+    '.cache/geo/Admin2.shp',
+    '-clean',
+    '-simplify',
+    'interval=150',
+    'keep-shapes',
+    '-o',
+    '.cache/geo/placed.geojson',
+    'format=geojson',
+    'precision=0.0001',
+  ],
+  { stdio: 'ignore' },
+)
 const g = JSON.parse(fs.readFileSync('.cache/geo/states.geojson'))
 const polys = (x) => (!x ? [] : x.type === 'Polygon' ? [x.coordinates] : x.coordinates)
 const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))

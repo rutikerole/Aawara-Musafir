@@ -5,6 +5,7 @@ import { duration, isNight, now } from '../core/clock'
 import { askToPersist, layBallast } from '../core/db'
 import { rescueAll } from '../core/journal'
 import { fetchPack, packLink, savePack } from '../core/pack'
+import { stateAt } from '../core/planner'
 import { replayTyped } from '../core/typed'
 import { shareOrSave, Toasts, toast } from '../ui/kit'
 import { go, link, usePath } from '../ui/router'
@@ -237,7 +238,8 @@ function Everything({ path }: { path: string }) {
   }, [])
 
   const day = trip?.day?.type === 'trip' ? trip.day.src : trip?.line.find((m) => m.start > at)?.day
-  const inks = STATES[day?.states.at(-1) ?? 'MH'].inks
+  const here = (trip?.phase === 'during' && stateAt(trip.line, at)) || day?.states[0]
+  const inks = STATES[here ?? 'MH'].inks
   useEffect(() => {
     const r = document.documentElement
     r.dataset.light = night ? 'night' : 'day'
@@ -277,7 +279,7 @@ function Everything({ path }: { path: string }) {
             ) : path.split('/')[2] ? (
               <TroubleView id={path.split('/')[2] ?? ''} />
             ) : (
-              <Help code={day?.states.at(-1)} />
+              <Help code={here} />
             )}
           </TripContext.Provider>
         ) : trip === null ? (

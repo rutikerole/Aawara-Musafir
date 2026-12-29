@@ -112,6 +112,8 @@ export interface TimelineItem extends Claim {
   lng?: number | null
   mins?: number | null
   legId?: string | null
+  /** The state this place lies in, worked out from its coordinates when the pack is made. */
+  state?: StateCode
   /** A suggestion of ours (sleep, eat, wash), not a fact about the world. It carries no trust mark. */
   choice?: boolean
 }
@@ -266,5 +268,6 @@ export interface TripPack {
   rules?: Rule[]
   streets?: Record<number, Streets>
   budget: { totalInr: number; perDayInr: number; note: string }
-  todo: { id: string; title: string; why: string; deadline?: string | null; url?: string | null; minutes?: number }[]
+  /** `on` is the day it has to be done by, so one that falls during the trip comes up on that day. */
+  todo: { id: string; title: string; why: string; deadline?: string | null; on?: string; url?: string | null; minutes?: number }[]
 }

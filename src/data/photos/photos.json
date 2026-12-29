@@ -1,1 +1,1731 @@
-[]
+[
+  {
+    "id": "mh-1",
+    "state": "MH",
+    "place": "Rajgad Fort, Pune district",
+    "title": "Rajgad in dry gold grass",
+    "alt": "A black basalt crag stands on a long stepped ridge of dry golden grass and green scrub under a wide blue sky.",
+    "w": 2200,
+    "h": 1145,
+    "focal": [
+      0.77,
+      0.45
+    ],
+    "author": "Cj.samson",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Cj.samson",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bali_Khila_Rajgad_Maharashtra.jpg",
+    "taken": "2012-12"
+  },
+  {
+    "id": "mh-2",
+    "state": "MH",
+    "place": "Bedse Caves, near Lonavala",
+    "title": "The quiet hall at Bedse",
+    "alt": "Rows of leaning stone pillars lead to a rounded stone stupa at the end of a dark, vaulted hall cut into rock.",
+    "w": 2200,
+    "h": 1363,
+    "focal": [
+      0.505,
+      0.52
+    ],
+    "author": "Soumitra Inamdar",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Soumitra911",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bedse_Caves.jpg",
+    "taken": "2009-08"
+  },
+  {
+    "id": "mh-3",
+    "state": "MH",
+    "place": "Dhobi Ghat, Mahalaxmi, Mumbai",
+    "title": "Washing day at Dhobi Ghat",
+    "alt": "Black and white picture of men bent over stone wash tubs as one swings a wet cloth and throws a wide arc of water drops.",
+    "w": 2200,
+    "h": 1318,
+    "focal": [
+      0.5,
+      0.45
+    ],
+    "author": "Rajarshi MITRA from Mumbai, India",
+    "authorUrl": "",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Working_class_hero!_(8619346365).jpg",
+    "taken": "2013-03"
+  },
+  {
+    "id": "ga-1",
+    "state": "GA",
+    "place": "Dudhsagar Falls, Western Ghats",
+    "title": "Three engines cross below Dudhsagar",
+    "alt": "White water pours down red rock and green forest above a stone railway bridge, where three blue and white engines are crossing.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.6,
+      0.78
+    ],
+    "author": "Purshi",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Purshi",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Dudhsagar_Falls_Triplet.jpg",
+    "taken": "2009-09"
+  },
+  {
+    "id": "ga-2",
+    "state": "GA",
+    "place": "Arambol beach, North Goa",
+    "title": "Pulling in the evening net",
+    "alt": "Fishermen, dark against a low sun, stretch a long net with floats across wet sand and shallow waves.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.355,
+      0.5
+    ],
+    "author": "Alexey Komarov",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Alexkom000",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:People_netting_fish_in_Arambol,_North_Goa,_India-2.jpg",
+    "taken": "2019-01"
+  },
+  {
+    "id": "ga-3",
+    "state": "GA",
+    "place": "Immaculate Conception Church, Panaji",
+    "title": "The church bell above Panjim",
+    "alt": "A large silver bell hangs in the white bell arch of a church, topped by a dark red cross against a plain blue sky.",
+    "w": 1456,
+    "h": 2200,
+    "focal": [
+      0.5,
+      0.58
+    ],
+    "author": "Ingo Mehling",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Imehling",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Panaji_-_Church_of_Our_Lady_of_the_Immaculate_Conception_-_Bell.jpg",
+    "taken": "2023-01"
+  },
+  {
+    "id": "ka-1",
+    "state": "KA",
+    "place": "Matanga Hill, Hampi",
+    "title": "Last light over Hampi’s boulders",
+    "alt": "From a high granite slope at sunset, a woman sits under a huge overhanging boulder and looks over heaps of golden rocks, palm groves, a river bend and an old temple bazaar street.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.27,
+      0.55
+    ],
+    "author": "Vyacheslav Argenberg",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Argenberg",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hampi,_India,_Rocky_landscape_of_Hampi,_Granite_rocks_of_Matanga_Hill.jpg",
+    "taken": "2011-02"
+  },
+  {
+    "id": "ka-2",
+    "state": "KA",
+    "place": "Kapu (Kaup) Beach lighthouse, Udupi district",
+    "title": "The lighthouse on Kapu rock",
+    "alt": "From the air, a black-and-white banded lighthouse stands on a bare rock headland between a green sea, a sandy creek and thick coconut palms, with fishing boats drawn up on the beach.",
+    "w": 2200,
+    "h": 1648,
+    "focal": [
+      0.47,
+      0.45
+    ],
+    "author": "KshitizBathwal / Skyscape Photography",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:KshitizBathwal",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Kapu_Beach_Lighthouse_.jpg",
+    "taken": "2018-02"
+  },
+  {
+    "id": "ka-3",
+    "state": "KA",
+    "place": "Gommateshwara statue, Shravanabelagola",
+    "title": "Washing the giant’s feet",
+    "alt": "A woman in white pours water from a small copper pot over the enormous stone feet of the Bahubali statue, with coconuts and a small brass figure in the foreground.",
+    "w": 1427,
+    "h": 2200,
+    "focal": [
+      0.52,
+      0.7
+    ],
+    "author": "Dey.sandip",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Gomateswara,_Shravanabelagola.jpg",
+    "taken": "2016-09"
+  },
+  {
+    "id": "kl-1",
+    "state": "KL",
+    "place": "Poovar beach, Thiruvananthapuram district",
+    "title": "Crows and a thatched boat",
+    "alt": "A wooden fishing boat under a coconut-leaf thatch rests on logs on a wide empty beach, with crows perched on its prow and roof and palms fading into sea haze.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.66,
+      0.55
+    ],
+    "author": "Hans A. Rosbach",
+    "authorUrl": "",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Puvar_20080220-1.jpg",
+    "taken": "2008-02"
+  },
+  {
+    "id": "kl-2",
+    "state": "KL",
+    "place": "Kochi backwaters, Chinese fishing net",
+    "title": "A Chinese net near Kochi",
+    "alt": "A large fishing net hangs from curved wooden poles over calm grey-blue water, with a little thatched hut on its wooden pier.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.53,
+      0.5
+    ],
+    "author": "Hans A. Rosbach",
+    "authorUrl": "",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Kochi_chinese_fishing-net-20080215-01a.jpg",
+    "taken": "2008-02"
+  },
+  {
+    "id": "kl-3",
+    "state": "KL",
+    "place": "Backwaters near Punnamada Lake, Alappuzha",
+    "title": "A purple umbrella on the backwaters",
+    "alt": "A person sitting in a long dark canoe, face hidden under a small purple umbrella, works on something in their hands on still water with palms behind.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.73,
+      0.55
+    ],
+    "author": "Hans A. Rosbach",
+    "authorUrl": "",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Kerala_backwater_20080218-11.jpg",
+    "taken": "2008-02"
+  },
+  {
+    "id": "tn-1",
+    "state": "TN",
+    "place": "Sheikalmudi, Valparai",
+    "title": "Morning comes to Valparai",
+    "alt": "Low sun and mist lie across rounded hills of clipped tea bushes, with silver oaks standing in the foreground.",
+    "w": 2200,
+    "h": 1375,
+    "focal": [
+      0.42,
+      0.5
+    ],
+    "author": "Timothy A. Gonsalves",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Tagooty",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:SE_Morning_View_Sheikalmudi_Feb26_A7CR_10377.jpg",
+    "taken": "2026-02"
+  },
+  {
+    "id": "tn-2",
+    "state": "TN",
+    "place": "Brihadisvara Temple, Thanjavur",
+    "title": "Thanjavur on Shivaratri evening",
+    "alt": "The tall stone tower of the Brihadisvara Temple glows gold under floodlights at dusk while families walk and sit in the wide paved courtyard.",
+    "w": 2200,
+    "h": 1375,
+    "focal": [
+      0.3,
+      0.5
+    ],
+    "author": "Rainer Halama; edited by UnpetitproleX",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Rainer_Halama",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Brihadisvara_Temple_during_Maha_Shivaratri-WUS03611_(edit).jpg",
+    "taken": "2025-02"
+  },
+  {
+    "id": "tn-3",
+    "state": "TN",
+    "place": "Marakkanam salt pans, Villupuram district",
+    "title": "Salt by the basketful",
+    "alt": "A woman in an orange skirt and white headcloth tips a basin of salt onto a tall white heap, with other workers crossing flooded salt pans behind her.",
+    "w": 2200,
+    "h": 1460,
+    "focal": [
+      0.74,
+      0.35
+    ],
+    "author": "Dey.sandip",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Salt_workers_of_Marakkanam.jpg",
+    "taken": "2019-05"
+  },
+  {
+    "id": "tn-4",
+    "state": "TN",
+    "place": "Devaneri, Mamallapuram",
+    "title": "Over the first wave",
+    "alt": "Three fishermen stand in a long green boat as its bow lifts high over a breaking wave at dawn.",
+    "w": 2200,
+    "h": 1375,
+    "focal": [
+      0.42,
+      0.55
+    ],
+    "author": "Timothy A. Gonsalves",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Tagooty",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Fishing_Boat_Waves_Devaneri_Mahabalipuram_Sep22_A7C_02637.jpg",
+    "taken": "2022-09"
+  },
+  {
+    "id": "ap-1",
+    "state": "AP",
+    "place": "Gandikota gorge, Pennar river",
+    "title": "Sunrise over the Gandikota gorge",
+    "alt": "The sun rises over a cliff of cracked red rock above a wide still river running between canyon walls.",
+    "w": 2200,
+    "h": 1394,
+    "focal": [
+      0.52,
+      0.45
+    ],
+    "author": "Azim Khan Ronnie",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Azimronnie",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hill_fort_and_a_large_wall.jpg",
+    "taken": "2018-01"
+  },
+  {
+    "id": "ap-2",
+    "state": "AP",
+    "place": "Prakasam Barrage, Vijayawada",
+    "title": "Boats below the Prakasam Barrage",
+    "alt": "A white and orange wooden boat floats on calm water in early light, with a long river barrage and two green hills behind.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.36,
+      0.55
+    ],
+    "author": "iMahesh",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:IM3847",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Indrakeeladri_and_Prakasam_Barrage_from_Tadepalli_(02).jpg",
+    "taken": "2024-05"
+  },
+  {
+    "id": "ap-3",
+    "state": "AP",
+    "place": "Prabhala festival, Konaseema",
+    "title": "Carrying the prabhalu through water",
+    "alt": "Dozens of men stand chest-deep in a canal carrying tall, brightly striped festival towers, reflected in the water in front of coconut palms.",
+    "w": 2200,
+    "h": 1375,
+    "focal": [
+      0.47,
+      0.5
+    ],
+    "author": "Suresh Kumar Vakalapudi",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Suresh_Kumar_Vakalapudi",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Prabhalu_Festival.jpg",
+    "taken": "2024-01"
+  },
+  {
+    "id": "tg-1",
+    "state": "TG",
+    "place": "Rice fields at Peddamungalachedu, Mahabubnagar district",
+    "title": "Sunrise over the rice at Peddamungalachedu",
+    "alt": "A small pale sun rises over a wide green rice field, with brown grass heads standing up in front and trees on the horizon.",
+    "w": 2200,
+    "h": 1237,
+    "focal": [
+      0.52,
+      0.5
+    ],
+    "author": "Kavali Chandrakanth KCK",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Kavali_Chandrakanth_KCK",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sunrise_View_in_Green_Fields_of_Peddamungalachedu.jpg",
+    "taken": "2022-03"
+  },
+  {
+    "id": "tg-2",
+    "state": "TG",
+    "place": "Qutb Shahi Tombs, Hyderabad",
+    "title": "Arches at the Qutb Shahi tombs",
+    "alt": "A long corridor of pointed plaster arches, worn and peeling, leads over grey stone paving to a bright green garden.",
+    "w": 1473,
+    "h": 2200,
+    "focal": [
+      0.51,
+      0.5
+    ],
+    "author": "Dhimant Chovatia",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dhimmagic",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Arches_at_the_tomb_of_Abdullah_Qutub_Shah.jpg",
+    "taken": "2018-11"
+  },
+  {
+    "id": "tg-3",
+    "state": "TG",
+    "place": "Charminar, Hyderabad",
+    "title": "Early sun on the Charminar",
+    "alt": "A cream-coloured minaret with carved balconies and an onion dome rises beside a smaller ribbed dome against a clear blue sky.",
+    "w": 2200,
+    "h": 1729,
+    "focal": [
+      0.32,
+      0.5
+    ],
+    "author": "iMahesh",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:I.Mahesh",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Charminar_-_A_prominent_fluted_minaret_stands_beside_an_ornate_roofline_dome_cupola_and_corner_gallery.jpg",
+    "taken": "2026-09"
+  },
+  {
+    "id": "tg-4",
+    "state": "TG",
+    "place": "Bathukamma festival, Telangana",
+    "title": "Dancing the Bathukamma circle",
+    "alt": "Seen from above, women in bright saris blur into a ring as they dance around small towers of flowers in a village lane.",
+    "w": 2200,
+    "h": 1435,
+    "focal": [
+      0.51,
+      0.5
+    ],
+    "author": "Ailiajameel",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Ailiajam",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:The_circle_of_life.jpg",
+    "taken": "2017-09"
+  },
+  {
+    "id": "cg-1",
+    "state": "CG",
+    "place": "Chitrakote Falls, Bastar",
+    "title": "A January rainbow at Chitrakote",
+    "alt": "Two broad white waterfalls drop over a layered brown cliff into a green river pool, with a rainbow standing in the spray.",
+    "w": 2200,
+    "h": 1650,
+    "focal": [
+      0.6,
+      0.5
+    ],
+    "author": "Mashooque14",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Mashooque14",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Chitrakoot_Falls,_Jagdalpur,_Chattisgarh.jpg",
+    "taken": "2011-01"
+  },
+  {
+    "id": "cg-2",
+    "state": "CG",
+    "place": "Laxman Temple, Sirpur",
+    "title": "Boys below the brick temple",
+    "alt": "A tall carved red-brick temple stands in sunlight, framed by dark mango branches, while a few boys walk along the shaded path towards it.",
+    "w": 1650,
+    "h": 2200,
+    "focal": [
+      0.42,
+      0.34
+    ],
+    "author": "Ananya Chaudhuri",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Ananya_Chaudhuri",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Laxmana_temple_01.JPG",
+    "taken": "2013-01"
+  },
+  {
+    "id": "cg-3",
+    "state": "CG",
+    "place": "Bastar Dussehra, Bastar",
+    "title": "Bastar Dussehra comes to town",
+    "alt": "At night, a huge crowd in a lit-up town square watches dancers beside a towering chariot draped in striped cloth and strings of lights.",
+    "w": 2200,
+    "h": 1462,
+    "focal": [
+      0.62,
+      0.5
+    ],
+    "author": "Sushil.skk",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sushil.skk",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bastar_Dusshera_Unexplored_Bastar.jpg",
+    "taken": "2015-10"
+  },
+  {
+    "id": "od-1",
+    "state": "OD",
+    "place": "Chilika Lake",
+    "title": "First sun on Chilika Lake",
+    "alt": "An orange sun rises over a flat lake crossed by lines of fishing stakes, with a heap of nets in the foreground and a small bird on a pole.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.42,
+      0.5
+    ],
+    "author": "Anuragphotography",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Anuragphotography",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Chilika_Lake-_Odisha.jpg",
+    "taken": "2014-12"
+  },
+  {
+    "id": "od-2",
+    "state": "OD",
+    "place": "Sun Temple, Konark",
+    "title": "A stone wheel at Konark",
+    "alt": "A great carved stone chariot wheel, seen from the side, stands out from a temple wall covered in fine carving.",
+    "w": 1438,
+    "h": 2200,
+    "focal": [
+      0.42,
+      0.48
+    ],
+    "author": "Bernard Gagnon",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Bgag",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Chariot_wheel,_Kon%C3%A2rak_02.jpg",
+    "taken": "2013-12"
+  },
+  {
+    "id": "od-3",
+    "state": "OD",
+    "place": "Raghurajpur craft village, Puri district",
+    "title": "A painted house in Raghurajpur",
+    "alt": "A deep red house front is covered in white painted figures, wheels and borders, with sandals left on the step and someone working inside.",
+    "w": 2200,
+    "h": 1705,
+    "focal": [
+      0.68,
+      0.45
+    ],
+    "author": "Sumit Surai",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sumitsurai",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Raghurajpur_-_Decorated_Village_House.jpg",
+    "taken": "2013-03"
+  },
+  {
+    "id": "mp-1",
+    "state": "MP",
+    "place": "Dhuandhar Falls, Bhedaghat",
+    "title": "The Narmada splits the rock",
+    "alt": "Seen from above, the river falls on both sides of a long ridge of pale marble rock lit by low sun, with small crowds on the viewing deck.",
+    "w": 2200,
+    "h": 1650,
+    "focal": [
+      0.6,
+      0.48
+    ],
+    "author": "Nirjhar bera",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Nbera",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Dhuandhar_Falls.jpg",
+    "taken": "2016-04"
+  },
+  {
+    "id": "mp-2",
+    "state": "MP",
+    "place": "Jahangir Mahal, Orchha",
+    "title": "Evening inside Jahangir Mahal",
+    "alt": "Golden evening light falls on the domes and balconies of a sandstone palace around a shaded courtyard where a few people sit.",
+    "w": 2200,
+    "h": 1461,
+    "focal": [
+      0.49,
+      0.5
+    ],
+    "author": "Dey.sandip",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Jehangir_Mahal,_Orchha.jpg",
+    "taken": "2013-02"
+  },
+  {
+    "id": "mp-3",
+    "state": "MP",
+    "place": "Ram Ghat, Ujjain",
+    "title": "An egret at Ram Ghat",
+    "alt": "A white egret wades through still water in thick blue fog, with the faint outlines of temple spires behind it.",
+    "w": 2200,
+    "h": 1650,
+    "focal": [
+      0.5,
+      0.52
+    ],
+    "author": "The open draft",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:The_open_draft",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:White-egret.jpg",
+    "taken": "2024-01"
+  },
+  {
+    "id": "mp-4",
+    "state": "MP",
+    "place": "The ghats, Maheshwar",
+    "title": "Early company on the ghat",
+    "alt": "Two red-and-white cattle with painted blue horns stand beside a small stone shrine on a riverside terrace above the calm Narmada.",
+    "w": 2200,
+    "h": 1526,
+    "focal": [
+      0.5,
+      0.55
+    ],
+    "author": "Bernard Gagnon",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Bgag",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ghats_of_Maheshwar_01.jpg",
+    "taken": "2013-11"
+  },
+  {
+    "id": "gj-1",
+    "state": "GJ",
+    "place": "White Rann near Dhordo, Kutch",
+    "title": "Walking on the white Rann",
+    "alt": "Small dark figures walk across a flat white salt plain and are reflected in a strip of shallow water under a huge pale sky.",
+    "w": 1467,
+    "h": 2200,
+    "focal": [
+      0.4,
+      0.72
+    ],
+    "author": "Mekshaa",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Mekshaa",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Rann_utsav_04.jpg",
+    "taken": null
+  },
+  {
+    "id": "gj-2",
+    "state": "GJ",
+    "place": "Jami Masjid, Champaner",
+    "title": "Through the arch at Champaner",
+    "alt": "Seen through a dark carved arch, a stone mosque with two tall minarets rises at the end of a garden path where a family is walking.",
+    "w": 1238,
+    "h": 2200,
+    "focal": [
+      0.51,
+      0.38
+    ],
+    "author": "Dheershah",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dheershah",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Beneath_the_dome.jpg",
+    "taken": "2017-01"
+  },
+  {
+    "id": "gj-3",
+    "state": "GJ",
+    "place": "Kutch (village not named)",
+    "title": "A herder among the horns",
+    "alt": "Seen from behind, a herder walks in dust behind a dense herd of pale cattle with great curved horns.",
+    "w": 2200,
+    "h": 1464,
+    "focal": [
+      0.42,
+      0.5
+    ],
+    "author": "Drashokk",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Drashokk",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Maldhari_with_cattle,_Kutch,_Gujarat.jpg",
+    "taken": "2022-10"
+  },
+  {
+    "id": "rj-1",
+    "state": "RJ",
+    "place": "Sam sand dunes, near Jaisalmer",
+    "title": "Evening light on Sam dunes",
+    "alt": "Rippled sand slopes down to dry scrub and thorn trees under a hazy orange evening sky.",
+    "w": 2200,
+    "h": 1463,
+    "focal": [
+      0.45,
+      0.5
+    ],
+    "author": "Timothy A. Gonsalves",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Tagooty",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sunset_Sand_Dunes_Jaisalmer_Dec14_DSC_6540.jpg",
+    "taken": "2014-12"
+  },
+  {
+    "id": "rj-2",
+    "state": "RJ",
+    "place": "Jantar Mantar, Jaipur",
+    "title": "Jaipur’s giant stone sundial",
+    "alt": "Seen through a dark arch, a huge yellow stone instrument with a curved marble scale stands under a deep blue sky as a small bird flies past.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.44,
+      0.5
+    ],
+    "author": "Sudipta Maulik",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sudipta_Maulik",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Doors_of_Jantar_Mantar.jpg",
+    "taken": "2018-11"
+  },
+  {
+    "id": "rj-3",
+    "state": "RJ",
+    "place": "Raniji ki Baori, Bundi",
+    "title": "Elephants guard the queen’s stepwell",
+    "alt": "Two carved stone elephants face each other above a scalloped arch that opens onto still blue-green water between high stone walls.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.51,
+      0.5
+    ],
+    "author": "Sharvarism",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sharvarism",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Raniji_Ki_Baori.jpg",
+    "taken": "2025-02"
+  },
+  {
+    "id": "rj-4",
+    "state": "RJ",
+    "place": "Bangle maker’s stall, Bundi",
+    "title": "Bangles warming over the coals",
+    "alt": "A craftsperson’s hand holds a stack of green and gold bangles in iron tongs over a pan of ash-grey charcoal.",
+    "w": 2200,
+    "h": 1473,
+    "focal": [
+      0.52,
+      0.5
+    ],
+    "author": "Antoine Taveneaux",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Antoinetav",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bundi34.jpg",
+    "taken": "2011-08"
+  },
+  {
+    "id": "pb-1",
+    "state": "PB",
+    "place": "Fields in Rupnagar district",
+    "title": "Mustard, wheat and one tractor",
+    "alt": "A red tractor stands on a rutted farm track between green wheat and yellow mustard, with rows of bare poplar trees behind.",
+    "w": 2200,
+    "h": 880,
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "author": "Blackburnharsh",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Blackburnharsh",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:PUNJAB.jpg",
+    "taken": "2016-02"
+  },
+  {
+    "id": "pb-2",
+    "state": "PB",
+    "place": "Harmandir Sahib, Amritsar",
+    "title": "Seva in the winter fog",
+    "alt": "A volunteer in a red turban stands chest-deep in the holy pool sweeping it clean, with the Golden Temple pale gold in fog behind him.",
+    "w": 2200,
+    "h": 1445,
+    "focal": [
+      0.44,
+      0.72
+    ],
+    "author": "Dey.sandip",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Harmandir_Sahib,_Amritsar,_India.jpg",
+    "taken": "2018-12"
+  },
+  {
+    "id": "pb-3",
+    "state": "PB",
+    "place": "Hola Mohalla, Anandpur Sahib",
+    "title": "The spinning net, Hola Mohalla",
+    "alt": "A Nihang Sikh in purple, dusted with colour, spins a great beaded net in front of a watching crowd under a stormy sky.",
+    "w": 1606,
+    "h": 2200,
+    "focal": [
+      0.5,
+      0.36
+    ],
+    "author": "Sachinghai09",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sachinghai09",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hola_Mohalla-2.jpg",
+    "taken": "2025-03"
+  },
+  {
+    "id": "pb-4",
+    "state": "PB",
+    "place": "Virasat-e-Khalsa, Anandpur Sahib",
+    "title": "Still water at Virasat-e-Khalsa",
+    "alt": "Pale sandstone towers and an arched bridge of a modern museum are mirrored in a still pool under a clear blue sky.",
+    "w": 2200,
+    "h": 1650,
+    "focal": [
+      0.44,
+      0.3
+    ],
+    "author": "SaurabhSetia",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:SaurabhSetia",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Anandpur_Bridge.jpg",
+    "taken": "2020-12"
+  },
+  {
+    "id": "hr-1",
+    "state": "HR",
+    "place": "Sultanpur National Park, Gurugram district",
+    "title": "Fog on the Sultanpur jheel",
+    "alt": "A bare thorn tree on a small island spreads its branches over a foggy lake dotted with ducks and grassy mounds.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.3,
+      0.5
+    ],
+    "author": "Slyronit",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Slyronit",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sultanpur_National_Park_on_a_foggy_morning.jpg",
+    "taken": "2015-01"
+  },
+  {
+    "id": "hr-2",
+    "state": "HR",
+    "place": "Mustard fields at Rori, Sirsa district",
+    "title": "A bare tree beyond the mustard",
+    "alt": "A dusty earth path runs between yellow mustard fields towards a single bare tree under a pale winter sky.",
+    "w": 2200,
+    "h": 1650,
+    "focal": [
+      0.47,
+      0.5
+    ],
+    "author": "Itsjagbir",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Itsjagbir",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Alone_Tree_Green_Theme_(Rori).jpg",
+    "taken": "2019-01"
+  },
+  {
+    "id": "hr-3",
+    "state": "HR",
+    "place": "Jal Mahal, Narnaul",
+    "title": "Pigeons over Narnaul’s water palace",
+    "alt": "A flock of birds wheels past a small Mughal pavilion with white domes and red arches standing in a green tank and reached by an arched bridge.",
+    "w": 2200,
+    "h": 1461,
+    "focal": [
+      0.4,
+      0.5
+    ],
+    "author": "Priyanka1tamta",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Priyanka1tamta",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Jal_Mahal_of_Narnaul,Haryana,_India..JPG",
+    "taken": "2008-01"
+  },
+  {
+    "id": "jh-1",
+    "state": "JH",
+    "place": "Jonha Falls, near Ranchi",
+    "title": "Jonha falls into still water",
+    "alt": "Several white ribbons of water drop over a dark rock wall into a calm brown pool.",
+    "w": 2200,
+    "h": 1457,
+    "focal": [
+      0.66,
+      0.4
+    ],
+    "author": "Karan Dhawan India",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Karan_Dhawan_India",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Jonha_falls,_Jharkhand.jpg",
+    "taken": "2015-09"
+  },
+  {
+    "id": "jh-2",
+    "state": "JH",
+    "place": "Terracotta temples, Maluti, Dumka district",
+    "title": "One temple shadows another",
+    "alt": "Two ribbed terracotta temples glow in low sun, with the shadow of another spire on the nearer wall.",
+    "w": 2200,
+    "h": 1473,
+    "focal": [
+      0.6,
+      0.45
+    ],
+    "author": "Amitabha Gupta",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Amitabho58",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Some_clusters_of_temples_in_the_village_of_Maluti_at_Dumka_district_in_Jharkhand_State.jpg",
+    "taken": "2010-12"
+  },
+  {
+    "id": "jh-3",
+    "state": "JH",
+    "place": "Dalma Wildlife Sanctuary",
+    "title": "Everyone shares the Dalma road",
+    "alt": "A troop of macaques sits on a red forest track while four water buffalo stand further up the hill.",
+    "w": 2200,
+    "h": 1457,
+    "focal": [
+      0.4,
+      0.5
+    ],
+    "author": "Joydeep 87",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Joydeep_87",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Peaceful_Neighbours.jpg",
+    "taken": "2015-12"
+  },
+  {
+    "id": "wb-1",
+    "state": "WB",
+    "place": "Howrah Bridge, Kolkata",
+    "title": "Howrah Bridge in morning fog",
+    "alt": "The steel lattice of Howrah Bridge fades into grey fog above the Hooghly, with birds and one small boat.",
+    "w": 2200,
+    "h": 1430,
+    "focal": [
+      0.55,
+      0.4
+    ],
+    "author": "Dey.sandip",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Howrah_Bridge,_Foggy.jpg",
+    "taken": "2013-02"
+  },
+  {
+    "id": "wb-2",
+    "state": "WB",
+    "place": "108 Shiva temples, Kalna",
+    "title": "Two rings of small temples",
+    "alt": "Seen from above, two circles of small temples ring a garden in the middle of a town.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.47,
+      0.45
+    ],
+    "author": "Sudipta Maulik",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Sudipta_Maulik",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Concentric_temples_of_Kalna.jpg",
+    "taken": "2020-12"
+  },
+  {
+    "id": "wb-3",
+    "state": "WB",
+    "place": "North Kolkata tram",
+    "title": "A tram rushes past posters",
+    "alt": "A yellow and maroon tram blurs past, and bright theatre posters show through the gap between its cars.",
+    "w": 2200,
+    "h": 1424,
+    "focal": [
+      0.35,
+      0.43
+    ],
+    "author": "Dey.sandip",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Jatra_Posters_and_a_Tram.JPG",
+    "taken": "2013-02"
+  },
+  {
+    "id": "sk-1",
+    "state": "SK",
+    "place": "Zuluk, old Silk Route",
+    "title": "Zuluk road above the clouds",
+    "alt": "A mountain road twists down a dark ridge above a sea of cloud at the edge of daylight.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.3,
+      0.75
+    ],
+    "author": "Laluttam",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Laluttam",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Winding_road_at_Zuluk_village.jpg",
+    "taken": "2017-12"
+  },
+  {
+    "id": "sk-2",
+    "state": "SK",
+    "place": "Rumtek Monastery",
+    "title": "Rain on the Rumtek courtyard",
+    "alt": "A wet red courtyard reflects the painted galleries and stone pillar of a hillside monastery.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.72,
+      0.5
+    ],
+    "author": "Bernard Gagnon",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Bgag",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Rumtek_Monastery_05.jpg",
+    "taken": "2018-05"
+  },
+  {
+    "id": "sk-3",
+    "state": "SK",
+    "place": "Rumtek Monastery",
+    "title": "Two monks draw a mandala",
+    "alt": "Two monks in red robes lean over a green board, ruling the first lines of a mandala by lamplight.",
+    "w": 1463,
+    "h": 2200,
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "author": "RiShi RihAn Das",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/RiShi_RihAn_Das",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:DSC_3009-2.jpg",
+    "taken": "2017-09"
+  },
+  {
+    "id": "as-1",
+    "state": "AS",
+    "place": "Majuli island",
+    "title": "A boatman lands at Majuli",
+    "alt": "A man with a pole stands at the end of a long wooden boat on a quiet channel under a gold sky.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.6,
+      0.6
+    ],
+    "author": "Shikhers",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Shikhers",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Boatman_at_Majuli.jpg",
+    "taken": "2023-11"
+  },
+  {
+    "id": "as-2",
+    "state": "AS",
+    "place": "Kaziranga National Park",
+    "title": "Fog around the Kaziranga watchtower",
+    "alt": "A wooden watchtower and tall trees fade into thick fog beside a pale dirt track and dry grass.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.45,
+      0.55
+    ],
+    "author": "Joli",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Joli",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:A_view_of_Kaziranga_National_Park,_Assam.jpg",
+    "taken": "2011-12"
+  },
+  {
+    "id": "as-3",
+    "state": "AS",
+    "place": "Kamrup district",
+    "title": "The Meji burns at dawn",
+    "alt": "A tall Meji bonfire roars in a harvested field, with people standing small beside it.",
+    "w": 1494,
+    "h": 2200,
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "author": "বিশ্বজিৎ বৈশ্য",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:%E0%A6%AC%E0%A6%BF%E0%A6%B6%E0%A7%8D%E0%A6%AC%E0%A6%9C%E0%A6%BF%E0%A7%8E_%E0%A6%AC%E0%A7%88%E0%A6%B6%E0%A7%8D%E0%A6%AF",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Meji_burning_in_Kamrup,_Assam.jpg",
+    "taken": "2021-01"
+  },
+  {
+    "id": "ml-1",
+    "state": "ML",
+    "place": "Nohkalikai Falls, Sohra",
+    "title": "Nohkalikai drops into green water",
+    "alt": "A thin white waterfall drops from a forested cliff into a bright green pool among boulders.",
+    "w": 2200,
+    "h": 1690,
+    "focal": [
+      0.45,
+      0.64
+    ],
+    "author": "Vikramjit Kakati",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Donvikro",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:NohKaLikai_Falls_V2_Wiki.jpg",
+    "taken": "2021-04"
+  },
+  {
+    "id": "ml-2",
+    "state": "ML",
+    "place": "Double-decker root bridge, Nongriat",
+    "title": "Two bridges grown from roots",
+    "alt": "Two living root bridges, one above the other, cross a shallow stream in green forest.",
+    "w": 2200,
+    "h": 1457,
+    "focal": [
+      0.62,
+      0.5
+    ],
+    "author": "PJeganathan",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:PJeganathan",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Living_root_bridges_of_Nongriat_village_in_East_Khasi_Hills_district,_Meghalaya_JEG7387.jpg",
+    "taken": "2014-10"
+  },
+  {
+    "id": "ml-3",
+    "state": "ML",
+    "place": "Umngot river, Dawki",
+    "title": "Two people fishing on Umngot",
+    "alt": "Two people in red sit with their backs to us in a wooden boat, holding long bamboo rods.",
+    "w": 2200,
+    "h": 1318,
+    "focal": [
+      0.51,
+      0.5
+    ],
+    "author": "Joydeep Chakraborty",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Joydeep",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Dawki_Lake,_Meghalaya,_India_4.jpg",
+    "taken": "2026-01"
+  },
+  {
+    "id": "ar-1",
+    "state": "AR",
+    "place": "Sela Lake, Sela Pass",
+    "title": "Snow comes down to Sela",
+    "alt": "Snow-streaked slopes fall into a dark lake under low cloud.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.3,
+      0.5
+    ],
+    "author": "Navya6238",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Navya6238",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:The_lake_at_Sela_pass.jpg",
+    "taken": "2015-04"
+  },
+  {
+    "id": "ar-2",
+    "state": "AR",
+    "place": "Tawang Monastery",
+    "title": "Tawang Monastery at last light",
+    "alt": "A white monastery town covers a ridge under a pale orange sky, with a blue peak behind.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.63,
+      0.57
+    ],
+    "author": "Vikramjit Kakati",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Donvikro",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Tawang_Monastery_(Tibetan_Buddhist).jpg",
+    "taken": "2015-01"
+  },
+  {
+    "id": "ar-3",
+    "state": "AR",
+    "place": "Ziro valley",
+    "title": "One walker in Ziro fields",
+    "alt": "One person carrying a basket walks a thin path through wide, bright green rice fields.",
+    "w": 2200,
+    "h": 1452,
+    "focal": [
+      0.495,
+      0.82
+    ],
+    "author": "Arunachal2007",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Arunachal2007",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Ziro_and_its_green_valley.jpg",
+    "taken": "2011-07"
+  },
+  {
+    "id": "nl-1",
+    "state": "NL",
+    "place": "Dzukou Valley",
+    "title": "Dzukou folds in winter light",
+    "alt": "Rounded golden-green hills fold away towards a long blue ridge in low sun.",
+    "w": 2200,
+    "h": 1488,
+    "focal": [
+      0.55,
+      0.55
+    ],
+    "author": "SeethaG",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/SeethaG",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Dzukou_valley_in_the_Nagaland-Manipur_border.jpg",
+    "taken": "2015-12"
+  },
+  {
+    "id": "nl-2",
+    "state": "NL",
+    "place": "Khonoma village",
+    "title": "Khonoma on its hill",
+    "alt": "Houses with tin roofs climb a wooded hill below a mast and blue mountains.",
+    "w": 2200,
+    "h": 1656,
+    "focal": [
+      0.7,
+      0.5
+    ],
+    "author": "Joli Rumi",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Joli_Rumi",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Khonoma_village,_Nagaland,_India1.jpg",
+    "taken": "2023-12"
+  },
+  {
+    "id": "nl-3",
+    "state": "NL",
+    "place": "Kisama Heritage Village, Hornbill Festival",
+    "title": "Hornbill feathers from behind",
+    "alt": "A person seen from behind wears a tall feathered headdress and a red-fringed shoulder piece.",
+    "w": 1650,
+    "h": 2200,
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "author": "JyotiPN",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:JyotiPN",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hornbill_festival.jpg",
+    "taken": "2024-12"
+  },
+  {
+    "id": "mn-1",
+    "state": "MN",
+    "place": "Loktak Lake, near Moirang",
+    "title": "Small boats on Loktak",
+    "alt": "Tiny boats cross a pale lake scattered with rings and strips of floating green.",
+    "w": 2200,
+    "h": 1461,
+    "focal": [
+      0.38,
+      0.68
+    ],
+    "author": "Sharada Prasad CS",
+    "authorUrl": "https://www.flickr.com/people/11124467@N02",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Loktak_Lake_Boat_people_Moirang_Manipur_India.jpg",
+    "taken": "2008-07"
+  },
+  {
+    "id": "mn-2",
+    "state": "MN",
+    "place": "Imphal",
+    "title": "Imphal lights up at dusk",
+    "alt": "City lights spread over a wide valley under purple cloud, with a domed building in front.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.38,
+      0.7
+    ],
+    "author": "DeepanjanGhosh",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:DeepanjanGhosh",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Imphal_At_Dusk.jpg",
+    "taken": "2019-11"
+  },
+  {
+    "id": "mn-3",
+    "state": "MN",
+    "place": "Keibul Lamjao National Park",
+    "title": "A sangai looks straight back",
+    "alt": "A brown female sangai deer stands in sunlit grass and looks at the camera.",
+    "w": 1463,
+    "h": 2200,
+    "focal": [
+      0.52,
+      0.3
+    ],
+    "author": "G Devadarshan Sharma",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Naturenlight",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sangai_at_the_Keibullamjao_National_Park,_Manipur.jpg",
+    "taken": "2014-01"
+  },
+  {
+    "id": "mz-1",
+    "state": "MZ",
+    "place": "Palak Lake",
+    "title": "Dawn mist at Palak Lake",
+    "alt": "Bare trees stand in silhouette against an orange sky and mist over a lake.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.8,
+      0.4
+    ],
+    "author": "Rohit Naniwadekar",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Rohitjahnavi",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Palak_Lake_Tokalo_IMG_7471_04.jpg",
+    "taken": "2014-03"
+  },
+  {
+    "id": "mz-2",
+    "state": "MZ",
+    "place": "Aizawl",
+    "title": "Evening sun on Aizawl",
+    "alt": "Tall houses in green, orange and cream stack up a steep hillside in golden light.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.75,
+      0.45
+    ],
+    "author": "R london",
+    "authorUrl": "https://web.archive.org/web/20161102130812/http://www.panoramio.com/user/7898189?with_photo_id=103690444",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Aizawl,_Mizoram_-_panoramio.jpg",
+    "taken": "2014-01"
+  },
+  {
+    "id": "mz-3",
+    "state": "MZ",
+    "place": "River gorge, Lawngtlai district",
+    "title": "By boat into the gorge",
+    "alt": "A boatman sits at the front of a wooden boat, heading between layered grey cliffs on green water.",
+    "w": 2200,
+    "h": 1469,
+    "focal": [
+      0.24,
+      0.7
+    ],
+    "author": "DC Saiha",
+    "authorUrl": "https://web.archive.org/web/20161022002253/http://www.panoramio.com/user/6618902?with_photo_id=67294028",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Lawngtlai,_Mizoram,_India_-_panoramio_(2).jpg",
+    "taken": "2011-12"
+  },
+  {
+    "id": "tr-1",
+    "state": "TR",
+    "place": "Gumti Reservoir",
+    "title": "A full boat, still water",
+    "alt": "A long boat full of people crosses a still, pale lake with low hills behind.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.8,
+      0.65
+    ],
+    "author": "Rohit Naniwadekar",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Rohitjahnavi",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Gumti_Reservoir.jpg",
+    "taken": "2014-01"
+  },
+  {
+    "id": "tr-2",
+    "state": "TR",
+    "place": "Unakoti rock carvings",
+    "title": "Last sun on Unakoti",
+    "alt": "A huge face carved in a rock wall catches a patch of golden light between tree shadows.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "author": "Idg22",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Idg22",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Unakoti-north_east_Tripura-Tripura-Indra001.jpg",
+    "taken": "2018-12"
+  },
+  {
+    "id": "tr-3",
+    "state": "TR",
+    "place": "Near Agartala",
+    "title": "Painting the yard for Sankranti",
+    "alt": "Seen from above, two women paint a large white floral pattern on the earth of a yard.",
+    "w": 2200,
+    "h": 1469,
+    "focal": [
+      0.36,
+      0.5
+    ],
+    "author": "Srimanta Ray",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Srimanta_Ray",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sankranti_Festival.jpg",
+    "taken": "2019-01"
+  },
+  {
+    "id": "br-1",
+    "state": "BR",
+    "place": "Near Kesariya",
+    "title": "Pink sun over Kesariya palms",
+    "alt": "A small pink sun hangs over misty palm trees and dark fields.",
+    "w": 2200,
+    "h": 1650,
+    "focal": [
+      0.45,
+      0.47
+    ],
+    "author": "Photo Dharma",
+    "authorUrl": "https://www.flickr.com/people/64337707@N07",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Bihar_-_Sunrise_near_Kesariya_(9239488762).jpg",
+    "taken": "2013-03"
+  },
+  {
+    "id": "br-2",
+    "state": "BR",
+    "place": "Nalanda Mahavihara ruins",
+    "title": "A monk walks through Nalanda",
+    "alt": "A monk in orange robes, seen from behind, walks beside a high red brick wall.",
+    "w": 1467,
+    "h": 2200,
+    "focal": [
+      0.65,
+      0.55
+    ],
+    "author": "Snabespoke",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Snabespoke",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Mon_kin_Nalanda.jpg",
+    "taken": "2018-01"
+  },
+  {
+    "id": "br-3",
+    "state": "BR",
+    "place": "Mahabodhi Temple, Bodh Gaya",
+    "title": "Morning prayers at Bodh Gaya",
+    "alt": "Monks in orange sit in a row beside a carved temple wall while another monk walks past.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.52,
+      0.5
+    ],
+    "author": "Amitabha Gupta",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Amitabha_Gupta",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Buddhist_monks_sitting_besides_Mahabodhi_temple_at_Bodhgaya_in_Bihar_01.jpg",
+    "taken": "2023-10"
+  },
+  {
+    "id": "up-1",
+    "state": "UP",
+    "place": "The Ganga at Varanasi",
+    "title": "Gulls over the morning Ganga",
+    "alt": "Gulls fill the air and the water in front of a low sun and a river boat.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.45,
+      0.5
+    ],
+    "author": "Ji-Elle",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Ji-Elle",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Lever_du_soleil_sur_le_Gange_%C3%A0_B%C3%A9nar%C3%A8s_(4).jpg",
+    "taken": "2019-11"
+  },
+  {
+    "id": "up-2",
+    "state": "UP",
+    "place": "Rumi Darwaza, Lucknow",
+    "title": "Rumi Darwaza in winter haze",
+    "alt": "A great arched gateway stands in grey haze at the end of a stone road.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.475,
+      0.35
+    ],
+    "author": "Deepazad",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Deepazad",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:RUMI_DARWAJA-LUCKNOW-UTTAR_PRADESH.jpg",
+    "taken": "2019-01"
+  },
+  {
+    "id": "up-3",
+    "state": "UP",
+    "place": "Varanasi",
+    "title": "Green chickpeas in both hands",
+    "alt": "Two hands with green glass bangles hold a heap of fresh green chickpeas.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.55,
+      0.35
+    ],
+    "author": "Jorge Royan",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Jorgeroyan",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:India_-_Varanasi_green_peas_-_2714.jpg",
+    "taken": null
+  },
+  {
+    "id": "up-4",
+    "state": "UP",
+    "place": "Varanasi ghats",
+    "title": "Varanasi fades into the mist",
+    "alt": "Old riverside buildings and steps line a calm river that disappears into mist.",
+    "w": 2200,
+    "h": 1463,
+    "focal": [
+      0.35,
+      0.45
+    ],
+    "author": "Marcin Białek",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sfu",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Varanasi_2010_ghats2.JPG",
+    "taken": "2010-12"
+  },
+  {
+    "id": "uk-1",
+    "state": "UK",
+    "place": "Nanda Devi, from near Auli",
+    "title": "Nanda Devi at pink dusk",
+    "alt": "Snow peaks stand under a pink and blue evening sky behind a dark slope.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.24,
+      0.8
+    ],
+    "author": "Michael Scalet",
+    "authorUrl": "https://www.flickr.com/photos/vran/",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Himalayas_near_Auli.jpg",
+    "taken": "2007-10"
+  },
+  {
+    "id": "uk-2",
+    "state": "UK",
+    "place": "Haveli on the Ganga, Rishikesh",
+    "title": "Cows keep the haveli steps",
+    "alt": "Brown and white cows rest on the steps of an old yellow mansion.",
+    "w": 1461,
+    "h": 2200,
+    "focal": [
+      0.5,
+      0.7
+    ],
+    "author": "Aleksandr Zykov",
+    "authorUrl": "https://www.flickr.com/people/84292292@N00",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Maharani_of_Tekari_haveli,_on_the_Ganges,_Rishikesh.jpg",
+    "taken": "2011-10"
+  },
+  {
+    "id": "uk-3",
+    "state": "UK",
+    "place": "Haridwar railway station",
+    "title": "Platform walk at Haridwar",
+    "alt": "Two women seen from behind walk along a platform with bundles on their heads beside a blue train.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.65,
+      0.65
+    ],
+    "author": "Dmitry A. Mottl",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dmottl",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Haridwar_Railway_Station.JPG",
+    "taken": "2012-05"
+  },
+  {
+    "id": "hp-1",
+    "state": "HP",
+    "place": "Sangla, Kinnaur",
+    "title": "Sangla orchards after snow",
+    "alt": "Snow covers rows of apple and walnut trees below dark, forested mountains.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.55,
+      0.5
+    ],
+    "author": "UnpetitproleX",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:UnpetitproleX",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Orchards_in_snow,_Sangla,_Himachal_Pradesh,_India.jpg",
+    "taken": "2025-03"
+  },
+  {
+    "id": "hp-2",
+    "state": "HP",
+    "place": "Summer Hill, Kalka–Shimla Railway",
+    "title": "The toy train meets snow",
+    "alt": "A small red and cream train with its lamps on comes under a bridge between snowy banks.",
+    "w": 1467,
+    "h": 2200,
+    "focal": [
+      0.53,
+      0.73
+    ],
+    "author": "Rakeshk9548",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Rakeshk9548",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Kalka%E2%80%93Shimla_toy_train.jpg",
+    "taken": "2026-01"
+  },
+  {
+    "id": "hp-3",
+    "state": "HP",
+    "place": "Rohtang Pass",
+    "title": "A flock crosses the snow",
+    "alt": "A shepherd leads a long line of sheep and goats across a wide snowfield below blue mountains.",
+    "w": 2200,
+    "h": 1467,
+    "focal": [
+      0.41,
+      0.5
+    ],
+    "author": "Rakshita Ukesh",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Rakshita_Ukesh",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Himalayas_and_The_Mountain_goats.jpg",
+    "taken": "2019-05"
+  },
+  {
+    "id": "hp-4",
+    "state": "HP",
+    "place": "Naddi village, near Dharamshala",
+    "title": "Carrying grass home in Naddi",
+    "alt": "A woman in magenta walks through a village lane with a bundle of cut grass hiding her face.",
+    "w": 2200,
+    "h": 1466,
+    "focal": [
+      0.53,
+      0.5
+    ],
+    "author": "Bernard Gagnon",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Bgag",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Woman_in_Naddi.jpg",
+    "taken": "2018-05"
+  }
+]

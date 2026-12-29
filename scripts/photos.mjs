@@ -43,8 +43,13 @@ async function original(p) {
   }
   throw new Error(`could not fetch ${p.id}: ${said}`)
 }
-const each = async (list, f) => {
-  for (const x of list) await f(x)
+const each = async (list, f, hands = 1) => {
+  const line = [...list]
+  await Promise.all(
+    Array.from({ length: hands }, async () => {
+      for (let x = line.shift(); x; x = line.shift()) await f(x)
+    }),
+  )
 }
 
 if (mode === 'fetch') {
@@ -84,22 +89,32 @@ if (mode === 'fetch') {
 } else if (mode === 'build') {
   fs.mkdirSync('public/photos', { recursive: true })
   const good = []
+  // What each finished picture was made from, so an unchanged one is not made twice.
+  const MADE = '.cache/photos/made.json'
+  const made = read(MADE, {})
   await each(
     picks.filter((p) => !no[p.id]),
     async (p) => {
       if (!FREE.test(p.licence)) throw new Error(`${p.id}: licence "${p.licence}" is not on the list`)
       for (const k of ['author', 'page', 'place', 'alt']) if (!p[k]) throw new Error(`${p.id}: no ${k}`)
-      const src = sharp(await original(p), { limitInputPixels: false }).rotate()
-      const big = await src
-        .clone()
-        .resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 78, effort: 5, smartSubsample: true })
-        .toFile(`public/photos/${p.id}-l.webp`)
-      await src
-        .clone()
-        .resize({ width: 1100, height: 1100, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 70, effort: 5, smartSubsample: true })
-        .toFile(`public/photos/${p.id}-s.webp`)
+      const [l, s] = ['l', 's'].map((k) => `public/photos/${p.id}-${k}.webp`)
+      const was = made[p.id]
+      const same = was?.from === nameOf(p) && fs.existsSync(l) && fs.existsSync(s)
+      const src = same ? null : sharp(await original(p), { limitInputPixels: false }).rotate()
+      const big = same
+        ? was
+        : await src
+            .clone()
+            .resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 78, effort: 5, smartSubsample: true })
+            .toFile(l)
+      if (!same)
+        await src
+          .clone()
+          .resize({ width: 1100, height: 1100, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 70, effort: 5, smartSubsample: true })
+          .toFile(s)
+      made[p.id] = { from: nameOf(p), width: big.width, height: big.height }
       good.push({
         id: p.id,
         state: p.state,
@@ -117,7 +132,9 @@ if (mode === 'fetch') {
         taken: p.taken,
       })
     },
+    3,
   )
+  fs.writeFileSync(MADE, JSON.stringify(made))
   good.sort((a, b) => picks.findIndex((p) => p.id === a.id) - picks.findIndex((p) => p.id === b.id))
   const keep = new Set(good.flatMap((g) => [`${g.id}-s.webp`, `${g.id}-l.webp`]))
   for (const f of fs.readdirSync('public/photos')) if (f.endsWith('.webp') && !keep.has(f)) fs.rmSync(`public/photos/${f}`)

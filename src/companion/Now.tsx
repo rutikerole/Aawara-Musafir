@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { beThereBy, type Moment, optionName } from '../core/planner'
+import { beThereBy, type Moment, optionName, stateAt } from '../core/planner'
 import type { Stay, TripDay } from '../core/types'
-import { Sheet, Trust, toast } from '../ui/kit'
+import { Check, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Ways } from './Fix'
@@ -244,6 +244,26 @@ export function TodoList({ limit }: { limit?: number }) {
   )
 }
 
+/** Things with a deadline that falls inside the trip, on the day they are due. */
+function DueToday() {
+  const t = useTrip()
+  const checks = useChecks()
+  const due = t.pack.todo.filter((x) => x.on === t.today && !checks.has(`todo.${x.id}`))
+  if (!due.length) return null
+  return (
+    <section className="block due">
+      <h3>Do today</h3>
+      {due.map((x) => (
+        <Check key={x.id} on={false} onChange={() => toggleCheck(`todo.${x.id}`, true)}>
+          <b>{x.title}</b>
+          <span>{x.why}</span>
+          {x.deadline && <small>By {x.deadline}</small>}
+        </Check>
+      ))}
+    </section>
+  )
+}
+
 function After() {
   const t = useTrip()
   return (
@@ -271,7 +291,7 @@ export function Now() {
   const nextLeg = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && !t.done.has(m.key) && (!stuck || m.start < stuck.start))
   const day = t.day?.type === 'trip' ? t.day.src : main?.day
   const moving = Boolean(current?.leg)
-  const code = day?.states.at(-1)
+  const code = stateAt(t.line, t.now) ?? day?.states[0]
   return (
     <main className="page now">
       <p className="kicker">
@@ -318,6 +338,7 @@ export function Now() {
       )}
 
       {stuck && <Stuck m={stuck} />}
+      <DueToday />
       {nextLeg && <Departure m={nextLeg} />}
 
       {(t.body.pace === 'stop' || t.body.pace === 'easy') && (

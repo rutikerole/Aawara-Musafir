@@ -1648,3 +1648,8 @@ input.title:not([type="checkbox"]) {
 .gone figure {
   opacity: 0.8;
 }
+/* A deadline that falls inside the trip. */
+.due .check {
+  border-left: 8px solid var(--red);
+  padding-left: 12px;
+}
