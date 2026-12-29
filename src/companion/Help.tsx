@@ -1,12 +1,13 @@
 import { Fragment, useContext } from 'react'
 import { STATES } from '../atlas/states'
 import { prettyDate } from '../core/clock'
-import { db, kvGet, newId } from '../core/db'
+import { db, kvGet } from '../core/db'
 import { addFile } from '../core/journal'
+import { savePaper, saveTyped } from '../core/typed'
 import type { EmergencyNumber, Rule, Source, Trouble } from '../core/types'
 import data from '../data/help.json'
 import { FileCard } from '../ui/FileView'
-import { Call, Top, Trust, toast } from '../ui/kit'
+import { Call, Top, Trust, toast, useTyped } from '../ui/kit'
 import { link } from '../ui/router'
 import { TripContext, useLive, useTrip } from './store'
 
@@ -196,20 +197,31 @@ const PAPERS = [
   'Second person',
 ]
 
+function PaperNo({ label, saved, phone }: { label: string; saved: string; phone: boolean }) {
+  const [v, set] = useTyped(saved)
+  return (
+    <input
+      className="paper-no"
+      value={v}
+      aria-label={`${label}, number or note`}
+      inputMode={phone ? 'tel' : 'text'}
+      placeholder={phone ? 'Phone number' : 'Number or note'}
+      autoComplete="off"
+      onChange={(e) => {
+        set(e.target.value)
+        saveTyped({ kind: 'paper', label, value: e.target.value, at: Date.now() }).catch(() =>
+          toast('No room left on the phone. This was not kept.'),
+        )
+      }}
+    />
+  )
+}
+
 export function Papers() {
   const rows = useLive(() => db.papers.toArray()) ?? []
   const synced = Boolean(useLive(() => kvGet<string>('syncPhrase')))
-  const save = async (label: string, patch: { number?: string; fileIds?: string[] }) => {
-    const old = rows.find((r) => r.label === label)
-    await db.papers.put({
-      id: old?.id ?? newId(),
-      label,
-      number: old?.number ?? '',
-      fileIds: old?.fileIds ?? [],
-      ...patch,
-      updatedAt: Date.now(),
-    })
-  }
+  const full = () => toast('No room left on the phone. This was not kept.')
+  const save = (label: string, patch: (fileIds: string[]) => string[]) => savePaper(label, patch).catch(full)
   return (
     <main className="page">
       <Top title="My papers" up="/help" />
@@ -224,19 +236,10 @@ export function Papers() {
         return (
           <section key={label} className="block">
             <h3>{label}</h3>
-            <input
-              key={r?.id ?? 'new'}
-              className="paper-no"
-              defaultValue={r?.number}
-              aria-label={`${label}, number or note`}
-              inputMode={phone ? 'tel' : 'text'}
-              placeholder={phone ? 'Phone number' : 'Number or note'}
-              autoComplete="off"
-              onBlur={(e) => e.target.value !== (r?.number ?? '') && save(label, { number: e.target.value })}
-            />
+            <PaperNo label={label} saved={r?.number ?? ''} phone={phone} />
             {phone && r?.number && <Call number={r.number}>Call</Call>}
             {r?.fileIds.map((id) => (
-              <FileCard key={id} id={id} onRemove={() => save(label, { fileIds: r.fileIds.filter((x) => x !== id) })} />
+              <FileCard key={id} id={id} onRemove={() => save(label, (ids) => ids.filter((x) => x !== id))} />
             ))}
             {!phone && (
               <label className="btn">
@@ -250,7 +253,8 @@ export function Papers() {
                     e.target.value = ''
                     if (!f) return
                     try {
-                      await save(label, { fileIds: [...(r?.fileIds ?? []), await addFile(f, f.name)] })
+                      const id = await addFile(f, f.name)
+                      await save(label, (ids) => [...ids, id])
                       toast('Kept on this phone.')
                     } catch {
                       toast('No room left on the phone.')

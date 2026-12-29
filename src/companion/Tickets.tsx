@@ -5,8 +5,9 @@ import type { TicketStatus } from '../core/db'
 import { addFile } from '../core/journal'
 import { leaves, optionName, setOption } from '../core/planner'
 import { moveTicket, saveTicket, type TicketFor } from '../core/tickets'
+import { saveTyped } from '../core/typed'
 import { FileCard } from '../ui/FileView'
-import { shareOrSave, Top, toast } from '../ui/kit'
+import { shareOrSave, Top, toast, useTyped } from '../ui/kit'
 import { link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
 import { OptionCard } from './PlanView'
@@ -129,7 +130,7 @@ const STATUS: [TicketStatus, string][] = [
 
 /** Saves every key as it is typed. Nothing waits for him to leave the box. */
 function Typed({ label, value, onSave, caps }: { label: string; value: string; onSave: (v: string) => void; caps?: boolean }) {
-  const [v, set] = useState(value)
+  const [v, set] = useTyped(value)
   return (
     <label className="field">
       {label}
@@ -161,6 +162,8 @@ export function Ticket({ legId }: { legId: string }) {
   const me = ticketFor(b)
   const full = () => toast('No room left on the phone. Free some space and try again.')
   const save = (patch: Parameters<typeof saveTicket>[1]) => saveTicket(me, patch).catch(full)
+  const type = (field: 'pnr' | 'note' | 'status', value: string) =>
+    saveTyped({ kind: 'ticket', of: me, field, value, at: Date.now() }).catch(full)
   /** One truth: the train he booked is the train the whole plan uses, and the paper goes with it. */
   const booked = async (i: number) => {
     const typedHere =
@@ -242,18 +245,13 @@ export function Ticket({ legId }: { legId: string }) {
       </label>
       <fieldset className="seg" aria-label="Status">
         {STATUS.map(([s, name]) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={(b.ticket?.status ?? 'to-book') === s}
-            onClick={() => save(s === 'cancelled' ? { status: s } : { status: s, date: b.date })}
-          >
+          <button key={s} type="button" aria-pressed={(b.ticket?.status ?? 'to-book') === s} onClick={() => type('status', s)}>
             {name}
           </button>
         ))}
       </fieldset>
-      <Typed key={`p${me.option}`} label="PNR or booking number" caps value={b.ticket?.pnr ?? ''} onSave={(pnr) => save({ pnr })} />
-      <Typed key={`n${me.option}`} label="Coach, seat, anything" value={b.ticket?.note ?? ''} onSave={(note) => save({ note })} />
+      <Typed key={`p${me.option}`} label="PNR or booking number" caps value={b.ticket?.pnr ?? ''} onSave={(v) => type('pnr', v)} />
+      <Typed key={`n${me.option}`} label="Coach, seat, anything" value={b.ticket?.note ?? ''} onSave={(v) => type('note', v)} />
       {b.status === 'waitlisted' && (
         <p className="block warn">
           A waitlisted online ticket that does not clear is cancelled by itself and the money comes back. You may not board with it. Book

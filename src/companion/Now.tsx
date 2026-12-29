@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
+import { db } from '../core/db'
 import { beThereBy, type Moment, optionName } from '../core/planner'
 import type { Stay, TripDay } from '../core/types'
 import { Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Ways } from './Fix'
-import { toggleCheck, useChecks, useTrip } from './store'
+import { toggleCheck, useChecks, useLive, useTrip } from './store'
 
 export const mapsUrl = (lat: number, lng: number, q?: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q ?? `${lat},${lng}`)}`
@@ -150,6 +151,23 @@ function Stuck({ m }: { m: Moment }) {
         I got to {m.leg.to} another way
       </button>
     </section>
+  )
+}
+
+/** Only a backup holds the photos twice. Once in the evening, when he sits still, and only if the last one is old. */
+function BackupNudge() {
+  const t = useTrip()
+  const row = useLive(async () => (await db.kv.get('backupAt')) ?? null)
+  if (row === undefined || t.phase !== 'during' || t.dayNo < 2) return null
+  const at = Number(row?.v ?? 0)
+  const days = Math.floor((t.now - at) / 86_400_000)
+  const hour = Number(istTime(t.now).slice(0, 2))
+  if (hour < 19 || days < 2) return null
+  return (
+    <a {...link('/keep')} className="nudge">
+      <b>{at ? `Last backup: ${days} days ago` : 'No backup yet'}</b>
+      <span>One tap puts pages, photos and tickets in a file you can send to yourself.</span>
+    </a>
   )
 }
 
@@ -354,6 +372,7 @@ export function Now() {
           It broke
         </button>
       </div>
+      <BackupNudge />
       {broke && <Broke onClose={() => setBroke(false)} onDay={(r, leg) => go(`/fix?why=${r}${leg ? `&leg=${leg}` : ''}`)} />}
     </main>
   )

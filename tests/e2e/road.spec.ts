@@ -1,5 +1,6 @@
 import { createCipheriv, randomBytes } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
+import type { Page } from '@playwright/test'
 import { fixture } from '../fixture'
 import { airplane, expect, ist, open, PACK, readyOffline, test } from './kit'
 
@@ -73,19 +74,207 @@ test('a page written in airplane mode survives a killed tab', async ({ page, con
   await expect(p.getByLabel('Your thoughts')).toHaveValue(words)
 })
 
-test('writing goes on when the phone is full', async ({ page, context }) => {
+/** A phone with no room left: every write to the database is refused, the way a real full disk does it. */
+const full = (page: Page) =>
+  page.evaluate(() => {
+    const no = () => {
+      throw new DOMException('The disk is full', 'QuotaExceededError')
+    }
+    IDBObjectStore.prototype.put = no as never
+    IDBObjectStore.prototype.add = no as never
+  })
+const photo = async (page: Page) =>
+  page.evaluate(async () => {
+    const c = document.createElement('canvas')
+    c.width = 2600
+    c.height = 1900
+    const g = c.getContext('2d')
+    for (let i = 0; g && i < 400; i++) {
+      g.fillStyle = `hsl(${i * 7} 80% 50%)`
+      g.fillRect((i * 97) % 2600, (i * 61) % 1900, 200, 150)
+    }
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.95))
+    return Array.from(new Uint8Array(await (b as Blob).arrayBuffer()))
+  })
+
+test('writing goes on when the phone is full, and it says so', async ({ page, context }) => {
   await open(page, '2027-01-05T21:00')
-  const cdp = await context.newCDPSession(page)
-  const used = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0)
-  await cdp.send('Storage.overrideQuotaForOrigin', { origin: 'http://localhost:4173', quotaSize: used + 1000 })
   await page.goto('/journal/2027-01-05')
+  await page.getByLabel('Your thoughts').fill('Before it was full.')
+  await expect(page.locator('.save')).toHaveText('Saved on this phone')
+  const jpg = Buffer.from(await photo(page))
+  await full(page)
   await page.getByLabel('Your thoughts').fill('Nothing left on this phone but these words.')
-  await page.waitForTimeout(900)
-  await page.close()
+  await expect(page.locator('.save')).toContainText('The phone is full. Your words are safe')
+  await page.locator('.tools input[type=file]').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg })
+  await expect(page.locator('.toast')).toContainText('The phone is full. This photo was not kept.')
+  await page.close({ runBeforeUnload: false })
   const p = await context.newPage()
   await p.clock.setSystemTime(ist('2027-01-05T21:05'))
   await p.goto('/journal/2027-01-05')
   await expect(p.getByLabel('Your thoughts')).toHaveValue('Nothing left on this phone but these words.')
+})
+
+test('the phone throws the whole database away: plan, tickets and words come back', async ({ page, context }) => {
+  await open(page, '2027-01-02T09:00')
+  await page.goto('/journal/2027-01-02')
+  await page.getByLabel('Your thoughts').fill('A man on the platform gave me half his orange.')
+  await page.goto('/tickets/T3')
+  await page.getByLabel('PNR or booking number').fill('4512378906')
+  await page.getByRole('button', { name: 'Booked', exact: true }).click()
+  await page.waitForTimeout(700)
+  await page.goto('/icon.svg')
+  await page.evaluate(
+    () =>
+      new Promise((ok, no) => {
+        const r = indexedDB.deleteDatabase('aawara')
+        r.onsuccess = ok
+        r.onerror = no
+        r.onblocked = no
+      }),
+  )
+  await page.close()
+  const p = await context.newPage()
+  await p.clock.setSystemTime(ist('2027-01-02T09:30'))
+  await p.goto('/go')
+  await expect(p.locator('.toast')).toContainText('Plan, tickets and words are back')
+  await expect(p.locator('.tabs')).toBeVisible()
+  await expect(p.locator('.strip').first()).toContainText('4512378906')
+  await p.goto('/journal/2027-01-02')
+  await expect(p.getByLabel('Your thoughts')).toHaveValue('A man on the platform gave me half his orange.')
+})
+
+test('the database will not open at all: the plan and the help are still there', async ({ page, context }) => {
+  await open(page, '2027-01-02T09:00')
+  await page.waitForTimeout(600)
+  await page.close()
+  const p = await context.newPage()
+  await p.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException('broken', 'UnknownError')
+    }
+  })
+  await p.clock.setSystemTime(ist('2027-01-02T09:30'))
+  await p.goto('/go')
+  await expect(p.locator('.tabs')).toBeVisible({ timeout: 9000 })
+  await expect(p.locator('main')).toContainText('Town')
+  await p.goto('/help')
+  await expect(p.locator('main')).toContainText('112')
+})
+
+test('one page, two windows: one writes, the other waits, and no word is lost', async ({ page, context }) => {
+  await open(page, '2027-01-05T21:00')
+  await page.goto('/journal/2027-01-05')
+  await page.getByLabel('Your thoughts').fill('From the first window.')
+  const two = await context.newPage()
+  await two.clock.setSystemTime(ist('2027-01-05T21:01'))
+  await two.goto('/journal/2027-01-05')
+  await expect(two.getByLabel('Your thoughts')).toHaveValue('From the first window.')
+  await expect(page.locator('main')).toContainText('You are writing this page in another window')
+  await two.getByLabel('Your thoughts').fill('From the first window. And from the second.')
+  await page.getByRole('button', { name: 'Write here instead' }).click()
+  await expect(page.getByLabel('Your thoughts')).toHaveValue('From the first window. And from the second.')
+  await expect(two.locator('main')).toContainText('You are writing this page in another window')
+})
+
+test('photos still land on the page if he leaves while they load, and removing one can be undone', async ({ page }) => {
+  await open(page, '2027-01-05T21:00')
+  await page.goto('/journal')
+  await page.locator('a.main').click()
+  await page.getByLabel('Your thoughts').fill('Three photos.')
+  const jpg = Buffer.from(await photo(page))
+  const files = ['a', 'b', 'c'].map((n) => ({ name: `${n}.jpg`, mimeType: 'image/jpeg', buffer: jpg }))
+  await page.locator('.tools input[type=file]').setInputFiles(files)
+  await page.locator('.tabs a[href="/go"]').click()
+  await page.waitForTimeout(2500)
+  await page.locator('.tabs a[href="/journal"]').click()
+  await page.locator('a.main').click()
+  await expect(page.locator('figure.mine img')).toHaveCount(3)
+  await page.getByLabel('Your thoughts').fill('Three photos. Still three.')
+  await page.locator('figure.mine').first().getByRole('button', { name: 'Remove' }).click()
+  await expect(page.locator('.gone summary')).toContainText('Taken off this page: 1')
+  await page.locator('.gone summary').click()
+  await page.getByRole('button', { name: 'Put back' }).click()
+  await expect(page.locator('main > figure.mine')).toHaveCount(3)
+  await page.reload()
+  await expect(page.locator('main figure img')).toHaveCount(3)
+})
+
+test('typing a PNR and tapping Booked at once keeps both, and every page shows the train he booked', async ({ page }) => {
+  await open(page, '2027-01-02T09:00')
+  await page.goto('/tickets/T3')
+  await page.getByLabel('PNR or booking number').pressSequentially('4512378906')
+  await page.getByRole('button', { name: 'Booked', exact: true }).click()
+  await page.getByLabel('Coach, seat, anything').pressSequentially('B4')
+  await page.reload()
+  await expect(page.getByLabel('PNR or booking number')).toHaveValue('4512378906')
+  await expect(page.getByLabel('Coach, seat, anything')).toHaveValue('B4')
+  await expect(page.getByRole('button', { name: 'Booked', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  // he ends up on the bus instead
+  await page.getByRole('button', { name: 'I booked this' }).first().click()
+  await expect(page.locator('main')).toContainText('You also hold a ticket for')
+  await page.goto('/plan/3')
+  await expect(page.locator('main')).toContainText('Night bus 3 to Town 4.')
+  await page.goto('/go')
+  await expect(page.locator('main')).toContainText('Night bus 3')
+})
+
+test('the train has left without him: it offers what still leaves, for that journey', async ({ page }) => {
+  await open(page, '2027-01-02T14:20')
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I missed it' }).click()
+  await expect(page.locator('dialog')).toContainText('Town 3 to Town 4')
+  await expect(page.locator('dialog .option')).toHaveCount(2)
+  await page.locator('dialog .option').first().getByRole('button', { name: 'Take this' }).click()
+  await expect(page.locator('main')).toContainText('Night bus 3')
+})
+
+test('the train is hours late: the next one is gone, and it says what to do', async ({ page }) => {
+  await open(page, '2027-01-02T19:00')
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I am on it, and it is late' }).click()
+  await page.getByRole('button', { name: '12 h' }).click()
+  await expect(page.locator('main')).toContainText('12 h late')
+  await page.goto('/plan')
+  await expect(page.locator('main')).toContainText('The road')
+})
+
+test('a ticket stays in front until long after the train should have arrived', async ({ page }) => {
+  await open(page, '2027-01-02T09:00')
+  await page.goto('/tickets/T3')
+  await page.getByLabel('PNR or booking number').fill('4512378906')
+  await page.getByRole('button', { name: 'Booked', exact: true }).click()
+  await page.waitForTimeout(300)
+  await page.clock.setSystemTime(ist('2027-01-02T21:30'))
+  await page.goto('/tickets')
+  await expect(page.locator('main')).toContainText('On this one now')
+  await expect(page.locator('main')).toContainText('4512378906')
+})
+
+test('a screen that breaks still gives him 112 and a way back', async ({ page, quiet }) => {
+  await open(page, '2027-01-02T09:00')
+  await page.evaluate(
+    () =>
+      new Promise((ok) => {
+        const r = indexedDB.open('aawara')
+        r.onsuccess = () => {
+          const t = r.result.transaction('kv', 'readwrite')
+          const g = t.objectStore('kv').get('pack')
+          g.onsuccess = () => {
+            g.result.v.days[2].timeline = null
+            t.objectStore('kv').put(g.result)
+          }
+          t.oncomplete = () => ok(r.result.close())
+        }
+      }),
+  )
+  await page.reload()
+  await expect(page.locator('a[href="tel:112"]')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save a backup now' })).toBeVisible()
+  // the only errors allowed here are the ones this test caused
+  expect(quiet.length).toBeGreaterThan(0)
+  expect(quiet.filter((e) => !/entries|Net|error boundary/i.test(e))).toEqual([])
+  quiet.length = 0
 })
 
 test('a written day burns its match, and only that one', async ({ page }) => {

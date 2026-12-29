@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { Component, type ReactNode, useEffect, useState } from 'react'
 import { STATES } from '../atlas/states'
-import { isNight, now } from '../core/clock'
+import { backupName, makeBackup } from '../core/backup'
+import { duration, isNight, now } from '../core/clock'
 import { askToPersist, layBallast } from '../core/db'
 import { rescueAll } from '../core/journal'
 import { fetchPack, packLink, savePack } from '../core/pack'
-import { Toasts, toast } from '../ui/kit'
+import { replayTyped } from '../core/typed'
+import { shareOrSave, Toasts, toast } from '../ui/kit'
 import { go, link, usePath } from '../ui/router'
 import { Label, Matchstick } from '../ui/Walker'
 import { Fix } from './Fix'
@@ -147,18 +149,89 @@ function Screen({ path }: { path: string }) {
   }
 }
 
+/** If a screen breaks, he still gets the emergency number, his way back, and a way to carry everything out. */
+export class Net extends Component<{ children: ReactNode; at: string }, { broke: boolean }> {
+  override state = { broke: false }
+  static getDerivedStateFromError = () => ({ broke: true })
+  override componentDidUpdate(p: { at: string }) {
+    if (p.at !== this.props.at && this.state.broke) this.setState({ broke: false })
+  }
+  override render() {
+    if (!this.state.broke) return this.props.children
+    return (
+      <main className="page welcome">
+        <Matchstick left={0} label="A burnt match" />
+        <h1>This screen broke</h1>
+        <p className="lead">Your pages, tickets and plan are still on this phone.</p>
+        <a className="btn wide alarm" href="tel:112">
+          Emergency: call 112
+        </a>
+        <button type="button" className="btn wide main" onClick={() => location.reload()}>
+          Open it again
+        </button>
+        <a {...link('/go')} className="btn wide">
+          Go to Now
+        </a>
+        <button
+          type="button"
+          className="btn wide"
+          onClick={() =>
+            makeBackup(null)
+              .then((b) => shareOrSave(b, backupName(Date.now()), 'Aawara backup'))
+              .catch(() => toast('The backup could not be made.'))
+          }
+        >
+          Save a backup now
+        </button>
+      </main>
+    )
+  }
+}
+
+/** A phone whose clock is wrong would show the wrong day with full confidence. Checked whenever there is signal. */
+function useWrongClock(online: boolean) {
+  const [off, set] = useState(0)
+  useEffect(() => {
+    if (!online) return
+    let on = true
+    fetch('/api/status', { cache: 'no-store' })
+      .then((r) => {
+        const real = Date.parse(r.headers.get('date') ?? '')
+        if (on && real) set(Date.now() - real)
+      })
+      .catch(() => {})
+    return () => {
+      on = false
+    }
+  }, [online])
+  return Math.abs(off) > 10 * 60_000 ? off : 0
+}
+
+/** The net goes round everything, even the part that reads the trip. */
 export default function Companion() {
   const path = usePath()
-  const trip = useTripValue()
+  return (
+    <Net at={path}>
+      <Everything path={path} />
+    </Net>
+  )
+}
+
+function Everything({ path }: { path: string }) {
+  const trip = useTripValue(() =>
+    toast('The phone had lost its memory. Plan, tickets and words are back. For photos, bring back a backup.'),
+  )
   const online = useOnline()
   const [quick, setQuick] = useState(false)
   const scan = useScannedTrip()
+  const wrong = useWrongClock(online)
   const at = trip?.now ?? now()
   const night = isNight(at)
   const a = path.split('/')[1] ?? ''
 
   useEffect(() => {
     askToPersist()
+    replayTyped()
     layBallast()
     rescueAll().then((n) => n && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`))
   }, [])
@@ -187,29 +260,36 @@ export default function Companion() {
       {trip && scan === 'opening' && <div className="offline">Opening the new plan.</div>}
       {trip && scan !== 'opening' && scan !== 'idle' && <div className="offline">{scan} Your old plan is still here.</div>}
       {!online && <div className="offline">No signal. Everything here still works.</div>}
-      {trip === undefined ? (
-        <main className="page" aria-busy="true" />
-      ) : open ? (
-        <TripContext.Provider value={trip}>
-          {a === 'papers' ? (
-            <Papers />
-          ) : a === 'rules' ? (
-            <Rules />
-          ) : path.split('/')[2] ? (
-            <TroubleView id={path.split('/')[2] ?? ''} />
-          ) : (
-            <Help code={day?.states.at(-1)} />
-          )}
-        </TripContext.Provider>
-      ) : trip === null ? (
-        <Welcome state={scan} />
-      ) : (
-        <TripContext.Provider value={trip}>
-          {a === 'go' && <Install />}
-          <Screen path={path} />
-          {quick && <QuickLog onClose={() => setQuick(false)} />}
-        </TripContext.Provider>
+      {wrong !== 0 && (
+        <div className="offline">
+          This phone's clock is {duration(Math.abs(wrong))} {wrong > 0 ? 'fast' : 'slow'}. Every time shown here is wrong until you set it.
+        </div>
       )}
+      <Net at={path}>
+        {trip === undefined ? (
+          <main className="page" aria-busy="true" />
+        ) : open ? (
+          <TripContext.Provider value={trip}>
+            {a === 'papers' ? (
+              <Papers />
+            ) : a === 'rules' ? (
+              <Rules />
+            ) : path.split('/')[2] ? (
+              <TroubleView id={path.split('/')[2] ?? ''} />
+            ) : (
+              <Help code={day?.states.at(-1)} />
+            )}
+          </TripContext.Provider>
+        ) : trip === null ? (
+          <Welcome state={scan} />
+        ) : (
+          <TripContext.Provider value={trip}>
+            {a === 'go' && <Install />}
+            <Screen path={path} />
+            {quick && <QuickLog onClose={() => setQuick(false)} />}
+          </TripContext.Provider>
+        )}
+      </Net>
       {trip && (
         <nav className="tabs" aria-label="Main">
           {TABS.slice(0, 3).map(tab)}

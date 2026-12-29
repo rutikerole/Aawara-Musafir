@@ -5,11 +5,13 @@ import { listsFor } from '../../src/core/checklists'
 import { istToMs } from '../../src/core/clock'
 import { cleanCode, gzip, newRecoveryCode, randomBytes, seal, toB64u, unseal, utf8 } from '../../src/core/crypto'
 import { AawaraDB, type BodyRow, dropBallast, layBallast } from '../../src/core/db'
-import { addFile, blankEntry, openEntry, readWal, rescueAll, revisions, saveEntry, writeWal } from '../../src/core/journal'
+import { addFile, blankEntry, NoRoom, noteOf, openEntry, readWal, rescueAll, revisions, saveEntry, writeWal } from '../../src/core/journal'
+import { climbBack, keepPlan, keepRest, readBoat, readRest } from '../../src/core/lifeboat'
 import { readMoney } from '../../src/core/money'
 import { openPack, packLink, readPackFile } from '../../src/core/pack'
 import { buildPlan } from '../../src/core/planner'
 import { leftStates, makeTrail, mayPublish, privacyWarnings, toPublicPage } from '../../src/core/publish'
+import { moveTicket, saveTicket, ticketOf } from '../../src/core/tickets'
 import { fixture } from '../fixture'
 
 let n = 0
@@ -33,7 +35,9 @@ describe('the journal never loses words', () => {
     const { entry, rescued } = await openEntry('2027-01-01', 2, ['ZZ'], 9, d)
     expect(entry.text).toBe('The sea was loud and I was not afraid')
     expect(rescued).toBe(true)
-    expect(readWal('2027-01-01')).toBeNull()
+    // the second copy stays, and says the same as the first
+    expect(readWal('2027-01-01')).toMatchObject({ text: entry.text, rev: entry.rev })
+    expect(await rescueAll(d)).toBe(0)
     expect((await d.journal.get('2027-01-01'))?.text).toBe(entry.text)
   })
   it('rescues a page that never reached the database at all', async () => {
@@ -52,6 +56,78 @@ describe('the journal never loses words', () => {
     await saveEntry(page('x', 1, '', 2), d)
     expect((await revisions('x', d))[0]?.text).toBe(long)
   })
+  it('keeps what was there when words are pasted over, or taken away letter by letter', async () => {
+    const a = 'The fort at dusk, and two hundred parrots.'
+    await saveEntry(page('x', 1, a, 1), d)
+    await saveEntry(page('x', 1, 'Something else, of nearly the same length', 2), d)
+    expect((await revisions('x', d)).map((r) => r.text)).toEqual([a])
+    const b = 'Rain on the tin roof all night long.'
+    await saveEntry(page('y', 1, b, 1), d)
+    for (let i = 1; i <= 20; i++) await saveEntry(page('y', 1, b.slice(0, -i), 1 + i), d)
+    expect((await revisions('y', d)).map((r) => r.text)).toContain(b)
+  })
+  it('normal typing and small corrections do not fill the older versions', async () => {
+    let t = ''
+    for (let i = 1; i <= 30; i++) {
+      t += i % 7 ? 'word ' : 'wrod '
+      await saveEntry(page('x', 1, t, i), d)
+    }
+    await saveEntry(page('x', 1, t.replace('wrod', 'word'), 31), d)
+    expect(await revisions('x', d)).toEqual([])
+  })
+  it('a photo from the window that was behind is not lost, and neither is its text', async () => {
+    await saveEntry({ ...page('x', 1, 'window one', 5), photos: [{ fileId: 'a', caption: '' }] }, d)
+    expect(await saveEntry({ ...page('x', 1, 'window two', 3), photos: [{ fileId: 'b', caption: '' }] }, d)).toBe('elsewhere')
+    const now = await d.journal.get('x')
+    expect(now?.text).toBe('window one')
+    expect(now?.photos.map((p) => p.fileId)).toEqual(['a', 'b'])
+  })
+  it('a photo whose page was closed too early finds its way back, once', async () => {
+    const id = await addFile(new Blob(['jpeg'], { type: 'image/jpeg' }), 'p.jpg', d, '2027-01-03')
+    expect((await openEntry('2027-01-03', 4, ['ZZ'], 9, d)).entry.photos.map((p) => p.fileId)).toEqual([id])
+    const { entry } = await openEntry('2027-01-03', 4, ['ZZ'], 9, d)
+    expect(entry.photos).toHaveLength(1)
+    // taken off on purpose: it stays off
+    await saveEntry({ ...entry, photos: [], gone: [{ fileId: id, caption: '' }], rev: entry.rev + 1 }, d)
+    expect((await openEntry('2027-01-03', 4, ['ZZ'], 9, d)).entry.photos).toEqual([])
+  })
+  it('the database is thrown away: words, plan and tickets come back from the second copy', async () => {
+    const e = page('2027-01-01', 2, 'The sea was loud')
+    writeWal(noteOf(e))
+    await saveEntry(e, d)
+    await saveTicket({ legId: 'T1', option: 0, title: 'x', date: '2026-12-31' }, { pnr: '4512378906', status: 'booked' }, d)
+    await d.kv.put({ k: 'ops', v: [{ kind: 'option', id: 'o', legId: 'T3', option: 1 }] })
+    await keepPlan(fixture())
+    keepRest(await readRest(d))
+    const empty = new AawaraDB(`t${n++}`)
+    const boat = await readBoat()
+    expect(await climbBack(boat!, empty)).toBe(true)
+    expect(await rescueAll(empty)).toBe(1)
+    expect((await empty.journal.get('2027-01-01'))?.text).toBe('The sea was loud')
+    expect((await empty.tickets.toArray())[0]).toMatchObject({ pnr: '4512378906', status: 'booked' })
+    expect((await empty.kv.get('pack'))?.v).toMatchObject({ format: 'aawara-pack' })
+    expect((await empty.kv.get('ops'))?.v).toHaveLength(1)
+    // a second time adds nothing
+    await climbBack(boat!, empty)
+    expect(await empty.tickets.count()).toBe(1)
+  })
+  it('the second copy is given up before a single word is', () => {
+    localStorage.setItem('aawara.boat.plan', 'x'.repeat(100))
+    const real = localStorage.setItem.bind(localStorage)
+    vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+      if (localStorage.getItem('aawara.boat.plan')) throw new Error('full')
+      real(k, v)
+    })
+    expect(writeWal(noteOf(page('x', 1, 'words')))).toBe(true)
+    vi.restoreAllMocks()
+    expect(readWal('x')?.text).toBe('words')
+  })
+  it('no photo or ticket is taken in when there is no room to spare for words', async () => {
+    vi.spyOn(d.kv, 'put').mockRejectedValue(Object.assign(new Error(), { name: 'UnknownError' }))
+    await expect(addFile(new Blob(['x']), 'x', d)).rejects.toBeInstanceOf(NoRoom)
+    expect(await d.files.count()).toBe(0)
+    vi.restoreAllMocks()
+  })
   it('two tabs: the later write wins and the other text is kept', async () => {
     await saveEntry(page('x', 1, 'tab one', 5), d)
     await saveEntry(page('x', 1, 'tab two, behind', 3), d)
@@ -59,7 +135,7 @@ describe('the journal never loses words', () => {
     expect((await revisions('x', d)).map((r) => r.text)).toContain('tab two, behind')
   })
   it('storage full: gives back the ballast and still saves the words', async () => {
-    await layBallast.call(null)
+    expect(await layBallast(d)).toBe(true)
     const real = d.journal.put.bind(d.journal)
     let fails = 1
     vi.spyOn(d.journal, 'put').mockImplementation(((v: never) =>
@@ -67,7 +143,7 @@ describe('the journal never loses words', () => {
     expect(await saveEntry(page('x', 1, 'words'), d)).toBe('words-only')
     vi.restoreAllMocks()
     expect((await d.journal.get('x'))?.text).toBe('words')
-    expect(await dropBallast()).toBe(false)
+    expect(await dropBallast(d)).toBe(false)
   })
   it('storage full with nothing to give back: keeps the emergency copy and says so', async () => {
     vi.spyOn(d.journal, 'put').mockRejectedValue(Object.assign(new Error(), { name: 'QuotaExceededError' }))
@@ -79,6 +155,36 @@ describe('the journal never loses words', () => {
     expect(writeWal({ id: 'y', text: 'z', title: '', rev: 1, at: 1, day: 1, states: [] })).toBe(false)
     expect(await saveEntry(page('y', 1, 'z'), d)).toBe('only-in-memory')
     vi.restoreAllMocks()
+  })
+})
+
+describe('tickets', () => {
+  const T = { legId: 'T3', option: 0, title: 'x', date: '2027-01-02' }
+  it('typing the number and tapping Booked at the same moment makes one ticket with both', async () => {
+    await Promise.all([
+      ...['4', '45', '451', '4512378906'].map((pnr) => saveTicket(T, { pnr }, d)),
+      saveTicket(T, { status: 'booked' }, d),
+      saveTicket(T, { note: 'B4, 32' }, d),
+    ])
+    expect(await d.tickets.toArray()).toHaveLength(1)
+    expect((await d.tickets.toArray())[0]).toMatchObject({ pnr: '4512378906', status: 'booked', note: 'B4, 32' })
+  })
+  it('old double records become one, and nothing in either is lost', async () => {
+    const row = { legId: 'T3', option: 0, title: 'x', date: '2027-01-02', costInr: null }
+    await d.tickets.bulkPut([
+      { ...row, id: 'a', status: 'to-book', pnr: '4512378906', note: '', files: ['f'], updatedAt: 1 },
+      { ...row, id: 'b', status: 'booked', pnr: '', note: 'B4', files: [], updatedAt: 2 },
+    ])
+    expect(ticketOf(await d.tickets.toArray(), 'T3', 0)).toMatchObject({ pnr: '4512378906', status: 'booked', note: 'B4', files: ['f'] })
+    await saveTicket(T, { note: 'B5' }, d)
+    expect(await d.tickets.toArray()).toHaveLength(1)
+  })
+  it('a ticket saved under the wrong train can be moved to the right one', async () => {
+    await saveTicket(T, { pnr: '99', files: ['f'], status: 'booked' }, d)
+    await moveTicket(T, { ...T, option: 1 }, d)
+    const all = await d.tickets.toArray()
+    expect(all).toHaveLength(1)
+    expect(all[0]).toMatchObject({ option: 1, pnr: '99', files: ['f'], status: 'booked' })
   })
 })
 

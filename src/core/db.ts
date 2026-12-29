@@ -7,6 +7,8 @@ export interface FileRow {
   type: string
   size: number
   addedAt: number
+  /** The journal page it was added to, so it can find its way back if the app is closed at the wrong moment. */
+  page?: string
   blob: Blob
 }
 export interface JournalRow {
@@ -19,6 +21,8 @@ export interface JournalRow {
   mood: number | null
   photos: { fileId: string; caption: string }[]
   voice: { fileId: string; seconds: number }[]
+  /** Taken off the page, but not thrown away until he says so. */
+  gone?: { fileId: string; caption: string; seconds?: number }[]
   rev: number
   createdAt: number
   updatedAt: number
@@ -32,6 +36,8 @@ export interface JournalRev {
   at: number
   text: string
   title: string
+  /** Kept because words were cut. These outlive the ones kept just in case. */
+  cut?: boolean
 }
 export type TicketStatus = 'to-book' | 'waitlisted' | 'booked' | 'not-needed' | 'cancelled'
 export interface TicketRow {
@@ -100,6 +106,7 @@ export class AawaraDB extends Dexie {
       checks: 'id',
       kv: 'k',
     })
+    this.version(2).stores({ files: 'id, addedAt, page' })
   }
 }
 
@@ -128,18 +135,17 @@ export function isQuotaError(e: unknown): boolean {
  * so that words can still be saved after photos no longer fit.
  */
 const BALLAST_BYTES = 4 * 1024 * 1024
-export async function layBallast() {
-  if (await db.kv.get('ballast')) return
+export async function layBallast(d: AawaraDB = db): Promise<boolean> {
   try {
-    await db.kv.put({ k: 'ballast', v: new Blob([new Uint8Array(BALLAST_BYTES)]) })
+    if (await d.kv.where('k').equals('ballast').count()) return true
+    await d.kv.put({ k: 'ballast', v: new Blob([new Uint8Array(BALLAST_BYTES)]) })
+    return true
   } catch {
-    /* already full: nothing to set aside */
+    return false
   }
 }
-export async function dropBallast(): Promise<boolean> {
-  const had = await db.kv.get('ballast')
-  if (had) await db.kv.delete('ballast')
-  return Boolean(had)
+export async function dropBallast(d: AawaraDB = db): Promise<boolean> {
+  return (await d.kv.where('k').equals('ballast').delete()) > 0
 }
 
 export async function askToPersist(): Promise<boolean> {

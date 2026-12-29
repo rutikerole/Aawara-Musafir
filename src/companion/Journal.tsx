@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { daysBetween, prettyDate } from '../core/clock'
-import { db, isQuotaError, type JournalRow } from '../core/db'
-import { addFile, openEntry, revisions, type SaveState, saveEntry, writeWal } from '../core/journal'
+import { db, type JournalRow } from '../core/db'
+import { addFile, holdPage, keepRevision, noteOf, openEntry, revisions, type SaveState, saveEntry, writeWal } from '../core/journal'
 import { mayPublish, privacyWarnings } from '../core/publish'
 import type { StateCode } from '../core/types'
 import { FileImg, useFileUrl } from '../ui/FileView'
@@ -155,7 +155,7 @@ function Voice({ id, seconds, onRemove }: { id: string; seconds: number; onRemov
   )
 }
 
-function Recorder({ onSaved }: { onSaved: (fileId: string, seconds: number) => void }) {
+function Recorder({ page, onSaved }: { page: string; onSaved: (fileId: string, seconds: number) => void }) {
   const rec = useRef<{ r: MediaRecorder; at: number } | null>(null)
   const [secs, setSecs] = useState<number | null>(null)
   useEffect(() => {
@@ -172,21 +172,25 @@ function Recorder({ onSaved }: { onSaved: (fileId: string, seconds: number) => v
       const at = Date.now()
       const id = crypto.randomUUID()
       const parts: Blob[] = []
+      let kept = false
       // Written to disk every few seconds, so a call or a dead battery costs seconds, not the story.
       r.ondataavailable = async (e) => {
         if (!e.data.size) return
         parts.push(e.data)
         const blob = new Blob(parts, { type: r.mimeType })
-        const first = parts.length === 1
-        await db.files
-          .put({ id, name: 'voice', type: r.mimeType, size: blob.size, addedAt: at, blob })
-          .catch(() => toast('No room for more recording.'))
-        if (first) onSaved(id, 0)
+        try {
+          await db.files.put({ id, name: 'voice', type: r.mimeType, size: blob.size, addedAt: at, page, blob })
+          if (parts.length === 1) onSaved(id, 0)
+          kept = true
+        } catch {
+          toast(kept ? 'No room for more recording. What you said so far is kept.' : 'No room for a recording.')
+          if (r.state === 'recording') r.stop()
+        }
       }
       r.onstop = () => {
         for (const tr of stream.getTracks()) tr.stop()
         const s = Math.max(1, Math.round((Date.now() - at) / 1000))
-        setTimeout(() => onSaved(id, s), 80)
+        setTimeout(() => kept && onSaved(id, s), 80)
         rec.current = null
         setSecs(null)
       }
@@ -213,6 +217,40 @@ const SAID: Record<SaveState, string> = {
   saving: 'Saving',
   'words-only': 'The phone is full. Your words are safe, new photos are not.',
   'only-in-memory': 'NOT SAVED. The phone is full. Copy your words out now.',
+  elsewhere: 'Saved. The other text is under Older versions.',
+}
+
+// ---------- photos on their way in ----------
+// Shrinking takes seconds on a phone. If he leaves the page meanwhile, the photos still have to land on it.
+const coming = new Map<string, number>()
+const openPages = new Map<string, (fileId: string) => void>()
+const tellComing = () => window.dispatchEvent(new Event('photos-coming'))
+async function bringPhotos(p: { id: string; day: number; states: StateCode[] }, files: File[]) {
+  const count = (n: number) => {
+    coming.set(p.id, Math.max(0, (coming.get(p.id) ?? 0) + n))
+    tellComing()
+  }
+  count(files.length)
+  for (const f of files) {
+    try {
+      const fileId = await addFile(await shrinkPhoto(f), 'photo.jpg', db, p.id)
+      const land = openPages.get(p.id)
+      if (land) land(fileId)
+      else await openEntry(p.id, p.day, p.states, Date.now())
+    } catch {
+      toast('The phone is full. This photo was not kept. Your words are safe.')
+    }
+    count(-1)
+  }
+}
+function useComing(id: string) {
+  const [n, set] = useState(coming.get(id) ?? 0)
+  useEffect(() => {
+    const f = () => set(coming.get(id) ?? 0)
+    window.addEventListener('photos-coming', f)
+    return () => window.removeEventListener('photos-coming', f)
+  }, [id])
+  return n
 }
 
 export function Page({ date }: { date: string }) {
@@ -225,6 +263,11 @@ export function Page({ date }: { date: string }) {
   const [save, setSave] = useState<SaveState>('saved')
   const [reading, setReading] = useState(false)
   const [old, setOld] = useState(false)
+  // The page is being written in another window. This one only shows it until he says otherwise.
+  const [away, setAway] = useState(false)
+  const [turn, setTurn] = useState(0)
+  const loading = useComing(date)
+  const mine = useRef(false)
   const cur = useRef<JournalRow | null>(null)
   const timer = useRef(0)
   const area = useRef<HTMLTextAreaElement>(null)
@@ -233,40 +276,51 @@ export function Page({ date }: { date: string }) {
   useEffect(() => {
     if (!valid) return
     let on = true
+    mine.current = true
+    const letGo = holdPage(date, () => {
+      clearTimeout(timer.current)
+      mine.current = false
+      openPages.delete(date)
+      setAway(true)
+    })
     openEntry(date, daysBetween(t.pack.startDate, date) + 1, states, Date.now()).then(({ entry: e, rescued }) => {
       if (!on) return
       cur.current = e
       setEntry(e)
+      setAway(false)
+      if (mine.current) openPages.set(date, (fileId) => change({ photos: [...(cur.current?.photos ?? []), { fileId, caption: '' }] }, true))
       if (rescued) toast('Brought back what you were writing.')
       if (e.text && date !== t.today) setReading(true)
     })
     return () => {
       on = false
+      openPages.delete(date)
+      flush().finally(letGo)
     }
-  }, [date])
+  }, [date, turn])
 
   const flush = useCallback(async () => {
     clearTimeout(timer.current)
     const e = cur.current
-    if (e) setSave(await saveEntry(e))
+    if (!e || !mine.current) return
+    const s = await saveEntry(e)
+    setSave(s)
+    // Something newer was already there: show that, and keep writing on top of it.
+    if (s === 'elsewhere') {
+      const { entry: now } = await openEntry(e.id, e.day, e.states, Date.now())
+      cur.current = now
+      setEntry(now)
+    }
   }, [])
 
   const change = useCallback(
     (patch: Partial<JournalRow>, atOnce = false) => {
       const e = cur.current
-      if (!e) return
+      if (!e || !mine.current) return
       const next = { ...e, ...patch, rev: e.rev + 1, updatedAt: Date.now() }
       cur.current = next
       setEntry(next)
-      const held = writeWal({
-        id: next.id,
-        text: next.text,
-        title: next.title,
-        rev: next.rev,
-        at: next.updatedAt,
-        day: next.day,
-        states: next.states,
-      })
+      const held = writeWal(noteOf(next))
       setSave((s) => (held ? (s === 'only-in-memory' ? 'saving' : s === 'words-only' ? s : 'saving') : s))
       clearTimeout(timer.current)
       if (atOnce) return flush()
@@ -313,15 +367,41 @@ export function Page({ date }: { date: string }) {
       </main>
     )
 
-  const addPhotos = async (files: File[]) => {
-    const got: JournalRow['photos'] = []
-    try {
-      for (const f of files) got.push({ fileId: await addFile(await shrinkPhoto(f), 'photo.jpg'), caption: '' })
-    } catch (e) {
-      toast(isQuotaError(e) ? 'The phone is full. This photo was not kept. Your words are safe.' : 'That photo could not be read.')
-    }
-    if (got.length) change({ photos: [...(cur.current?.photos ?? []), ...got] }, true)
+  if (away)
+    return (
+      <main className="page story" style={ink(entry.states)}>
+        <Top title={prettyDate(date)} up="/journal" />
+        <section className="block">
+          <p className="big">You are writing this page in another window.</p>
+          <button type="button" className="btn wide main" onClick={() => setTurn((n) => n + 1)}>
+            Write here instead
+          </button>
+        </section>
+      </main>
+    )
+  const page = { id: date, day: entry.day, states: entry.states }
+  const takeOff = (fileId: string) => {
+    const p = entry.photos.find((x) => x.fileId === fileId)
+    const v = entry.voice.find((x) => x.fileId === fileId)
+    change(
+      {
+        photos: entry.photos.filter((x) => x.fileId !== fileId),
+        voice: entry.voice.filter((x) => x.fileId !== fileId),
+        gone: [...(entry.gone ?? []), { fileId, caption: p?.caption ?? '', ...(v ? { seconds: v.seconds } : {}) }],
+      },
+      true,
+    )
   }
+  const putBack = (g: NonNullable<JournalRow['gone']>[number]) =>
+    change(
+      {
+        gone: (entry.gone ?? []).filter((x) => x.fileId !== g.fileId),
+        ...(g.seconds === undefined
+          ? { photos: [...entry.photos, { fileId: g.fileId, caption: g.caption }] }
+          : { voice: [...entry.voice, { fileId: g.fileId, seconds: g.seconds }] }),
+      },
+      true,
+    )
   const pub = mayPublish(entry, t.plan, t.now)
   const ask = ASKS[Math.abs(daysBetween('2026-01-01', date)) % ASKS.length]
 
@@ -404,19 +484,19 @@ export function Page({ date }: { date: string }) {
             aria-label="Caption"
             onChange={(e) => change({ photos: entry.photos.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)) })}
           />
-          <button type="button" className="quiet" onClick={() => change({ photos: entry.photos.filter((_, j) => j !== i) }, true)}>
+          <button type="button" className="quiet" onClick={() => takeOff(p.fileId)}>
             Remove
           </button>
         </figure>
       ))}
       {entry.voice.map((v) => (
-        <Voice
-          key={v.fileId}
-          id={v.fileId}
-          seconds={v.seconds}
-          onRemove={() => change({ voice: entry.voice.filter((x) => x.fileId !== v.fileId) }, true)}
-        />
+        <Voice key={v.fileId} id={v.fileId} seconds={v.seconds} onRemove={() => takeOff(v.fileId)} />
       ))}
+      {loading > 0 && (
+        <p className="save sv-saving" role="status">
+          {loading === 1 ? 'One photo is coming in' : `${loading} photos are coming in`}. You can go on writing, or leave.
+        </p>
+      )}
       <div className="row tools">
         <label className="btn">
           Photo
@@ -426,12 +506,13 @@ export function Page({ date }: { date: string }) {
             multiple
             hidden
             onChange={(e) => {
-              addPhotos([...(e.target.files ?? [])])
+              bringPhotos(page, [...(e.target.files ?? [])])
               e.target.value = ''
             }}
           />
         </label>
         <Recorder
+          page={date}
           onSaved={(fileId, seconds) => {
             const v = cur.current?.voice ?? []
             change(
@@ -448,7 +529,46 @@ export function Page({ date }: { date: string }) {
           Older versions
         </button>
       </div>
-      {old && <Versions id={entry.id} onClose={() => setOld(false)} onPick={(text, title) => change({ text, title }, true)} />}
+      {Boolean(entry.gone?.length) && (
+        <details className="gone">
+          <summary>Taken off this page: {entry.gone?.length}</summary>
+          {entry.gone?.map((g) => (
+            <figure key={g.fileId} className="mine">
+              {g.seconds === undefined ? (
+                <FileImg id={g.fileId} alt={g.caption || 'Removed photo'} />
+              ) : (
+                <Voice id={g.fileId} seconds={g.seconds} />
+              )}
+              <div className="row">
+                <button type="button" className="btn" onClick={() => putBack(g)}>
+                  Put back
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={async () => {
+                    if (!confirm('Delete this for good? It cannot come back.')) return
+                    await db.files.delete(g.fileId)
+                    change({ gone: (entry.gone ?? []).filter((x) => x.fileId !== g.fileId) }, true)
+                  }}
+                >
+                  Delete for good
+                </button>
+              </div>
+            </figure>
+          ))}
+        </details>
+      )}
+      {old && (
+        <Versions
+          id={entry.id}
+          onClose={() => setOld(false)}
+          onPick={async (text, title) => {
+            await keepRevision(db, entry, Date.now()).catch(() => {})
+            change({ text, title }, true)
+          }}
+        />
+      )}
     </main>
   )
 }
@@ -457,7 +577,7 @@ function Versions({ id, onClose, onPick }: { id: string; onClose: () => void; on
   const list = useLive(() => revisions(id), [id]) ?? []
   return (
     <Sheet title="Older versions" onClose={onClose}>
-      {!list.length && <p>Nothing older yet. When you delete a lot at once, what was there is kept here.</p>}
+      {!list.length && <p>Nothing older yet. When you delete or paste over something, what was there is kept here.</p>}
       {list.map((r) => (
         <div key={r.key} className="option">
           <span className="dim">{new Date(r.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>

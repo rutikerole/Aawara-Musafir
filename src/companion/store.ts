@@ -2,8 +2,9 @@ import { liveQuery } from 'dexie'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { type BodyReading, readBody } from '../core/body'
 import { type BookingView, bookings } from '../core/bookings'
-import { istDate, now, tripDay } from '../core/clock'
+import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
 import { type BodyRow, db, kvGet, kvSet, type MoneyRow, type TicketRow } from '../core/db'
+import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
 import { buildPlan, dayAt, type Focus, focusAt, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
 import type { TripPack } from '../core/types'
 
@@ -15,7 +16,10 @@ export function useLive<T>(q: () => Promise<T>, deps: unknown[] = []): T | undef
   const key = JSON.stringify(deps)
   useEffect(() => {
     void key
-    const s = liveQuery(() => run.current()).subscribe({ next: set, error: (e) => console.warn('query', e) })
+    const s = liveQuery(() => run.current()).subscribe({
+      next: set,
+      error: (e) => console.warn('This phone could not read its own memory.', e?.name),
+    })
     return () => s.unsubscribe()
   }, [key])
   return v
@@ -44,6 +48,8 @@ export function useNow(): number {
   return t
 }
 
+const spareOps = (b?: Boat) => b && ((((b.rows.kv ?? []) as { k: string; v: unknown }[]).find((r) => r.k === 'ops')?.v as PlanOp[]) ?? [])
+
 export interface Trip {
   pack: TripPack
   ops: PlanOp[]
@@ -69,18 +75,65 @@ export function useTrip(): Trip {
   return t
 }
 
-export function useTripValue(): Trip | null | undefined {
+/**
+ * The second copy, if the first one is gone or will not open. A phone that has lost its memory must never look like a new phone.
+ * undefined: not needed so far. null: there is no second copy, so this really is a new phone.
+ */
+function useBoat(lost: boolean, onBack: () => void): Boat | null | undefined {
+  const [boat, set] = useState<Boat | null>()
+  const back = useRef(onBack)
+  back.current = onBack
+  useEffect(() => {
+    if (!lost) return
+    let on = true
+    readBoat().then(async (b) => {
+      if (b && (await climbBack(b))) back.current()
+      if (on) set(b)
+    })
+    return () => {
+      on = false
+    }
+  }, [lost])
+  return boat
+}
+/** Whatever changes, the second copy follows a moment later. */
+function useSecondCopy(pack: TripPack | null | undefined) {
+  const rows = useLive(readRest)
+  useEffect(() => {
+    if (!rows || !pack) return
+    const id = setTimeout(() => keepRest(rows), 250)
+    return () => clearTimeout(id)
+  }, [rows, pack])
+  useEffect(() => {
+    if (pack && !localStorage.getItem('aawara.boat.plan')) keepPlan(pack)
+  }, [pack])
+}
+
+export function useTripValue(onBack: () => void): Trip | null | undefined {
   const at = useNow()
-  const packRow = useLive(async () => (await db.kv.get('pack')) ?? null)
-  const ops = useLive(async () => ((await db.kv.get('ops'))?.v as PlanOp[]) ?? [])
-  const checks = useLive(async () => (await db.checks.toArray()).map((c) => c.id))
-  const tickets = useLive(() => db.tickets.toArray())
-  const bodyRows = useLive(() => db.body.toArray())
-  const money = useLive(() => db.money.toArray())
-  const pack = packRow === undefined ? undefined : ((packRow?.v as TripPack | undefined) ?? null)
+  const row = useLive(async () => (await db.kv.get('pack')) ?? null)
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (row !== undefined) return setSlow(false)
+    const id = setTimeout(() => setSlow(true), 3000)
+    return () => clearTimeout(id)
+  }, [row])
+  const boat = useBoat(row === null || slow, onBack)
+  const spare = (row === null || slow) && boat ? boat : undefined
+  const ops = useLive(async () => ((await db.kv.get('ops'))?.v as PlanOp[]) ?? []) ?? spareOps(spare)
+  const checks = useLive(async () => (await db.checks.toArray()).map((c) => c.id)) ?? (spare ? [] : undefined)
+  const tickets = useLive(() => db.tickets.toArray()) ?? (spare?.rows.tickets as TicketRow[] | undefined)
+  const bodyRows = useLive(() => db.body.toArray()) ?? (spare?.rows.body as BodyRow[] | undefined)
+  const money = useLive(() => db.money.toArray()) ?? (spare?.rows.money as MoneyRow[] | undefined)
+  const held = (row?.v as TripPack | undefined) ?? spare?.pack
+  const pack = held ?? (row === null && boat === null ? null : undefined)
+  useSecondCopy(row ? pack : undefined)
   const plan = useMemo(() => (pack && ops ? buildPlan(pack, ops) : null), [pack, ops])
   const line = useMemo(() => (pack && plan ? moments(pack, plan) : []), [pack, plan])
-  const done = useMemo(() => new Set((checks ?? []).filter((c) => c.startsWith('do.')).map((c) => c.slice(3))), [checks])
+  const done = useMemo(() => {
+    const mark = `${ticks()}do.`
+    return new Set((checks ?? []).filter((c) => c.startsWith(mark)).map((c) => c.slice(mark.length)))
+  }, [checks])
   return useMemo(() => {
     if (pack === undefined || !ops || !tickets || !bodyRows || !money || !checks) return undefined
     if (!pack || !plan) return null
@@ -120,13 +173,19 @@ export async function undoOps() {
   await kvSet('opsPast', past.slice(0, -1))
   await kvSet('opsAt', Date.now())
 }
+/** Ticks made while rehearsing are play. They live under another name and go when the rehearsal ends. */
+const ticks = () => (rehearsalOffset() ? 'play.' : '')
 export async function toggleCheck(id: string, on: boolean) {
-  if (on) await db.checks.put({ id, at: now() })
-  else await db.checks.delete(id)
+  if (on) await db.checks.put({ id: ticks() + id, at: now() })
+  else await db.checks.delete(ticks() + id)
 }
+export const endPlay = () => db.checks.where('id').startsWith('play.').delete()
 export function useChecks(): ReadonlySet<string> {
   const rows = useLive(async () => (await db.checks.toArray()).map((c) => c.id))
-  return useMemo(() => new Set(rows ?? []), [rows])
+  return useMemo(() => {
+    const p = ticks()
+    return new Set((rows ?? []).filter((r) => r.startsWith(p)).map((r) => r.slice(p.length)))
+  }, [rows])
 }
 
 export function useOnline(): boolean {

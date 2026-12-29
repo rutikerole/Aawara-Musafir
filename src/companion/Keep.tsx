@@ -8,7 +8,7 @@ import { readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
 import { Check, shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
-import { useLive } from './store'
+import { endPlay, useLive } from './store'
 
 export const useOffline = () => useSyncExternalStore(onOffline, offlineState)
 
@@ -262,7 +262,10 @@ export function Keep() {
       </section>
       <section className="block">
         <h3>Rehearse</h3>
-        <p>Pretend it is another moment and see what the app would tell you. Your real data is still your real data.</p>
+        <p>
+          Pretend it is another moment and see what the app would tell you. Ticks made here are thrown away. Tickets, pages and changes to
+          the plan are real.
+        </p>
         <label className="field">
           Moment, in Indian time
           <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
@@ -319,7 +322,8 @@ export function RehearsalBar() {
     <button
       type="button"
       className="rehearsal"
-      onClick={() => {
+      onClick={async () => {
+        await endPlay().catch(() => {})
         setRehearsal(null)
         location.reload()
       }}

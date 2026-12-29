@@ -112,6 +112,12 @@ export function Check({ on, onChange, children }: { on: boolean; onChange: (v: b
   )
 }
 
+/** A box that shows what is saved until he touches it, and from then on what he types. */
+export function useTyped(saved: string): [string, (v: string) => void] {
+  const [typed, set] = useState<string | null>(null)
+  return [typed ?? saved, set]
+}
+
 export function toast(msg: string) {
   window.dispatchEvent(new CustomEvent('toast', { detail: msg }))
 }

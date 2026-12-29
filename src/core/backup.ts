@@ -154,7 +154,16 @@ export async function openBackup(file: Blob, code: string | null): Promise<Opene
   for (const f of m.files) {
     const b = await take(f)
     if (!b) lostFiles++
-    else files.push({ id: f.id, name: f.name, type: f.type, size: f.size, addedAt: f.addedAt, blob: new Blob([b], { type: f.type }) })
+    else
+      files.push({
+        id: f.id,
+        name: f.name,
+        type: f.type,
+        size: f.size,
+        addedAt: f.addedAt,
+        ...(f.page ? { page: f.page } : {}),
+        blob: new Blob([b], { type: f.type }),
+      })
   }
   if (lostFiles) damaged.push(`${lostFiles} of ${m.files.length} photos and files`)
   return {
@@ -197,9 +206,17 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
         const older = newer === e ? mine : e
         if (older.text !== newer.text && older.text.trim())
           await d.journalRevs.add({ entryId: e.id, rev: older.rev, at: older.updatedAt, text: older.text, title: older.title })
-        const photos = [...newer.photos, ...older.photos.filter((p) => !newer.photos.some((q) => q.fileId === p.fileId))]
-        const voice = [...newer.voice, ...older.voice.filter((p) => !newer.voice.some((q) => q.fileId === p.fileId))]
-        await d.journal.put({ ...newer, photos, voice, rev: Math.max(e.rev, mine.rev) + 1 })
+        // A photo he took off the page stays off, and stays findable.
+        const off = new Set((newer.gone ?? []).map((g) => g.fileId))
+        const add = <T extends { fileId: string }>(a: T[], b: T[]) => [
+          ...a,
+          ...b.filter((p) => !off.has(p.fileId) && !a.some((q) => q.fileId === p.fileId)),
+        ]
+        const photos = add(newer.photos, older.photos)
+        const voice = add(newer.voice, older.voice)
+        const shown = new Set([...photos, ...voice].map((p) => p.fileId))
+        const gone = [...(newer.gone ?? []), ...(older.gone ?? []).filter((g) => !off.has(g.fileId) && !shown.has(g.fileId))]
+        await d.journal.put({ ...newer, photos, voice, ...(gone.length ? { gone } : {}), rev: Math.max(e.rev, mine.rev) + 1 })
         if (newer === e) pages++
         else keptNewer++
       }

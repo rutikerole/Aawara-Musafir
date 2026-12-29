@@ -1,5 +1,6 @@
 import { fromB64u, gunzip, text, unseal } from './crypto'
 import { kvSet } from './db'
+import { keepPlan } from './lifeboat'
 import { STATE_CODES, type TripPack } from './types'
 
 /** Refuses a pack that is damaged or from something else, instead of showing a half-empty plan. */
@@ -7,6 +8,12 @@ export function checkPack(x: unknown): TripPack {
   const p = x as TripPack
   if (p?.format !== 'aawara-pack' || !Array.isArray(p.days) || !p.days.length || !Array.isArray(p.legs))
     throw new Error('This is not a trip pack.')
+  const lists = ['cuts', 'permits', 'fog', 'advisories', 'calendar', 'sources', 'problems', 'couldNotVerify', 'todo'] as const
+  if (lists.some((k) => !Array.isArray(p[k])) || !p.verdict?.body || !p.budget || !/^\d{4}-\d{2}-\d{2}$/.test(p.startDate))
+    throw new Error('Parts of this trip pack are missing. Your old plan is unchanged.')
+  for (const l of p.legs)
+    if (!l.id || !l.primary?.from || !l.primary.to || !l.primary.book || !Array.isArray(l.planB) || !Array.isArray(l.states))
+      throw new Error(`The journey ${l.from ?? '?'} to ${l.to ?? '?'} in this pack is damaged.`)
   for (const d of p.days) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !Array.isArray(d.timeline)) throw new Error(`Day ${d.day} in this pack is damaged.`)
     if (d.states.some((s) => !STATE_CODES.includes(s))) throw new Error(`Day ${d.day} names a state that does not exist.`)
@@ -43,4 +50,5 @@ export async function readPackFile(file: Blob): Promise<TripPack> {
 }
 export async function savePack(p: TripPack) {
   await kvSet('pack', p)
+  await keepPlan(p)
 }
