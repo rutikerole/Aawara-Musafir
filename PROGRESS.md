@@ -119,7 +119,19 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] E6 "Checked twice" stood on facts with one official source. It says "Checked" now.
 - [x] E7 The exception calendar of the railway, read for all 81 trains of the plan: on its own day only one spare is affected, the one of E5.
 - [x] E8 All 599 public source pages and the 82 of the help page opened. Four addresses had been cut off while copying, five pages were gone: all replaced. The Aadhaar office blocks my requests, so its page was not opened by me.
-- [ ] E9 The order of the guide and of the first screen differ.
+- [x] E9 The guide has the order of the first screen, step by step, and nothing is late at breakfast.
+
+**From the world critic of round 5**
+
+- [x] F1 Back on a phone left the site while the box was open. It closes what lies on top now, one thing at a time, everywhere, also in the companion.
+- [x] F2 On a slow line nothing answered for eleven seconds. Now a match burns within a second, the print opens out of its flame, turns under the thumb, every state strikes its own match, and the red button works as soon as the page does.
+- [x] F3 A photograph stayed half open when the scroll stopped in the middle. It finishes, or closes.
+- [x] F4 The light version did not say what this is.
+- [x] F5 The keyboard lost its place when a label opened or the box closed. Arrow keys go from state to state. The focus ring is seen on every ground.
+- [x] F6 At 360 pixels every caption lay over its photograph, by up to 112 pixels. None does now, at any length.
+- [x] F7 On its side: the red button stays over photographs, the long name leaves the tower alone. On a very wide screen the small print is larger.
+- [ ] F8 The weakest scenes: a falling river, the grassland, the end of the delta, the last two of the east.
+- [ ] F9 The weakest photographs.
 
 **Only the traveller**
 

@@ -44,50 +44,105 @@
     boot.append(p)
   }
   if (!boot || (page && page !== 'walk') || !S[slug]) return
-  const [code, own, x, ink, rim] = S[slug].split('|')
-  const name = slug.replace(/(^|-)([a-z])/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase())
-  const el = (tag, cls, text) => {
+  const el = (tag, cls) => {
     const e = document.createElement(tag)
     e.className = cls
-    if (text) e.textContent = text
     return e
   }
-  boot.style.setProperty('--x', `${x}%`)
+  const all = Object.keys(S)
+  const wide = innerWidth > innerHeight
+  /** One state is four screens of road, as in the walk itself. */
+  const road = () => innerHeight * 4
+  let at = -1
+  let asked = 0
+  let on = false
+  let own = 0
   const print = el('img', 'b-print')
   print.alt = ''
   print.fetchPriority = 'high'
-  const wide = innerWidth > innerHeight
-  const large = `/prints/${code}${wide ? '-w' : ''}.webp`
-  let asked = 0
-  print.onload = () => {
-    // The small one came first. The sharp one takes its place without a blink, unless the walk itself needs the line more.
-    if (print.src.endsWith(large) || performance.now() - asked > 600) return
-    const next = new Image()
-    next.fetchPriority = 'high'
-    next.onload = () => {
-      print.src = next.src
-    }
-    next.src = large
-  }
   const words = el('div', 'b-words')
-  const big = el('p', 'b-own', own)
-  big.style.color = ink
-  big.style.webkitTextStrokeColor = rim
-  if (own.length > 9) big.classList.add('long')
+  const big = el('p', 'b-own')
   const slip = el('div', 'b-slip')
-  if (own !== name) slip.append(el('b', '', name))
-  slip.append(el('span', '', 'One of 28 states. One person walking.'))
+  const eng = el('b', '')
+  const says = el('span', '')
+  says.textContent = 'One of 28 states. One person walking.'
+  slip.append(eng, says)
   words.append(big, slip)
   const wait = el('p', 'b-wait')
-  wait.append(boot.querySelector('svg').cloneNode(true), el('span', '', 'He is on his way. The line is slow here.'))
+  const slowly = el('span', '')
+  slowly.textContent = 'He is on his way. The line is slow. Scroll, and turn the prints.'
+  wait.append(boot.querySelector('svg').cloneNode(true), slowly)
+  const src = (small) => `/prints/${S[all[at]].slice(0, 2)}${wide ? (small ? '-ws' : '-w') : small ? '-s' : ''}.webp`
+  print.onload = () => {
+    // The print opens out of the flame, once.
+    boot.classList.add('lit')
+    // The small one came first. The sharp one takes its place without a blink, unless the walk itself needs the line more.
+    if (!print.src.endsWith(src(true)) || performance.now() - asked > 600) return
+    const next = new Image()
+    const n = at
+    next.fetchPriority = 'high'
+    next.onload = () => {
+      if (n === at) print.src = next.src
+    }
+    next.src = src(false)
+  }
+  const place = (n) => {
+    at = n
+    const [, name, , ink, rim] = S[all[n]].split('|')
+    const latin = all[n].replace(/(^|-)([a-z])/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase())
+    big.textContent = name
+    big.style.setProperty('--ink', ink)
+    big.style.setProperty('--rim', rim)
+    big.classList.toggle('long', name.length > 9)
+    eng.textContent = name === latin ? '' : latin
+    if (on) {
+      // Every state has its own match: dark, until its print is here.
+      boot.classList.remove('lit')
+      asked = performance.now()
+      print.src = src(true)
+    }
+  }
+  /** Under the thumb the print moves along, and at the border the next one comes. */
+  const turn = () => {
+    const p = Math.max(0, Math.min(all.length - 0.001, scrollY / road()))
+    if (Math.abs(scrollY - own) > 24) window.__boot.moved = true
+    if (Math.floor(p) !== at) place(Math.floor(p))
+    const x = +S[all[at]].split('|')[2]
+    const u = window.__boot.moved ? p - at - (at === first ? own / road() - at : 0) : 0
+    boot.style.setProperty('--x', `${Math.max(0, Math.min(100, x + u * 70))}%`)
+    boot.style.setProperty('--by', `${(-u * 5).toFixed(2)}%`)
+    boot.style.setProperty('--big', 1 + Math.min(0.12, Math.abs(u) * 0.3))
+  }
+  const first = all.indexOf(slug)
+  place(first)
   boot.append(print, words, wait)
   const show = () => {
+    if (on) return
+    on = true
     boot.classList.add('on')
     asked = performance.now()
-    print.src = `/prints/${code}-${wide ? 'ws' : 's'}.webp`
+    print.src = src(true)
+    // The road is there before the walk is, so the first touch is answered.
+    if (!scrollY) {
+      history.scrollRestoration = 'manual'
+      document.body.style.minHeight = `${all.length * 400 + 200}lvh`
+      scrollTo(0, (first + (first ? 0.14 : 0.085)) * road())
+    }
+    own = scrollY
+    turn()
+    addEventListener('scroll', turn, { passive: true })
+    dispatchEvent(new Event('aw-flat'))
   }
   // How long this small file took says what the line is like. A busy phone on a quick line still gets its match.
   const slow = (performance.getEntriesByName(me)[0]?.duration ?? 0) > 300
   const id = setTimeout(show, slow ? 0 : 2500)
-  window.__boot = { show, hide: () => clearTimeout(id) }
+  window.__boot = {
+    moved: false,
+    show,
+    hide: () => {
+      clearTimeout(id)
+      removeEventListener('scroll', turn)
+      document.body.style.minHeight = ''
+    },
+  }
 })()

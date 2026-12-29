@@ -8,6 +8,20 @@
 .world.thin {
   --body: system-ui;
   --show: system-ui;
+  --own: system-ui;
+  font-family: system-ui;
+}
+/* The buttons work from the first moment: they lie over the flat print. The words are the print's own. */
+.thin .world-ui {
+  z-index: 21;
+}
+.thin .arrive,
+.thin .hint,
+.thin .cap {
+  clip-path: inset(50%);
+}
+.thin .world-foot .pill {
+  visibility: hidden;
 }
 .world-canvas {
   position: fixed;
@@ -771,6 +785,30 @@
     margin-top: 2px;
   }
 }
+@media (max-height: 700px) and (max-width: 420px) {
+  .cap {
+    left: 34%;
+    right: 10px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    gap: 1px;
+    padding: 6px 10px 4px;
+  }
+  .cap.flip {
+    left: 10px;
+    right: 34%;
+  }
+  .cap b {
+    font-size: 1rem;
+  }
+  .cap span {
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+  .cap small a {
+    font-size: 0.78rem;
+    padding: 2px 0;
+  }
+}
 /* A phone on its side: the small words go beside each other, clear of him. */
 @media (max-height: 500px) and (orientation: landscape) {
   .hint {
@@ -789,6 +827,10 @@
   .arrive .own {
     flex: 0 1 auto;
     max-width: 56%;
+  }
+  /* The one tower that reaches up between the two: there they stand on top of each other. */
+  .arrive:has([data-of="TN"]) {
+    display: block;
   }
   /* Short screens belong to the land: the slip keeps the name and the line. */
   .slip {
@@ -821,7 +863,7 @@
   .world-ui .cap[data-at="right"] {
     top: 66px;
   }
-  /* The buttons join the bar at the top, so the bottom is all land. They step aside while he looks at a photograph. */
+  /* The buttons join the bar at the top, so the bottom is all land. Over a photograph only the red one stays. */
   .world:not(.prints) .world-foot {
     inset: 0 auto auto auto;
     right: calc(max(16px, env(safe-area-inset-right)) + 116px);
@@ -837,7 +879,7 @@
   .world:not(.prints) .matchbox {
     padding: 3px 12px 4px;
   }
-  .on-photo .world-foot:not(:focus-within):not(:has([aria-pressed="true"])) {
+  .on-photo .world-foot:not(:focus-within) .pill:not([aria-pressed="true"]) {
     opacity: 0;
     visibility: hidden;
   }
@@ -899,16 +941,39 @@
   height: 100%;
   object-fit: contain;
 }
-.low {
+/* On the first print, just above the red button. It scrolls away with the print. */
+.hint.still {
   position: absolute;
   z-index: 3;
-  top: calc(100svh - 170px);
+  top: calc(100svh - 162px);
+  bottom: auto;
+  left: auto;
   right: 16px;
-  max-width: 15rem;
+  max-width: 19rem;
   margin: 0;
-  padding: 9px 14px 10px;
-  background: #fff6df;
-  color: #1a1020;
-  font-weight: 600;
-  transform: rotate(-1.1deg);
+  animation: none;
+}
+.hint.still.tall {
+  top: calc(100svh - 188px);
+}
+/* Seen on orange, on snow and at night: a dark ring inside a light one. */
+.world :focus-visible,
+.prints :focus-visible {
+  outline: 3px solid #1f1230;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 9px #fff6df;
+}
+/* On a very wide screen people sit further away. */
+@media (min-width: 1800px) {
+  .cap small a {
+    font-size: 1.05rem;
+  }
+  .cap span {
+    font-size: 1.15rem;
+  }
+  .world-top .pill,
+  .world-foot .pill,
+  .matchbox {
+    font-size: 1.15rem;
+  }
 }

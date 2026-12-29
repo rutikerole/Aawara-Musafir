@@ -69,7 +69,11 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
           </button>
         )}
       </header>
-      {low && <p className="low">Your battery is low, so he holds still to save it.</p>}
+      <p className={low ? 'hint still tall' : 'hint still'}>
+        28 states. One person walking.
+        <br />
+        <b>{low ? 'Your battery is low, so he holds still to save it.' : 'Scroll, and turn the prints.'}</b>
+      </p>
       {STROLL.map((c, i) => {
         const s = STATES[c]
         const p = PLACES[c]

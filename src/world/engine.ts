@@ -129,6 +129,9 @@ export class Engine {
   private speed = 0
   private print = 0
   private printing = false
+  /** When the hand last moved the road, and how long it has rested since, 0..1. */
+  private stirred = 0
+  private calm = 0
   private dpr = 1
   private slow = 0
   private fast = 0
@@ -244,7 +247,9 @@ export class Engine {
   }
   /** pos = state index + how far through that state (0..1). */
   to(pos: number, jump = false) {
-    this.goal = clamp(pos, 0, this.input.order.length - 0.0001)
+    const goal = clamp(pos, 0, this.input.order.length - 0.0001)
+    if (Math.abs(goal - this.goal) > 1e-5) this.stirred = performance.now()
+    this.goal = goal
     if (jump) this.pos = this.goal
     // Too far to walk in one breath: he turns up there, freshly inked, and nothing on the way is fetched.
     else if (Math.abs(this.goal - this.pos) > 1.4) {
@@ -568,6 +573,9 @@ export class Engine {
 
   /** How high his road reaches in the picture, 0..1. A photograph that he walks in front of stands above it. */
   private line = 0.2
+  /** How much of an upright screen the caption needs from the bottom, 0..1. The photograph stands above it, never under it. */
+  room = 0
+  private kept = 0
   /** The photograph on the screen now: from the left, to the right, and up from the bottom, 0..1. The words keep out of it. */
   box: [number, number, number] = [0, 1, 0]
   /**
@@ -580,7 +588,7 @@ export class Engine {
     const H = this.high
     const ar = ref.w / ref.h
     let w = 1
-    let low = this.line
+    let low = W < H ? Math.max(this.line, this.kept) : this.line
     if (W < H) w = Math.min(1, ar / 0.76 / (W / (H * (1 - low))))
     else if (ar * 0.88 < W / (H * (1 - low))) {
       const short = H < 500
@@ -873,6 +881,10 @@ export class Engine {
     const last = nth === n - 1
     let on = 0
     if (n && u > from - 0.02 && u < to) on = smooth(0, 0.34, inside) * (1 - smooth(last ? 0.8 : 0.9, last ? 0.99 : 1, inside))
+    // Whoever stops in the middle of it sees it open all the way, or not at all. Half of it is only a smudge.
+    const rest = performance.now() - this.stirred > 260
+    this.calm += ((rest ? 1 : 0) - this.calm) * (reduced ? 1 : 1 - Math.exp(-dt * (rest ? 3.2 : 9)))
+    if (on > 0 && on < 1) on = mix(on, on > 0.3 ? 1 : 0, this.calm)
     const ph = this.photo.material.uniforms as Record<string, { value: unknown }>
     const now = list[Math.max(0, nth)]
     const tex = this.pics.get(now)
@@ -903,6 +915,7 @@ export class Engine {
         uv<Vector2>(this.photo, 'uFrom').set(hand.x * 0.5 + 0.5, hand.y * 0.5 + 0.5)
       }
       this.line = clamp(new Vector3(x, wy, wz).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
+      this.kept += (this.room - this.kept) * (reduced ? 1 : 1 - Math.exp(-dt * 6))
       this.box = this.boxOf(ref)
       uv<Vector3>(this.photo, 'uBox').set(...this.box)
       if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09

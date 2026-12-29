@@ -2,7 +2,7 @@ import { type CSSProperties, lazy, Suspense, useCallback, useEffect, useLayoutEf
 import { STATES } from '../atlas/states'
 import type { StateCode } from '../core/types'
 import { shareOrSave, useTitle } from '../ui/kit'
-import { usePath } from '../ui/router'
+import { step as arrive, useOver, usePath } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { Box } from './Box'
 import { Credits } from './Credits'
@@ -46,9 +46,22 @@ const save = (k: string, v: string) => {
 /** The whole photograph, uncut. The walk crops it to the screen; this does not. */
 function Whole({ photo, onClose }: { photo: Photo; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null)
-  useEffect(() => box.current?.showModal(), [])
+  useOver(onClose)
+  useLayoutEffect(() => {
+    const d = box.current
+    if (d && !d.open) d.showModal()
+    return () => d?.close()
+  }, [])
   return (
-    <dialog ref={box} className="whole" aria-label={photo.title} onClose={onClose}>
+    <dialog
+      ref={box}
+      className="whole"
+      aria-label={photo.title}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+    >
       <img
         src={photoUrl(photo, 'l')}
         alt={photo.alt}
@@ -59,7 +72,7 @@ function Whole({ photo, onClose }: { photo: Photo; onClose: () => void }) {
           if (e.currentTarget.src.endsWith('-l.webp')) e.currentTarget.src = photoUrl(photo, 's')
         }}
       />
-      <button type="button" className="pill" onClick={() => box.current?.close()}>
+      <button type="button" className="pill" onClick={onClose}>
         Back to the walk
       </button>
     </dialog>
@@ -118,6 +131,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const [loud, setLoud] = useState(false)
   const [auto, setAuto] = useState(false)
   const [moved, setMoved] = useState(false)
+  /** The line is slow and his flat print holds the place. It turns under the thumb already, and the buttons work. */
+  const [flat, setFlat] = useState(() => flatPrint.shown)
+  const thin = flat && !struck
   const [trail, setTrail] = useState<Trail | null>(null)
   const area = useRef({ right: 0, bottom: 0 })
   const code = STROLL[i] as StateCode
@@ -150,6 +166,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     }
     fit()
     el.dataset.of = code
+    // Another typeface came with the end of the slow start: measured again.
+    el.dataset.thin = String(thin)
     document.fonts.ready.then(fit)
     document.fonts.addEventListener('loadingdone', fit)
     window.addEventListener('resize', fit)
@@ -157,7 +175,15 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       document.fonts.removeEventListener('loadingdone', fit)
       window.removeEventListener('resize', fit)
     }
-  }, [code])
+  }, [code, thin])
+
+  // The photograph keeps clear of its caption, however many lines that takes.
+  useLayoutEffect(() => {
+    const c = cap.current
+    if (!pic || !c || !eng.current) return
+    eng.current.room =
+      c.dataset.at === 'road' && innerWidth < innerHeight ? (innerHeight - c.getBoundingClientRect().top + 6) / innerHeight : 0
+  }, [pic])
 
   // The letters of the places next door are fetched and cut before he gets there. Without them the browser
   // searches every typeface of the phone at the border, and he stumbles.
@@ -251,15 +277,21 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       if (cap.current) cap.current.style.opacity = n === -2 ? '' : String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
     }
     let start = first ? first + 0.14 : 0.085
+    const here = () => window.scrollY / screens()
+    // Whoever turned the prints on a slow line keeps his place, before and after the walk has come.
+    if (flatPrint.moved) start = here()
     let goes = 0.17
     lit.current = (printed) => {
       if (!e) return
       if (!printed) return e.printNow()
-      // The flat print shows its best moment. The live one starts in the same one, fully inked.
-      const n = first ?? 0
-      start = n + bestOf(STROLL[n] as StateCode)
       goes = 0.05
-      window.scrollTo(0, start * screens())
+      if (flatPrint.moved) start = here()
+      else {
+        // The flat print shows its best moment. The live one starts in the same one, fully inked.
+        const n = first ?? 0
+        start = n + bestOf(STROLL[n] as StateCode)
+        window.scrollTo(0, start * screens())
+      }
       e.to(start, true)
       e.printAll()
     }
@@ -278,7 +310,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       }
       requestAnimationFrame(go)
     }
-    window.scrollTo(0, start * screens())
+    if (!flatPrint.moved) window.scrollTo(0, start * screens())
+    const slow = () => setFlat(flatPrint.shown)
+    window.addEventListener('aw-flat', slow)
     import('./World3D')
       .then(async ({ Engine }) => {
         if (left) return
@@ -287,25 +321,28 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         e.words = area.current
         e.onFrame = onFrame
         window.__world = e
+        if (flatPrint.moved) start = here()
         await e.start(start, true)
         if (!left) setReady(true)
       })
       .catch(() => !left && onFail())
     const scroll = () => {
-      const y = window.scrollY / screens()
+      const y = here()
       e?.to(y)
+      if (!e) setI(Math.min(STROLL.length - 1, Math.floor(y)))
       if (Math.abs(y - start) > 0.05) setMoved(true)
     }
     window.addEventListener('scroll', scroll, { passive: true })
     // Back means back to the state he was in before the jump, not away from here.
     const pop = () => {
       const n = location.pathname === '/' ? 0 : bySlug.get(location.pathname.split('/')[2] ?? '')
-      if (n != null) jump(n, 0.14)
+      if (n != null && n !== Math.floor(window.scrollY / screens())) jump(n, 0.14)
     }
     window.addEventListener('popstate', pop)
     return () => {
       window.removeEventListener('popstate', pop)
       window.removeEventListener('scroll', scroll)
+      window.removeEventListener('aw-flat', slow)
       history.scrollRestoration = 'auto'
       clearTimeout(url)
       left = true
@@ -342,6 +379,21 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     }
   }, [auto])
 
+  // To the next state and back with the arrow keys, wherever nothing else needs them.
+  useEffect(() => {
+    if (!struck || box || full) return
+    const key = (e: KeyboardEvent) => {
+      const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+      const n = i + by
+      if (!by || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || n < 0 || n >= STROLL.length) return
+      e.preventDefault()
+      setAuto(false)
+      jump(n)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [struck, box, full, i, jump])
+
   useEffect(() => () => sound.current?.close(), [])
   const toggleSound = () => {
     if (loud) sound.current?.off()
@@ -356,7 +408,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const latin = s.own === s.name
   return (
     <main
-      className={`world ${night && !pic ? 'is-night' : ''} ${pic ? 'on-photo' : ''} ${!struck && flatPrint.shown ? 'thin' : ''}`}
+      className={`world ${night && !pic ? 'is-night' : ''} ${pic ? 'on-photo' : ''} ${thin ? 'thin' : ''}`}
       style={
         {
           '--w-key': s.inks.key,
@@ -369,7 +421,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     >
       <canvas ref={cv} className="world-canvas" />
       {pic && <button type="button" className="open-pic" aria-label={`See all of: ${pic.title}`} onClick={() => setFull(pic)} />}
-      <div className="world-ui" inert={!struck}>
+      <div className="world-ui" inert={!struck && !flat}>
         <header className="world-top">
           <button type="button" className="brand" onClick={() => jump(0)}>
             <Walker size={44} walking={auto} />
@@ -458,7 +510,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           onPick={(c) => {
             setBox(false)
             setAuto(false)
-            history.pushState({ in: true }, '', `/walk/${slug(c)}`)
+            arrive(`/walk/${slug(c)}`)
             jump(STROLL.indexOf(c))
           }}
           onShare={async (c) => {

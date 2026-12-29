@@ -40,5 +40,10 @@ await pool(
   6,
 )
 fs.writeFileSync('public/land.bin', out)
+// The first place comes alone, so that nobody waits for the hills of the other 27.
+fs.mkdirSync('public/land', { recursive: true })
+codes.forEach((c, i) => {
+  fs.writeFileSync(`public/land/${c}.bin`, out.subarray(i * COLS * ROWS, (i + 1) * COLS * ROWS))
+})
 fs.writeFileSync('src/data/land.json', JSON.stringify({ cols: COLS, rows: ROWS, codes, range: meta }))
 console.log(out.length, 'bytes', JSON.stringify(meta))

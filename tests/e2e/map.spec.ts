@@ -14,6 +14,8 @@ async function street(page: Page, when: string) {
   await page.goto('/map')
   await expect(page.locator('.map-near')).toBeVisible()
   await expect(page.locator('.map canvas')).toHaveAttribute('data-k', /\d/)
+  // It opens on the country and is on the streets a moment later. Only then is it there.
+  await expect.poll(() => scale(page)).toBeGreaterThan(400)
 }
 /** The names of all things that stand on the map now. */
 const things = (page: Page) => page.locator('.map canvas').getAttribute('data-things')

@@ -26,7 +26,7 @@ function offline(): Plugin {
       walk(out)
       // The same page answers for unknown addresses, but with status 404.
       fs.copyFileSync(path.join(out, 'index.html'), path.join(out, '404.html'))
-      const skip = /^\/(index\.html|404\.html|sw\.js|og\.png|icon-mask\.png|heights\.png|pack\/|photos\/.*-l\.webp)/
+      const skip = /^\/(index\.html|404\.html|sw\.js|og\.png|icon-mask\.png|heights\.png|pack\/|land\/|photos\/.*-l\.webp)/
       const world = /^\/(assets\/(World|three)|land\.bin|prints\/|photos\/)/
       const list = all.filter((f) => !skip.test(f)).sort()
       const core = ['/', ...list.filter((f) => !world.test(f))]
