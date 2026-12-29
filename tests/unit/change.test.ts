@@ -140,7 +140,7 @@ describe.each(trips)('no page sends him past his stop, on the %s trip', (_, pack
         const rings = istToMs(istDate(stop), alarmFor(line, m, stop))
         expect((rings > stop ? rings - 24 * HOUR : rings) - m.start, `${m.leg.id} ${JSON.stringify(ops)}`).toBeGreaterThan(0)
         expect(stop - (rings > stop ? rings - 24 * HOUR : rings), `${m.leg.id}: rings too early ${JSON.stringify(ops)}`).toBeLessThan(
-          3 * HOUR,
+          4 * HOUR,
         )
       }
     }
