@@ -92,6 +92,8 @@ export interface LegOption extends Claim {
   }
   /** Be there by this time, when the usual margin is not enough. */
   there?: string
+  /** Not after this time of day: what it leads to would be missed. */
+  before?: string
   /** This one still saves the day after the first choice is lost, even if the clock says it leaves earlier. */
   rescue?: boolean
   /** Legs that need no travelling once this option is taken, because it already goes there. */

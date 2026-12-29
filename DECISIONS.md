@@ -34,7 +34,11 @@ Newest last. Each one says what was chosen, and why.
 30. **A deadline that falls inside the trip waits for its day,** then comes first.
 31. **A photo file is tied to the exact address it came from.** A picture can be swapped under the same name; the old file must never pass for the new one.
 32. **Captions keep off the subject.** If what matters sits low in the picture, the words go to the top. Names of places say only what the photographer's page says.
-33. **Two photographs a state in the walk, all 91 in the stack of prints.** Captions stand on his road, so number 32 no longer applies in the walk.
+33. **Two photographs a state in the walk, all 91 in the stack of prints** (now up to three, see 37). Captions stand on his road, so number 32 no longer applies in the walk.
 34. **Every state has one camera move of its own** (`move` in `src/world/shots.ts`), undone behind the photographs.
 35. **A climb has a last safe hour** (`latest` on a leg). After it the app does not offer the road at all that day.
 36. **Spare tickets: cancel more than 72 hours before.** Sources disagree on 48 or 72. The stricter one costs nothing.
+37. **Up to three photographs a state, and the light moves while he walks.** Dusk falls, fog lifts, the moon comes up. He stops where something happens: a tree to sit under, a bridge to cross, a fire. Each event exists in one state only.
+38. **The next state is built only while he stands still or a photograph fills the screen,** so the work never shows as a stutter.
+39. **Nights that lie on top of each other on the map are one mark.** Touching it opens them. "Today" shows the day, and one more touch shows the streets.
+40. **Unknown addresses answer 404** and still show the burnt match with a way back.

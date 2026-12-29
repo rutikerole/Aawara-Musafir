@@ -31,3 +31,6 @@ Read this before every round of work.
 - **Try every combination, not the ones you think of.** A simulator misses each journey, takes each way out, adds illness and skips, and checks every step against where he stands. It found dozens of wrong steps after two careful critics had finished.
 - **Say "I do not know yet".** A guessed time looks exactly like a real one at 4 am. If a time is not known, the app asks for it and shows nothing that depends on it.
 - **When an edit script fails, nothing was applied.** Read its output before believing the test run below it.
+- **Measure the figure, not everything tied to him.** The check for words over the walker measured his invisible line and his hidden boat as well, and failed where nothing was wrong. The fix was in the measuring, and the measure still had to pass on every screen size.
+- **The same name can hold another picture.** The offline worker kept pictures by name only, so a redrawn one would never have reached a phone. Kept files now carry a mark made from their content.
+- **Judge a moving scene from many moments.** One still per state hid steps that looked like organ pipes and trees that looked like elephants.

@@ -65,6 +65,25 @@ describe('a way out that lands in another town', () => {
   it('does not offer that bus to someone who is where he should be', () => {
     expect(waysOn(p, leg(p, 'T4'), '2027-01-03', istToMs('2027-01-03', '15:00')).some((w) => w.o.name === 'Bus from town 9')).toBe(false)
   })
+  it('a way that leads to a waiting train ends when that train can no longer be reached', () => {
+    const p = fixture()
+    const l = leg(p, 'T4')
+    l.planB.push({
+      ...structuredClone(l.primary),
+      mode: 'cab',
+      name: 'Cab to the junction',
+      number: null,
+      dep: null,
+      arr: null,
+      before: '12:00',
+    })
+    const has = (at: string) =>
+      waysOn(p, l, '2027-01-03', istToMs('2027-01-03', at))
+        .filter((w) => w.o.before)
+        .map((w) => w.later)
+    expect(has('11:00')).toEqual([0])
+    expect(has('12:30')).toEqual([])
+  })
 })
 
 describe('arriving late', () => {

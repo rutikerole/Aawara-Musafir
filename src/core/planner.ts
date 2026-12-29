@@ -486,6 +486,8 @@ export function waysOn(
         after > istToMs(leaves(o, date), o.mode === 'flight' ? '16:00' : o.mode === 'cab' ? '23:59' : timeUnknown(o) ? '22:00' : '21:00')
       if (goes === null ? later !== Number(dark || night) : goes <= after + need && !inside) continue
       if (goes !== null && leg.latest && goes > istToMs(day, leg.latest)) continue
+      // It leads to a train that will not wait. Too late for it is too late for this.
+      if (o.before && after > istToMs(day, o.before)) continue
       // "The same train tomorrow" is already in the list as its own option.
       if (out.some((w) => goes !== null && w.leaves === goes && w.o.number === o.number)) continue
       if (goes !== null && (runsOn(o.runs, leaves(o, day)) === false || fogHit(pack.fog, o, leaves(o, day), leaves(o, leg.date)))) continue

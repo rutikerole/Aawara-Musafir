@@ -639,7 +639,10 @@ export function Now() {
             {(current && next ? [next, ...later] : later).map((m) => (
               <li key={m.key}>
                 <time>{istTime(m.start)}</time>
-                <span>{m.item.text}</span>
+                <span>
+                  {istDate(m.start) !== t.today && <b>{prettyDate(istDate(m.start))}: </b>}
+                  {m.item.text}
+                </span>
               </li>
             ))}
           </ol>

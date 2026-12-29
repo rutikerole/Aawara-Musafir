@@ -109,22 +109,21 @@ for (const [name, pack] of packs)
           ]),
         ),
       ))
-    it('he is ill, needs rest or loses a day, before the journey or because of it', () =>
+    it.each([1, 2])('he is ill, needs rest or loses %i day(s), before the journey or because of it', (lostDays) =>
       run((m) =>
         [
           { at: m.start - 90 * 60_000, missed: undefined },
           { at: m.start + 30 * 60_000, missed: m.leg?.id },
           { at: m.end + 2 * HOUR, missed: undefined },
         ].flatMap((q) =>
-          [1, 2].flatMap((lostDays) =>
-            repairs(pack, [], { lostDays, reason: 'ill', ...q })
-              .slice(0, 5)
-              .map((r): [string, PlanOp[], number] => [
-                `${q.missed ? 'missed' : 'ill'} ${istDate(q.at).slice(5)} ${istTime(q.at)}, -${lostDays}, ${r.id}`,
-                r.ops,
-                q.at,
-              ]),
-          ),
+          repairs(pack, [], { lostDays, reason: 'ill', ...q })
+            .slice(0, 5)
+            .map((r): [string, PlanOp[], number] => [
+              `${q.missed ? 'missed' : 'ill'} ${istDate(q.at).slice(5)} ${istTime(q.at)}, -${lostDays}, ${r.id}`,
+              r.ops,
+              q.at,
+            ]),
         ),
-      ))
+      ),
+    )
   })

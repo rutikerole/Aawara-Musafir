@@ -36,7 +36,7 @@ See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go
    | Reliability       | 5                                       | 9                                   |
    | Speed             | 9                                       | 9                                   |
 
-   Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. The planner now follows where he really is (`whereAt`, `nightAt` in `src/core/planner.ts`), and `tests/unit/anywhere.test.ts` breaks every journey in every way. **Still open from round 2, world side:** `/credits` contrast, the red button over the credits in the light version, more camera moves and own events, more photos in the 3D walk, captions over the art, sky leaks between neighbours. **Then round 3, with new critics.**
+   Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. The planner now follows where he really is (`whereAt`, `nightAt` in `src/core/planner.ts`), and `tests/unit/anywhere.test.ts` breaks every journey in every way. **The world side of round 2 is answered:** every place has an event of its own, borders are one clean cut, up to three photographs a state, captions keep off him, credits and the light version are fixed, the map goes country, day, street. **Round 3 runs on a frozen copy with three new critics;** their scores go here.
 2. Fix the weakest thing after each round, write the lesson down.
 3. Final `START-HERE.md`.
 
