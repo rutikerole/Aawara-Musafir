@@ -1485,6 +1485,7 @@ export const SCENES: Record<StateCode, Scene> = {
     bank(k, key, 0.9)
     path(k, sky)
     const bz = -22
+    // Two towers and the long steel arms between them.
     for (const s of [-1, 1]) {
       const X = (x: number) => 4 + s * x
       const legs: [number, number][] = [
@@ -1519,13 +1520,30 @@ export const SCENES: Record<StateCode, Scene> = {
           )
       }
     }
-    k.box(key, 4, 3.6, bz, 64, 0.5, 3.4)
-    for (let i = 0; i < 6; i++)
-      c.move(
+    // The road goes on over the land on both sides, on its own legs.
+    k.box(key, 4, 3.6, bz, 130, 0.5, 3.4)
+    for (const x of [-52, -44, -36, -28, -20.5, 28.5, 36, 44, 52, 60]) k.box(key, x, -0.9, bz, 1, 4.6, 2.6).box(key, x, 3, bz, 2.2, 0.7, 3)
+    for (let i = 0; i < 21; i++) {
+      const x = -58 + i * 6
+      if (x < -18 || x > 26) k.beam(key, [x, 4.1, bz + 1.5], [x, 6.6, bz + 1.5], 0.06).box(paper, x, 6.5, bz + 1.5, 0.5, 0.16, 0.16)
+    }
+    for (const ink of [hot, land])
+      c.swarm(
+        5,
         (q) => {
-          q.box(i % 2 ? hot : land, 0, 0, 0, 1.7, 0.75, 0.9)
+          q.box(ink, 0, 0, 0, 2.1, 0.95, 0.9)
+          for (let w = 0; w < 4; w++) q.box(key, -0.72 + w * 0.48, 0.48, 0.46, 0.32, 0.26, 0.03)
         },
-        (m, t) => m.position.set((((i % 2 ? 1 : -1) * t * 2.2 + i * 11 + 640) % 64) - 32, 4.1, bz + (i % 2 ? 0.6 : -0.6)),
+        (i, t) => {
+          const back = ink === hot
+          return [
+            (((((back ? -1 : 1) * t * 2.2 + i * 24.5 + (back ? 9 : 0)) % 122) + 122) % 122) - 58,
+            4.1,
+            bz + (back ? 0.7 : -0.6),
+            0,
+            0.85 + (i % 3) * 0.12,
+          ]
+        },
       )
     c.move(
       (q) => {
@@ -1585,8 +1603,74 @@ export const SCENES: Record<StateCode, Scene> = {
       (m, t) => m.position.set(-12 + ((t * 0.7) % 34), -0.95 + Math.sin(t) * 0.05, -12),
     )
     boat(k, -9, -0.9, -7.5, key, 0.85, land)
-    // far bank
-    for (let i = 0; i < 15; i++) k.box(i % 3 ? deep : land, -30 + i * 4.3, -0.9, -36 - (i % 2) * 2, 3.4, 3.4 + ((i * 7) % 5), 3)
+    // The other bank: steps down to the water, and a city that never got round to tidying up.
+    k.box(land, 0, -0.95, -34.5, 140, 0.5, 2.6).box(deep, 0, -0.95, -36.4, 140, 1.5, 2)
+    const flat = (x: number, w: number, h: number, ink: Ink, z = -38) => {
+      k.box(ink, x, 0.4, z, w, h, 3).box(ink, x, 0.4 + h, z, w + 0.4, 0.22, 3.2)
+      const cols = Math.max(2, Math.round(w / 1.15))
+      for (let r = 0; r < Math.floor(h / 1.5); r++)
+        for (let q = 0; q < cols; q++)
+          if (c.rnd() > 0.16) k.box(ink === key ? hot : key, x - w / 2 + ((q + 0.5) * w) / cols, 1 + r * 1.5, z + 1.52, 0.42, 0.75, 0.04)
+    }
+    for (let i = 0; i < 28; i++) {
+      const x = -62 + i * 4.6
+      if (Math.abs(x + 13) < 5 || Math.abs(x - 37) < 4.4) continue
+      flat(x, 3.4 + c.rnd() * 1.1, 2.4 + ((i * 7) % 5) * 0.95, i % 4 === 0 ? hot : i % 2 ? land : deep, -38 - (i % 2) * 1.4)
+      if (i % 5 === 2) k.cyl(key, x + 1, 2, -41, 0.22, 0.4, 7.4, 7)
+    }
+    // Victoria's memorial, white and out of place.
+    k.place(-13, 0.4, -38, 0, 1.15)
+      .box(paper, 0, 0, 0, 7, 2.2, 3)
+      .box(paper, 0, 2.2, 0, 3, 1, 2.6)
+      .cyl(paper, 0, 3.2, 0, 1.15, 1.25, 1, 12)
+      .dome(paper, 0, 4.2, 0, 1.3, 1.15)
+      .cyl(paper, 0, 5.5, 0, 0.2, 0.3, 0.6, 7)
+      .beam(key, [0, 6, 0], [0, 7.1, 0], 0.06)
+    for (const x of [-3, 3]) k.cyl(paper, x, 2.2, 0, 0.42, 0.46, 0.8, 8).dome(paper, x, 3, 0, 0.5, 1.1, 8)
+    for (let i = -2; i <= 2; i++)
+      k.cut(
+        key,
+        i * 1.25,
+        0,
+        1.52,
+        [
+          [-0.34, 0],
+          [0.34, 0],
+          [0.34, 1.1],
+          [0, 1.6],
+          [-0.34, 1.1],
+        ],
+        0.04,
+      )
+    k.home()
+    // Nine spires by the water, as at Dakshineswar.
+    k.place(37, 0.4, -37.4, 0, 1.1)
+      .box(paper, 0, 0, 0, 5, 2.4, 3.6)
+      .box(hot, 0, 2.4, 0, 5.4, 0.2, 4)
+      .box(paper, 0, 2.6, 0, 3, 1.5, 2.4)
+      .box(hot, 0, 4.1, 0, 3.4, 0.2, 2.8)
+    for (const [x, y, r, h] of [
+      [-2, 2.6, 0.4, 1.5],
+      [2, 2.6, 0.4, 1.5],
+      [-1.1, 4.3, 0.36, 1.4],
+      [1.1, 4.3, 0.36, 1.4],
+      [0, 4.3, 0.7, 2.6],
+    ] as const)
+      k.turn(
+        paper,
+        x,
+        y,
+        0.4,
+        [
+          [r, 0],
+          [r * 1.05, h * 0.4],
+          [r * 0.7, h * 0.75],
+          [0.02, h],
+        ],
+        8,
+      ).cone(hot, x, y + h * 0.96, 0.4, 0.09, 0.5, 6)
+    for (let i = -1; i <= 1; i++) k.box(key, i * 1.4, 0.3, 1.82, 0.6, 1.4, 0.04)
+    k.home()
     birds(c, 13, -24)
     front(c, 6, key, 0.7)
   },
@@ -2129,37 +2213,185 @@ export const SCENES: Record<StateCode, Scene> = {
       1,
       0.2,
     )
+    // Nobody in this country paints a church as carefully as his truck.
     const truck = (q: Kit) => {
-      q.box(hot, 0, 0.75, 0, 4.6, 2.3, 1.9)
-        .box(land, 0, 3.0, 0, 4.7, 0.3, 2)
-        .box(deep, 0, 1.6, 0, 4.64, 0.45, 1.94)
-        .box(hot, 3.1, 0.75, 0, 1.5, 1.6, 1.9)
+      q.box(key, 0.75, 0.62, 0, 6.6, 0.24, 1.6)
+        .box(hot, -0.1, 0.86, 0, 4.7, 2.3, 1.9)
+        .box(land, -0.1, 3.12, 0, 4.9, 0.2, 2.05)
+        .box(deep, -0.1, 0.86, 0, 4.8, 0.32, 1.96)
+      for (const s of [1, -1]) {
+        for (let i = 0; i < 4; i++) {
+          const x = -1.86 + i * 1.17
+          q.box(paper, x, 1.36, s * 0.96, 1.02, 1.56, 0.05).box(i % 2 ? land : deep, x, 1.44, s * 0.99, 0.86, 1.4, 0.05)
+          q.cut(
+            i % 2 ? deep : land,
+            x,
+            2.14,
+            s * 1.02,
+            [
+              [-0.38, 0],
+              [0, -0.62],
+              [0.38, 0],
+              [0, 0.62],
+            ],
+            0.05,
+          )
+            .cut(
+              hot,
+              x,
+              2.14,
+              s * 1.05,
+              soft([
+                [-0.2, 0],
+                [0, -0.32],
+                [0.2, 0],
+                [0, 0.32],
+              ]),
+              0.05,
+            )
+            .ball(paper, x, 2.14, s * 1.07, 0.09, 1, 0)
+        }
+        for (let i = 0; i < 12; i++)
+          q.cut(
+            paper,
+            -2.24 + i * 0.39,
+            0.9,
+            s * 0.99,
+            [
+              [-0.17, 0],
+              [0.17, 0],
+              [0, 0.24],
+            ],
+            0.04,
+          )
+        q.cut(
+          sky,
+          3.1,
+          1.95,
+          s * 0.92,
+          [
+            [-0.52, 0],
+            [0.62, 0],
+            [0.46, 0.8],
+            [-0.52, 0.8],
+          ],
+          0.08,
+        )
+          .box(land, 3.05, 1.7, s * 0.94, 1.5, 0.12, 0.05)
+          .cut(
+            paper,
+            3.0,
+            1.2,
+            s * 0.94,
+            soft([
+              [-0.3, 0],
+              [0, -0.22],
+              [0.3, 0],
+              [0, 0.22],
+            ]),
+            0.05,
+          )
+          .beam(key, [4.0, 2.5, s * 0.9], [4.36, 2.5, s * 1.15], 0.03)
+          .box(paper, 4.36, 2.2, s * 1.15, 0.08, 0.5, 0.2)
+          .cut(
+            key,
+            4.36,
+            1.2,
+            s * 1.15,
+            [
+              [-0.05, 1],
+              [0.05, 1],
+              [0.1, 0],
+              [-0.1, 0],
+            ],
+            0.05,
+            0,
+            1,
+            0.8,
+          )
+          .ball(paper, 4.16, 1.16, s * 0.66, 0.17)
+        for (const x of [-1.75, -0.55, 3.15])
+          q.cut(
+            land,
+            x,
+            0.62,
+            s * 0.95,
+            soft(
+              [
+                [-0.72, 0],
+                [-0.5, 0.52],
+                [0, 0.72],
+                [0.5, 0.52],
+                [0.72, 0],
+                [0.6, 0.06],
+                [0, 0.6],
+                [-0.6, 0.06],
+              ],
+              2,
+            ),
+            0.1,
+          )
+      }
+      q.cut(
+        hot,
+        0,
+        0,
+        0,
+        soft(
+          [
+            [2.32, 0.8],
+            [4.1, 0.8],
+            [4.2, 1.2],
+            [4.16, 1.75],
+            [3.9, 2.1],
+            [3.68, 2.92],
+            [2.32, 3.0],
+            [2.3, 1.9],
+          ],
+          3,
+        ),
+        1.8,
+      )
         .cut(
           land,
-          3.0,
-          2.3,
+          3.2,
+          2.92,
           0,
-          [
-            [-0.8, 0],
-            [0.9, 0],
-            [1.1, 1.0],
-            [0.4, 1.35],
-            [-0.6, 1.1],
-          ],
+          soft([
+            [-0.95, 0],
+            [0.72, 0],
+            [1.1, 0.5],
+            [0.5, 0.92],
+            [-0.2, 1.06],
+            [-0.92, 0.8],
+          ]),
           1.9,
         )
-        .box(sky, 3.88, 1.55, 0, 0.06, 0.65, 1.5)
-      for (let i = 0; i < 7; i++)
-        q.ball(([paper, deep, land] as const)[i % 3] as Ink, -1.9 + i * 0.62, 1.2, 0.98, 0.17).ball(
-          ([land, paper, deep] as const)[i % 3] as Ink,
-          -1.9 + i * 0.62,
-          2.5,
-          0.98,
-          0.17,
-        )
-      for (const x of [-1.6, -0.6, 2.9]) q.add(wheel(0.55, 2), key, at(x, 0.55, 0))
+        .box(paper, 4.22, 0.62, 0, 0.12, 0.3, 1.9)
+      for (let i = -2; i <= 2; i++) q.ball(i % 2 ? paper : hot, 3.2 + i * 0.33, 3.42, 0.96, 0.1, 1, 0)
+      for (let i = 0; i < 4; i++) q.box(hot, 4.24, 0.62, -0.75 + i * 0.5, 0.12, 0.3, 0.24)
+      // It carries more than it should, tied down with one rope.
+      q.cut(deep, -0.1, 3.3, 0, cloud(c.rnd, 5, 4.7, 0.95), 1.7)
+        .beam(paper, [-2.3, 3.4, 0.88], [2, 4, 0.88], 0.035)
+        .beam(paper, [-2, 4.05, 0.88], [2.1, 3.4, 0.88], 0.035)
     }
-    c.move(truck, (m, t) => m.position.set(36 - ((t * 2.1 + 12) % 72), Math.abs(Math.sin(t * 5)) * 0.03, -12.6))
+    const wheels = (x: (t: number, p: number) => number, y: number, z: number, size: number, on: (p: number) => boolean) =>
+      c.swarm(
+        3,
+        (q) => {
+          q.add(wheel(0.56, 2), key).add(wheel(0.27, 2.06), paper).add(wheel(0.13, 2.1), hot)
+          for (let i = 0; i < 6; i++) q.ball(key, Math.cos((i * T) / 6) * 0.2, Math.sin((i * T) / 6) * 0.2, 1.03, 0.045, 1, 0)
+        },
+        (i, t, p) => {
+          const at0 = x(t, p)
+          return on(p) ? [at0 + ([-1.75, -0.55, 3.15][i] as number) * size, y + 0.56 * size, z, 0, size, 1, -at0 / 0.56] : [0, -9, z]
+        },
+      )
+    // One is always on the far road, behind everything.
+    k.box(deep, 0, 0, -28.4, 130, 0.7, 3.4)
+    const far = (t: number) => ((t * 2.4 + 20) % 110) - 55
+    c.swarm(1, truck, (_, t) => [far(t), 0.7 + Math.abs(Math.sin(t * 5)) * 0.03, -28.4, 0, 1])
+    wheels(far, 0.7, -28.4, 1, () => true)
     // Turbans are five metres of cloth, and noon is when they dry.
     for (const x of [-31, -22, -13, 13, 22, 31]) k.beam(key, [x, 0, -10], [x, 7.6, -10], 0.08)
     for (const x0 of [-31, -22, 13, 22])
@@ -2185,11 +2417,15 @@ export const SCENES: Record<StateCode, Scene> = {
       }
     for (const x0 of [-31, -22, 13, 22]) k.beam(key, [x0, 7.4, -10], [x0 + 9, 7.4, -10], 0.04)
     // The other one is late. Horn OK please.
+    const late = (_: number, p: number) => 1.5 + (p - 0.37) * 150
+    const seen = (p: number) => p > 0.15 && p < 0.7
     c.move(truck, (m, t, p) => {
-      m.position.set(1.5 + (p - 0.37) * 150, Math.abs(Math.sin(t * 9)) * 0.05, 3)
+      m.position.set(late(t, p), Math.abs(Math.sin(t * 9)) * 0.05, 3)
+      m.rotation.z = Math.sin(t * 7) * 0.006
       m.scale.setScalar(1.12)
-      m.visible = p > 0.15 && p < 0.7
+      m.visible = seen(p)
     })
+    wheels(late, 0, 3, 1.12, seen)
     c.inst((q) => tree(q, 0, 0, 0, 1.25, deep, c.rnd), spread(14, c.rnd, -32, 32, -16, -28, 0, 0.8, 1.3, not(-3, 18)))
     c.inst(
       (q) => q.cyl(key, 0, 0, 0, 0.1, 0.16, 8, 5).cone(deep, 0, 2.4, 0, 1, 7.4, 6),
@@ -3543,9 +3779,27 @@ export const SCENES: Record<StateCode, Scene> = {
     front(c, 18, key, 1.1)
   },
   // Round islands that drift, thin boats, pink light.
-  MN(_k, c) {
+  MN(k, c) {
     c.ground(-0.15, deep)
     c.ride()
+    // Behind the shore the valley is dry land, wider than the hills from the satellites, or the lake would shine above them.
+    k.box(land, 0, -0.15, -2531, 9000, 0.06, 5000)
+    for (const [z, h, ink] of [
+      [-172, 15, deep],
+      [-160, 7, land],
+    ] as const) {
+      const ridge: P2[] = [[-230, -2]]
+      for (let x = -230; x <= 230; x += 11)
+        ridge.push([x, h + Math.sin(x * 0.043 + z) * 3.4 + Math.sin(x * 0.11 + h) * 1.8 + c.rnd() * 1.5])
+      ridge.push([230, -2])
+      k.cut(ink, 0, 0, z, ridge, 1)
+    }
+    // The shore is not a line: reeds, trees, a few roofs.
+    for (let i = 0; i < 34; i++) {
+      const w = 4 + c.rnd() * 5
+      k.cut(i % 3 ? land : deep, -72 + i * 4.4 + c.rnd() * 2, -0.2, -30.2 - (i % 2) * 0.7, cloud(c.rnd, 5, w, 0.7 + c.rnd() * 1.1), 0.2)
+      if (i % 5 === 1) k.box(land, -72 + i * 4.4, -0.1, -29.8, 1.6, 0.8, 1).roof(key, -72 + i * 4.4, 0.66, -29.8, 1.6, 0.7, 1, 0.2)
+    }
     const ring = (x: number, z: number, r: number, home: boolean, i: number) =>
       c.move(
         (q) => {
@@ -3579,8 +3833,8 @@ export const SCENES: Record<StateCode, Scene> = {
           }
         },
         (m, t) => {
-          m.position.set(x + Math.sin(t * 0.07 + i) * 0.7, -0.15, z)
-          m.rotation.y = Math.sin(t * 0.05 + i) * 0.12
+          m.position.set(x + Math.sin(t * 0.16 + i * 1.7) * 1.3, -0.15, z + Math.cos(t * 0.13 + i * 2.3) * 0.5)
+          m.rotation.y = Math.sin(t * 0.09 + i) * 0.3
         },
       )
     ring(6, -13, 4.6, true, 0)
@@ -3646,13 +3900,20 @@ export const SCENES: Record<StateCode, Scene> = {
   TR(k, c) {
     c.ground(0, land)
     path(k)
-    const hill: P2[] = [[-34, -0.5]]
-    for (let i = 0; i <= 17; i++) hill.push([-34 + i * 4, 13 + Math.sin(i * 1.9) * 1.6 + (i > 6 && i < 12 ? 3.6 : 0)])
-    hill.push([34, -0.5])
+    const node = (i: number) => 13 + Math.sin(i * 1.9) * 1.6 + (i > 6 && i < 12 ? 3.6 : 0)
+    /** Height of the hill at x. Whatever grows on it stands on this line. */
+    const crest = (x: number) => {
+      const u = (x + 34) / 4
+      const i = Math.floor(u)
+      return mix(node(i), node(i + 1), u - i)
+    }
+    const hill: P2[] = [[-66, -0.5]]
+    for (let i = -8; i <= 25; i++) hill.push([-34 + i * 4, node(i)])
+    hill.push([66, -0.5])
     k.cut(deep, 0, 0, -11.5, hill, 5)
     // ledges and cracks in the stone
-    for (let i = 0; i < 26; i++) {
-      const x = -31 + i * 2.5
+    for (let i = 0; i < 44; i++) {
+      const x = -54 + i * 2.5
       if (x > -4 && x < 9.5) continue
       k.box(i % 3 ? key : land, x, 1.4 + c.rnd() * 10, -8.98, 1.4 + c.rnd() * 2.2, 0.12, 0.12)
     }
@@ -3823,48 +4084,261 @@ export const SCENES: Record<StateCode, Scene> = {
       )
       .box(sky, 0, 1.52, 0.6, 2.2, 0.12, 0.16)
       .home()
-    // Lesser ones of the crowd, half back in the hill.
-    for (const [x, y, s] of [
-      [-10.5, 1.2, 0.36],
-      [-15.5, 2.6, 0.42],
-      [-22, 1, 0.38],
-      [12.5, 1.4, 0.42],
-      [17.5, 3, 0.34],
-      [23.5, 1.2, 0.4],
-    ] as const) {
-      k.place(x, y, -8.95, 0, s)
-        .cut(
+    // The rest of the crowd is still asleep, half back in the hill, each with a crown and a dream of its own.
+    const sleeper = (x: number, y: number, s: number, lean: number, crown: number) => {
+      const face: P2[] = [
+        [-1.3, 0.15],
+        [0, -0.25],
+        [1.3, 0.15],
+        [2.7, 1.5],
+        [3.2, 3.6],
+        [3.1, 5.8],
+        [2.7, 6.9],
+        [-2.7, 6.9],
+        [-3.1, 5.8],
+        [-3.2, 3.6],
+        [-2.7, 1.5],
+      ]
+      k.place(x, y, -8.95, 0, s, lean)
+        .cut(key, 0.12, -0.12, 0, soft(face.map(([a, b]): P2 => [a * 1.09, b * 1.03])), 0.5)
+        .cut(land, 0, 0, 0.1, soft(face), 0.8)
+        .box(sky, 0, 6.5, 0.45, 6.5, 0.36, 0.4)
+      if (crown === 0) {
+        k.cut(
           land,
           0,
-          0,
-          0.1,
-          [
-            [-1.7, 0],
-            [1.7, 0],
-            [3.3, 1.6],
-            [3.4, 6],
-            [2.4, 9.6],
-            [0, 10.8],
-            [-2.4, 9.6],
-            [-3.4, 6],
-            [-3.3, 1.6],
-          ],
-          0.9,
+          6.8,
+          0.05,
+          soft([
+            [-3, 0],
+            [3, 0],
+            [2.6, 2.6],
+            [1.2, 5],
+            [0, 5.6],
+            [-1.2, 5],
+            [-2.6, 2.6],
+          ]),
+          0.6,
         )
-        .box(key, 0, 6.6, 0.6, 6.6, 0.3, 0.3)
-        .box(key, 0, 1.6, 0.6, 2.4, 0.4, 0.3)
-        .box(key, 0, 2.7, 0.6, 1.2, 1.7, 0.3)
-        .box(key, -1.6, 4.6, 0.6, 1.7, 0.6, 0.3)
-        .box(key, 1.6, 4.6, 0.6, 1.7, 0.6, 0.3)
+        for (let i = -2; i <= 2; i++) k.beam(key, [i * 1.05, 7.1, 0.4], [i * 0.5, 11.2 - Math.abs(i) * 0.7, 0.4], 0.11)
+      } else if (crown === 1) {
+        for (const [w, b] of [
+          [2.9, 6.8],
+          [2.3, 8.2],
+          [1.5, 9.5],
+        ] as const)
+          k.cut(
+            land,
+            0,
+            b,
+            0.05,
+            soft([
+              [-w, 0],
+              [w, 0],
+              [w * 0.92, 1],
+              [-w * 0.92, 1],
+            ]),
+            0.6,
+          ).box(key, 0, b + 1.12, 0.4, w * 1.8, 0.16, 0.12)
+        k.ball(sky, 0, 11.1, 0.2, 0.55)
+      } else {
+        k.cut(
+          land,
+          0,
+          6.8,
+          0.05,
+          soft([
+            [-2.9, 0],
+            [2.9, 0],
+            [2.7, 1.7],
+            [0, 2.6],
+            [-2.7, 1.7],
+          ]),
+          0.6,
+        ).cut(
+          land,
+          0,
+          9.1,
+          0,
+          soft([
+            [-1.3, 0],
+            [1.3, 0],
+            [1.6, 1.2],
+            [0, 2.3],
+            [-1.6, 1.2],
+          ]),
+          0.5,
+        )
+        for (let i = -3; i <= 3; i++)
+          k.cut(
+            sky,
+            i * 0.78,
+            7.1,
+            0.4,
+            [
+              [-0.26, 0],
+              [0.26, 0],
+              [0, 0.66],
+            ],
+            0.12,
+          )
+      }
+      for (const m of [-1, 1])
+        k
+          // the heavy lid, and the line where it is shut
+          .cut(
+            sky,
+            m * 1.45,
+            4.1,
+            0.55,
+            soft([
+              [-0.95, 0.1],
+              [0, -0.34],
+              [0.95, 0.1],
+              [0, 0.62],
+            ]),
+            0.08,
+          )
+          .cut(
+            key,
+            m * 1.45,
+            4.1,
+            0.6,
+            soft([
+              [-1.1, 0.16],
+              [0, -0.36],
+              [1.1, 0.16],
+              [0, -0.1],
+            ]),
+            0.12,
+          )
+          .cut(
+            key,
+            m * 1.5,
+            5.25,
+            0.55,
+            soft([
+              [-1.15, -0.1],
+              [0, 0.42],
+              [1.15, -0.1],
+              [0, 0.2],
+            ]),
+            0.1,
+          )
+          .cut(
+            land,
+            m * 3.4,
+            2.2,
+            0,
+            soft([
+              [-0.34, 0],
+              [0.34, 0],
+              [0.4, 2.6],
+              [-0.3, 2.8],
+            ]),
+            0.5,
+          )
+          .add(ringG(0.86, 0.42, 0.36), sky, at(m * 3.55, 1.7, 0.3))
+      k.cut(
+        key,
+        0,
+        2.3,
+        0.55,
+        soft([
+          [-0.82, 0],
+          [0, -0.16],
+          [0.82, 0],
+          [0.4, 0.66],
+          [0.26, 2.2],
+          [-0.26, 2.2],
+          [-0.4, 0.66],
+        ]),
+        0.1,
+      )
+        .cut(
+          land,
+          -0.05,
+          2.42,
+          0.72,
+          soft([
+            [-0.66, 0],
+            [0, -0.1],
+            [0.62, 0],
+            [0.28, 0.6],
+            [0.14, 2],
+            [-0.22, 2],
+            [-0.36, 0.6],
+          ]),
+          0.3,
+        )
+        .cut(
+          key,
+          0,
+          1.12,
+          0.55,
+          soft([
+            [-1.15, 0.36],
+            [-0.4, 0.3],
+            [0, 0.2],
+            [0.4, 0.3],
+            [1.15, 0.36],
+            [0.5, -0.2],
+            [-0.5, -0.2],
+          ]),
+          0.12,
+        )
+        .cut(
+          sky,
+          0,
+          5.5,
+          0.55,
+          [
+            [0, -0.42],
+            [0.2, 0.1],
+            [0, 0.6],
+            [-0.2, 0.1],
+          ],
+          0.12,
+        )
         .home()
     }
+    for (const [x, y, s, lean, crown] of [
+      [-10.5, 1.1, 0.4, 0.05, 1],
+      [-15.6, 3.5, 0.42, -0.07, 0],
+      [-20.8, -0.9, 0.44, 0.09, 2],
+      [-26.5, 2.4, 0.4, -0.04, 1],
+      [-33, 0.6, 0.44, 0.06, 0],
+      [12.6, 0.9, 0.44, -0.06, 0],
+      [17.6, 4.1, 0.36, 0.08, 2],
+      [21.4, -1, 0.46, -0.1, 1],
+      [26.6, 2.7, 0.42, 0.05, 0],
+      [32.4, 0.4, 0.42, -0.05, 2],
+      [39, 2.6, 0.42, 0.06, 1],
+    ] as const)
+      sleeper(x, y, s, lean, crown)
     // The forest holds the hill together: roots over the edge, ferns at its foot.
-    for (let i = 0; i < 9; i++) {
-      const x = -30 + i * 7.4
-      if (x > -3 && x < 8) continue
-      k.beam(key, [x, 14.4, -8.8], [x + 1.2, 9 - (i % 3) * 1.5, -8.85], 0.13).beam(key, [x, 14.2, -8.8], [x - 1, 11, -8.85], 0.09)
+    for (let i = 0; i < 15; i++) {
+      const x = -50 + i * 7.1
+      if (x > -4 && x < 9) continue
+      const top = crest(x)
+      for (const [side, long, r] of [
+        [0.5, 5.4 - (i % 3), 0.17],
+        [-0.9, 3.4 + (i % 2), 0.11],
+        [1.5, 2.6, 0.08],
+      ] as const) {
+        let from: P3 = [x, top + 0.25, -9.1]
+        for (let n = 1; n <= 4; n++) {
+          const u = n / 4
+          const to: P3 = [x + side * u ** 0.7 + Math.sin(n * 2.6 + i) * 0.16, top + 0.25 - long * u, -8.85]
+          k.beam(key, from, to, r * (1.15 - u * 0.75))
+          from = to
+        }
+      }
     }
-    c.inst((q) => tree(q, 0, 0, 0, 1.7, key, c.rnd), spread(15, c.rnd, -32, 32, -11, -13, 13, 0.9, 1.4, not(-3, 8, -20)))
+    c.inst(
+      (q) => tree(q, 0, 0, 0, 1.7, key, c.rnd),
+      spread(34, c.rnd, -62, 62, -9.6, -12, 0, 0.9, 1.5, not(-3, 8, -20)).map(([x, , z, ry, size]) => [x, crest(x) - 0.4, z, ry, size]),
+    )
     c.inst(
       (q) => {
         for (let i = 0; i < 6; i++)
@@ -3885,7 +4359,7 @@ export const SCENES: Record<StateCode, Scene> = {
             0.4,
           )
       },
-      spread(64, c.rnd, -32, 32, -4, -8.3, 0, 0.8, 1.6, not(-1.6, 7.2, -12, -5)),
+      spread(64, c.rnd, -32, 32, -4, -8.3, 0, 0.8, 1.6, not(-1.6, 10.4, -12, -3)),
     )
     // Someone has been here this morning already.
     for (let i = 0; i < 7; i++)
