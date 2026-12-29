@@ -1,0 +1,186 @@
+import { useEffect, useState } from 'react'
+import { STATES } from '../atlas/states'
+import { isNight, now } from '../core/clock'
+import { askToPersist, layBallast } from '../core/db'
+import { rescueAll } from '../core/journal'
+import { fetchPack, packLink, savePack } from '../core/pack'
+import { Label, Matchstick } from '../ui/Walker'
+import { Toasts, toast } from '../ui/kit'
+import { go, link, usePath } from '../ui/router'
+import { Fix } from './Fix'
+import { Help, Permits, Papers, Rules, TroubleView } from './Help'
+import { Journal, Page } from './Journal'
+import { BackupIn, Install, Keep, More, PackIn, RehearsalBar } from './Keep'
+import { MapView } from './MapView'
+import { Now } from './Now'
+import { Paper } from './Paper'
+import { DayView, PlanView, Truth } from './PlanView'
+import { Body, Lists, Money, QuickLog } from './Self'
+import { SyncView } from './Sync'
+import { TripContext, useOnline, useTripValue } from './store'
+import { Ticket, Tickets } from './Tickets'
+import './companion.css'
+
+function Welcome() {
+  const [state, set] = useState<'idle' | 'opening' | string>('idle')
+  useEffect(() => {
+    const l = packLink(location.hash)
+    if (!l) return
+    set('opening')
+    fetchPack(l.id, l.key)
+      .then(savePack)
+      .then(() => {
+        // The key must not stay in the address bar or the history.
+        go('/go', true)
+        toast('The trip is on this phone now. It works without signal.')
+      })
+      .catch((e: Error) => set(e.message))
+  }, [])
+  return (
+    <main className="page welcome">
+      <Label size={150} />
+      {state === 'opening' ? (
+        <>
+          <h1>Opening the box</h1>
+          <Matchstick left={1} label="Opening" />
+        </>
+      ) : (
+        <>
+          <h1>This box belongs to one traveller</h1>
+          {state !== 'idle' && <p className="warn">{state}</p>}
+          <p className="lead">Is it yours? Scan the code on your laptop, or load the trip file.</p>
+          <PackIn label="Load my trip file" />
+          <BackupIn>Bring back a backup</BackupIn>
+          <a {...link('/')} className="btn wide main">
+            I just want to walk along
+          </a>
+          <a {...link('/help')} className="quiet">
+            Emergency numbers
+          </a>
+        </>
+      )}
+    </main>
+  )
+}
+
+function NotFound() {
+  return (
+    <main className="page welcome">
+      <Matchstick left={0} label="A burnt match" />
+      <h1>This match is burnt</h1>
+      <p className="lead">There is no page here. An aawara would turn around and call it a detour.</p>
+      <a {...link('/go')} className="btn wide main">
+        Back to the road
+      </a>
+    </main>
+  )
+}
+
+const TABS: [string, string, string][] = [
+  ['/go', 'Now', 'M12 3v18M5 10l7-7 7 7'],
+  ['/map', 'Map', 'M4 19C8 9 14 21 20 5M4 19h.01M20 5h.01'],
+  ['/plan', 'Road', 'M8 21 11 3M16 21 13 3M12 8v2M12 13v2M12 18v2'],
+  ['/journal', 'Journal', 'M5 4h14v16H5zM9 9h6M9 13h6'],
+  ['/more', 'Box', 'M3 8h18v11H3zM3 8l3-4h12l3 4M12 12v3'],
+]
+
+function Screen({ path }: { path: string }) {
+  const [, a = '', b = ''] = path.split('/')
+  switch (a) {
+    case 'go':
+      return <Now />
+    case 'map':
+      return <MapView />
+    case 'plan':
+      return b ? <DayView n={Number(b)} key={b} /> : <PlanView />
+    case 'truth':
+      return <Truth />
+    case 'fix':
+      return <Fix />
+    case 'tickets':
+      return b ? <Ticket legId={b} key={b} /> : <Tickets />
+    case 'journal':
+      return b ? <Page date={b} key={b} /> : <Journal />
+    case 'body':
+      return <Body />
+    case 'money':
+      return <Money />
+    case 'lists':
+      return <Lists />
+    case 'permits':
+      return <Permits />
+    case 'more':
+      return <More />
+    case 'keep':
+      return b === 'sync' ? <SyncView /> : <Keep />
+    case 'paper':
+      return <Paper />
+    default:
+      return <NotFound />
+  }
+}
+
+export default function Companion() {
+  const path = usePath()
+  const trip = useTripValue()
+  const online = useOnline()
+  const [quick, setQuick] = useState(false)
+  const at = trip?.now ?? now()
+  const night = isNight(at)
+  const a = path.split('/')[1] ?? ''
+
+  useEffect(() => {
+    askToPersist()
+    layBallast()
+    rescueAll().then((n) => n && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`))
+  }, [])
+
+  const day = trip?.day?.type === 'trip' ? trip.day.src : trip?.line.find((m) => m.start > at)?.day
+  const inks = STATES[day?.states.at(-1) ?? 'MH'].inks
+  useEffect(() => {
+    const r = document.documentElement
+    r.dataset.light = night ? 'night' : 'day'
+    for (const [k, v] of Object.entries(inks)) r.style.setProperty(`--${k}`, v)
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', night ? '#0b1026' : inks.sky)
+  }, [night, inks])
+
+  const open = a === 'help' || a === 'papers' || a === 'rules'
+  return (
+    <div className="app">
+      <RehearsalBar />
+      {!online && <div className="offline">No signal. Everything here still works.</div>}
+      {trip === undefined ? (
+        <main className="page" aria-busy="true" />
+      ) : open ? (
+        a === 'papers' ? <Papers /> : a === 'rules' ? <Rules /> : path.split('/')[2] ? <TroubleView id={path.split('/')[2] ?? ''} /> : <Help code={day?.states.at(-1)} />
+      ) : trip === null ? (
+        <Welcome />
+      ) : (
+        <TripContext.Provider value={trip}>
+          {a === 'go' && <Install />}
+          <Screen path={path} />
+          {quick && <QuickLog onClose={() => setQuick(false)} />}
+        </TripContext.Provider>
+      )}
+      {trip && (
+        <nav className="tabs" aria-label="Main">
+          {TABS.map(([to, name, d]) => (
+            <a key={to} {...link(to)} aria-current={`/${a}` === to ? 'page' : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={d} fill="none" stroke="currentColor" strokeWidth="2.6" />
+              </svg>
+              {name}
+            </a>
+          ))}
+          <button type="button" className="plus" onClick={() => setQuick(true)} aria-label="Log water, food, sleep, energy or money">
+            +
+          </button>
+          <a {...link('/help')} className="sos" aria-current={a === 'help' ? 'page' : undefined}>
+            Help
+          </a>
+        </nav>
+      )}
+      <Toasts />
+    </div>
+  )
+}

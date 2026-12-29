@@ -1,0 +1,161 @@
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import type { Claim, Source } from '../core/types'
+import { back, link } from './router'
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+    return () => d?.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onClick={(e) => e.target === ref.current && onClose()}
+      onKeyDown={() => {}}
+    >
+      <div className="sheet-in">
+        <header className="sheet-top">
+          <h2>{title}</h2>
+          <button type="button" className="quiet" onClick={onClose}>
+            Close
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+const WORD = { verified: 'Checked twice', single: 'One source', unverified: 'Not confirmed' } as const
+/** How sure we are, everywhere the same: two, one or no struck marks. Tap to see who says so. */
+export function Trust({ claim, sources, what }: { claim: Claim; sources: Source[]; what: string }) {
+  const [open, set] = useState(false)
+  const mine = sources.filter((s) => claim.sourceIds?.includes(s.id))
+  const when = mine[0]?.checkedOn
+  return (
+    <>
+      <button type="button" className={`trust t-${claim.confidence}`} onClick={() => set(true)}>
+        <i aria-hidden="true" />
+        <i aria-hidden="true" />
+        {WORD[claim.confidence]}
+      </button>
+      {open && (
+        <Sheet title={what} onClose={() => set(false)}>
+          <p className="lead">
+            {claim.confidence === 'verified' && 'Two independent sources agree, or the authority itself says so.'}
+            {claim.confidence === 'single' && 'Only one source says this. Check it again before you depend on it.'}
+            {claim.confidence === 'unverified' && 'Nobody could confirm this. Do not rely on it until you have checked.'}
+          </p>
+          {claim.howToCheck && (
+            <p className="howto">
+              <b>How to check:</b> {claim.howToCheck}
+            </p>
+          )}
+          <ul className="sources">
+            {mine.map((s) => (
+              <li key={s.id}>
+                <a href={s.url} target="_blank" rel="noreferrer">
+                  {s.title}
+                </a>
+                {s.says && <span>{s.says}</span>}
+                <small>
+                  {s.official ? 'Official. ' : ''}Checked {s.checkedOn}
+                </small>
+              </li>
+            ))}
+          </ul>
+          {!mine.length && !when && <p className="dim">No source is attached to this line.</p>}
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+export function Top({ title, up, right }: { title: ReactNode; up?: string; right?: ReactNode }) {
+  return (
+    <header className="top">
+      {up && (
+        <a
+          {...link(up)}
+          className="up"
+          aria-label="Back"
+          onClick={(e) => {
+            e.preventDefault()
+            back(up)
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" strokeWidth="3" />
+          </svg>
+        </a>
+      )}
+      <h1>{title}</h1>
+      {right}
+    </header>
+  )
+}
+
+export const Call = ({ number, children }: { number: string; children?: ReactNode }) => (
+  <a className="call" href={`tel:${number.replace(/[^\d+]/g, '')}`}>
+    <b>{number}</b>
+    {children && <span>{children}</span>}
+  </a>
+)
+
+export function Check({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <label className={on ? 'check on' : 'check'}>
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      <span className="tick" aria-hidden="true" />
+      <span className="check-text">{children}</span>
+    </label>
+  )
+}
+
+export function toast(msg: string) {
+  window.dispatchEvent(new CustomEvent('toast', { detail: msg }))
+}
+export function Toasts() {
+  const [msg, set] = useState('')
+  useEffect(() => {
+    let id = 0
+    const f = (e: Event) => {
+      set((e as CustomEvent<string>).detail)
+      clearTimeout(id)
+      id = window.setTimeout(() => set(''), 3600)
+    }
+    window.addEventListener('toast', f)
+    return () => window.removeEventListener('toast', f)
+  }, [])
+  return (
+    <div className="toast" role="status" data-on={Boolean(msg)}>
+      {msg}
+    </div>
+  )
+}
+
+export async function shareOrSave(blob: Blob, name: string, title: string) {
+  const file = new File([blob], name, { type: blob.type || 'application/octet-stream' })
+  if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ files: [file], title })
+      return 'shared'
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled'
+    }
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
+  return 'saved'
+}

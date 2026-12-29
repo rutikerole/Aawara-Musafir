@@ -1,0 +1,265 @@
+import { useState } from 'react'
+import { istDate, istTime, now, prettyDate } from '../core/clock'
+import { db, type BodyKind } from '../core/db'
+import { listsFor } from '../core/checklists'
+import { inr, readMoney, TAGS } from '../core/money'
+import { Check, Sheet, Top, toast } from '../ui/kit'
+import { go, link } from '../ui/router'
+import { toggleCheck, useChecks, useTrip } from './store'
+
+export const log = async (kind: BodyKind, value: number) => {
+  await db.body.add({ at: now(), kind, value })
+  navigator.vibrate?.(15)
+}
+const undoLast = async (kind: BodyKind) => {
+  const last = await db.body.where('kind').equals(kind).last()
+  if (last?.key) await db.body.delete(last.key)
+}
+
+function Glasses({ n }: { n: number }) {
+  return (
+    <span className="glasses" role="img" aria-label={`${n} of 8 glasses`}>
+      {Array.from({ length: 8 }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: eight fixed marks
+        <i key={i} data-on={i < n} />
+      ))}
+    </span>
+  )
+}
+
+const HOURS = [2, 3, 4, 5, 6, 7, 8, 9]
+const FEEL = ['Empty', 'Low', 'Fine', 'Good', 'Flying']
+
+/** The plus button: everything that takes one tap, in reach of the thumb. */
+export function QuickLog({ onClose }: { onClose: () => void }) {
+  const t = useTrip()
+  const [amount, setAmount] = useState('')
+  const [tag, setTag] = useState<string>('Food')
+  const slept = t.bodyRows.some((r) => r.kind === 'sleep' && istDate(r.at) === t.today)
+  return (
+    <Sheet title="Write it down" onClose={onClose}>
+      <div className="quick">
+        <button type="button" className="tile" onClick={() => log('water', 1)}>
+          <b>Water</b>
+          <Glasses n={t.body.waterToday} />
+        </button>
+        <button type="button" className="tile" onClick={() => log('meal', 1)}>
+          <b>Ate</b>
+          <span>{t.body.mealsToday ? `${t.body.mealsToday} today` : 'Nothing yet'}</span>
+        </button>
+      </div>
+      <h3>{slept ? `Slept ${t.body.lastSleep} h` : 'Slept how long?'}</h3>
+      <div className="seg">
+        {HOURS.map((h) => (
+          <button
+            key={h}
+            type="button"
+            aria-pressed={slept && t.body.lastSleep === h}
+            onClick={async () => {
+              const mine = t.bodyRows.filter((r) => r.kind === 'sleep' && istDate(r.at) === t.today).map((r) => r.key as number)
+              await db.body.bulkDelete(mine)
+              await log('sleep', h)
+            }}
+          >
+            {h}
+            {h === 9 ? '+' : ''}
+          </button>
+        ))}
+      </div>
+      <h3>Energy</h3>
+      <div className="seg">
+        {FEEL.map((f, i) => (
+          <button key={f} type="button" aria-pressed={t.body.energy === i + 1} onClick={() => log('energy', i + 1)}>
+            {f}
+          </button>
+        ))}
+      </div>
+      <h3>Spent</h3>
+      <form
+        className="spend"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const n = Number(amount)
+          if (!(n > 0)) return
+          await db.money.add({ at: now(), amount: n, tag, note: '', cash: true })
+          setAmount('')
+          toast(`${inr(n)} on ${tag.toLowerCase()}`)
+        }}
+      >
+        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="₹" aria-label="Amount in rupees" />
+        <button type="submit" className="btn main">
+          Save
+        </button>
+      </form>
+      <div className="seg small">
+        {TAGS.map((x) => (
+          <button key={x} type="button" aria-pressed={tag === x} onClick={() => setTag(x)}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="btn wide"
+        onClick={() => {
+          onClose()
+          go(`/journal/${t.today}`)
+        }}
+      >
+        Write in the journal
+      </button>
+    </Sheet>
+  )
+}
+
+export function Body() {
+  const t = useTrip()
+  const b = t.body
+  const days = Array.from({ length: 7 }, (_, i) => istDate(t.now - (6 - i) * 86_400_000))
+  const sleepOf = (d: string) => t.bodyRows.filter((r) => r.kind === 'sleep' && istDate(r.at) === d).reduce((n, r) => n + r.value, 0)
+  return (
+    <main className="page">
+      <Top title="Your body" up="/go" />
+      <section className={`block nudge p-${b.pace}`}>
+        <b className="huge">{b.say}</b>
+        {b.why.map((w) => (
+          <span key={w}>{w}</span>
+        ))}
+        {b.pace === 'stop' && (
+          <button type="button" className="btn main wide" onClick={() => go(`/fix?why=${b.ill ? 'ill' : 'rest'}`)}>
+            Show me the plan with a rest day
+          </button>
+        )}
+      </section>
+      <section className="block">
+        <h3>Sleep this week</h3>
+        <div className="bars" role="img" aria-label={days.map((d) => `${prettyDate(d)}: ${sleepOf(d) || 'not logged'}`).join(', ')}>
+          {days.map((d) => (
+            <div key={d}>
+              <span style={{ height: `${Math.min(100, sleepOf(d) * 11)}%` }} data-low={sleepOf(d) > 0 && sleepOf(d) < 5} />
+              <b>{sleepOf(d) || ''}</b>
+              <small>{prettyDate(d).slice(0, 2)}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="block">
+        <h3>Today</h3>
+        <div className="quick">
+          <button type="button" className="tile" onClick={() => log('water', 1)}>
+            <b>Water</b>
+            <Glasses n={b.waterToday} />
+          </button>
+          <button type="button" className="tile" onClick={() => log('meal', 1)}>
+            <b>Ate</b>
+            <span>{b.mealsToday || 'Nothing yet'}</span>
+          </button>
+        </div>
+        <div className="row">
+          <button type="button" className="quiet" onClick={() => undoLast('water')}>
+            Undo water
+          </button>
+          <button type="button" className="quiet" onClick={() => undoLast('meal')}>
+            Undo meal
+          </button>
+        </div>
+      </section>
+      <button type="button" className={b.ill ? 'btn wide main' : 'btn wide alarm'} onClick={() => log('ill', b.ill ? 0 : 1)}>
+        {b.ill ? 'I am well again' : 'I am ill'}
+      </button>
+      {b.ill && (
+        <a {...link('/help/bad-stomach')} className="btn wide">
+          What to do
+        </a>
+      )}
+      <p className="dim">These are simple rules about sleep, food and water, not a doctor. If you feel properly unwell, see one.</p>
+    </main>
+  )
+}
+
+export function Money() {
+  const t = useTrip()
+  const v = readMoney(t.money, t.pack.budget.totalInr, t.pack.days.length, t.dayNo, t.now)
+  return (
+    <main className="page">
+      <Top title="Money" up="/more" />
+      <p className="kicker">Left</p>
+      <p className="huge">{inr(v.left)}</p>
+      <p className="lead">
+        {inr(v.perDayLeft)} a day from here. {inr(v.today)} spent today.
+      </p>
+      {t.dayNo > 0 && <p className={v.ahead < 0 ? 'warn' : ''}>{v.ahead >= 0 ? `${inr(v.ahead)} under plan.` : `${inr(-v.ahead)} over plan. The next cheap day fixes it.`}</p>}
+      <section className="block">
+        <h3>Where it went</h3>
+        {v.byTag.length === 0 && <p>Nothing written down yet.</p>}
+        {v.byTag.map(([k, n]) => (
+          <div key={k} className="tagbar">
+            <span>{k}</span>
+            <i style={{ width: `${(n / Math.max(1, v.spent)) * 100}%` }} />
+            <b>{inr(n)}</b>
+          </div>
+        ))}
+      </section>
+      <section className="block">
+        <h3>Latest</h3>
+        <ul className="ledger">
+          {[...t.money].reverse().slice(0, 40).map((m) => (
+            <li key={m.key}>
+              <span>
+                {prettyDate(istDate(m.at))}, {istTime(m.at)}
+              </span>
+              <b>{m.tag}</b>
+              <span>{inr(m.amount)}</span>
+              <button type="button" className="quiet" aria-label={`Remove ${inr(m.amount)}`} onClick={() => m.key && db.money.delete(m.key)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p className="dim">{t.pack.budget.note}</p>
+    </main>
+  )
+}
+
+export function Lists() {
+  const t = useTrip()
+  const checks = useChecks()
+  const lists = listsFor(t.pack, t.plan, t.now, t.today)
+  return (
+    <main className="page">
+      <Top title="Lists" up="/more" />
+      {lists.map((l, i) => {
+        const left = l.items.filter((x) => !checks.has(x.id)).length
+        return (
+          <details key={l.id} className="block list" open={i === 0}>
+            <summary>
+              <b>{l.title}</b>
+              <span>{left ? `${left} left` : 'All done'}</span>
+            </summary>
+            <p className="dim">{l.sub}</p>
+            {l.items.map((x) => (
+              <div key={x.id} className="check-row">
+                <Check on={checks.has(x.id)} onChange={(on) => toggleCheck(x.id, on)}>
+                  <b>{x.text}</b>
+                  {x.why && <span>{x.why}</span>}
+                  {x.deadline && <small>By {x.deadline}</small>}
+                </Check>
+                {x.url && (
+                  <a href={x.url} target="_blank" rel="noreferrer" className="quiet">
+                    Open
+                  </a>
+                )}
+              </div>
+            ))}
+            {l.id === 'permits' && (
+              <a {...link('/permits')} className="btn wide">
+                How to apply, step by step
+              </a>
+            )}
+          </details>
+        )
+      })}
+    </main>
+  )
+}

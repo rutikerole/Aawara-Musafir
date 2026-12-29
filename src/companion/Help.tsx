@@ -1,0 +1,208 @@
+import { STATES } from '../atlas/states'
+import { db, newId } from '../core/db'
+import { addFile } from '../core/journal'
+import type { EmergencyNumber, Rule, Source, Trouble } from '../core/types'
+import data from '../data/help.json'
+import { FileCard } from '../ui/FileView'
+import { Call, Top, Trust, toast } from '../ui/kit'
+import { link } from '../ui/router'
+import { useLive, useTrip } from './store'
+
+export const HELP = data as unknown as { troubles: Trouble[]; emergency: EmergencyNumber[]; railRules: Rule[]; flightRules: Rule[]; sources: Source[] }
+
+/** Works before a trip is loaded, without signal, for anyone. */
+export function Help({ code }: { code?: string }) {
+  const national = HELP.emergency.filter((e) => e.scope === 'national')
+  const here = HELP.emergency.filter((e) => e.scope === code)
+  return (
+    <main className="page help">
+      <Top title="Help" up="/go" />
+      <Call number="112">Police, ambulance, fire. Works on any network.</Call>
+      <div className="calls">
+        {[...here, ...national.filter((e) => e.number !== '112')].map((e) => (
+          <Call key={e.scope + e.number + e.label} number={e.number}>
+            {e.label}
+          </Call>
+        ))}
+      </div>
+      <a {...link('/papers')} className="btn wide">
+        My papers and people
+      </a>
+      <h2>What happened?</h2>
+      <ul className="troubles">
+        {HELP.troubles.map((x) => (
+          <li key={x.id}>
+            <a {...link(`/help/${x.id}`)}>{x.title}</a>
+          </li>
+        ))}
+      </ul>
+      <a {...link('/rules')} className="btn wide">
+        Rail and flight rules
+      </a>
+    </main>
+  )
+}
+
+export function TroubleView({ id }: { id: string }) {
+  const x = HELP.troubles.find((t) => t.id === id)
+  if (!x)
+    return (
+      <main className="page">
+        <Top title="Help" up="/help" />
+        <Call number="112">If you are in danger, call now.</Call>
+      </main>
+    )
+  return (
+    <main className="page help">
+      <Top title={x.title} up="/help" />
+      {x.when && <p className="lead">{x.when}</p>}
+      <ol className="steps">
+        {x.steps.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ol>
+      {x.numbers?.map((n) => (
+        <Call key={n} number={n}>
+          {HELP.emergency.find((e) => e.number === n)?.label}
+        </Call>
+      ))}
+      {x.dont && x.dont.length > 0 && (
+        <section className="block">
+          <h3>Do not</h3>
+          <ul>
+            {x.dont.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {x.confidence && <Trust claim={{ confidence: x.confidence, sourceIds: x.sourceIds }} sources={HELP.sources} what={x.title} />}
+    </main>
+  )
+}
+
+export function Rules() {
+  return (
+    <main className="page">
+      <Top title="The rules" up="/help" />
+      {[...HELP.railRules, ...HELP.flightRules].map((r) => (
+        <section key={r.id} className="block">
+          <p className="big">{r.value || r.rule}</p>
+          {r.value && <p>{r.rule}</p>}
+          {r.appliesTo && <p className="dim">{r.appliesTo}</p>}
+          <Trust claim={r} sources={HELP.sources} what={r.rule} />
+        </section>
+      ))}
+    </main>
+  )
+}
+
+export function Permits() {
+  const { pack } = useTrip()
+  return (
+    <main className="page">
+      <Top title="Permits" up="/lists" />
+      {pack.permits.map((p) => (
+        <section key={p.state} className="block">
+          <h3>{STATES[p.state]?.name ?? p.state}</h3>
+          <p className="big">{p.name}</p>
+          <p className="row wrap">
+            {p.feeInr != null && <span className="chip">{typeof p.feeInr === 'number' ? `₹${p.feeInr}` : p.feeInr}</span>}
+            {p.applyBy && <span className="chip">Apply by {p.applyBy}</span>}
+            <Trust claim={p} sources={pack.sources} what={p.name} />
+          </p>
+          {p.processing && <p>{p.processing}</p>}
+          {p.steps && (
+            <ol className="steps">
+              {p.steps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          )}
+          {p.portal && (
+            <a className="btn wide" href={p.portal} target="_blank" rel="noreferrer">
+              Open the official portal
+            </a>
+          )}
+          {p.documents && <p className="dim">Have ready: {p.documents.join(', ')}.</p>}
+          {p.entryPointsOnArrival && (
+            <p>
+              <b>On arrival:</b> {p.entryPointsOnArrival}
+            </p>
+          )}
+          {p.gotchas?.map((g) => (
+            <p key={g} className="warn">
+              {g}
+            </p>
+          ))}
+          {p.ifRefusedOrLate && (
+            <p>
+              <b>If it is late or refused:</b> {p.ifRefusedOrLate}
+            </p>
+          )}
+        </section>
+      ))}
+    </main>
+  )
+}
+
+const PAPERS = ['Aadhaar', 'PAN or licence', 'Permits', 'Health insurance', 'Medicines and blood group', 'Bank card helpline', 'Person at home', 'Second person']
+
+export function Papers() {
+  const rows = useLive(() => db.papers.toArray()) ?? []
+  const save = async (label: string, patch: { number?: string; fileIds?: string[] }) => {
+    const old = rows.find((r) => r.label === label)
+    await db.papers.put({ id: old?.id ?? newId(), label, number: old?.number ?? '', fileIds: old?.fileIds ?? [], ...patch, updatedAt: Date.now() })
+  }
+  return (
+    <main className="page">
+      <Top title="My papers" up="/help" />
+      <p className="lead">Only on this phone. Nothing here is ever sent anywhere.</p>
+      {PAPERS.map((label) => {
+        const r = rows.find((x) => x.label === label)
+        const phone = label.startsWith('Person') || label.startsWith('Second') || label.includes('helpline')
+        return (
+          <section key={label} className="block">
+            <h3>{label}</h3>
+            <input
+              key={r?.id ?? 'new'}
+              className="paper-no"
+              defaultValue={r?.number}
+              aria-label={`${label}, number or note`}
+              inputMode={phone ? 'tel' : 'text'}
+              placeholder={phone ? 'Phone number' : 'Number or note'}
+              autoComplete="off"
+              onBlur={(e) => e.target.value !== (r?.number ?? '') && save(label, { number: e.target.value })}
+            />
+            {phone && r?.number && <Call number={r.number}>Call</Call>}
+            {r?.fileIds.map((id) => (
+              <FileCard key={id} id={id} onRemove={() => save(label, { fileIds: r.fileIds.filter((x) => x !== id) })} />
+            ))}
+            {!phone && (
+              <label className="btn">
+                Add a picture
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  hidden
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!f) return
+                    try {
+                      await save(label, { fileIds: [...(r?.fileIds ?? []), await addFile(f, f.name)] })
+                      toast('Kept on this phone.')
+                    } catch {
+                      toast('No room left on the phone.')
+                    }
+                  }}
+                />
+              </label>
+            )}
+          </section>
+        )
+      })}
+      <p className="dim">Anyone who can unlock your phone can see these. Use a screen lock.</p>
+    </main>
+  )
+}

@@ -1,0 +1,309 @@
+import { useState } from 'react'
+import { STATES } from '../atlas/states'
+import { duration, istTime, prettyDate } from '../core/clock'
+import { beThereBy, type Moment } from '../core/planner'
+import type { LegOption, Stay, TripDay } from '../core/types'
+import { Matchstick, Walker } from '../ui/Walker'
+import { Sheet, Trust, toast } from '../ui/kit'
+import { go, link } from '../ui/router'
+import { Broke } from './Fix'
+import { toggleCheck, useChecks, useTrip } from './store'
+
+export const optionName = (o: LegOption) => [o.number, o.name].filter(Boolean).join(' ')
+export const mapsUrl = (lat: number, lng: number, q?: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q ?? `${lat},${lng}`)}`
+
+/** Hold this up to a driver. Big, bright, in the local script. */
+export function ShowDriver({ day, onClose }: { day: TripDay; onClose: () => void }) {
+  const s = day.showDriver
+  if (!s) return null
+  return (
+    <Sheet title="Show the driver" onClose={onClose}>
+      <div className="driver">
+        <p lang={s.lang}>{s.local}</p>
+        <span>{s.roman}</span>
+      </div>
+      <p className="dim">Agree the fare before you get in, or use the meter.</p>
+    </Sheet>
+  )
+}
+
+export function StayCard({ stay, day, title }: { stay: Stay; day: TripDay; title: string }) {
+  const { pack } = useTrip()
+  const [show, set] = useState(false)
+  return (
+    <section className="block">
+      <h3>{title}</h3>
+      <p className="big">{stay.area}</p>
+      {stay.why && <p>{stay.why}</p>}
+      <p className="row wrap">
+        {stay.priceInr && (
+          <span className="chip">
+            ₹{stay.priceInr[0]}–{stay.priceInr[1]}
+          </span>
+        )}
+        {stay.walkMinFromArrival != null && <span className="chip">{stay.walkMinFromArrival} min walk</span>}
+        <Trust claim={stay} sources={pack.sources} what={stay.area} />
+      </p>
+      <div className="row">
+        {stay.lat != null && stay.lng != null && (
+          <a className="btn" href={mapsUrl(stay.lat, stay.lng)} target="_blank" rel="noreferrer">
+            Open in Maps
+          </a>
+        )}
+        {day.showDriver && (
+          <button type="button" className="btn" onClick={() => set(true)}>
+            Show the driver
+          </button>
+        )}
+      </div>
+      {stay.ifNoRoom && (
+        <details>
+          <summary>No room at midnight?</summary>
+          <p>{stay.ifNoRoom}</p>
+        </details>
+      )}
+      {show && <ShowDriver day={day} onClose={() => set(false)} />}
+    </section>
+  )
+}
+
+function Departure({ m }: { m: Moment }) {
+  const { now, pack, bookings } = useTrip()
+  const o = m.option
+  const by = beThereBy(m)
+  if (!o || by === null) return null
+  const b = bookings.find((x) => x.leg.id === m.leg?.id)
+  const left = by - now
+  const gone = now > m.start
+  return (
+    <section className="block dep" data-hurry={left < 45 * 60_000 && !gone}>
+      <Matchstick left={gone ? 0 : left / (6 * 3600_000)} label={gone ? 'It has left' : `${duration(left)} until you must be there`} />
+      <div className="dep-times">
+        <div>
+          <small>Be there by</small>
+          <b>{istTime(by)}</b>
+        </div>
+        <div>
+          <small>Leaves</small>
+          <b>{o.dep}</b>
+        </div>
+        <div>
+          <small>Arrives</small>
+          <b>
+            {o.arr ?? '?'}
+            {o.arrDayOffset ? <sup>+{o.arrDayOffset}</sup> : null}
+          </b>
+        </div>
+      </div>
+      <p className="big">{optionName(o)}</p>
+      <p>
+        {o.from.name}
+        {o.from.code ? ` (${o.from.code})` : ''} to {o.to.name}
+        {o.to.code ? ` (${o.to.code})` : ''}
+      </p>
+      <p className="row wrap">
+        {b && (
+          <a {...link(`/tickets/${b.leg.id}`)} className={`chip s-${b.urgency}`}>
+            {b.say}
+          </a>
+        )}
+        <Trust claim={o} sources={pack.sources} what={optionName(o)} />
+      </p>
+      {o.warnings?.map((w) => (
+        <p key={w} className="warn">
+          {w}
+        </p>
+      ))}
+    </section>
+  )
+}
+
+function Before() {
+  const t = useTrip()
+  const first = t.line[0]
+  const next = t.bookings.find((b) => b.opens && b.opens > t.now && b.status === 'to-book')
+  return (
+    <main className="page now">
+      <p className="kicker">Before the first match</p>
+      <h1 className="huge">{first ? duration(first.start - t.now) : ''}</h1>
+      <p className="lead">until {t.day?.type === 'trip' ? '' : first ? `${first.item.text.toLowerCase()}, ${prettyDate(first.date)} ${istTime(first.start)}` : ''}</p>
+      <section className="block">
+        <h3>Do today, in this order</h3>
+        <TodoList limit={4} />
+        <a {...link('/lists')} className="btn wide">
+          All lists
+        </a>
+      </section>
+      {next?.opens && (
+        <section className="block">
+          <h3>Next booking window</h3>
+          <Matchstick left={(next.opens - t.now) / 86_400_000} />
+          <p className="big">
+            {next.leg.from} to {next.leg.to}
+          </p>
+          <p>
+            {next.say}. That is in {duration(next.opens - t.now)}.
+          </p>
+          <a {...link(`/tickets/${next.leg.id}`)} className="btn wide">
+            Get ready for it
+          </a>
+        </section>
+      )}
+      <section className="block">
+        <h3>The truth about this trip</h3>
+        <p className="big">{t.pack.verdict.headline}</p>
+        <a {...link('/truth')} className="btn wide">
+          Read it before you go
+        </a>
+      </section>
+    </main>
+  )
+}
+
+export function TodoList({ limit }: { limit?: number }) {
+  const { pack } = useTrip()
+  const checks = useChecks()
+  const items = pack.todo.filter((x) => !checks.has(`todo.${x.id}`)).slice(0, limit)
+  if (!items.length) return <p>All done. Sleep now.</p>
+  return (
+    <ol className="todo">
+      {items.map((x) => (
+        <li key={x.id}>
+          <div>
+            <b>{x.title}</b>
+            <span>{x.why}</span>
+            {x.deadline && <small>By {x.deadline}</small>}
+            {x.url && (
+              <a href={x.url} target="_blank" rel="noreferrer">
+                Open the official page
+              </a>
+            )}
+          </div>
+          <button type="button" className="quiet" onClick={() => toggleCheck(`todo.${x.id}`, true)}>
+            Done
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function After() {
+  const t = useTrip()
+  return (
+    <main className="page now">
+      <p className="kicker">The box is empty</p>
+      <h1 className="huge">{t.plan.states.length} states</h1>
+      <p className="lead">You are home, or close to it. The road is in the journal now.</p>
+      <a {...link('/journal')} className="btn wide main">
+        Read it from day one
+      </a>
+      <a {...link('/keep')} className="btn wide">
+        Save a backup today
+      </a>
+    </main>
+  )
+}
+
+export function Now() {
+  const t = useTrip()
+  const [broke, setBroke] = useState(false)
+  if (t.phase === 'before') return <Before />
+  if (t.phase === 'after') return <After />
+  const { current, next, later } = t.focus
+  const main = current ?? next
+  const nextLeg = [current, next, ...later].find((m) => m?.leg && m.option?.dep && m.start > t.now) ?? t.line.find((m) => m.leg && m.start > t.now && !t.done.has(m.key))
+  const day = t.day?.type === 'trip' ? t.day.src : main?.day
+  const moving = Boolean(current?.leg)
+  const code = day?.states.at(-1)
+  return (
+    <main className="page now">
+      <p className="kicker">
+        Day {t.dayNo} · {prettyDate(t.today)}
+        {code && (
+          <span lang={STATES[code].lang} className="own">
+            {STATES[code].own}
+          </span>
+        )}
+      </p>
+      {t.day?.type === 'free' && !current ? (
+        <>
+          <h1 className="huge">Rest day</h1>
+          <p className="lead">Nothing to catch today. Sleep, wash your clothes, call home.</p>
+        </>
+      ) : main ? (
+        <>
+          <p className="when">{current ? 'Now' : `In ${duration(main.start - t.now)}, at ${istTime(main.start)}`}</p>
+          <h1 className="huge">{main.item.text}</h1>
+          {main.item.place && <p className="lead">{main.item.place}</p>}
+          {moving && current && (
+            <div className="riding">
+              <Walker walking size={54} />
+              <p>
+                There in <b>{duration(current.end - t.now)}</b>, around {istTime(current.end)}
+              </p>
+            </div>
+          )}
+          <p className="row wrap">
+            <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />
+            {main.item.lat != null && main.item.lng != null && (
+              <a className="chip" href={mapsUrl(main.item.lat, main.item.lng)} target="_blank" rel="noreferrer">
+                Open in Maps
+              </a>
+            )}
+          </p>
+        </>
+      ) : (
+        <h1 className="huge">That was the last thing today</h1>
+      )}
+
+      {nextLeg && nextLeg !== (moving ? current : null) && <Departure m={nextLeg} />}
+
+      {(t.body.pace === 'stop' || t.body.pace === 'easy') && (
+        <a {...link('/body')} className={`block nudge p-${t.body.pace}`}>
+          <b>{t.body.say}</b>
+          <span>{t.body.why[0]}</span>
+        </a>
+      )}
+
+      {day?.stay && <StayCard stay={day.stay} day={day} title="Tonight" />}
+
+      {later.length > 0 && (
+        <section className="block">
+          <h3>After that</h3>
+          <ol className="line">
+            {(current && next ? [next, ...later] : later).map((m) => (
+              <li key={m.key}>
+                <time>{istTime(m.start)}</time>
+                <span>{m.item.text}</span>
+              </li>
+            ))}
+          </ol>
+          <a {...link(`/plan/${day?.day ?? 1}`)} className="btn wide">
+            See the whole day
+          </a>
+        </section>
+      )}
+
+      <div className="thumb">
+        {main && (
+          <button
+            type="button"
+            className="btn main"
+            onClick={async () => {
+              await toggleCheck(`do.${main.key}`, true)
+              navigator.vibrate?.(20)
+              toast('Done. Here is the next thing.')
+            }}
+          >
+            Done
+          </button>
+        )}
+        <button type="button" className="btn alarm" onClick={() => setBroke(true)}>
+          It broke
+        </button>
+      </div>
+      {broke && <Broke moment={nextLeg ?? main} onClose={() => setBroke(false)} onDay={(r) => go(`/fix?why=${r}`)} />}
+    </main>
+  )
+}

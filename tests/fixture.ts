@@ -1,5 +1,5 @@
-import { addDays } from '../src/core/clock'
-import { type Leg, type LegOption, STATE_CODES, type TripDay, type TripPack } from '../src/core/types'
+import { addDays } from '../src/core/clock.ts'
+import { type Leg, type LegOption, STATE_CODES, type TripDay, type TripPack } from '../src/core/types.ts'
 
 /** An invented trip in alphabetical order. It has nothing to do with the real route. */
 const START = '2026-12-31'

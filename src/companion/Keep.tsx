@@ -1,0 +1,314 @@
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { type BackupCheck, backupName, makeBackup, openBackup, restore } from '../core/backup'
+import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
+import { newRecoveryCode } from '../core/crypto'
+import { askToPersist, db, kvGet, kvSet, storageRoom } from '../core/db'
+import { offlineState, onOffline, packWorld } from '../core/offline'
+import { readPackFile, savePack } from '../core/pack'
+import { Check, shareOrSave, Top, toast } from '../ui/kit'
+import { go, link } from '../ui/router'
+import { useLive } from './store'
+
+export const useOffline = () => useSyncExternalStore(onOffline, offlineState)
+
+export function More() {
+  const rows: [string, string, string][] = [
+    ['/lists', 'Lists', 'Bag, permits, tonight, tomorrow'],
+    ['/tickets', 'Tickets', 'What to book and when it opens'],
+    ['/body', 'Body', 'Sleep, water, food, energy'],
+    ['/money', 'Money', 'Spent against budget'],
+    ['/papers', 'Papers', 'ID, people, bank'],
+    ['/keep', 'Keep it safe', 'Backup, offline, rehearsal'],
+    ['/paper', 'Paper card', 'For when the phone is dead'],
+    ['/truth', 'The truth', 'What this plan cannot promise'],
+    ['/', 'The world', 'Walk through all 28'],
+  ]
+  return (
+    <main className="page">
+      <Top title="The box" />
+      <ul className="more">
+        {rows.map(([to, t, s]) => (
+          <li key={to}>
+            <a {...link(to)}>
+              <b>{t}</b>
+              <span>{s}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+
+export function BackupIn({ children }: { children?: ReactNode }) {
+  const [file, setFile] = useState<File | null>(null)
+  const [check, setCheck] = useState<BackupCheck | null>(null)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const look = async (f: File, c: string) => {
+    setBusy(true)
+    const o = await openBackup(f, c || null).catch(() => null)
+    setCheck(o?.check ?? { ok: false, locked: false, madeAt: 0, counts: { pages: 0, files: 0, tickets: 0 }, damaged: [], fatal: 'This file could not be read.' })
+    setBusy(false)
+  }
+  return (
+    <>
+      <label className="btn wide">
+        {children ?? 'Bring a backup back'}
+        <input
+          type="file"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            setFile(f)
+            setCode('')
+            look(f, '')
+          }}
+        />
+      </label>
+      {busy && <p>Reading every page of it</p>}
+      {file && check && (
+        <div className="block">
+          {check.locked && (
+            <form
+              className="spend"
+              onSubmit={(e) => {
+                e.preventDefault()
+                look(file, code)
+              }}
+            >
+              <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Recovery code" aria-label="Recovery code" autoCapitalize="characters" autoComplete="off" />
+              <button type="submit" className="btn main">
+                Unlock
+              </button>
+            </form>
+          )}
+          {check.fatal ? (
+            <p className="warn">{check.fatal}</p>
+          ) : (
+            <>
+              <p className="big">
+                {check.counts.pages} journal pages, {check.counts.files} files, {check.counts.tickets} tickets
+              </p>
+              <p className="dim">Made {new Date(check.madeAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+              {check.damaged.length > 0 && <p className="warn">Part of this backup is damaged: {check.damaged.join(', ')}. Everything else can come back.</p>}
+              <p>Nothing on this phone is deleted. If both have the same page, the newer words win and the others are kept as an older version.</p>
+              <button
+                type="button"
+                className="btn wide main"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true)
+                  try {
+                    const r = await restore(await openBackup(file, code || null))
+                    toast(`Back: ${r.pages} pages, ${r.files} files.`)
+                    setFile(null)
+                  } catch (e) {
+                    toast((e as Error).message || 'That did not work. Nothing was deleted.')
+                  }
+                  setBusy(false)
+                }}
+              >
+                Bring it back
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+export function Keep() {
+  const off = useOffline()
+  const code = useLive(() => kvGet<string>('recovery'))
+  const lastBackup = useLive(() => kvGet<number>('backupAt'))
+  const [busy, setBusy] = useState(false)
+  const [room, setRoom] = useState<{ usedMB: number; freeMB: number } | null>(null)
+  const [kept, setKept] = useState<boolean | null>(null)
+  const [server, setServer] = useState<{ sync: boolean; publish: boolean } | null>(null)
+  const [when, setWhen] = useState('2027-01-02T04:10')
+  useEffect(() => {
+    storageRoom().then(setRoom)
+    askToPersist().then(setKept)
+    fetch('/api/status').then((r) => (r.headers.get('content-type')?.includes('json') ? r.json() : null)).then(setServer).catch(() => setServer(null))
+  }, [])
+  return (
+    <main className="page">
+      <Top title="Keep it safe" up="/more" />
+      <button
+        type="button"
+        className="btn wide main tall"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true)
+          try {
+            const r = await shareOrSave(await makeBackup(code || null), backupName(now()), 'Aawara backup')
+            if (r !== 'cancelled') {
+              await kvSet('backupAt', now())
+              toast(r === 'shared' ? 'Sent. Now it lives in two places.' : 'Saved to Downloads.')
+            }
+          } catch {
+            toast('The backup could not be made. Free some space and try again.')
+          }
+          setBusy(false)
+        }}
+      >
+        {busy ? 'Packing everything' : 'Back up everything'}
+      </button>
+      <p className="dim">
+        {lastBackup ? `Last one ${new Date(lastBackup).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}. ` : 'Never backed up. '}
+        Send it to your own Drive or to someone you trust.
+      </p>
+      <section className="block">
+        <h3>Lock the backup</h3>
+        {code ? (
+          <>
+            <p className="code">{code}</p>
+            <p>Copy this onto paper. Without it a locked backup cannot be opened by anyone, you included.</p>
+            <button type="button" className="quiet" onClick={() => db.kv.delete('recovery')}>
+              Stop locking
+            </button>
+          </>
+        ) : (
+          <>
+            <p>A backup holds your tickets, papers and drafts. Lock it if you send it through anyone else.</p>
+            <button type="button" className="btn wide" onClick={() => kvSet('recovery', newRecoveryCode())}>
+              Make a recovery code
+            </button>
+          </>
+        )}
+      </section>
+      <BackupIn />
+      <section className="block">
+        <h3>Without signal</h3>
+        <dl className="facts">
+          <dt>Companion</dt>
+          <dd>{!off.supported ? 'This browser cannot work offline. Use Chrome.' : off.core ? 'Ready. Try it in airplane mode now.' : 'Not ready yet. Stay online a moment.'}</dd>
+          <dt>World</dt>
+          <dd>{off.world >= 1 ? 'All 28 states are on this phone.' : `${Math.round(off.world * 100)}% on this phone.`}</dd>
+          <dt>Your data</dt>
+          <dd>{kept ? 'The phone has promised not to clear it.' : 'The phone may clear it if space runs out. Install the app and back up often.'}</dd>
+          {room && (
+            <>
+              <dt>Space</dt>
+              <dd>
+                {room.usedMB} MB used, {room.freeMB > 1000 ? `${Math.round(room.freeMB / 1000)} GB` : `${room.freeMB} MB`} free
+              </dd>
+            </>
+          )}
+        </dl>
+        {off.world < 1 && off.core && (
+          <button type="button" className="btn wide" onClick={() => packWorld().then(() => toast('Packing the world. Keep this open on Wi-Fi.'))}>
+            Pack the whole world too
+          </button>
+        )}
+      </section>
+      <section className="block">
+        <h3>Sync and publishing</h3>
+        <p className="big">{server?.sync ? 'Sync is on' : 'Sync is off'}</p>
+        <p>{server?.sync ? 'Your phone and laptop share one encrypted copy. The server cannot read it.' : 'Everything lives only on this phone. That is fine: back up instead.'}</p>
+        <p className="big">{server?.publish ? 'Publishing is on' : 'Publishing is off'}</p>
+        <p>{server?.publish ? 'Pages you mark go to the public road once you have left the state for a day.' : 'Pages you mark wait here. Nobody can see them yet.'}</p>
+        <a {...link('/keep/sync')} className="btn wide">
+          {server?.sync || server?.publish ? 'Sync now' : 'How to turn them on'}
+        </a>
+      </section>
+      <section className="block">
+        <h3>Rehearse</h3>
+        <p>Pretend it is another moment and see what the app would tell you. Your real data is still your real data.</p>
+        <label className="field">
+          Moment, in Indian time
+          <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+        </label>
+        <button
+          type="button"
+          className="btn wide"
+          onClick={() => {
+            const [d = '', h = ''] = when.split('T')
+            if (!d) return
+            setRehearsal(istToMs(d, h))
+            go('/go')
+            location.reload()
+          }}
+        >
+          Go to that moment
+        </button>
+      </section>
+      <section className="block">
+        <h3>Trip pack</h3>
+        <PackIn label="Load a newer plan" />
+      </section>
+    </main>
+  )
+}
+
+export function PackIn({ label }: { label: string }) {
+  return (
+    <label className="btn wide">
+      {label}
+      <input
+        type="file"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (!f) return
+          try {
+            await savePack(await readPackFile(f))
+            toast('The trip is on this phone.')
+            go('/go')
+          } catch (err) {
+            toast((err as Error).message)
+          }
+        }}
+      />
+    </label>
+  )
+}
+
+export function RehearsalBar() {
+  if (!rehearsalOffset()) return null
+  return (
+    <button
+      type="button"
+      className="rehearsal"
+      onClick={() => {
+        setRehearsal(null)
+        location.reload()
+      }}
+    >
+      Rehearsal. Tap to come back to today.
+    </button>
+  )
+}
+
+export function Install() {
+  const [ev, setEv] = useState<(Event & { prompt: () => Promise<void> }) | null>(null)
+  const [hide, setHide] = useState(false)
+  const installed = typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches
+  useEffect(() => {
+    const f = (e: Event) => {
+      e.preventDefault()
+      setEv(e as never)
+    }
+    window.addEventListener('beforeinstallprompt', f)
+    return () => window.removeEventListener('beforeinstallprompt', f)
+  }, [])
+  if (installed || hide || !ev) return null
+  return (
+    <div className="install">
+      <span>Put this on your home screen, so it opens without signal.</span>
+      <button type="button" className="btn main" onClick={() => ev.prompt().then(() => setHide(true))}>
+        Install
+      </button>
+      <button type="button" className="quiet" onClick={() => setHide(true)}>
+        Later
+      </button>
+    </div>
+  )
+}
+
+export const Consent = Check

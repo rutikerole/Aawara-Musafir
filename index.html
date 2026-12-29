@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Aawara Traveller</title>
+    <meta name="description" content="28 states. 28 matches. One person walking." />
+    <meta name="theme-color" content="#0b1026" />
+    <meta property="og:title" content="Aawara Traveller" />
+    <meta property="og:description" content="28 states. 28 matches. One person walking. Which one is yours?" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      html { background: #0b1026; color: #fdf0d0 }
+      #boot { position: fixed; inset: 0; display: grid; place-items: center }
+      #boot svg { width: 72px; height: 144px }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot" role="status" aria-label="Opening">
+        <svg viewBox="0 0 24 48" aria-hidden="true"><rect x="10.6" y="14" width="2.8" height="32" fill="#e8c48a" /><circle cx="12" cy="13" r="4" fill="#f0432a" /></svg>
+      </div>
+    </div>
+    <noscript><p style="padding:2rem;font:18px/1.5 system-ui">This box needs JavaScript to open. If you are travelling and stuck: dial 112 for emergencies, 139 for trains.</p></noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
