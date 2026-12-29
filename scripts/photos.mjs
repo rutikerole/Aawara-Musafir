@@ -43,6 +43,22 @@ async function original(p) {
   }
   throw new Error(`could not fetch ${p.id}: ${said}`)
 }
+/** Changing the sizes or the limits below makes every picture again; then give this another name. */
+const RECIPE = 'two'
+/** Leaves, crowds and plates of silkworms weigh three times as much as a sky, and hide a lower quality far better. */
+async function light(src, file, side, limit, qualities) {
+  let made
+  for (const quality of qualities) {
+    made = await src
+      .clone()
+      .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality, effort: 5, smartSubsample: true })
+      .toBuffer({ resolveWithObject: true })
+    if (made.data.length <= limit) break
+  }
+  fs.writeFileSync(file, made.data)
+  return made.info
+}
 const each = async (list, f, hands = 1) => {
   const line = [...list]
   await Promise.all(
@@ -99,22 +115,11 @@ if (mode === 'fetch') {
       for (const k of ['author', 'page', 'place', 'alt']) if (!p[k]) throw new Error(`${p.id}: no ${k}`)
       const [l, s] = ['l', 's'].map((k) => `public/photos/${p.id}-${k}.webp`)
       const was = made[p.id]
-      const same = was?.from === nameOf(p) && fs.existsSync(l) && fs.existsSync(s)
+      const same = was?.from === `${nameOf(p)} ${RECIPE}` && fs.existsSync(l) && fs.existsSync(s)
       const src = same ? null : sharp(await original(p), { limitInputPixels: false }).rotate()
-      const big = same
-        ? was
-        : await src
-            .clone()
-            .resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true })
-            .webp({ quality: 78, effort: 5, smartSubsample: true })
-            .toFile(l)
-      if (!same)
-        await src
-          .clone()
-          .resize({ width: 1100, height: 1100, fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 70, effort: 5, smartSubsample: true })
-          .toFile(s)
-      made[p.id] = { from: nameOf(p), width: big.width, height: big.height }
+      const big = same ? was : await light(src, l, 2200, 600_000, [78, 68, 58, 50])
+      if (!same) await light(src, s, 1100, 140_000, [70, 60, 50, 42])
+      made[p.id] = { from: `${nameOf(p)} ${RECIPE}`, width: big.width, height: big.height }
       good.push({
         id: p.id,
         state: p.state,

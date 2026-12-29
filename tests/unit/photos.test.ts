@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { STATE_CODES } from '../../src/core/types'
 import lead from '../../src/data/photos/lead.json'
 import photos from '../../src/data/photos/photos.json'
+import a from '../../src/data/photos/raw-a.json'
+import b from '../../src/data/photos/raw-b.json'
+import sides from '../../src/data/photos/sides.json'
 
 describe('photographs', () => {
   it('every state has at least three', () => {
@@ -21,6 +24,27 @@ describe('photographs', () => {
     for (const f of want) expect(existsSync(`public/photos/${f}`), f).toBe(true)
     for (const p of photos) expect(statSync(`public/photos/${p.id}-s.webp`).size, p.id).toBeLessThan(260_000)
     expect(readdirSync('public/photos').filter((f) => f.endsWith('.webp') && !want.includes(f))).toEqual([])
+  })
+  it('the list says what the picks say, so the next build changes no words by surprise', () => {
+    const picks = [...a, ...b] as { id: string; title: string; place: string; alt: string; focal: number[]; page: string }[]
+    for (const p of photos) {
+      const from = picks.find((x) => x.id === p.id)
+      for (const k of ['title', 'place', 'alt', 'focal', 'page'] as const) expect(p[k], `${p.id} ${k}`).toEqual(from?.[k])
+    }
+  })
+  it('no picture and no caption comes twice, and every caption is short', () => {
+    expect(new Set(photos.map((p) => p.page)).size).toBe(photos.length)
+    expect(new Set(photos.map((p) => p.title)).size).toBe(photos.length)
+    for (const p of photos) expect(p.title.length, p.title).toBeLessThanOrEqual(36)
+  })
+  it('he is told a side only for pictures that exist', () => {
+    for (const [id, s] of Object.entries(sides)) {
+      expect(
+        photos.some((p) => p.id === id),
+        id,
+      ).toBe(true)
+      expect(Math.abs(s), id).toBe(1)
+    }
   })
 })
 

@@ -16,7 +16,7 @@ export function Credits() {
       <h1>Pictures and thanks</h1>
       <p>
         Every photograph is real and shows the place it names. Each one belongs to the person who stood there. They are cropped to fit the
-        screen and made smaller; nothing else was changed.
+        screen and made smaller; we changed nothing else.
       </p>
       {STROLL.map((c) => {
         const list = PHOTOS.filter((p) => p.state === c)
