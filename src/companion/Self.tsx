@@ -186,15 +186,20 @@ export function Body() {
 export function Money() {
   const t = useTrip()
   const v = readMoney(t.money, t.pack.budget.totalInr, t.pack.days.length, t.dayNo, t.now)
+  const last = Math.max(0, ...t.money.map((m) => m.at))
+  const quiet = last && t.dayNo > 0 ? Math.floor((t.now - last) / 864e5) : 0
   return (
     <main className="page">
       <Top title="Money" up="/more" />
-      <p className="kicker">Left</p>
+      <p className="kicker">{v.byTag.length ? 'Left' : 'Your whole budget'}</p>
       <p className="huge">{inr(v.left)}</p>
       <p className="lead">
-        {inr(v.perDayLeft)} a day from here. {inr(v.today)} spent today.
+        {v.byTag.length
+          ? `${inr(v.perDayLeft)} a day from here. ${inr(v.today)} spent today.`
+          : 'Write down what you spend with the + button. Until then I cannot tell you how you are doing.'}
       </p>
-      {t.dayNo > 0 && (
+      {quiet >= 2 && <p className="warn">Nothing written down for {quiet} days. What you spent since then is missing here.</p>}
+      {t.dayNo > 0 && v.byTag.length > 0 && quiet < 2 && (
         <p className={v.ahead < 0 ? 'warn' : ''}>
           {v.ahead >= 0 ? `${inr(v.ahead)} under plan.` : `${inr(-v.ahead)} over plan. The next cheap day fixes it.`}
         </p>

@@ -1,7 +1,7 @@
 import { Fragment, useContext } from 'react'
 import { STATES } from '../atlas/states'
 import { prettyDate } from '../core/clock'
-import { db, newId } from '../core/db'
+import { db, kvGet, newId } from '../core/db'
 import { addFile } from '../core/journal'
 import type { EmergencyNumber, Rule, Source, Trouble } from '../core/types'
 import data from '../data/help.json'
@@ -19,25 +19,33 @@ export const HELP = data as unknown as {
 }
 
 /** Works before a trip is loaded, without signal, for anyone. */
+/** Life first, then danger, then trouble, and paperwork last. */
+const urgency = (label: string) => {
+  const order = [/^ambulance$|hospital/i, /ambulance/i, /police|panic|women/i, /railway/i, /rescue|disaster|control/i, /tourist|stolen/i]
+  if (/permit/i.test(label)) return 99
+  const i = order.findIndex((r) => r.test(label))
+  return i < 0 ? 50 : i
+}
+
 export function Help({ code }: { code?: string }) {
   const national = HELP.emergency.filter((e) => e.scope === 'national')
-  const here = HELP.emergency.filter((e) => e.scope === code)
+  const calls = [...HELP.emergency.filter((e) => e.scope === code), ...national.filter((e) => e.number !== '112')]
+    .filter((e) => e.number)
+    .sort((a, b) => urgency(a.label) - urgency(b.label))
+  const list = (some: typeof calls) => (
+    <div className="calls">
+      {some.map((e) => (
+        <Call key={e.scope + e.number + e.label} number={e.number as string}>
+          {e.label}
+        </Call>
+      ))}
+    </div>
+  )
   return (
     <main className="page help">
       <Top title="Help" up="/go" />
       <Call number="112">Police, ambulance, fire. Say where you are first.</Call>
-      <div className="calls">
-        {[...here, ...national.filter((e) => e.number !== '112')]
-          .filter((e) => e.number)
-          .map((e) => (
-            <Call key={e.scope + e.number + e.label} number={e.number as string}>
-              {e.label}
-            </Call>
-          ))}
-      </div>
-      <a {...link('/papers')} className="btn wide">
-        My papers and people
-      </a>
+      {list(calls.slice(0, 3))}
       <h2>What happened?</h2>
       <ul className="troubles">
         {HELP.troubles.map((x) => (
@@ -46,6 +54,11 @@ export function Help({ code }: { code?: string }) {
           </li>
         ))}
       </ul>
+      <a {...link('/papers')} className="btn wide">
+        My papers and people
+      </a>
+      <h2>More numbers</h2>
+      {list(calls.slice(3))}
       <h2>No single number</h2>
       <dl className="facts">
         {national
@@ -185,6 +198,7 @@ const PAPERS = [
 
 export function Papers() {
   const rows = useLive(() => db.papers.toArray()) ?? []
+  const synced = Boolean(useLive(() => kvGet<string>('syncPhrase')))
   const save = async (label: string, patch: { number?: string; fileIds?: string[] }) => {
     const old = rows.find((r) => r.label === label)
     await db.papers.put({
@@ -199,7 +213,11 @@ export function Papers() {
   return (
     <main className="page">
       <Top title="My papers" up="/help" />
-      <p className="lead">Only on this phone. Nothing here is ever sent anywhere.</p>
+      <p className="lead">
+        {synced
+          ? 'On this phone. Sync is on, so a sealed copy is also in your own store. Only your phrase opens it.'
+          : 'Only on this phone. A backup you make carries them too, so lock it.'}
+      </p>
       {PAPERS.map((label) => {
         const r = rows.find((x) => x.label === label)
         const phone = label.startsWith('Person') || label.startsWith('Second') || label.includes('helpline')

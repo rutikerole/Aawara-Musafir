@@ -136,7 +136,13 @@ export function DayView({ n }: { n: number }) {
     return (
       <main className="page">
         <Top title="No such day" up="/plan" />
-        <p className="lead">The box holds {t.pack.days.length} matches.</p>
+        <p className="lead">The trip has {t.pack.days.length} days.</p>
+        <a {...link('/go')} className="btn wide main">
+          What is next?
+        </a>
+        <a {...link('/plan')} className="btn wide">
+          All the days
+        </a>
       </main>
     )
   const date = pd?.date ?? day.date
