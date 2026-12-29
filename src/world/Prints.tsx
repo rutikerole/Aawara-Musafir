@@ -7,6 +7,7 @@ import { Walker } from '../ui/Walker'
 import { Box } from './Box'
 import { End } from './End'
 import { makeLabel } from './label'
+import { flatPrint } from './moves'
 import { photosOf, photoUrl } from './photos'
 import { PLACES, STROLL } from './places'
 import { loadTrail, type Trail } from './trail'
@@ -25,6 +26,8 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
     loadTrail().then(setTrail)
     const first = location.pathname.split('/')[2]
     if (first) document.getElementById(first)?.scrollIntoView()
+    // The first paint shows this very print. It goes when the page stands under it.
+    requestAnimationFrame(() => flatPrint.gone())
     const io = new IntersectionObserver(
       (list) => {
         for (const e of list) if (e.isIntersecting) e.target.classList.add('in')

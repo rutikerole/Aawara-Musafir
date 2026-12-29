@@ -51,9 +51,6 @@ bool second(vec2 f) { return dots(f, (f.x / uRes.x - uSeam.x) * uSeam.y + 0.5, u
 float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
 `
 
-/** Pattern printed on ground and water. Kinds are numbers so one shader serves all 28 states. */
-export const GROUND = { plain: 0, rows: 1, crop: 2, water: 3, salt: 4, sand: 5, paddy: 6, snow: 7, stone: 8 } as const
-
 export function printMaterial(opt: { ground?: number } = {}) {
   return new ShaderMaterial({
     side: DoubleSide,

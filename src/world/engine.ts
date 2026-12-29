@@ -24,11 +24,12 @@ import { istToMs } from '../core/clock'
 import type { StateCode } from '../core/types'
 import land from '../data/land.json'
 import { dice, Kit } from './kit'
+import { heights } from './moves'
 import { Pictures } from './pictures'
 import { PLACES } from './places'
 import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
 import { type Mover, SCENES, type SceneCtx, type SwarmPath } from './scenes'
-import { SHOTS, type Shot, wayAt } from './shots'
+import { photosAt, SHOTS, type Shot, wayAt } from './shots'
 import { sunAt } from './sun'
 import { makeWalker, type WalkerRig } from './walker'
 import { Weather } from './weather'
@@ -36,24 +37,19 @@ import { Weather } from './weather'
 export const L = 64
 /** Width of the dotted cut between two prints, in steps of his road. */
 const SEAM = 2.2
-/** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
-export const PHOTO_FROM = 0.5
-export const PHOTO_TO = 0.9
 /**
  * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
  * so its name lands together with the thing that makes it. `slow` is where he slows down.
  */
-const walk = (u: number, { slow = 0.42, stay }: Shot) => {
+const walk = (u: number, { slow = 0.42, stay }: Shot, [from, to]: [number, number]) => {
   const end = stay ? Math.max(0.6, stay[2] + 0.012) : 0.6
   const rest = stay ? [stay[0], stay[2], stay[1], stay[2]] : []
-  const line = [0, 0, 0.1, slow, ...rest, PHOTO_FROM, end, PHOTO_TO, end + 0.05, 1, 1]
+  const line = [0, 0, 0.1, slow, ...rest, from, end, to, end + 0.05, 1, 1]
   let k = 2
   while (k < line.length - 2 && u > (line[k] as number)) k += 2
   const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
   return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0)
 }
-/** Screens a second when he walks by himself: about the same stride everywhere, and time to look at a photograph. */
-export const stroll = (u: number) => (u < 0.1 || u > PHOTO_TO ? 0.115 : u < PHOTO_FROM ? 0.23 : 0.13)
 
 export interface PhotoRef {
   url: string
@@ -81,6 +77,8 @@ interface Built {
   mats: ShaderMaterial[]
   /** What is still to be cut, glued and handed to the graphics chip. Empty when the place can be shown. */
   jobs: ((until: number) => boolean)[]
+  /** Raises the hills again once their real heights have come. */
+  hills: () => void
   movers: { m: Object3D; f: Mover['path'] }[]
   swarms: { m: InstancedMesh; n: number; f: SwarmPath }[]
   ride: boolean
@@ -111,6 +109,7 @@ export class Engine {
   private photo: Mesh<PlaneGeometry, ShaderMaterial>
   private built = new Map<number, Built>()
   private heights: Uint8Array | null = null
+  private mapped: StateCode | 'all' | null = null
   private walker: WalkerRig
   private weather: Weather
   private raf = 0
@@ -191,16 +190,50 @@ export class Engine {
   async start(pos: number, printIn: boolean) {
     this.pos = this.goal = pos
     this.print = printIn ? 0 : 1
-    if (!this.heights) this.heights = new Uint8Array(await (await fetch('/land.bin')).arrayBuffer())
+    await this.survey(this.wrap(Math.floor(pos)))
     if (this.dead) return
     this.ensure(false)
     this.prime(this.photo)
     this.last = performance.now()
     this.loop(this.last)
   }
+  /** Heights from the satellites. The hills of the first place come alone, so a thin line does not wait for the whole country. */
+  private async survey(first: StateCode) {
+    const size = land.cols * land.rows
+    const all = new Uint8Array(land.codes.length * size)
+    this.heights = all
+    const raise = (mapped: StateCode | 'all') => {
+      this.mapped = mapped
+      for (const b of this.built.values()) b.hills()
+    }
+    const one = heights(first).then((got) => {
+      if (got.length === size) all.set(got, land.codes.indexOf(first) * size)
+      else if (got.length === all.length) all.set(got)
+      else return
+      raise(got.length === size ? first : 'all')
+    })
+    const rest = async (again: number): Promise<void> => {
+      if (this.dead || this.mapped === 'all') return
+      try {
+        const got = new Uint8Array(await (await fetch('/land.bin')).arrayBuffer())
+        if (got.length !== all.length) throw new Error('hills cut short')
+        all.set(got)
+        raise('all')
+      } catch {
+        if (again) setTimeout(() => rest(again - 1), 5000)
+      }
+    }
+    // He never waits long for hills. They rise when they come.
+    await Promise.race([one.catch(() => {}), new Promise((r) => setTimeout(r, 900))])
+    one.catch(() => {}).then(() => setTimeout(() => rest(3), 1200))
+  }
   /** Lets the inks run: the world prints itself in, plate by plate. */
   printNow() {
     this.printing = true
+  }
+  /** Fully inked at once: the flat print that lies over it is already the same picture. */
+  printAll() {
+    this.print = 1
   }
   /** A short re-inking when he turns up somewhere else at once. */
   printAgain() {
@@ -323,6 +356,8 @@ export class Engine {
     return this.woven
   }
 
+  private knows = (code: StateCode) => this.mapped === 'all' || this.mapped === code
+
   /** Writes a place down and lists the work. Nothing is cut yet, so this costs next to nothing. */
   private make(i: number): Built {
     const code = this.wrap(i)
@@ -396,7 +431,11 @@ export class Engine {
     }
     SCENES[code](k, ctx)
     later(new Mesh(undefined, solid), from(k))
-    later(new Mesh(undefined, solid), () => this.terrain(code))
+    let flat = false
+    const hills = later(new Mesh(undefined, solid), () => {
+      flat = !this.knows(code)
+      return this.terrain(code)
+    })
     this.under.set(code, under)
     if (under.glow) {
       const [x, y, z, r] = under.glow
@@ -416,6 +455,13 @@ export class Engine {
       movers,
       swarms,
       ride,
+      hills: () => {
+        if (!flat || !this.knows(code)) return
+        flat = false
+        const g = this.terrain(code)
+        geos.push(g)
+        hills.geometry = g
+      },
       dispose: () => {
         this.scene.remove(group)
         for (const g of geos) {
@@ -549,8 +595,8 @@ export class Engine {
     return ref.side < 0 ? x0 * 0.92 - 1 : x1 + (1 - x1) * 1.08
   }
   /** He changes sides while one picture closes and the next one opens. */
-  private side(list: PhotoRef[], u: number) {
-    const f = clamp((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM)) * list.length
+  private side(list: PhotoRef[], u: number, [from, to]: [number, number]) {
+    const f = clamp((u - from) / (to - from)) * list.length
     const k = Math.min(list.length - 1, Math.floor(f))
     const at = (n: number) => this.stand(list[n])
     if (f - k < 0.12 && k > 0) return mix(at(k - 1), at(k), smooth(-0.12, 0.12, f - k))
@@ -643,7 +689,8 @@ export class Engine {
     const i = Math.floor(this.pos)
     const u = this.pos - i
     const place = SHOTS[this.wrap(i)]
-    const w = walk(u, place)
+    const [from, to] = photosAt(this.wrap(i))
+    const w = walk(u, place, [from, to])
     const x = (i + w) * L
     const [wy, wz] = wayAt(place.way, w)
     // His legs follow the ground he really covers, so his feet never slide. A jump on the map is not a stride.
@@ -693,12 +740,10 @@ export class Engine {
     const breathe = reduced ? 0 : Math.sin(time * 0.23) * 0.25
     const shot = this.shotAt(i, w)
     // In front of a photograph every camera comes down to him: he stands low on the left, the place fills the rest.
-    const near = photos[this.wrap(i)]?.length
-      ? smooth(PHOTO_FROM - 0.05, PHOTO_FROM + 0.02, u) * (1 - smooth(PHOTO_TO - 0.02, PHOTO_TO + 0.06, u))
-      : 0
+    const near = photos[this.wrap(i)]?.length ? smooth(from - 0.05, from + 0.02, u) * (1 - smooth(to - 0.02, to + 0.06, u)) : 0
     shot.far = mix(shot.far, tall ? 1.02 : 0.98, near)
     shot.up = mix(shot.up, 1.5, near)
-    shot.at = mix(shot.at, this.side(photos[this.wrap(i)] ?? [], u), near)
+    shot.at = mix(shot.at, this.side(photos[this.wrap(i)] ?? [], u, [from, to]), near)
     shot.lean *= 1 - near
     shot.turn *= 1 - near
     this.cam.fov = tall ? 50 : 34
@@ -798,14 +843,14 @@ export class Engine {
     // Photographs open out of the sun.
     const code = this.wrap(i)
     const list = photos[code] ?? []
-    const s = clamp((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM))
+    const s = clamp((u - from) / (to - from))
     const n = list.length
     const f = s * n
     const nth = Math.min(n - 1, Math.floor(f))
     const inside = n ? f - nth : 0
     const last = nth === n - 1
     let on = 0
-    if (n && u > PHOTO_FROM - 0.02 && u < PHOTO_TO) on = smooth(0, 0.34, inside) * (1 - smooth(last ? 0.8 : 0.9, last ? 0.99 : 1, inside))
+    if (n && u > from - 0.02 && u < to) on = smooth(0, 0.34, inside) * (1 - smooth(last ? 0.8 : 0.9, last ? 0.99 : 1, inside))
     const ph = this.photo.material.uniforms as Record<string, { value: unknown }>
     const now = list[Math.max(0, nth)]
     const tex = this.pics.get(now)
@@ -828,15 +873,15 @@ export class Engine {
       uv<Vector2>(this.photo, 'uFocal').set(...ref.focal)
       if (ph.uShow) ph.uShow.value = on
       if (ph.uUseB) ph.uUseB.value = nextSide ? 0 : 1
-      const from = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
-      uv<Vector2>(this.photo, 'uFrom').set(from.x, from.y)
+      const sun = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
+      uv<Vector2>(this.photo, 'uFrom').set(sun.x, sun.y)
       this.line = clamp(new Vector3(x, wy, wz).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
       this.box = this.boxOf(ref)
       uv<Vector3>(this.photo, 'uBox').set(...this.box)
       if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09
     }
     // On a slow line the picture may still be on its way. Then the words say so instead of nothing happening.
-    const late = n > 0 && !tex && u > PHOTO_FROM + 0.03 && u < PHOTO_TO - 0.02
+    const late = n > 0 && !tex && u > from + 0.03 && u < to - 0.02
     this.onFrame(this.pos, tex ? on : 0, late ? -2 : Math.max(0, nth))
     this.r.clear()
     this.cam.layers.set(0)

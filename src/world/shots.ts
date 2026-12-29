@@ -21,8 +21,24 @@ export interface Shot {
   does?: 'sit' | 'look' | 'sneeze'
   /** Size of the sun or the moon here. 1 if not given. */
   disc?: number
+  /** When his name lands and when it goes, on the scroll. Some places show themselves first and say who they are later. */
+  words?: [number, number]
+  /** From when to when the photographs are open, on the scroll. */
+  photos?: [number, number]
+  /** The moment that says most about the place: its flat print is taken here. 0.445 if not given. */
+  best?: number
   /** Where his road leaves the straight line: along (0..1), height, depth. Flat and straight before the first and after the last. */
   way?: [number, number, number][]
+}
+/** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
+export const photosAt = (c: StateCode): [number, number] => SHOTS[c].photos ?? [0.5, 0.9]
+/** When the name of the place is on the screen. */
+export const wordsAt = (c: StateCode): [number, number] => SHOTS[c].words ?? [0.03, photosAt(c)[0] - 0.08]
+export const bestOf = (c: StateCode) => SHOTS[c].best ?? 0.445
+/** Screens a second when he walks by himself: about the same stride everywhere, and time to look at a photograph. */
+export const stroll = (c: StateCode, u: number) => {
+  const [from, to] = photosAt(c)
+  return u < 0.1 || u > to ? 0.115 : u < from ? 0.23 : 0.13
 }
 const line = (way: [number, number, number][], w: number, k: 1 | 2) => {
   const first = way[0] as [number, number, number]
@@ -47,14 +63,15 @@ export function wayAt(way: Shot['way'], w: number): [number, number] {
   return [y, z]
 }
 export const SHOTS: Record<StateCode, Shot> = {
-  RJ: { at: -0.55, far: 1.45, up: 2.2, aim: 6.4, disc: 1.45, move: { far: 0.5, up: 3 } },
-  GJ: { at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
+  RJ: { best: 0.27, at: -0.55, far: 1.45, up: 2.2, aim: 6.4, disc: 1.45, move: { far: 0.5, up: 3 } },
+  GJ: { best: 0.36, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
   MP: { at: -0.6, far: 1.15, up: 1.5, aim: 6, move: { turn: 12, far: 0.25 } },
   CG: { at: -0.62, far: 1.05, up: 1.1, aim: 7.6, move: { aim: 4.5, up: -0.4 } },
   TG: { at: -0.6, far: 1.2, up: 0.9, aim: 8.4, move: { turn: 24, up: 1.6 } },
   MH: { at: -0.5, far: 1.3, up: 8.5, aim: 2.2, move: { up: -6.5, aim: 4 } },
-  GA: { at: -0.5, far: 0.95, up: 2.4, aim: 4.8, move: { at: 0.5, turn: -10 } },
+  GA: { best: 0.24, at: -0.5, far: 0.95, up: 2.4, aim: 4.8, move: { at: 0.5, turn: -10 } },
   KA: {
+    best: 0.33,
     at: -0.55,
     far: 1.25,
     up: 2.4,
@@ -73,11 +90,12 @@ export const SHOTS: Record<StateCode, Shot> = {
   },
   KL: { at: -0.4, far: 0.86, up: 1.5, aim: 4.2, move: { up: -0.8, turn: 14 } },
   TN: { at: -0.6, far: 1.2, up: 1, aim: 9.4, disc: 0.75, stay: [0.24, 0.45, 0.47], does: 'look', move: { aim: 6, far: 0.35 } },
-  AP: { at: -0.5, far: 1.35, up: 11, aim: 0.4, stay: [0.22, 0.44, 0.48], does: 'sneeze', move: { up: -9, aim: 4, far: -0.35 } },
+  AP: { best: 0.4, at: -0.5, far: 1.35, up: 11, aim: 0.4, stay: [0.22, 0.44, 0.48], does: 'sneeze', move: { up: -9, aim: 4, far: -0.35 } },
   OD: { at: -0.62, far: 0.86, up: 2, aim: 5, move: { turn: -20, far: 0.3 } },
   WB: { at: -0.5, far: 1.4, up: 2.2, aim: 6, move: { at: 0.7, far: -0.25 } },
-  JH: { at: -0.6, far: 1, up: 2.6, aim: 5, move: { turn: 16 } },
+  JH: { best: 0.4, at: -0.6, far: 1, up: 2.6, aim: 5, move: { turn: 16 } },
   BR: {
+    best: 0.36,
     at: 0.1,
     far: 1.6,
     up: 3,
@@ -97,12 +115,13 @@ export const SHOTS: Record<StateCode, Shot> = {
     ],
   },
   UP: { at: -0.55, far: 1.4, up: 6.6, aim: 3.4, move: { up: -4.8, turn: -10 } },
-  HR: { at: -0.5, far: 0.62, up: 0.15, aim: 6.4, slow: 0.53, disc: 1.3, move: { far: 0.75, up: 0.5, turn: 14 } },
-  PB: { at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
+  HR: { best: 0.42, at: -0.5, far: 0.62, up: 0.15, aim: 6.4, slow: 0.53, disc: 1.3, move: { far: 0.75, up: 0.5, turn: 14 } },
+  PB: { best: 0.3, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
   HP: { at: -0.62, far: 1.2, up: 7, aim: 3, move: { up: -4, turn: 12 } },
-  UK: { at: -0.5, far: 1.3, up: 2.6, aim: 6, move: { aim: 5, up: -1.4 } },
-  SK: { at: -0.5, far: 1.6, up: 1.8, aim: 9, move: { up: 7, far: 0.4 } },
+  UK: { best: 0.43, at: -0.5, far: 1.3, up: 2.6, aim: 6, move: { aim: 5, up: -1.4 } },
+  SK: { best: 0.42, at: -0.5, far: 1.6, up: 1.8, aim: 9, move: { up: 7, far: 0.4 } },
   ML: {
+    best: 0.36,
     at: -0.45,
     far: 1.1,
     up: 1.6,
@@ -122,9 +141,10 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.85, 0, 0],
     ],
   },
-  AS: { at: -0.5, far: 1.3, up: 9, aim: 1.2, slow: 0.47, move: { up: -7, far: -0.3, aim: 3 } },
-  AR: { at: -0.55, far: 1, up: 5, aim: 2.8, lean: 1.5, slow: 0.47, move: { turn: -22 } },
+  AS: { best: 0.25, at: -0.5, far: 1.3, up: 9, aim: 1.2, slow: 0.47, move: { up: -7, far: -0.3, aim: 3 } },
+  AR: { best: 0.42, at: -0.55, far: 1, up: 5, aim: 2.8, lean: 1.5, slow: 0.47, move: { turn: -22 } },
   NL: {
+    best: 0.38,
     at: -0.5,
     far: 0.9,
     up: 1.4,

@@ -1,24 +1,49 @@
-import { Component, type ComponentType, lazy, type ReactNode, Suspense } from 'react'
+import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { STATES } from './atlas/states'
-import Companion from './companion/App'
 import { startOffline } from './core/offline'
 import { usePath } from './ui/router'
+import { canMove, chosenStill, flatPrint, heights } from './world/moves'
 import './ui/base.css'
 
-// The world is heavy and only for looking. The companion never waits for it.
+// Two halves that never wait for each other: the world is heavy and only for looking, the companion is for the road.
 const World = lazy(() => import('./world/World')) as ComponentType
+const Companion = lazy(() => import('./companion/App')) as ComponentType
 const known = new Set(Object.values(STATES).map((s) => s.name.toLowerCase().replace(/[^a-z]+/g, '-')))
 const isWorld = (p: string) => p === '/' || p === '/credits' || (p.startsWith('/walk') && known.has(p.split('/')[2] ?? ''))
+const here = location.pathname
+// The moving part sets off together with the words, not after them.
+if (isWorld(here) && here !== '/credits' && !chosenStill() && canMove()) {
+  import('./world/World3D').catch(() => {})
+  heights(Object.values(STATES).find((s) => s.name.toLowerCase().replace(/[^a-z]+/g, '-') === here.split('/')[2])?.code ?? 'RJ').catch(
+    () => {},
+  )
+}
 
-/** The world is only on the phone if he packed it. Without it and without signal there must still be a way on. */
-class NoWorld extends Component<{ children: ReactNode }, { lost: boolean }> {
+/** A part that could not be fetched must still leave a way on. */
+class Lost extends Component<{ children: ReactNode; world: boolean }, { lost: boolean }> {
   state = { lost: false }
   static getDerivedStateFromError() {
     return { lost: true }
   }
+  componentDidCatch() {
+    flatPrint.gone()
+  }
   render() {
     if (!this.state.lost) return this.props.children
+    const again = (
+      <button type="button" className="btn wide" onClick={() => location.reload()}>
+        Try again
+      </button>
+    )
+    if (!this.props.world)
+      return (
+        <main className="page welcome">
+          <h1>The box did not open</h1>
+          <p className="lead">The line broke off. Nothing on this phone is lost. In danger dial 112, for trains 139.</p>
+          {again}
+        </main>
+      )
     return (
       <main className="page welcome">
         <h1>The world is not on this phone</h1>
@@ -26,37 +51,51 @@ class NoWorld extends Component<{ children: ReactNode }, { lost: boolean }> {
         <a href="/go" className="btn wide main">
           Open the musafir's box
         </a>
-        <button type="button" className="btn wide" onClick={() => location.reload()}>
-          Try again
-        </button>
+        {again}
       </main>
     )
   }
 }
+/** The first paint goes when the companion stands. */
+function Ready({ children }: { children: ReactNode }) {
+  useEffect(() => flatPrint.gone(), [])
+  return children
+}
 
-/** The unlit match from the first paint stays until the world is there: never an empty screen. */
-const Boot = () => (
-  <div id="boot" className="dark" role="status" aria-label="Opening">
-    <svg viewBox="0 0 24 48" aria-hidden="true">
-      <rect x="10.6" y="14" width="2.8" height="32" fill="#e8c48a" />
-      <circle cx="12" cy="13" r="4" fill="#f0432a" />
-    </svg>
-  </div>
-)
-
+// The companion is copied to the phone at once. Someone who only looks at the world gets the pictures first.
+let copied = false
+const copy = () => {
+  if (copied) return
+  copied = true
+  startOffline()
+}
+const thin = performance.now() > 2500
 function Root() {
   const path = usePath()
-  if (isWorld(path))
+  const world = isWorld(path)
+  useEffect(() => {
+    if (!world) return copy()
+    const id = setTimeout(copy, thin ? 90_000 : 9000)
+    return () => clearTimeout(id)
+  }, [world])
+  if (world)
     return (
-      <NoWorld>
-        <Suspense fallback={<Boot />}>
+      <Lost world key="world">
+        <Suspense fallback={null}>
           <World />
         </Suspense>
-      </NoWorld>
+      </Lost>
     )
-  return <Companion />
+  return (
+    <Lost world={false} key="go">
+      <Suspense fallback={null}>
+        <Ready>
+          <Companion />
+        </Ready>
+      </Suspense>
+    </Lost>
+  )
 }
 
 const el = document.getElementById('root')
 if (el) createRoot(el).render(<Root />)
-startOffline()

@@ -1,11 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
+import { flatPrint } from './moves'
 
-/** Black. A match on the striker. One stroke, and the light prints the world. It is also the loading screen. */
-export function Strike({ ready, short, onLight, onDone }: { ready: boolean; short: boolean; onLight: () => void; onDone: () => void }) {
+/**
+ * Black. A match on the striker. One stroke, and the light prints the world. It is also the loading screen.
+ * On a slow line the flat print of the place is on the screen first. Then there is no match: the print itself comes alive.
+ */
+export function Strike({
+  ready,
+  short,
+  onLight,
+  onDone,
+}: {
+  ready: boolean
+  short: boolean
+  /** printed: his flat print is showing, and the moving world must take over in exactly that moment. */
+  onLight: (printed: boolean) => void
+  onDone: () => void
+}) {
   const [step, setStep] = useState<'wait' | 'strike' | 'burn' | 'open' | 'gone'>('wait')
+  const [flat, setFlat] = useState(() => flatPrint.shown)
   const calls = useRef({ onLight, onDone })
   calls.current = { onLight, onDone }
   useEffect(() => {
+    if (!flatPrint.shown) flatPrint.under()
+  }, [])
+  useEffect(() => {
+    if (flat) {
+      if (!ready) return
+      calls.current.onLight(true)
+      // One breath, so the first live picture lies under the print before it dissolves.
+      const a = setTimeout(() => flatPrint.open(), 140)
+      const b = setTimeout(() => {
+        sessionStorage.setItem('aw.struck', '1')
+        calls.current.onDone()
+        setStep('gone')
+      }, 900)
+      return () => {
+        clearTimeout(a)
+        clearTimeout(b)
+      }
+    }
     if (step === 'wait') {
       const id = setTimeout(() => setStep('strike'), short ? 80 : 620)
       return () => clearTimeout(id)
@@ -14,22 +48,33 @@ export function Strike({ ready, short, onLight, onDone }: { ready: boolean; shor
       const id = setTimeout(() => setStep('burn'), short ? 160 : 360)
       return () => clearTimeout(id)
     }
-    if (step === 'burn' && ready) {
+    if (step === 'burn' && !ready) {
+      // It burns longer than a match should. Then he shows the place flat, and says why.
+      const id = setTimeout(() => {
+        flatPrint.show()
+        setFlat(flatPrint.shown)
+      }, 1300)
+      return () => clearTimeout(id)
+    }
+    if (step === 'burn') {
       const id = setTimeout(() => setStep('open'), short ? 60 : 260)
       return () => clearTimeout(id)
     }
     if (step === 'open') {
-      calls.current.onLight()
+      calls.current.onLight(false)
       sessionStorage.setItem('aw.struck', '1')
       const a = setTimeout(() => calls.current.onDone(), 500)
-      const b = setTimeout(() => setStep('gone'), 1500)
+      const b = setTimeout(() => {
+        flatPrint.gone()
+        setStep('gone')
+      }, 1500)
       return () => {
         clearTimeout(a)
         clearTimeout(b)
       }
     }
-  }, [step, ready, short])
-  if (step === 'gone') return null
+  }, [step, ready, short, flat])
+  if (step === 'gone' || flat) return null
   return (
     <button type="button" className={`strike s-${step}`} onClick={() => step === 'wait' && setStep('strike')} aria-label="Strike the match">
       <svg viewBox="0 0 200 300" aria-hidden="true">

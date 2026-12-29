@@ -1,5 +1,5 @@
 import type { StateCode } from '../core/types'
-import { GROUND } from './print.ts'
+import { GROUND } from './ground.ts'
 
 /**
  * For every state: a real spot, the way he looks from there, and the hour. The distant land is that view,

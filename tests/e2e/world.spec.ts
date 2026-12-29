@@ -272,3 +272,63 @@ test('after a far jump the picture he looks at loads first, and what he left is 
   await expect(page.locator('.open-pic')).toBeVisible({ timeout: 6000 })
   expect(asked.slice(1).filter((x) => !/^(sk|ml)-/.test(x))).toEqual([])
 })
+
+test('on a slow line there are words within two seconds, then the flat print, then he walks', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    const seen: Record<string, number> = {}
+    Object.assign(window, { seen })
+    const shows = (q: string) =>
+      [...document.querySelectorAll(q)].some((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+    const look = () => {
+      if (!seen.words && shows('.b-own, .arrive .own')) seen.words = performance.now()
+      const print = document.querySelector<HTMLImageElement>('.b-print')
+      if (!seen.print && print?.complete && print.naturalWidth) seen.print = performance.now()
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  const line = await context.newCDPSession(page)
+  await line.send('Network.enable')
+  const speed = (400 * 1024) / 8
+  await line.send('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: speed, uploadThroughput: speed })
+  await page.goto('/walk/kerala', { waitUntil: 'commit' })
+  await expect(page.locator('.b-own')).toHaveText('കേരളം')
+  await expect(page.locator('.b-slip')).toContainText('Kerala')
+  await expect(page.locator('.b-wait')).toContainText('slow')
+  const seen = () => page.evaluate(() => (window as never as { seen: { words: number; print: number } }).seen)
+  await expect.poll(async () => (await seen()).print ?? 0, { timeout: 10_000 }).toBeGreaterThan(0)
+  const { words, print } = await seen()
+  expect(words).toBeLessThan(2000)
+  expect(print).toBeLessThan(4500)
+  // The print gives way to the walk by itself, in the same place, with nothing left lying over it.
+  await expect(page.locator('#boot')).toHaveCount(0, { timeout: 30_000 })
+  await expect(page.locator('.strike')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/walk\/kerala/)
+  await expect(page.locator('.arrive .own')).toHaveText('കേരളം')
+})
+
+test('the first paint knows every state by the name and script the app uses', async ({ page }) => {
+  await page.goto('/')
+  const boot = await (await page.request.get('/boot.js')).text()
+  const early = [...boot.matchAll(/^\s+'?([a-z-]+)'?: '([A-Z]{2})\|([^|]+)\|/gm)].map((m) => [m[1], m[3]])
+  expect(early.length).toBe(28)
+  for (const [slug, own] of early) {
+    await page.goto(`/walk/${slug}`)
+    await expect(page.locator('.arrive .own'), slug).toHaveText(own as string)
+  }
+})
+
+test('on a quick line the match is struck, and the flat print never shows, even on a busy phone', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    const seen = { flat: false, struck: false }
+    Object.assign(window, { seen })
+    new MutationObserver(() => {
+      if (document.querySelector('#boot.on')) seen.flat = true
+      if (document.querySelector('.strike')) seen.struck = true
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+  })
+  await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await page.goto('/')
+  await expect(page.locator('#boot')).toHaveCount(0, { timeout: 20_000 })
+  expect(await page.evaluate(() => (window as never as { seen: object }).seen)).toEqual({ flat: false, struck: true })
+})

@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
 import type { StateCode } from '../core/types'
 import { shareOrSave, useTitle } from '../ui/kit'
@@ -6,16 +6,21 @@ import { usePath } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { Box } from './Box'
 import { Credits } from './Credits'
-import { End } from './End'
-import { Engine, PHOTO_FROM, type PhotoRef, stroll } from './engine'
+import type { Engine, PhotoRef } from './engine'
 import { makeLabel } from './label'
-import { Prints } from './Prints'
+import { canMove, chosenStill, flatPrint } from './moves'
 import { type Photo, photoUrl, sideOf, WALK, walkOf } from './photos'
 import { PLACES, STROLL } from './places'
 import { Strike } from './Strike'
+import { bestOf, stroll, wordsAt } from './shots'
 import { Sound } from './sound'
 import { loadTrail, type Trail } from './trail'
 import './world.css'
+
+/** The map of India at the end is big and far away: it comes when he is nearly there. */
+const End = lazy(() => import('./End').then((m) => ({ default: m.End })))
+/** Whoever walks does not need the light version, and the other way round. */
+const Prints = lazy(() => import('./Prints').then((m) => ({ default: m.Prints })))
 
 declare global {
   interface Window {
@@ -32,25 +37,6 @@ const dark = (c: StateCode) => {
   return Boolean(PLACES[c].moon) || h > 17.9 || h < 5.6
 }
 
-function canMove(): boolean {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return false
-  try {
-    const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
-    if (!g) return false
-    g.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
-  } catch {
-    return false
-  }
-}
-const saved = (k: string) => {
-  try {
-    return localStorage.getItem(k)
-  } catch {
-    return null
-  }
-}
 const save = (k: string, v: string) => {
   try {
     localStorage.setItem(k, v)
@@ -82,7 +68,7 @@ function Whole({ photo, onClose }: { photo: Photo; onClose: () => void }) {
 
 export default function World() {
   const path = usePath()
-  const [still, setStill] = useState(() => saved('aw.still') === '1' || !canMove())
+  const [still, setStill] = useState(() => chosenStill() || !canMove())
   const [low, setLow] = useState(false)
   useEffect(() => {
     // A phone about to die should not be spent on scenery.
@@ -99,9 +85,15 @@ export default function World() {
     save('aw.still', v ? '1' : '0')
     setStill(v)
   }
-  if (path.startsWith('/credits')) return <Credits />
+  const thanks = path.startsWith('/credits')
+  useEffect(() => {
+    if (thanks) flatPrint.gone()
+  }, [thanks])
+  if (thanks) return <Credits />
   return still ? (
-    <Prints low={low} onMove={canMove() ? () => choose(false) : undefined} />
+    <Suspense fallback={null}>
+      <Prints low={low} onMove={canMove() ? () => choose(false) : undefined} />
+    </Suspense>
   ) : (
     <Walk onStill={() => choose(true)} onFail={() => setStill(true)} />
   )
@@ -115,6 +107,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const cap = useRef<HTMLElement>(null)
   const sound = useRef<Sound | null>(null)
   const began = useRef<() => void>(() => {})
+  const lit = useRef<(printed: boolean) => void>(() => {})
   const [ready, setReady] = useState(false)
   const [struck, setStruck] = useState(false)
   const [i, setI] = useState(() => bySlug.get(location.pathname.split('/')[2] ?? '') ?? 0)
@@ -188,21 +181,15 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     if (!cv.current) return
     history.scrollRestoration = 'manual'
     const first = bySlug.get(location.pathname.split('/')[2] ?? '')
-    let e: Engine
-    try {
-      e = new Engine(cv.current, { order: STROLL, photos, reduced: false, onFail })
-    } catch {
-      onFail()
-      return
-    }
-    eng.current = e
-    e.words = area.current
-    window.__world = e
+    const canvas = cv.current
+    let e: Engine | null = null
+    let left = false
     let last = -1
     let lastShot = -2
     let url = 0
     let wasNight = dark(STROLL[first ?? 0] as StateCode)
-    e.onFrame = (pos, on, n) => {
+    const onFrame: Engine['onFrame'] = (pos, on, n) => {
+      if (!e) return
       const at = Math.floor(pos)
       const u = pos - at
       if (at !== last) {
@@ -225,7 +212,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         setShot(live)
       }
       if (words.current) {
-        const show = Math.min(1, Math.max(0, (u - 0.03) / 0.06)) * Math.min(1, Math.max(0, (PHOTO_FROM - 0.02 - u) / 0.06))
+        const [from, to] = wordsAt(STROLL[at] as StateCode)
+        const show = Math.min(1, Math.max(0, (u - from) / 0.06)) * Math.min(1, Math.max(0, 1 - (u - to) / 0.06))
         words.current.style.opacity = String(show)
         words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
         words.current.style.visibility = show > 0.01 ? 'visible' : 'hidden'
@@ -233,6 +221,18 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       if (cap.current) cap.current.style.opacity = n === -2 ? '' : String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
     }
     let start = first ? first + 0.14 : 0.085
+    let goes = 0.17
+    lit.current = (printed) => {
+      if (!e) return
+      if (!printed) return e.printNow()
+      // The flat print shows its best moment. The live one starts in the same one, fully inked.
+      const n = first ?? 0
+      start = n + bestOf(STROLL[n] as StateCode)
+      goes = 0.05
+      window.scrollTo(0, start * screens())
+      e.to(start, true)
+      e.printAll()
+    }
     began.current = () => {
       // The match is out, and he sets off by himself, for a good few steps. Then he waits for you.
       if (Math.abs(window.scrollY / screens() - start) > 0.01) return
@@ -240,7 +240,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       const from = start
       const go = (t: number) => {
         const k = Math.min(1, (t - t0) / 6500)
-        const y = from + 0.17 * (1 - (1 - k) ** 1.6)
+        const y = from + goes * (1 - (1 - k) ** 1.6)
         if (!eng.current || Math.abs(window.scrollY / screens() - start) > 0.01) return
         start = y
         window.scrollTo(0, y * screens())
@@ -249,10 +249,21 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       requestAnimationFrame(go)
     }
     window.scrollTo(0, start * screens())
-    e.start(start, true).then(() => setReady(true), onFail)
+    import('./World3D')
+      .then(async ({ Engine }) => {
+        if (left) return
+        e = new Engine(canvas, { order: STROLL, photos, reduced: false, onFail })
+        eng.current = e
+        e.words = area.current
+        e.onFrame = onFrame
+        window.__world = e
+        await e.start(start, true)
+        if (!left) setReady(true)
+      })
+      .catch(() => !left && onFail())
     const scroll = () => {
       const y = window.scrollY / screens()
-      e.to(y)
+      e?.to(y)
       if (Math.abs(y - start) > 0.05) setMoved(true)
     }
     window.addEventListener('scroll', scroll, { passive: true })
@@ -267,7 +278,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       window.removeEventListener('scroll', scroll)
       history.scrollRestoration = 'auto'
       clearTimeout(url)
-      e.dispose()
+      left = true
+      e?.dispose()
       eng.current = null
     }
   }, [photos, onFail, jump])
@@ -281,8 +293,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     const step = (t: number) => {
       const dt = Math.min(0.05, (t - t0) / 1000)
       t0 = t
-      const u = (y / screens()) % 1
-      y += dt * innerHeight * stroll(u)
+      const at = Math.min(STROLL.length - 1, Math.floor(y / screens()))
+      y += dt * innerHeight * stroll(STROLL[at] as StateCode, y / screens() - at)
       window.scrollTo(0, y)
       if (y >= document.documentElement.scrollHeight - innerHeight - 2) setAuto(false)
       else id = requestAnimationFrame(step)
@@ -314,7 +326,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const latin = s.own === s.name
   return (
     <main
-      className={`world ${night && !pic ? 'is-night' : ''} ${pic ? 'on-photo' : ''}`}
+      className={`world ${night && !pic ? 'is-night' : ''} ${pic ? 'on-photo' : ''} ${!struck && flatPrint.shown ? 'thin' : ''}`}
       style={
         {
           '--w-key': s.inks.key,
@@ -392,10 +404,14 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </button>
         </nav>
       </div>
-      {i === STROLL.length - 1 && <End onPick={() => setBox(true)} />}
+      {i >= STROLL.length - 2 && (
+        <Suspense fallback={null}>
+          <End onPick={() => setBox(true)} />
+        </Suspense>
+      )}
       <Strike
         ready={ready}
-        onLight={() => eng.current?.printNow()}
+        onLight={(printed) => lit.current(printed)}
         onDone={() => {
           setStruck(true)
           began.current()

@@ -4,6 +4,11 @@
   background: #0b1026;
   --paper: #fff6df;
 }
+/* While the flat print is up on a slow line, no typeface may take the line from the walk itself. */
+.world.thin {
+  --body: system-ui;
+  --show: system-ui;
+}
 .world-canvas {
   position: fixed;
   inset: 0;
