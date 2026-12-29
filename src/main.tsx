@@ -34,12 +34,22 @@ class NoWorld extends Component<{ children: ReactNode }, { lost: boolean }> {
   }
 }
 
+/** The unlit match from the first paint stays until the world is there: never an empty screen. */
+const Boot = () => (
+  <div id="boot" className="dark" role="status" aria-label="Opening">
+    <svg viewBox="0 0 24 48" aria-hidden="true">
+      <rect x="10.6" y="14" width="2.8" height="32" fill="#e8c48a" />
+      <circle cx="12" cy="13" r="4" fill="#f0432a" />
+    </svg>
+  </div>
+)
+
 function Root() {
   const path = usePath()
   if (isWorld(path))
     return (
       <NoWorld>
-        <Suspense fallback={<div className="dark" />}>
+        <Suspense fallback={<Boot />}>
           <World />
         </Suspense>
       </NoWorld>

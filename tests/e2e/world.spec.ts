@@ -171,4 +171,48 @@ test('a phone about to die gets the light version, and a charging one does not',
   await page.goto('/')
   await expect(page.locator('.pr')).toHaveCount(28)
   await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('.low')).toBeVisible()
+})
+
+test('on a slow line the small photographs come first, and a tap shows one uncut', async ({ page }) => {
+  const asked: string[] = []
+  await page.route('**/photos/*.webp', async (r) => {
+    asked.push(new URL(r.request().url()).pathname)
+    await new Promise((s) => setTimeout(s, 900))
+    await r.continue().catch(() => {})
+  })
+  await page.goto('/walk/kerala')
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+  await page.evaluate(() => scrollBy(0, innerHeight * 4 * 0.48))
+  await expect(page.locator('.open-pic')).toBeVisible()
+  expect(asked.length).toBeGreaterThan(0)
+  expect(asked.filter((x) => x.endsWith('-l.webp'))).toEqual([])
+  await page.locator('.open-pic').click({ position: { x: 200, y: 260 } })
+  const whole = page.locator('.whole img')
+  await expect(whole).toBeVisible()
+  expect(await whole.evaluate((x) => getComputedStyle(x).objectFit)).toBe('contain')
+  await page.getByRole('button', { name: 'Back to the walk' }).click()
+  await expect(whole).toHaveCount(0)
+})
+
+test('nothing that moves through a state runs on into the next one', async ({ page }) => {
+  await page.goto('/walk/goa')
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+  const homes = await page.evaluate(() => {
+    type Built = {
+      group: { position: { x: number } }
+      movers: { m: { material: { uniforms: { uHome: { value: { x: number; y: number } } } } } }[]
+    }
+    const built = (window as unknown as { __world: { built: Map<number, Built> } }).__world.built
+    return [...built.values()].flatMap((b) =>
+      b.movers.map((m) => [
+        m.m.material.uniforms.uHome.value.x - b.group.position.x,
+        m.m.material.uniforms.uHome.value.y - b.group.position.x,
+      ]),
+    )
+  })
+  expect(homes.length).toBeGreaterThan(3)
+  for (const h of homes) expect(h).toEqual([-32, 32])
 })

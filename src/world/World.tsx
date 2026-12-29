@@ -10,7 +10,7 @@ import { End } from './End'
 import { Engine, PHOTO_FROM, type PhotoRef, stroll } from './engine'
 import { makeLabel } from './label'
 import { Prints } from './Prints'
-import { photoUrl, sideOf, WALK, walkOf } from './photos'
+import { type Photo, photoUrl, sideOf, WALK, walkOf } from './photos'
 import { PLACES, STROLL } from './places'
 import { Strike } from './Strike'
 import { Sound } from './sound'
@@ -57,14 +57,42 @@ const save = (k: string, v: string) => {
   } catch {}
 }
 
+/** The whole photograph, uncut. The walk crops it to the screen; this does not. */
+function Whole({ photo, onClose }: { photo: Photo; onClose: () => void }) {
+  const box = useRef<HTMLDialogElement>(null)
+  useEffect(() => box.current?.showModal(), [])
+  return (
+    <dialog ref={box} className="whole" aria-label={photo.title} onClose={onClose}>
+      <img
+        src={photoUrl(photo, 'l')}
+        alt={photo.alt}
+        width={photo.w}
+        height={photo.h}
+        onError={(e) => {
+          // Without signal the small copy is on the phone.
+          if (e.currentTarget.src.endsWith('-l.webp')) e.currentTarget.src = photoUrl(photo, 's')
+        }}
+      />
+      <button type="button" className="pill" onClick={() => box.current?.close()}>
+        Back to the walk
+      </button>
+    </dialog>
+  )
+}
+
 export default function World() {
   const path = usePath()
   const [still, setStill] = useState(() => saved('aw.still') === '1' || !canMove())
+  const [low, setLow] = useState(false)
   useEffect(() => {
     // A phone about to die should not be spent on scenery.
     const b = (navigator as { getBattery?: () => Promise<{ level: number; charging: boolean }> }).getBattery
     b?.call(navigator)
-      .then((x) => x.level < 0.15 && !x.charging && setStill(true))
+      .then((x) => {
+        if (x.level >= 0.15 || x.charging) return
+        setLow(true)
+        setStill(true)
+      })
       .catch(() => {})
   }, [])
   const choose = (v: boolean) => {
@@ -73,7 +101,7 @@ export default function World() {
   }
   if (path.startsWith('/credits')) return <Credits />
   return still ? (
-    <Prints onMove={canMove() ? () => choose(false) : undefined} />
+    <Prints low={low} onMove={canMove() ? () => choose(false) : undefined} />
   ) : (
     <Walk onStill={() => choose(true)} onFail={() => setStill(true)} />
   )
@@ -92,6 +120,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const [i, setI] = useState(() => bySlug.get(location.pathname.split('/')[2] ?? '') ?? 0)
   const [shot, setShot] = useState(-1)
   const [box, setBox] = useState(false)
+  const [full, setFull] = useState<Photo | null>(null)
   const [loud, setLoud] = useState(false)
   const [auto, setAuto] = useState(false)
   const [moved, setMoved] = useState(false)
@@ -297,6 +326,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       }
     >
       <canvas ref={cv} className="world-canvas" />
+      {pic && <button type="button" className="open-pic" aria-label={`See all of: ${pic.title}`} onClick={() => setFull(pic)} />}
       <div className="world-ui" inert={!struck}>
         <header className="world-top">
           <button type="button" className="brand" onClick={() => jump(0)}>
@@ -372,6 +402,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         }}
         short={Boolean(sessionStorage.getItem('aw.struck')) || i > 0}
       />
+      {full && <Whole photo={full} onClose={() => setFull(null)} />}
       {box && (
         <Box
           here={code}

@@ -60,7 +60,7 @@
     "id": "ga-1",
     "state": "GA",
     "place": "Dudhsagar Falls, Western Ghats",
-    "title": "Three engines cross below Dudhsagar",
+    "title": "A train crosses below Dudhsagar",
     "alt": "White water pours down red rock and green forest above a stone railway bridge, where three blue and white engines are crossing.",
     "w": 2200,
     "h": 1467,
@@ -464,8 +464,8 @@
     "w": 1650,
     "h": 2200,
     "focal": [
-      0.42,
-      0.34
+      0.5,
+      0.62
     ],
     "author": "Ananya Chaudhuri",
     "authorUrl": "https://commons.wikimedia.org/wiki/User:Ananya_Chaudhuri",
@@ -521,7 +521,7 @@
     "w": 1438,
     "h": 2200,
     "focal": [
-      0.42,
+      0.38,
       0.48
     ],
     "author": "Bernard Gagnon",
@@ -882,7 +882,7 @@
     "w": 2200,
     "h": 1461,
     "focal": [
-      0.4,
+      0.28,
       0.5
     ],
     "author": "Priyanka1tamta",
@@ -1490,8 +1490,8 @@
     "w": 1467,
     "h": 2200,
     "focal": [
-      0.65,
-      0.55
+      0.62,
+      0.56
     ],
     "author": "Snabespoke",
     "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Snabespoke",
@@ -1585,7 +1585,7 @@
     "w": 2200,
     "h": 1463,
     "focal": [
-      0.35,
+      0.62,
       0.45
     ],
     "author": "Marcin Białek",

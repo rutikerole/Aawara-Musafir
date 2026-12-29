@@ -16,7 +16,7 @@ import { slug } from './World'
 const DARK_PRINTS = new Set<StateCode>(['GJ', 'JH', 'UK', 'NL', 'MZ'])
 
 /** The same walk as a stack of prints: for phones without 3D, for tired batteries, and for people who prefer the world to hold still. */
-export function Prints({ onMove }: { onMove?: () => void }) {
+export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) {
   const [box, setBox] = useState(false)
   const [trail, setTrail] = useState<Trail | null>(null)
   const root = useRef<HTMLElement>(null)
@@ -58,6 +58,7 @@ export function Prints({ onMove }: { onMove?: () => void }) {
           </button>
         )}
       </header>
+      {low && <p className="low">Your battery is low, so he holds still to save it.</p>}
       {STROLL.map((c, i) => {
         const s = STATES[c]
         const p = PLACES[c]

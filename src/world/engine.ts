@@ -121,6 +121,9 @@ export class Engine {
   private slow = 0
   private fast = 0
   private tex = new Map<string, Texture | 'loading'>()
+  private sharp = new Set<string>()
+  private quick = false
+  private shown: Texture | null = null
   private dead = false
   private tilt = new Vector2()
   /** Reports where he is, for the words on top. */
@@ -281,6 +284,8 @@ export class Engine {
       return m
     }
     const solid = mat()
+    const roam = mat()
+    ;(roam.uniforms.uHome as { value: Vector2 }).value.set(i * L, (i + 1) * L)
     const mesh = (g: BufferGeometry, m: ShaderMaterial) => {
       geos.push(g)
       const o = new Mesh(g, m)
@@ -315,7 +320,7 @@ export class Engine {
       move: (make, path) => {
         const kk = new Kit()
         make(kk)
-        movers.push({ m: mesh(kk.build(), solid), f: path })
+        movers.push({ m: mesh(kk.build(), roam), f: path })
       },
       swarm: (n, make, path) => {
         const kk = new Kit()
@@ -381,12 +386,26 @@ export class Engine {
       }
   }
 
-  private texture(ref: PhotoRef | undefined): Texture | null {
+  /** The small copy comes first, so a slow line still shows every picture in time. The sharp one replaces it if the line is quick. */
+  private texture(ref: PhotoRef | undefined, sharp = false): Texture | null {
     if (!ref) return null
     const t = this.tex.get(ref.url)
     if (t === 'loading') return null
-    if (t) return t
+    if (t) {
+      if (sharp && this.quick && ref.url.endsWith('-l.webp') && !this.sharp.has(ref.url)) {
+        this.sharp.add(ref.url)
+        this.fetchPhoto(ref, ref.url)
+      }
+      return t
+    }
     this.tex.set(ref.url, 'loading')
+    this.fetchPhoto(ref, ref.url.replace('-l.webp', '-s.webp'))
+    return null
+  }
+
+  private fetchPhoto(ref: PhotoRef, url: string) {
+    const first = url.endsWith('-s.webp')
+    const asked = performance.now()
     const img = new Image()
     img.decoding = 'async'
     img.onload = () => {
@@ -396,23 +415,30 @@ export class Engine {
       x.generateMipmaps = false
       x.minFilter = 1006
       x.needsUpdate = true
+      const was = this.tex.get(ref.url)
+      // Forgotten while its sharp copy was still on the way.
+      if (!first && !was) {
+        x.dispose()
+        return
+      }
       this.r.initTexture(x)
       this.tex.set(ref.url, x)
-      if (this.tex.size > 5) {
-        const old = this.tex.entries().next().value
-        if (old && old[1] !== 'loading') {
-          old[1].dispose()
+      if (was && was !== 'loading') was.dispose()
+      if (first) this.quick = performance.now() - asked < 700
+      if (this.tex.size > 6) {
+        const old = [...this.tex].find(([k, q]) => q !== 'loading' && k !== ref.url && q !== this.shown)
+        if (old) {
+          ;(old[1] as Texture).dispose()
           this.tex.delete(old[0])
+          this.sharp.delete(old[0])
         }
       }
     }
-    // Without signal only the small copy is on the phone.
+    // Without signal only the small copy is on the phone, and it stays.
     img.onerror = () => {
-      if (img.src.endsWith('-l.webp')) img.src = ref.url.replace('-l.webp', '-s.webp')
-      else this.tex.delete(ref.url)
+      if (first) this.tex.delete(ref.url)
     }
-    img.src = ref.url
-    return null
+    img.src = url
   }
 
   /** Left or right in front of a photograph. He changes sides while one picture closes and the next one opens. */
@@ -620,6 +646,9 @@ export class Engine {
       ? smooth(place.stay[0] - 0.02, place.stay[0] + 0.04, u) * (1 - smooth(place.stay[1] - 0.035, place.stay[1], u))
       : 0
     if (place.does !== 'sneeze' || still < 0.7) this.sneezeAt = time + 0.5
+    // A quick thumb drives the sneeze itself. For someone who stands and waits, the pepper keeps coming.
+    const thumb = ((u - 0.26) / 0.14) * 2.4
+    const nose = time > this.sneezeAt ? (time - this.sneezeAt) % 6.5 : -1
     this.walker.pose({
       x,
       y: wy + (b?.ride ? 0.12 : 0),
@@ -632,7 +661,7 @@ export class Engine {
       time,
       sit: place.does === 'sit' ? still : 0,
       look: place.does === 'look' ? still : 0,
-      sneeze: place.does === 'sneeze' && time > this.sneezeAt ? (time - this.sneezeAt) % 6.5 : -1,
+      sneeze: place.does === 'sneeze' && u > 0.26 && u < 0.46 ? (thumb < 2.4 && Math.abs(this.goal - this.pos) > 0.004 ? thumb : nose) : -1,
     })
     const tm = reduced ? 4 : time
     for (const [n, q] of this.built) {
@@ -660,8 +689,10 @@ export class Engine {
     let on = 0
     if (n && u > PHOTO_FROM - 0.02 && u < PHOTO_TO) on = smooth(0, 0.34, inside) * (1 - smooth(last ? 0.8 : 0.9, last ? 0.99 : 1, inside))
     const ph = this.photo.material.uniforms as Record<string, { value: unknown }>
-    const tex = on > 0 || u > 0.2 ? this.texture(list[Math.max(0, nth)]) : null
-    if (u > PHOTO_FROM) this.texture(list[nth + 1])
+    const tex = on > 0 || u > 0.06 ? this.texture(list[Math.max(0, nth)], u > 0.3) : null
+    this.shown = tex
+    // One after the other, so the picture he needs first never shares a thin line with the next ones.
+    if (tex && (last || this.texture(list[nth + 1]))) this.texture(last ? photos[this.wrap(i + 1)]?.[0] : list[nth + 2])
     this.photo.visible = Boolean(tex) && on > 0.001
     if (this.photo.visible && tex) {
       const ref = list[nth] as PhotoRef
@@ -669,6 +700,7 @@ export class Engine {
       uv<Vector2>(this.photo, 'uMapSize').set(ref.w, ref.h)
       uv<Vector2>(this.photo, 'uFocal').set(...ref.focal)
       if (ph.uShow) ph.uShow.value = on
+      if (ph.uSide) ph.uSide.value = ref.side ?? -1
       if (ph.uUseB) ph.uUseB.value = nextSide ? 0 : 1
       const from = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
       uv<Vector2>(this.photo, 'uFrom').set(from.x, from.y)

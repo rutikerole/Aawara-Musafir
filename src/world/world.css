@@ -157,6 +157,7 @@
   right: 40%;
 }
 .cap.late {
+  display: block;
   animation: late 0.4s 0.7s both;
 }
 @keyframes late {
@@ -696,6 +697,22 @@
     flex: 0 1 auto;
     max-width: 56%;
   }
+  /* Short screens belong to the land: the slip keeps the name and the line. */
+  .slip {
+    margin-top: 4px;
+    padding: 6px 11px 7px;
+    max-width: 15rem;
+  }
+  .slip .eng {
+    font-size: 1.1rem;
+    margin: 0 0 2px;
+  }
+  .slip .says {
+    font-size: 0.95rem;
+  }
+  .slip .spot {
+    display: none;
+  }
   .cap {
     bottom: 12px;
     left: 40%;
@@ -720,4 +737,48 @@
   .end p {
     font-size: 1.5rem;
   }
+}
+
+/* The photograph itself is the button. The words and buttons lie above it. */
+.open-pic {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  background: none;
+  cursor: zoom-in;
+}
+.whole {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  border: 0;
+  background: #0b0a10;
+  color: #fff6df;
+}
+.whole[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 12px;
+}
+.whole img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.low {
+  position: absolute;
+  z-index: 3;
+  top: calc(100svh - 170px);
+  right: 16px;
+  max-width: 15rem;
+  margin: 0;
+  padding: 9px 14px 10px;
+  background: #fff6df;
+  color: #1a1020;
+  font-weight: 600;
+  transform: rotate(-1.1deg);
 }

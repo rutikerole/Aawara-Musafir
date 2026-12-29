@@ -51,6 +51,7 @@ export interface SceneCtx {
 type Scene = (k: Kit, c: SceneCtx) => void
 
 const T = Math.PI * 2
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
 const birds = (c: SceneCtx, y = 8, z = -22, ink: Ink = key) =>
   c.move(
     (k) => flock(k, 7, c.rnd, ink),
@@ -710,8 +711,27 @@ export const SCENES: Record<StateCode, Scene> = {
       .box(key, 0, 9.1, 1.2, 0.12, 1.3, 0.12)
       .box(key, 0, 9.75, 1.2, 0.8, 0.12, 0.12)
       .home()
-    boat(k, -6, 0, -6.5, deep, 0.95, hot)
-    boat(k, -11, 0, -8, hot, 0.85, paper)
+    // The tide comes in over his feet, lifts the boats, and thinks better of it.
+    const tide = (p: number, t: number) => ease(0.12, 0.33, p) * (1 - 0.75 * ease(0.38, 0.52, p)) + Math.sin(t * 0.8) * 0.03
+    c.move(
+      (q) => {
+        q.box(sky, 0, 0, -7.5, 64, 0.03, 15)
+        for (let i = 0; i < 27; i++) q.ball(paper, -31 + i * 2.4, 0.01, Math.sin(i * 2.1) * 0.3 - 0.6, 1.45, 0.03)
+      },
+      (m, t, p) => m.position.set(Math.sin(t * 0.4) * 0.4, 0.07, -13 + tide(p, t) * 14.4),
+    )
+    for (const [x, z, body, band, s, reach] of [
+      [-6, -6.5, deep, hot, 0.95, 0.45],
+      [-11, -8, hot, paper, 0.85, 0.35],
+    ] as const)
+      c.move(
+        (q) => boat(q, 0, 0, 0, body, s, band),
+        (m, t, p) => {
+          const up = ease(reach, reach + 0.25, tide(p, t))
+          m.position.set(x + up * 0.8, up * (0.28 + Math.sin(t * 1.3 + x) * 0.07), z)
+          m.rotation.z = up * Math.sin(t * 1.1 + x) * 0.05
+        },
+      )
     c.move(
       (q) => {
         boat(q, 0, 0, 0, key, 0.9, hot)
@@ -752,41 +772,60 @@ export const SCENES: Record<StateCode, Scene> = {
   KA(k, c) {
     c.ground(0, land)
     path(k)
-    k.place(5.5, 0, -11.5, -0.35, 1.25)
-      .box(deep, 0, 0, 0, 5.4, 0.5, 3.6)
-      .box(land, 0, 0.5, 0, 4.6, 0.7, 3)
-      .box(land, 0, 1.2, 0, 3.2, 2.2, 2.3)
-      .box(deep, 0, 3.3, 0, 4.2, 0.35, 3.2)
-      .box(land, 0, 3.65, 0, 3, 0.7, 2.1)
-      .turn(
-        land,
-        0,
-        4.3,
-        0,
-        [
-          [1.4, 0],
-          [1.2, 0.7],
-          [0.7, 1.5],
-          [0.35, 1.8],
-          [0.02, 2.4],
-        ],
-        8,
-      )
-    for (const [a, b] of [
-      [-1.7, 1.75],
-      [1.7, 1.75],
-    ] as const) {
-      k.add(wheel(1.15, 0.3), land, at(a, 1.15, b)).add(wheel(0.42, 0.42), hot, at(a, 1.15, b))
-      for (let s = 0; s < 8; s++)
-        k.place(5.5, 0, -11.5, -0.35, 1.25).beam(
-          key,
-          [a, 1.15, b + 0.17],
-          [a + Math.cos((s / 8) * T) * 1.02, 1.15 + Math.sin((s / 8) * T) * 1.02, b + 0.17],
-          0.045,
-        )
+    // The chariot is stone and its wheels are stone. While he climbs, it goes for a drive.
+    const BIG = 2.1
+    const drive = (p: number) => 13 - ease(0.13, 0.5, p) * 17
+    const go = (m: Object3D, p: number, x = 0, y = 0, z = 0) => {
+      const d = drive(p) + x
+      m.position.set(5 + d * Math.cos(0.35) - z * Math.sin(0.35), y, -23 + d * Math.sin(0.35) + z * Math.cos(0.35))
     }
-    for (const x of [-1.05, 0, 1.05]) k.box(key, x, 1.4, 1.17, 0.5, 1.5, 0.04)
-    k.box(deep, 3.6, 0.2, 0, 1.3, 1.3, 0.8).ball(deep, 4.3, 1.6, 0, 0.55).home()
+    c.move(
+      (k) => {
+        k.place(0, 0, 0, 0, BIG)
+          .box(deep, 0, 0, 0, 5.4, 0.5, 3.6)
+          .box(land, 0, 0.5, 0, 4.6, 0.7, 3)
+          .box(land, 0, 1.2, 0, 3.2, 2.2, 2.3)
+          .box(deep, 0, 3.3, 0, 4.2, 0.35, 3.2)
+          .box(land, 0, 3.65, 0, 3, 0.7, 2.1)
+          .turn(
+            land,
+            0,
+            4.3,
+            0,
+            [
+              [1.4, 0],
+              [1.2, 0.7],
+              [0.7, 1.5],
+              [0.35, 1.8],
+              [0.02, 2.4],
+            ],
+            8,
+          )
+        for (const x of [-1.05, 0, 1.05]) k.box(key, x, 1.4, 1.17, 0.5, 1.5, 0.04)
+        k.box(deep, 3.6, 0.2, 0, 1.3, 1.3, 0.8).ball(deep, 4.3, 1.6, 0, 0.55).home()
+      },
+      (m, _, p) => {
+        go(m, p)
+        m.rotation.y = -0.35
+      },
+    )
+    for (const a of [-1.7, 1.7])
+      c.move(
+        (q) => {
+          q.add(wheel(1.15 * BIG, 0.3 * BIG), paper, at(0, 0, 0)).add(wheel(0.42 * BIG, 0.42 * BIG), hot, at(0, 0, 0))
+          for (let s = 0; s < 8; s++)
+            q.beam(
+              key,
+              [0, 0, 0.17 * BIG],
+              [Math.cos((s / 8) * T) * 1.02 * BIG, Math.sin((s / 8) * T) * 1.02 * BIG, 0.17 * BIG],
+              0.05 * BIG,
+            )
+        },
+        (m, _, p) => {
+          go(m, p, a * BIG, 1.15 * BIG, 1.75 * BIG)
+          m.rotation.set(0, -0.35, -drive(p) / (1.15 * BIG))
+        },
+      )
     for (let i = 0; i < 8; i++) k.box(land, 13 + (i % 4) * 2, 0, -14 - Math.floor(i / 4) * 3.4, 0.55, 3.6, 0.55)
     k.box(deep, 16, 3.6, -15.7, 7.6, 0.45, 4.6)
     const pile = (x: number, z: number, s: number) =>
@@ -798,7 +837,7 @@ export const SCENES: Record<StateCode, Scene> = {
     pile(-14, -14, 1.4)
     pile(-22, -20, 1.9)
     pile(26, -17, 1.6)
-    pile(-5, -24, 1.7)
+    pile(-9, -33, 1.7)
     c.inst((q) => palm(q, 0, 0, 0, 5, 0.3), spread(8, c.rnd, -32, 32, -16, -25, 0, 0.8, 1.1, not(0, 22)))
     c.inst((q) => q.ball(deep, 0, 0.3, 0, 0.7, 0.7), spread(24, c.rnd, -32, 32, -4, -20, 0, 0.4, 1.6, not(0, 20)))
     birds(c, 10, -26)
@@ -1217,7 +1256,8 @@ export const SCENES: Record<StateCode, Scene> = {
           .box(deep, 0, 0.52, 0, 3.42, 0.1, 1.54)
         for (const x of [-1.05, 1.05]) q.add(wheel(0.36, 1.6), key, at(x, 0.36, 0))
       },
-      (m, t) => m.position.set(22 - ((t * 2.6) % 60), 0, -1.0),
+      // It passes when he does, however fast the thumb is.
+      (m, _, p) => m.position.set(21 - clamp01((p - 0.12) / 0.36) * 50, 0, -1.0),
     )
     c.move(
       (q) => {
@@ -1298,7 +1338,7 @@ export const SCENES: Record<StateCode, Scene> = {
     k.home()
     for (let i = 0; i < 4; i++)
       c.move(
-        (q) => q.ball(i % 2 ? sky : deep, 0, 0, 0, 1.3, 0.8),
+        (q) => q.ball(deep, 0, 0, 0, 1, 0.42).ball(deep, 1.3, 0.25, 0, 0.75, 0.42).ball(deep, -1.1, 0.12, 0, 0.6, 0.4),
         (m, t) => {
           const f = (t * 0.07 + i / 4) % 1
           m.position.set((i % 2 ? 12 : -0.6) + f * 7, 11.5 + f * 6, -31)
@@ -2283,8 +2323,54 @@ export const SCENES: Record<StateCode, Scene> = {
         )
         .home()
     }
-    hut(k, 15, 0, -26, paper, hot, 1.9)
-    k.box(paper, 8, 0, -27, 9, 2.6, 3).roof(hot, 8, 2.6, -27, 9, 1.6, 3.4)
+    // One horn, two tonnes, and an egret that rides for free. It crosses the garden as if he were not there.
+    c.move(
+      (q) => {
+        q.place(0, 0, 0, 0, 1.45)
+          .cut(
+            key,
+            0,
+            0,
+            0,
+            [
+              [-1.6, 0],
+              [-1.75, 0.95],
+              [-1.6, 1.5],
+              [-1.05, 1.78],
+              [-0.3, 1.66],
+              [0.45, 1.84],
+              [0.95, 1.62],
+              [1.12, 1.5],
+              [1.16, 1.82],
+              [1.34, 1.44],
+              [1.72, 1.12],
+              [2.02, 1.72],
+              [2.1, 0.98],
+              [2.2, 0.72],
+              [2.02, 0.5],
+              [1.5, 0.52],
+              [1.12, 0.62],
+              [1.05, 0],
+              [0.56, 0],
+              [0.5, 0.58],
+              [-0.82, 0.58],
+              [-1.0, 0],
+            ],
+            0.9,
+          )
+          .beam(land, [0.52, 0.62, 0.47], [0.62, 1.7, 0.47], 0.05)
+          .beam(land, [-0.78, 0.62, 0.47], [-0.95, 1.7, 0.47], 0.05)
+          .ball(paper, -0.4, 1.86, 0, 0.2, 0.75)
+          .beam(paper, [-0.24, 1.9, 0], [-0.14, 2.2, 0], 0.06)
+          .ball(paper, -0.1, 2.24, 0, 0.08)
+          .home()
+      },
+      (m, _, p) => {
+        const d = clamp01((p - 0.14) / 0.34)
+        m.position.set(15 - d * 24, Math.abs(Math.sin(d * 34)) * 0.07, -2.9)
+        m.rotation.set(0, Math.PI, Math.sin(d * 34) * 0.012)
+      },
+    )
     c.move(
       (q) => {
         q.cut(

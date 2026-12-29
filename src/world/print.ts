@@ -61,6 +61,8 @@ export function printMaterial(opt: { ground?: number; groundB?: number; sway?: b
       uShift: { value: new Vector2(0, 0) },
       uOne: { value: -1 },
       uGlow: { value: new Vector4(0, 0, 0, 0) },
+      /** Things that move through a place end where the place ends: no train runs on through the next state's sky. */
+      uHome: { value: new Vector2(-1e6, 1e6) },
     },
     vertexShader: /* glsl */ `
       attribute float ink; attribute float sway;
@@ -81,10 +83,11 @@ export function printMaterial(opt: { ground?: number; groundB?: number; sway?: b
       }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform vec3 uSun; uniform vec3 uSunB; uniform vec2 uFog; uniform vec2 uFogAmt; uniform vec2 uNight; uniform float uGround; uniform float uOne; uniform vec3 uCam; uniform vec4 uGlow;
+      uniform vec3 uSun; uniform vec3 uSunB; uniform vec2 uFog; uniform vec2 uFogAmt; uniform vec2 uNight; uniform float uGround; uniform float uOne; uniform vec3 uCam; uniform vec4 uGlow; uniform vec2 uHome;
       varying vec3 vW; varying vec3 vN; varying float vInk; varying float vD;
       float line(float x, float w) { float f = abs(fract(x) - 0.5); float a = fwidth(x); return 1.0 - smoothstep(w - a, w + a, f); }
       void main() {
+        if (vW.x < uHome.x || vW.x > uHome.y) discard;
         vec2 f = gl_FragCoord.xy;
         // the seam between two prints: a band of dots a few steps wide
         // measured on the paper, not on the land: the same upright cut near and far, so no state leaks into the next
@@ -209,14 +212,20 @@ export function photoMaterial() {
       uZoom: { value: 1 },
       /** How high his ground reaches, 0..1 of the screen. The photograph stands above it. */
       uLine: { value: 0 },
+      /** Which side he stands on: -1 left, 1 right. A picture too tall for the screen stands on the other one. */
+      uSide: { value: -1 },
     },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom; uniform float uLine;
+      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom; uniform float uLine; uniform float uSide;
+      // Never cut more than a quarter off a picture's height. What is left of the screen stays his world.
+      float span() { return min(1.0, uMapSize.x / uMapSize.y / 0.76 / (uRes.x / (uRes.y * (1.0 - uLine)))); }
       vec2 cover(vec2 uv) {
+        float w = span();
+        uv.x = clamp(uSide < 0.0 ? (uv.x - 1.0 + w) / w : uv.x / w, 0.0, 1.0);
         uv.y = max(0.0, (uv.y - uLine) / (1.0 - uLine));
-        float sa = uRes.x / (uRes.y * (1.0 - uLine)), ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
+        float sa = w * uRes.x / (uRes.y * (1.0 - uLine)), ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
         vec2 c = clamp(vec2(uFocal.x, 1.0 - uFocal.y), s * 0.5, 1.0 - s * 0.5); return c + (uv - 0.5) * s;
       }
       void main() {
@@ -224,6 +233,8 @@ export function photoMaterial() {
         float r = length((uv - uFrom) * vec2(asp, 1.0)) / length(vec2(max(asp, 1.0), 1.0));
         float local = clamp(uShow * 2.5 - r * 1.05, 0.0, 1.5); // spreads out from the sun
         float edge = smoothstep(uLine - 0.005, uLine + 0.075, uv.y); // the picture runs out in dots where his road begins
+        float wide = span(); float in_ = uSide < 0.0 ? uv.x - 1.0 + wide : wide - uv.x;
+        if (wide < 0.999) edge *= smoothstep(0.0, 0.05, in_);
         if (local <= 0.0 || edge <= 0.0) discard;
         vec3 pic = texture2D(uMap, cover(uv)).rgb;
         float pitch = uPitch * 1.7; vec2 cell = pitch * vec2(1.0); float c = 0.7071; vec2 g = mat2(c, -c, c, c) * f / cell; vec2 mid = mat2(c, c, -c, c) * ((floor(g) + 0.5) * cell);
