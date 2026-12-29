@@ -57,10 +57,12 @@ export const shape = (id: string, d: string) => {
 export const relief: { img: HTMLImageElement | null } = { img: null }
 
 /** The print of a state he has walked, and the frame it hangs in: the outline of the state itself. */
-const prints = new Map<string, { img: HTMLImageElement; box: DOMRect }>()
-function printOf(id: string, d: string, ready: () => void) {
+const prints = new Map<string, { img: HTMLImageElement; box: DOMRect; ready: boolean }>()
+/** Only a picture that is already unpacked is drawn: eleven at once, unpacked while drawing, held the map for a third of a second. */
+function printOf(id: string, d: string, flying: boolean, ready: () => void) {
   const have = prints.get(id)
-  if (have) return have.img.complete && have.img.naturalWidth ? have : null
+  if (have) return have.ready ? have : null
+  if (flying) return null
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
   path.setAttribute('d', d)
@@ -70,9 +72,16 @@ function printOf(id: string, d: string, ready: () => void) {
   const box = path.getBBox()
   svg.remove()
   const img = new Image()
-  img.onload = ready
+  const print = { img, box, ready: false }
+  prints.set(id, print)
   img.src = `/prints/${id}.webp`
-  prints.set(id, { img, box })
+  img.decode().then(
+    () => {
+      print.ready = true
+      ready()
+    },
+    () => prints.delete(id),
+  )
   return null
 }
 
@@ -81,7 +90,7 @@ const ramp = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a
 export const STREET = 120
 
 /** The country: paper, inks, relief, borders. `g` is in map units. */
-export function country(g: G, v: View, walked: ReadonlySet<StateCode>, c: Ink, again: () => void) {
+export function country(g: G, v: View, walked: ReadonlySet<StateCode>, c: Ink, flying: boolean, again: () => void) {
   const px = 1 / v.k
   // The misregistered second plate, one step off, like a cheap label.
   g.save()
@@ -102,7 +111,7 @@ export function country(g: G, v: View, walked: ReadonlySet<StateCode>, c: Ink, a
     g.globalAlpha = 1
     // A walked state seen whole is its own print. Closer in, the land is worth more than the picture.
     const seen = ramp(v.k, 1.2, 1.7) * (1 - ramp(v.k, 1.9, 2.8))
-    const pic = seen > 0 ? printOf(id, s.d, again) : null
+    const pic = seen > 0 ? printOf(id, s.d, flying, again) : null
     if (pic) {
       const { img, box } = pic
       const f = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight)

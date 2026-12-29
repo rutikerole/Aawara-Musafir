@@ -319,7 +319,7 @@ export function MapView() {
         if (Math.abs(x - v.x) < r + W / 2 / v.k && Math.abs(y - v.y) < r + H / 2 / v.k) towns.push(townOf(s))
       }
     base(g, v, W, H, dpr, busy, `${ink.night}|${ink.sea}|${[...walked].join()}|${relief.img?.complete}`, (b, bv, bw, bh) => {
-      paintBase(b, bv, bw, bh, dpr, walked, ink, towns, () => {
+      paintBase(b, bv, bw, bh, dpr, walked, ink, towns, Boolean(fly.current), () => {
         layer.key = ''
         again.current()
       })
@@ -1219,6 +1219,7 @@ function paintBase(
   walked: ReadonlySet<StateCode>,
   ink: Ink,
   towns: Town[],
+  flying: boolean,
   again: () => void,
 ) {
   g.fillStyle = ink.sea
@@ -1227,7 +1228,7 @@ function paintBase(
   const map = () => g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (W / 2 - v.x * v.k), dpr * (H / 2 - v.y * v.k))
   if (flat < 1) {
     map()
-    country(g, v, walked, ink, again)
+    country(g, v, walked, ink, flying, again)
   }
   if (flat > 0) {
     const near = [...towns].sort((a, b) => {
@@ -1310,7 +1311,14 @@ function far(
     if (mark) {
       // Its mark is off the screen, or the same name already stands beside the same place.
       const m = x - mark / 2
-      if (m < 0 || m > W || y < 0 || y > H || said.some((q) => q[0] === s && Math.hypot(q[1] - m, q[2] - y) < 60)) return
+      if (
+        m < 0 ||
+        m > W ||
+        y < 0 ||
+        y > H ||
+        said.some((q) => (q[0].startsWith(s) || s.startsWith(q[0])) && Math.hypot(q[1] - m, q[2] - y) < 60)
+      )
+        return
       said.push([s, m, y])
       // Right of its mark, left of it, under it, above it: the first place where the whole word is on the screen and on nothing else.
       const mid = Math.max(4, Math.min(W - 4 - w, x - mark / 2 - w / 2))
@@ -1408,7 +1416,7 @@ function far(
   for (const s of order) {
     const [x, y] = S(s.x, s.y)
     if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
-    if (v.k > 0.62) word(s.name, x + 15, y + 5, 14, 650, undefined, undefined, 30)
+    if (v.k > 0.62) word(s.name.replace(/ Junction$/, ''), x + 15, y + 5, 14, 650, undefined, undefined, 30)
   }
   if (v.k > 26)
     for (const s of spots) {

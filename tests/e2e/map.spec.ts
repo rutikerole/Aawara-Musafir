@@ -54,6 +54,24 @@ test('one tap shows the way to a chemist, the next tap another one, and Back bri
   await expect(page.locator('.map-near li')).toContainText('Town Hospital')
 })
 
+test('the pictures of the states are fetched for whoever comes closer, never while flying past them', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => r.url().includes('/prints/') && asked.push(r.url()))
+  await street(page, '2027-01-05T20:15')
+  await page.getByRole('button', { name: 'All India' }).click()
+  await expect.poll(() => scale(page)).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Streets' }).click()
+  await expect.poll(() => scale(page)).toBeGreaterThan(400)
+  expect(asked).toEqual([])
+  await page.getByRole('button', { name: 'All India' }).click()
+  await expect.poll(() => scale(page)).toBeLessThan(1)
+  for (const k of [0.7, 1.4]) {
+    await page.getByRole('button', { name: 'Closer' }).click()
+    await expect.poll(() => scale(page)).toBeGreaterThan(k)
+  }
+  await expect.poll(() => asked.length).toBeGreaterThan(0)
+})
+
 test('streets, day and country always land on something, also when the train is still rolling', async ({ page }) => {
   await street(page, '2027-01-05T20:15')
   const close = await scale(page)
