@@ -6,7 +6,7 @@ import { link } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { Box } from './Box'
 import { makeLabel } from './label'
-import { photosOf, photoUrl } from './photos'
+import { capUp, photosOf, photoUrl } from './photos'
 import { PLACES, STROLL } from './places'
 import { loadTrail, type Trail } from './trail'
 import { slug } from './World'
@@ -86,7 +86,7 @@ export function Prints({ onMove }: { onMove?: () => void }) {
                   decoding="async"
                   style={{ objectPosition: `${x.focal[0] * 100}% ${x.focal[1] * 100}%` }}
                 />
-                <figcaption className="cap">
+                <figcaption className={capUp(x) ? 'cap cap-high' : 'cap'}>
                   <b>{x.title}</b>
                   <span>{x.place}</span>
                   <small>

@@ -47,6 +47,16 @@
 .brand svg {
   transform: scaleX(-1);
 }
+/* A photograph can be any brightness, so what lies on it brings its own ground. */
+.on-photo .brand,
+.on-photo .world-top .pill {
+  background: rgb(10 8 20 / 0.82);
+}
+.brand {
+  padding: 5px 9px 6px;
+  margin: -5px -9px 0;
+  transition: background 0.3s;
+}
 .pill {
   min-height: 48px;
   padding: 0 16px;
@@ -113,6 +123,10 @@
   justify-items: start;
   gap: 5px;
   color: var(--paper);
+}
+.cap-high {
+  top: calc(84px + env(safe-area-inset-top));
+  bottom: auto;
 }
 .cap > * {
   background: rgb(10 8 20 / 0.82);
@@ -472,6 +486,10 @@
 .pr-photo .cap {
   bottom: 24px;
 }
+.pr-photo .cap-high {
+  top: 24px;
+  bottom: auto;
+}
 @media (prefers-reduced-motion: no-preference) {
   .pr-photo img {
     -webkit-mask: radial-gradient(circle at center, #000 var(--dot, 12%), transparent calc(var(--dot, 12%) + 2%)) 0 0 / 14px 14px;
@@ -514,6 +532,10 @@
   .cap {
     bottom: 40px;
     right: auto;
+  }
+  .cap-high {
+    top: 96px;
+    bottom: auto;
   }
   .world-foot {
     left: auto;

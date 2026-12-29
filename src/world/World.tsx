@@ -9,7 +9,7 @@ import { Credits } from './Credits'
 import { Engine, PHOTO_FROM, PHOTO_TO, type PhotoRef } from './engine'
 import { makeLabel } from './label'
 import { Prints } from './Prints'
-import { PHOTOS, photosOf, photoUrl } from './photos'
+import { capUp, PHOTOS, photosOf, photoUrl } from './photos'
 import { PLACES, STROLL } from './places'
 import { Strike } from './Strike'
 import { Sound } from './sound'
@@ -286,7 +286,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </div>
         </div>
 
-        <figcaption ref={cap} className="cap" aria-live="off" style={{ opacity: 0 }}>
+        <figcaption ref={cap} className={pic && capUp(pic) ? 'cap cap-high' : 'cap'} aria-live="off" style={{ opacity: 0 }}>
           {pic && (
             <>
               <b>{pic.title}</b>
