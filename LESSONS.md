@@ -53,3 +53,5 @@ Read this before every round of work.
 - **A test that is too slow on a busy machine is cut into parts,** never given more time or fewer cases.
 - **A note about a mistake is a claim too.** The notes said one helper had used a forbidden address once and nothing had been kept. Nobody had checked. Two others had used it thirty times and their figures were in the plan. Search the sources themselves, not the reports about them.
 - **Every source must be a page a person can open.** The build checks the address now. And open each page again before the end: one had become a casino.
+- **Scripted pictures lie in small ways.** A screenshot taken while the page still scrolls shows fixed things out of place, and one taken before the fonts are in waits for them. Let it rest 200 ms, then believe it.
+- **The coordinates of a step are a claim as well.** "Rest at the hotel" stood on the station, 3.5 km away. Compare every step at a bed with the bed.

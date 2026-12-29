@@ -133,6 +133,12 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] F8 The weakest scenes rebuilt: a horseshoe of falling water, a rhino that stops and looks, five streams that fall, a bridge with a far bank, sleeping stone gods, a painted truck, a dawn aarti, a steam train in the snow. And the flat prints with them.
 - [ ] F9 The weakest photographs.
 
+**Found by using the first screen as on the morning before leaving**
+
+- [x] G1 A note such as "four berths left" was treated like a window that opens and pushed the first train off the top. Only real windows jump the queue now.
+- [x] G2 Whatever had no end sank twelve hours down the list when it was ten minutes late. On its own day it keeps its place.
+- [x] G3 One rest at a hotel stood on the map at the station.
+
 **Only the traveller**
 
 - [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.

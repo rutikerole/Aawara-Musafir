@@ -58,3 +58,8 @@ Newest last. Each one says what was chosen, and why.
 54. **Another station is a step.** If the chosen way starts or ends more than 2.5 km away, the app says so, how far, and when to go. Distances are straight lines and say so.
 55. **Whoever comes in between 22:00 and 07:00 sleeps first,** up to eight hours, if at least two are left before the next ride. What was planned for that time is dropped, not moved. Whoever slept in a night bus is not sent to bed.
 56. **Commits are gated by exit codes,** never by reading the output.
+57. **A source is a page a person can open.** Internal data addresses of websites are not sources, even without a key. The build refuses them. Seats that no public page confirms say "Not verified", rank behind the others and are never called the best way.
+58. **Back closes what lies on top,** one thing at a time, everywhere. A state picked from the box is one step on the way back.
+59. **A slow line gets the match first, then the print, then the walk.** Each state strikes its own match and its print opens out of the flame. The buttons work before the 3D is there.
+60. **A photograph finishes.** If the hand rests while one opens, it opens all the way or closes. It always stands above its caption, and on a laptop no button lies on it.
+61. **Only an hour that somebody else set is a deadline** ("by"). All others are an order ("about"), and ten minutes late keeps its place in the line.
