@@ -23,8 +23,8 @@ See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go
 ## Still to do
 
 1. Photos: two editors are choosing them. Look at every pick, make `-s` and `-l` WebP files, fill `src/data/photos/photos.json`, check them in the world and in the credits.
-2. Make the prints and `og.png` again (the moon changed since). Look at the icons.
-3. Review the 28 scenes with names and colour removed. Redo any two that people would confuse. Film phone and desktop again.
+2. Make `og.png` again and look at the icons. (The 28 prints are fresh.)
+3. Film phone and desktop once more after the photos are in. (Scenes reviewed in grey; each now has its own framing.)
 4. Compare the map with the Survey of India map once more. Check the credit line for the boundary data.
 5. Fresh critics, two rounds in a row. **No scores yet.**
 6. Final `START-HERE.md`.

@@ -21,3 +21,5 @@ Newest last. Each one says what was chosen, and why.
 17. **The key in a scanned link is removed from the address bar before anything else happens.** It opens the whole plan, so it must not stay in the history.
 18. **Dated or route-revealing help goes only in the sealed pack,** never in the public help file.
 19. **India's boundary** was compared by eye with the Survey of India's 2026 political map and agreed. Lakshadweep markers and relief were redrawn after that, so it needs one more look before the end. Credit for the boundary data needs care: its repository says MIT in one file and CC BY-SA 2.5 / ODbL in another. We credit it under the stricter one.
+20. **Every state has its own framing:** how far, how high, where the camera looks and where he stands. He is tiny on the Rann, under the tower in Tamil Nadu, and seen from above on Loktak. The frame is solved from where he should stand, so he is never cut off on a narrow phone.
+21. **The paper card is one sheet, both sides.** Backups that leave earlier than the main train say "Only earlier". Numbers found in one place only carry a star. Numbers we could not confirm are left out.

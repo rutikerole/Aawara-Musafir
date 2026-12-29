@@ -122,7 +122,8 @@ export function printMaterial(opt: { ground?: number; groundB?: number; sway?: b
         vec3 deep = b ? inkB(3) : inkA(3);
         vec3 key = b ? inkB(4) : inkA(4);
         vec3 sky = b ? inkB(0) : inkA(0);
-        vec3 over = k == 3 ? mix(key, deep, 0.25) : k == 4 ? key : k == 5 ? mix(vec3(1.0, 0.98, 0.94), sky * 0.8 + deep * 0.2, 0.62) : mix(base * deep, deep, 0.42);
+        // the hot ink in shade is a deeper version of itself: gold must not turn to mud
+        vec3 over = k == 1 ? mix(base * 0.7, deep, 0.2) : k == 3 ? mix(key, deep, 0.25) : k == 4 ? key : k == 5 ? mix(vec3(1.0, 0.98, 0.94), sky * 0.8 + deep * 0.2, 0.62) : mix(base * deep, deep, 0.42);
         float sh = dots(f + 0.5 * uPitch, tone, uPitch, 0.785) * uPlates.z;
         vec3 col = mix(base, over, k == 4 ? 0.0 : sh);
         // distance turns everything into flat paper layers

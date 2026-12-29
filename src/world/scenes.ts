@@ -745,7 +745,7 @@ export const SCENES: Record<StateCode, Scene> = {
           2.2,
         )
         q.cut(
-          land,
+          hot,
           0,
           0.7,
           0,

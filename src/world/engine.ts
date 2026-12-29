@@ -27,6 +27,7 @@ import { dice, Kit } from './kit'
 import { PLACES } from './places'
 import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
 import { type Mover, SCENES, type SceneCtx } from './scenes'
+import { SHOTS } from './shots'
 import { sunAt } from './sun'
 import { makeWalker, type WalkerRig } from './walker'
 import { Weather } from './weather'
@@ -282,7 +283,7 @@ export class Engine {
     SCENES[code](k, ctx)
     mesh(k.build(), solid)
     mesh(this.terrain(code), solid)
-    const plane = new PlaneGeometry(L + 0.02, 175, 1, 24).rotateX(-Math.PI / 2).translate(0, groundY, -75)
+    const plane = new PlaneGeometry(L + 0.02, 200, 1, 28).rotateX(-Math.PI / 2).translate(0, groundY, -62.5)
     const n = plane.getAttribute('position').count
     plane.setAttribute('ink', new BufferAttribute(new Float32Array(n).fill(groundInk), 1))
     plane.setAttribute('sway', new BufferAttribute(new Float32Array(n), 1))
@@ -349,7 +350,16 @@ export class Engine {
     return null
   }
 
-  private sunFor(code: StateCode, out: Vector3, screen: Vector3): { night: number; moon: boolean } {
+  /** The framing where he stands now: each place has its own, and they melt into each other as he crosses the border. */
+  private shotAt(i: number, w: number) {
+    const s = SHOTS[this.wrap(i)]
+    const o = SHOTS[this.wrap(w < 0.5 ? i - 1 : i + 1)]
+    const t = w < 0.5 ? smooth(-0.42, 0.42, w) : 1 - smooth(0.58, 1.42, w)
+    const m = (k: keyof typeof s) => mix(o[k] ?? 0, s[k] ?? 0, t)
+    return { far: m('far'), up: m('up'), aim: m('aim'), at: m('at'), lean: m('lean') }
+  }
+
+  private sunFor(code: StateCode, horizon: number, out: Vector3, screen: Vector3): { night: number; moon: boolean } {
     const p = PLACES[code]
     const hh = `${String(Math.floor(p.hour)).padStart(2, '0')}:${String(Math.round((p.hour % 1) * 60)).padStart(2, '0')}`
     const s = sunAt(istToMs('2027-01-14', hh), p.lat, p.lng)
@@ -363,7 +373,7 @@ export class Engine {
     const moon = Boolean(p.moon) || s.alt < -4
     screen.set(
       clamp(0.5 + rel * 0.95, 0.2, 0.8),
-      moon ? (this.cam.aspect < 1 ? 0.63 : 0.8) : clamp(0.42 + s.alt * 0.0125, 0.43, 0.84),
+      moon ? clamp(horizon + 0.26, 0.6, 0.84) : clamp(horizon + 0.02 + s.alt * 0.0125, horizon + 0.03, 0.86),
       this.cam.aspect < 1 ? 0.115 : 0.1,
     )
     if (moon) screen.x = 0.7
@@ -418,10 +428,6 @@ export class Engine {
     setInks('uInksB', STATES[B].inks)
     shared.uBorder.value = a + 1 <= 0 ? -1e6 : a + 1 >= order.length ? 1e6 : (a + 1) * L
     const skyU = this.sky.material.uniforms as Record<string, { value: never }>
-    const sa = this.sunFor(A, shared.uSun.value, uv<Vector3>(this.sky, 'uSunPos'))
-    const sb = this.sunFor(B, shared.uSunB.value, uv<Vector3>(this.sky, 'uSunPosB'))
-    shared.uNight.value.set(sa.night, sb.night)
-    uv<Vector2>(this.sky, 'uMoon').set(sa.moon ? 1 : 0, sb.moon ? 1 : 0)
     const pa = PLACES[A]
     const pb = PLACES[B]
     shared.uFogAmt.value.set(0.55 + pa.haze * 0.43, 0.55 + pb.haze * 0.43)
@@ -433,22 +439,35 @@ export class Engine {
     if (this.printing && this.print < 1) this.print = Math.min(1, this.print + dt / (reduced ? 0.01 : 2.6))
     shared.uPlates.value.set(smooth(0, 0.5, this.print), smooth(0.35, 0.7, this.print), smooth(0.6, 1, this.print))
 
-    // Camera: close and low on a phone, wider on a desk; leans in as he nears the heart of a place.
+    // Camera: every place has its own framing. A little closer on a phone, wider on a desk; leans in near the heart.
     const tall = this.cam.aspect < 1
     const heart = 1 - Math.abs(clamp((walk(u) - 0.58) / 0.42, -1, 1))
     const breathe = reduced ? 0 : Math.sin(time * 0.23) * 0.25
+    const shot = this.shotAt(i, walk(u))
     this.cam.fov = tall ? 50 : 34
-    const cx = x + (tall ? 1.35 : 4.6) + this.tilt.x * 1.4
-    const cz = (tall ? 15.4 : 16.4) - heart * 1.5
-    this.cam.position.set(cx + breathe, 3.2 + heart * 0.5 - this.tilt.y * 1.2, cz)
-    this.cam.lookAt(cx + 0.8 + heart * 1.2, tall ? 4.9 : 4.1, -14)
+    const back = (tall ? 14.6 : 15.6) * shot.far
+    // Solved from where he should stand in the frame, so he is never cut off on a narrow phone or lost on a wide screen.
+    const across = (back - heart * 1.1) * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
+    const cx = x - clamp(shot.at + heart * 0.05, -0.66, 0.66) * across + this.tilt.x * 1.4
+    this.cam.position.set(cx + breathe, Math.max(0.7, shot.up + heart * 0.3 - this.tilt.y * 1.2), back - heart * 1.1)
+    this.cam.up.set(Math.sin((shot.lean * Math.PI) / 180), 1, 0)
+    // Look up as far as the place asks, but his feet always stay in the picture.
+    const half = (this.cam.fov * Math.PI) / 360
+    const eye = this.cam.position
+    const steep = Math.atan(0.8 * Math.tan(half)) - Math.atan(eye.y / eye.z)
+    this.cam.lookAt(cx + breathe, Math.min(shot.aim - (tall ? 0 : 0.8), eye.y + Math.tan(steep) * (eye.z + 14)), -14)
     this.cam.updateProjectionMatrix()
     shared.uCam.value.copy(this.cam.position)
     const seam = new Vector3(shared.uBorder.value, 2, -60).project(this.cam)
     if (skyU.uSeam)
       skyU.uSeam.value = (Math.abs(shared.uBorder.value) > 1e5 ? (shared.uBorder.value < 0 ? -9 : 9) : seam.x * 0.5 + 0.5) as never
     const hor = new Vector3(cx, 0, -400).project(this.cam)
-    if (skyU.uHorizon) skyU.uHorizon.value = (hor.y * 0.5 + 0.5) as never
+    const horizon = hor.y * 0.5 + 0.5
+    if (skyU.uHorizon) skyU.uHorizon.value = horizon as never
+    const sa = this.sunFor(A, horizon, shared.uSun.value, uv<Vector3>(this.sky, 'uSunPos'))
+    const sb = this.sunFor(B, horizon, shared.uSunB.value, uv<Vector3>(this.sky, 'uSunPosB'))
+    shared.uNight.value.set(sa.night, sb.night)
+    uv<Vector2>(this.sky, 'uMoon').set(sa.moon ? 1 : 0, sb.moon ? 1 : 0)
 
     const b = this.built.get(i)
     this.stride += (reduced ? 0 : Math.min(this.speed, 9)) * dt * 0.62
@@ -462,17 +481,17 @@ export class Engine {
     const s = clamp((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM))
     const n = list.length
     const f = s * n
-    const shot = Math.min(n - 1, Math.floor(f))
-    const inside = n ? f - shot : 0
-    const last = shot === n - 1
+    const nth = Math.min(n - 1, Math.floor(f))
+    const inside = n ? f - nth : 0
+    const last = nth === n - 1
     let on = 0
     if (n && u > PHOTO_FROM - 0.02 && u < PHOTO_TO) on = smooth(0, 0.34, inside) * (1 - smooth(last ? 0.8 : 0.9, last ? 0.99 : 1, inside))
     const ph = this.photo.material.uniforms as Record<string, { value: unknown }>
-    const tex = on > 0 || u > 0.2 ? this.texture(list[Math.max(0, shot)]) : null
-    if (u > PHOTO_FROM) this.texture(list[shot + 1])
+    const tex = on > 0 || u > 0.2 ? this.texture(list[Math.max(0, nth)]) : null
+    if (u > PHOTO_FROM) this.texture(list[nth + 1])
     this.photo.visible = Boolean(tex) && on > 0.001
     if (this.photo.visible && tex) {
-      const ref = list[shot] as PhotoRef
+      const ref = list[nth] as PhotoRef
       if (ph.uMap) ph.uMap.value = tex
       uv<Vector2>(this.photo, 'uMapSize').set(ref.w, ref.h)
       uv<Vector2>(this.photo, 'uFocal').set(...ref.focal)
@@ -482,7 +501,7 @@ export class Engine {
       uv<Vector2>(this.photo, 'uFrom').set(from.x, from.y)
       if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09
     }
-    this.onFrame(this.pos, tex ? on : 0, Math.max(0, shot))
+    this.onFrame(this.pos, tex ? on : 0, Math.max(0, nth))
     this.r.clear()
     this.r.render(this.scene, this.cam)
   }
