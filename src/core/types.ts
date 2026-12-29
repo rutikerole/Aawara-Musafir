@@ -110,6 +110,8 @@ export interface LegOption extends Claim {
   paid?: string
   /** The state it ends in, when that is not where the leg goes. Worked out when the pack is made. */
   ends?: StateCode
+  /** The state of the town where he changes. */
+  via?: StateCode
   /** Legs that need no travelling once this option is taken, because it already goes there. */
   covers?: string[]
   /** States it rides past without a real stop. They do not count any more. */

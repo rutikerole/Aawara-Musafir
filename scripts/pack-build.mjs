@@ -233,6 +233,9 @@ for (const l of legs)
     const to = o.onward ? (o.onward.to ?? l.primary.to) : o.to
     const s = to?.lat != null ? stateOf(to.lat, to.lng) : undefined
     if (s && s !== l.states.at(-1)) o.ends = s
+    // The state of the town where he changes, for the hours he spends there.
+    const via = o.onward && o.to?.lat != null ? stateOf(o.to.lat, o.to.lng) : undefined
+    if (via) o.via = via
   }
 // One step per leg carries the leg: the moment it leaves. "Get down at Gaya" must not say "be there by".
 const legById = new Map(legs.map((l) => [l.id, l]))

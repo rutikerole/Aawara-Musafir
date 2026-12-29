@@ -58,7 +58,8 @@ describe.each(trips)('a journey with a second train, on the %s trip', (_, pack) 
         const g = see(now)
         expect(g.ride.big, new Date(now).toISOString()).toContain(istTime(leaves))
         expect(g.ride.small, 'the building it leaves from').toContain(m.change.from ?? m.change.spot.name)
-        expect(stateAt(line, now), 'he has not reached the next state yet').toBe(stateAt(line, m.start - 1))
+        // On the first train it is still the old state, in the town of the change that town's own, never yet the next one.
+        expect(stateAt(line, now), 'he has not reached the next state yet').toBe((now >= at && m.option?.via) || stateAt(line, m.start - 1))
       }
       expect(see(leaves - 10 * 60_000).ride.tone).toBe('now')
       expect(see(leaves + HOUR / 2).ride.big).not.toContain(istTime(leaves))

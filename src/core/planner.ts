@@ -837,6 +837,7 @@ export function stateAt(list: Moment[], at: number, done?: ReadonlySet<string>):
     if (m.item.state && !m.cannot) s = m.item.state
     // Half-way there he is in the next state. With a change on the way, the first half begins where the second train does.
     const off = m.change ? (m.change.leaves ?? m.change.at) : m.start
+    if (m.change && m.option?.via && !m.cannot && at >= m.change.at) s = m.option.via
     if (m.leg && at >= (off + m.end) / 2) s = (m.cannot ? undefined : m.option?.ends) ?? m.leg.states.at(-1) ?? s
   }
   return s ?? list.find((m) => m.item.state)?.item.state
