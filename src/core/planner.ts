@@ -309,7 +309,8 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
   }
   for (const [i, m] of line.entries()) {
     const o = m.option
-    if (!m.leg || !o || m.cannot || m.guess || !other(m)) continue
+    const late = (m.delay ?? 0) >= 60
+    if (!m.leg || !o || m.cannot || m.guess || !(other(m) || late)) continue
     const last = line.slice(0, i).findLast((x) => x.leg && x.option)
     const came = last?.leg && last.option ? landing(last.leg, last.option) : undefined
     const by = beThereBy(m) ?? m.start
@@ -317,7 +318,7 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
     const slept = Number(istTime(by).slice(0, 2)) < 12 && (!last || last.end < by - 8 * HOUR) ? bedOn(addDays(istDate(by), -1)) : undefined
     const stood = slept && !apart(slept, m.leg.primary.from) ? slept : came && last && other(last) ? came : m.leg.primary.from
     // From the same stand as always, the page already says when to leave for it.
-    const same = !(came && last && other(last)) && hop(m.leg.primary.from, o.from) === null
+    const same = !other(m) || (!(came && last && other(last)) && hop(m.leg.primary.from, o.from) === null)
     const km = same || o.mode === 'cab' ? null : hop(stood, o.from)
     if (km !== null && !apart(came, stood)) {
       const start = Math.min(by - 10 * MIN, Math.max(last?.end ?? 0, by - hopTime(km)))
@@ -330,20 +331,70 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
     const rest = line.slice(i + 1)
     const x = rest.find((y) => y.leg || (y.item.lat != null && !y.item.anywhere && !y.item.ride && !/permit/i.test(y.item.text)))
     if (!x || x.cannot || (x.leg && other(x)) || (!x.leg && x.item.kind === 'move')) continue
+    // The same train, only late: the page still knows the way, unless that step is gone. He needs his bed, not the sights.
+    if (!other(m) && rest.some((y) => !y.leg && y.item.kind === 'move' && y.start < m.end + 3 * HOUR)) continue
     const ride = rest.find((y) => y.leg)
     const bed = ride && nightDate(ride.start) === night ? undefined : bedOn(night)
     const here = nightDate(x.start) === night
     const next: Spot | undefined = x.leg ? x.option?.from : { name: x.item.place ?? '', lat: x.item.lat, lng: x.item.lng }
-    const goal = bed ?? (here && next?.name ? next : undefined)
+    const goal = bed ?? (other(m) && here && next?.name ? next : undefined)
     const far = goal && hop(to, goal)
     // A bed in another town belongs to a plan that has changed.
     if (!goal || !far || (goal === bed && apart(to, bed))) continue
     // Off a night train: first the bag and a wash, then across the city.
     const wash = rest.find((y) => y.item.text === LANDED.text && y.start < m.end + 2 * HOUR)
     const start = wash ? wash.start + 30 * MIN : m.end
-    put(m, 'out', start, start + hopTime(far), goal, going(goal === bed ? `your bed: ${goal.name}` : goal.name, far, to.name))
+    const hour = Number(istTime(start).slice(0, 2))
+    const call = goal === bed && (hour >= 22 || hour < 5) ? ' Call the hotel first: they can send someone.' : ''
+    put(m, 'out', start, start + hopTime(far), goal, going(goal === bed ? `your bed: ${goal.name}` : goal.name, far, to.name) + call)
   }
   return add
+}
+
+/** He comes in at one in the morning. Then he sleeps, as long as the next ride allows, and the dawn walk and the early breakfast are gone. */
+function tuck(plan: Plan, all: Moment[]): Moment[] {
+  let line = [...all]
+  for (const m of all) {
+    if (!m.leg || !m.option || m.cannot || m.guess) continue
+    if (!m.delay && !(plan.options[m.leg.id] ?? 0) && !(plan.later[m.leg.id] ?? 0)) continue
+    const hour = Number(istTime(m.end).slice(0, 2))
+    if (hour >= 7 && hour < 22) continue
+    const next = line.filter((x) => x.leg && x.n > m.n).sort((a, b) => a.n - b.n)[0]
+    // The plan has its own night here, or he sleeps in the next train.
+    if (line.some((x) => !x.leg && x.item.kind === 'sleep' && x.start >= m.end - 30 * MIN && x.start < m.end + 3 * HOUR)) continue
+    // First the question how he gets on. It may be answered tonight.
+    if (next?.cannot) continue
+    // Whoever took a night bus has slept in it.
+    const dusk = istToMs(addDays(istDate(m.end), hour < 12 ? -1 : 0), '22:00')
+    const meant = m.end - (m.delay ?? 0) * MIN
+    if (m.end - Math.max(m.start, dusk) > 5 * HOUR && meant > dusk + 4 * HOUR) continue
+    const by = next && !next.guess ? (beThereBy(next) ?? next.start) : Number.POSITIVE_INFINITY
+    const go = line.find((x) => !x.leg && x.item.kind === 'move' && x.start > m.end + 2 * HOUR && x.start > by - 150 * MIN && x.start < by)
+    const way = line.find((x) => x.key === `${m.key}.out`)
+    const bed = Math.max(way?.end ?? 0, m.end + 45 * MIN)
+    const up = Math.min(bed + 8 * HOUR, (go?.start ?? by) - 60 * MIN)
+    if (up - bed < 2 * HOUR) continue
+    const alarm = Math.floor(up / (5 * MIN)) * 5 * MIN
+    line = line.filter(
+      (x) => x.leg || x.n < m.n || x.start < bed || x.start >= alarm || x === way || x === go || /tatkal/i.test(x.item.text),
+    )
+    line.push({
+      key: `${m.key}.sleep`,
+      n: m.n + 0.7,
+      start: bed,
+      end: alarm,
+      date: istDate(bed),
+      day: m.day,
+      item: {
+        at: istTime(bed),
+        kind: 'sleep',
+        text: `Sleep. You came in late. Alarm at ${istTime(alarm)}.`,
+        choice: true,
+        confidence: 'verified',
+      },
+    })
+  }
+  return line
 }
 
 /** The whole trip as one line of moments in absolute time, so a train at 01:30 is still last night's train. */
@@ -375,8 +426,16 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         // The first step out of the station: the taxi, the walk into town. Landing two hours later he still needs it, two hours later.
         // But nobody goes to look at a fort at ten in the evening.
         const hour = last ? Number(istTime(last.end).slice(0, 2)) : 12
-        const dark = (hour >= 19 || hour < 5) && d.src.timeline.slice(i + 1).find((x) => !x.anywhere)?.kind === 'see'
-        const stay = d.src.stay?.lat != null && !isBerth(d.src) && !apart(here, d.src.stay) ? d.src.stay : undefined
+        const after = d.src.timeline.slice(i + 1)
+        const then = after.find((x) => !x.anywhere)?.kind
+        const deep = hour >= 21 || hour < 5
+        // With another ride tonight he has to go on, whatever the hour.
+        const rides = after.some((x) => x.legId && !plan.covered.has(x.legId))
+        const dark =
+          (!rides && ((then === 'see' && (hour >= 19 || hour < 5)) || (deep && (then === 'eat' || then === 'rest')))) ||
+          (deep && /\bwalk\b/i.test(item.text))
+        // Only if no other ride lies between here and that bed.
+        const stay = d.src.stay?.lat != null && !isBerth(d.src) && !apart(here, d.src.stay) && !rides ? d.src.stay : undefined
         const onward =
           item.kind === 'move' &&
           !item.ride &&
@@ -396,7 +455,13 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
           // A sight or a meal is gone.
           if (written < last.end) {
             if (onward) landed.add(key)
-            if (onward || (item.kind === 'admin' && item.lat != null))
+            // A locker at a temple across the city is not something that waits for him at the station.
+            if (
+              onward ||
+              (item.kind === 'admin' &&
+                item.lat != null &&
+                ((hop(here, item) === null && hour < 22 && hour >= 6) || /check in|permit/i.test(item.text)))
+            )
               out.push({
                 key,
                 n: n++,
@@ -619,7 +684,7 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
     const ride = rides.findLast((m) => m.n < x.n)
     return !ride?.on && !rides.some((m) => m.on === ride)
   }
-  return [...out.filter((m) => m.leg || !/do not get down/i.test(m.item.text) || !ends(m)), ...bridges(plan, out)].sort(
+  return tuck(plan, [...out.filter((m) => m.leg || !/do not get down/i.test(m.item.text) || !ends(m)), ...bridges(plan, out)]).sort(
     (a, b) => a.start - b.start,
   )
 }

@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { alarmFor, dayWord, glance, needsRoom, RIDE, type Row, roomKey } from '../core/glance'
+import { alarmFor, BARE_SLEEP, dayWord, getUp, glance, needsRoom, RIDE, type Row, roomKey } from '../core/glance'
 import { inr } from '../core/money'
 import {
   apart,
@@ -605,12 +605,8 @@ function WhereAreYou({ m }: { m: Moment }) {
 }
 
 /** One word is no help at four in the morning. "Sleep" says until when. */
-const headline = (m?: Moment, next?: Moment) =>
-  !m
-    ? ''
-    : /^Sleep\.?$/.test(m.item.text) && next
-      ? `Sleep. Alarm for ${istTime(next.start - (next.item.kind === 'move' ? 45 * 60_000 : 0))}`
-      : m.item.text
+const headline = (m: Moment | undefined, up: number | null) =>
+  !m ? '' : BARE_SLEEP.test(m.item.text) && up !== null ? `Sleep. Alarm for ${istTime(up)}` : m.item.text
 /** A long sentence is a headline and what stands under it. */
 function split(text: string): [string, string] {
   if (text.length < 52) return [text, '']
@@ -657,7 +653,7 @@ export function Now() {
   const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
   const hour = Number(istTime(t.now).slice(0, 2))
   const late = hour >= 22 || hour < 5
-  const [title, more] = split(headline(main, next))
+  const [title, more] = split(headline(main, getUp(t.line, t.now, t.done)))
   let head: ReactNode
   if (wait && main) head = <Waitlisted m={main} />
   else if (lost)

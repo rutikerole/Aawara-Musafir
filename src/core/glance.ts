@@ -1,5 +1,5 @@
 import type { BookingView } from './bookings'
-import { daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
+import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
 import { inr } from './money'
 import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, nightDate, secondPart, sleepsIn, throughTo } from './planner'
 import type { Due } from './todo'
@@ -89,6 +89,19 @@ export function alarmFor(line: Moment[], m: Moment, stop: number): string {
   return istTime(stop - 45 * 60_000)
 }
 
+export const BARE_SLEEP = /^Sleep\.?$/
+/** The hour to get up in a bed. The headline and the line about the bed both ask here, so one night has one alarm. */
+export function getUp(line: Moment[], now: number, done: ReadonlySet<string>): number | null {
+  const hour = Number(istTime(now).slice(0, 2))
+  const from = hour >= 3 && hour < 10 ? now : istToMs(addDays(nightDate(now), 1), '03:00')
+  const ahead = line.filter((x) => x.start >= from && !x.cannot && !done.has(x.key) && x.item.kind !== 'sleep')
+  const first = ahead.find((x) => !x.leg)
+  const leg = ahead.find((x) => x.leg && !x.guess)
+  const by = leg && (line.find((x) => x.key === `${leg.key}.to`)?.start ?? byWhen(line, leg) ?? leg.start)
+  const up = Math.min(first ? first.start - (first.item.kind === 'move' ? 45 * 60_000 : 0) : Infinity, by ? by - 45 * 60_000 : Infinity)
+  return Number.isFinite(up) && up > now ? up : null
+}
+
 export const roomKey = (now: number) => `room.${nightDate(now)}`
 /** A town the plan never meant to sleep in, and the day is nearly over: the name of the place to look for a room. */
 export const needsRoom = (night: Night | null, now: number, done: ReadonlySet<string>): string => {
@@ -174,12 +187,18 @@ export function glance(t: {
 
   // A second train early in the morning: the hour to get up belongs beside the bed.
   // So does one that the plan never knew about, after a missed night train. The plan's own hour goes first.
-  const from = leg && !leg.guess ? (line.find((x) => x.key === `${leg.key}.to`)?.start ?? byWhen(line, leg)) : null
   const said = line.some(
-    (x) => !x.leg && leg && x.end > now && x.start < leg.start && /\balarm\b|\b(get|wake) up\b|wake-up/i.test(x.item.text),
+    (x) =>
+      !x.leg &&
+      leg &&
+      x.end > now &&
+      x.start < leg.start &&
+      /\balarm\b|\b(get|wake) up\b|wake-up/i.test(x.item.text) &&
+      !BARE_SLEEP.test(x.item.text),
   )
-  const up = part?.night ? part.leaves - HOUR : from !== null && !said ? from - 45 * 60_000 : null
-  const wake = up !== null && up > now && (part?.night || up - now < 14 * HOUR) && Number(istTime(up).slice(0, 2)) < 9 ? istTime(up) : ''
+  const early = leg && !leg.guess && Number(istTime((byWhen(line, leg) ?? leg.start) - 45 * 60_000).slice(0, 2)) < 9
+  const up = part?.night ? part.leaves - HOUR : early && !said ? getUp(line, now, done) : null
+  const wake = up !== null && up > now && (part?.night || up - now < 14 * HOUR) ? istTime(up) : ''
   let sleep: Row
   if (lost) sleep = { big: 'I do not know', small: 'First say where you are.', tone: 'now' }
   else if (!night) sleep = { big: 'I do not know', small: 'Look for a room near the station before dark.', tone: 'now' }

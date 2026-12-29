@@ -202,4 +202,44 @@ describe.each(trips)('after a change, on the %s trip', (_, pack) => {
         }
       }
   })
+
+  it('whoever comes in at night sleeps first, and still catches the next ride', () => {
+    let slept = 0
+    for (const m of legs)
+      for (const mins of [180, 300, 480]) {
+        const plan = buildPlan(pack, setDelay([], m.leg?.id ?? '', mins, 'way'))
+        const after = moments(pack, plan)
+        const ride = after.find((x) => x.leg?.id === m.leg?.id)
+        const bed = after.find((x) => x.key === `${ride?.key}.sleep`)
+        if (!ride || !bed) continue
+        slept++
+        const name = `${m.leg?.id}, ${mins} minutes late`
+        expect(bed.end - bed.start, name).toBeGreaterThanOrEqual(110 * 60_000)
+        const next = after.find((x) => x.leg && x.n > ride.n)
+        if (next && !next.guess) expect(bed.end, name).toBeLessThan(next.start)
+        // Nobody wakes him for a sight.
+        const loud = after.filter(
+          (x) => !x.leg && x !== bed && x.start > bed.start + 30 * 60_000 && x.start < bed.end && !/tatkal/i.test(x.item.text),
+        )
+        expect(
+          loud.map((x) => x.item.text),
+          name,
+        ).toEqual([])
+        // One night, one alarm.
+        const at = bed.start + HOUR
+        const g = glance({
+          pack,
+          line: after,
+          now: at,
+          done: none,
+          focus: focusAt(after, at, none),
+          night: nightAt(pack, plan, after, at, none),
+          bookings: [],
+          beds: new Map(),
+          dues: [],
+        })
+        if (g.sleep.small.includes('Alarm')) expect(nightAt(pack, plan, after, at, none)?.kind, name).toBe('ride')
+      }
+    if (pack.legs.length > 40) expect(slept).toBeGreaterThan(10)
+  })
 })
