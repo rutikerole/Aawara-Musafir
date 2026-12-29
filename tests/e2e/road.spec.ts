@@ -88,6 +88,20 @@ test('writing goes on when the phone is full', async ({ page, context }) => {
   await expect(p.getByLabel('Your thoughts')).toHaveValue('Nothing left on this phone but these words.')
 })
 
+test('a written day burns its match, and only that one', async ({ page }) => {
+  await open(page, '2027-01-14T21:00')
+  await page.goto('/journal')
+  await expect(page.locator('.tray')).toContainText('0 matches burnt')
+  await page.goto('/journal/2027-01-14')
+  await page.getByLabel('Your thoughts').fill('The other half of the orange.')
+  await page.waitForTimeout(700)
+  await page.goto('/journal')
+  await expect(page.locator('.tray')).toContainText('1 match burnt')
+  // a day that has not come yet cannot be opened, a missed one can still be written
+  await expect(page.locator('.tray-in > *')).toHaveCount(28)
+  await expect(page.locator('.tray-in > a')).toHaveCount(15)
+})
+
 test('a broken backup is refused and nothing on the phone changes', async ({ page }) => {
   await open(page, '2027-01-06T20:00')
   await page.goto('/journal/2027-01-06')

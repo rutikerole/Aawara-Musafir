@@ -30,6 +30,58 @@ const ASKS = [
   'What did silence sound like here?',
 ]
 
+function Match({ done, now, hot }: { done: boolean; now: boolean; hot: string }) {
+  return (
+    <svg viewBox="0 0 24 92" aria-hidden="true">
+      {done ? (
+        <>
+          <path d="M10.4 90V44h3.4v46z" fill="var(--wood)" />
+          <path d="M10.4 46V22q-.4-9 5.6-12l1.8 3q-4 2.5-4 9v24z" fill="#17110f" stroke="var(--ash)" strokeWidth=".8" />
+          <circle cx="12" cy="70" r="5.5" fill={hot} />
+        </>
+      ) : (
+        <>
+          <path d="M10.4 90V18h3.4v72z" fill="var(--wood)" />
+          <ellipse cx="12.1" cy="16" rx="4.3" ry="6.2" fill="#f0432a" />
+          {now && <path className="tray-fire" d="M12 0c5 7 7 10 7 15a7 7 0 0 1-14 0c0-4 3-6 7-15z" fill="#ffb21a" />}
+          {now && <path d="M12 8c2 3 3 5 3 7.5a3 3 0 0 1-6 0c0-2 1.5-4 3-7.5z" fill="#fff6df" />}
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** Twenty-eight days, twenty-eight matches. A written day is a burnt match in the colour of its state. */
+function Tray({ written }: { written: Set<string> }) {
+  const t = useTrip()
+  const days = t.plan.days.slice(0, 28)
+  const burnt = days.filter((d) => written.has(d.date)).length
+  return (
+    <section className="tray" aria-label={`${burnt} of 28 matches burnt`}>
+      <p>
+        <b>{burnt}</b> {burnt === 1 ? 'match' : 'matches'} burnt, {28 - burnt} still whole
+      </p>
+      <div className="tray-in">
+        {days.map((d, i) => {
+          const done = written.has(d.date)
+          const now = d.date === t.today
+          const states = d.type === 'trip' ? d.src.states : []
+          const say = `Day ${i + 1}, ${prettyDate(d.date)}${done ? ', written' : now ? ', today' : ''}`
+          return d.date <= t.today ? (
+            <a key={d.date} href={`/journal/${d.date}`} onClick={link(`/journal/${d.date}`).onClick} aria-label={say}>
+              <Match done={done} now={now} hot={STATES[states.at(-1) ?? 'MH'].inks.hot} />
+            </a>
+          ) : (
+            <span key={d.date} title={say}>
+              <Match done={done} now={now} hot={STATES[states.at(-1) ?? 'MH'].inks.hot} />
+            </span>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 export function Journal() {
   const t = useTrip()
   const pages = useLive(() => db.journal.orderBy('id').toArray()) ?? []
@@ -43,9 +95,9 @@ export function Journal() {
           {today ? 'Go on writing today' : 'Write today'}
         </a>
       )}
+      <Tray written={new Set(written.map((p) => p.id))} />
       {written.length === 0 ? (
         <div className="empty">
-          <Matchstick left={1} lit={false} label="An unlit match" />
           <p className="big">No page yet.</p>
           <p>One line is enough. {ASKS[0]}</p>
         </div>

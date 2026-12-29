@@ -1155,9 +1155,10 @@ input.title:not([type="checkbox"]) {
 }
 .tools {
   position: sticky;
-  bottom: calc(80px + env(safe-area-inset-bottom));
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  z-index: 2;
   background: var(--bg);
-  padding: 8px 0;
+  padding: 10px 0 14px;
 }
 .voice {
   display: flex;
@@ -1168,6 +1169,61 @@ input.title:not([type="checkbox"]) {
   flex: 1;
   min-width: 0;
   height: 48px;
+}
+.tray {
+  --wood: #e9c98f;
+  --ash: #6d625a;
+  margin: 18px 0 22px;
+  background: #1d2550;
+  color: #fff6df;
+  border: 4px solid #0b1026;
+  border-bottom: 18px solid #5a2417;
+}
+.app .tray p {
+  margin: 0;
+  padding: 12px 14px 0;
+}
+.tray p b {
+  font: 400 1.9rem / 1 var(--show);
+  margin-right: 0.12em;
+}
+.tray-in {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  padding: 8px 8px 4px;
+}
+.tray-in > * {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.tray-in svg {
+  width: 100%;
+  max-width: 30px;
+  height: 92px;
+}
+.tray-in span {
+  opacity: 0.8;
+}
+.tray-fire {
+  transform-origin: 12px 20px;
+  animation: tray-fire 0.9s ease-in-out infinite alternate;
+}
+@keyframes tray-fire {
+  to {
+    transform: scale(0.88, 1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tray-fire {
+    animation: none;
+  }
+}
+.pages li:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+.pages li:first-child:nth-last-child(odd) a {
+  min-height: 320px;
 }
 .pages {
   display: grid;
