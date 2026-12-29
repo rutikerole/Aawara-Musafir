@@ -3,6 +3,7 @@ import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import {
   buildPlan,
+  choices,
   legsInHand,
   type Moment,
   moments,
@@ -13,7 +14,6 @@ import {
   setDelay,
   setOption,
   type Way,
-  waysOn,
 } from '../core/planner'
 import { Call, Sheet, Top, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -35,9 +35,15 @@ export function Ways({
 }) {
   const t = useTrip()
   const [more, setMore] = useState(false)
-  if (!m.leg) return null
+  const minute = Math.floor(after / 60_000)
+  const skip = not && `${not.option}.${not.later}`
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `skip` and `minute` say all that `not` and `after` can change
+  const list = useMemo(
+    () => choices(t.pack, t.ops, m, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number }),
+    [t.pack, t.ops, m, minute, skip],
+  )
   const leg = m.leg
-  const list = waysOn(t.pack, leg, m.date, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number })
+  if (!leg) return null
   const day = istDate(t.now)
   const take = async (w: Way) => {
     if (!(await setOps(setOption(t.ops, leg.id, w.option, w.later)))) return
@@ -54,10 +60,13 @@ export function Ways({
     return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
   return (
     <>
-      {list.slice(0, more ? 20 : 3).map((w) => {
+      {list.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
+        // Marked as the best only if it is: the trip goes on whole, and it surely goes.
+        const best = i === 0 && !w.breaks && !w.weak && !w.o.loses?.length
         return (
           <div key={`${w.option}.${w.later}`} className="option">
+            {best && <span className="best">Best way on. The rest of the plan holds.</span>}
             <b>{plainName(w.o)}</b>
             <span>
               {w.leaves === null
@@ -74,6 +83,11 @@ export function Ways({
                 : ''}
             </span>
             <span className="dim">{w.o.book.where}</span>
+            {w.breaks?.leg && (
+              <span className="warn">
+                Then the {istTime(w.breaks.start)} to {w.breaks.leg.to} is gone too.
+              </span>
+            )}
             {notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000)).map((x) => (
               <span key={x} className="warn">
                 {x}
@@ -81,7 +95,7 @@ export function Ways({
             ))}
             <span className="row wrap">
               <Trust claim={w.o} sources={t.pack.sources} what={optionName(w.o)} />
-              <button type="button" className="btn" onClick={() => take(w)}>
+              <button type="button" className={best ? 'btn main' : 'btn'} onClick={() => take(w)}>
                 Take this
               </button>
             </span>

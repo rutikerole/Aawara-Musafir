@@ -664,6 +664,37 @@ export function waysOn(
   const rank = (w: Way) => w.leaves ?? (w.later > gone ? istToMs(addDays(today, 1), '08:00') : after + 5 * 3600_000)
   return out.sort((a, b) => rank(a) - rank(b))
 }
+export interface Choice extends Way {
+  /** The next journey that is gone if he takes this one. */
+  breaks?: Moment
+  /** Nobody knows if it goes, or when. */
+  weak: boolean
+}
+/**
+ * The same ways, best first. Best is what keeps the rest of the trip whole, then what loses no state, then what surely goes,
+ * and only then what leaves first. Tired and in a hurry he takes the top one, so the top one has to be right.
+ */
+export function choices(
+  pack: TripPack,
+  ops: PlanOp[],
+  m: Moment,
+  after: number,
+  not?: { option: number; later: number },
+  him: { at?: Spot; aboard?: string | null } = {},
+): Choice[] {
+  const leg = m.leg
+  if (!leg) return []
+  const gone = (o: PlanOp[]) =>
+    moments(pack, buildPlan(pack, o)).filter((x) => x.cannot && x.leg && x.leg.id !== leg.id && x.start > after - 12 * HOUR)
+  const had = new Set(gone(ops).map((x) => x.leg?.id))
+  const list = waysOn(pack, leg, m.date, after, not, him).map((w): Choice => {
+    const breaks = gone(setOption(ops, leg.id, w.option, w.later)).find((x) => !had.has(x.leg?.id) && x.start < after + 96 * HOUR)
+    return { ...w, breaks, weak: w.leaves === null && w.o.confidence === 'unverified' }
+  })
+  const worth = (c: Choice) => (c.breaks ? 100 : 0) + 10 * (c.o.loses?.length ?? 0) + (c.weak ? 1 : 0)
+  // Sorting keeps the order of time where the worth is the same.
+  return list.sort((a, b) => worth(a) - worth(b))
+}
 /** Leaves before the first choice does: a different plan for the day, not a rescue. */
 export function isEarlier(leg: Leg, o: LegOption): boolean {
   const first = departure(leg.primary, leg.date)

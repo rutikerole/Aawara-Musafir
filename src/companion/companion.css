@@ -558,6 +558,11 @@ details > :not(summary) {
 .option b {
   font-size: 1.06rem;
 }
+.option .best {
+  font-weight: 700;
+  border-left: 6px solid var(--ok, #2e9e4f);
+  padding-left: 10px;
+}
 .pick {
   display: grid;
   gap: 8px;
