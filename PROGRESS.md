@@ -97,6 +97,18 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] C10 The very first visit on a thin line had no words for five seconds.
 - [x] C11 One spare train was called "your seat" although it was waitlisted too.
 
+**Found by missing every journey and by being five and eight hours late on every one, reading each card**
+
+- [x] D1 A train that leaves from another station or the next town: the app said "You are free" until it left. Getting there is a step of its own now, in time.
+- [x] D2 A way out that ends at another station: the ride to the bed was missing.
+- [x] D3 After coming in at one or four in the morning the card offered breakfast in two hours or a walk at dawn. Now he sleeps first, as long as the next ride allows.
+- [x] D4 Two alarm hours for one night, or the alarm only in small letters. Now one hour, in the headline.
+- [x] D5 "Sleep, nothing until 06:10", when 06:10 is the train itself.
+- [x] D6 Sent to look at a fort at ten in the evening, to hand over laundry at midnight, to a locker across the city.
+- [x] D7 No bed was planned for tonight and the headline did not say so. Now it is "Take a room", with its own tick.
+- [x] D8 Steps that speak of a train he no longer takes.
+- [x] D9 A shutdown was moved by two days the day before; five timetables were called "read for the date" although the railway shows only a standing one.
+
 **Only the traveller**
 
 - [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.

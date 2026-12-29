@@ -53,3 +53,8 @@ Newest last. Each one says what was chosen, and why.
 49. **The first half hour of a booking window comes before everything** except a train that is about to leave. Then the train that leaves first.
 50. **The trip is lived by a script** (`scripts/live-trip.mjs`): every step of every day on phone and desktop, every page, every button, the journal written without signal and the tab killed.
 51. **The local history was rewritten once,** before it was ever shared, to take real days beside real states out of old tests.
+52. **The best way out comes first by what it does to the rest of the trip,** not by the clock: a ticket he already holds, then what keeps every state, then what is not full.
+53. **A missed second train starts from the town of the change.** Only what leaves from there is offered, and what he types in counts.
+54. **Another station is a step.** If the chosen way starts or ends more than 2.5 km away, the app says so, how far, and when to go. Distances are straight lines and say so.
+55. **Whoever comes in between 22:00 and 07:00 sleeps first,** up to eight hours, if at least two are left before the next ride. What was planned for that time is dropped, not moved. Whoever slept in a night bus is not sent to bed.
+56. **Commits are gated by exit codes,** never by reading the output.

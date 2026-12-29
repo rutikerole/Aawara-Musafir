@@ -47,3 +47,7 @@ Read this before every round of work.
 - **A fake clock hides the browser's own measurements.** A speed test under it measured nothing and would have passed for ever if it had asked a weaker question.
 - **Look for private facts as pairs.** A date is harmless and a state is harmless. Side by side in a test they are the route. The leak check now looks for the pair.
 - **"No faults" must also say how much was looked at.** The day runner was given a day in a form it did not understand, lived no day at all, and reported zero faults. It now fails when nothing was lived.
+- **Read what the screen says after each accident, one line per moment.** Rules and simulators had found no contradiction. A list of 400 plain lines showed "You are free" beside a train in another town within minutes. Then turn what was seen into a rule for every journey, not for that one.
+- **A general rule is wrong somewhere the first time.** The list of all ways out showed at once where the new step made no sense. Look at every case it touches before believing it.
+- **The old test was right.** Three times a new rule broke an old test, and each time the test knew something the rule did not: a taxi to a night train, an auto at the station, a night already slept in a bus.
+- **A test that is too slow on a busy machine is cut into parts,** never given more time or fewer cases.
