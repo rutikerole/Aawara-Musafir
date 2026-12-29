@@ -14,7 +14,7 @@ const pack = JSON.parse(fs.readFileSync(packFile, 'utf8'))
 const base = `http://localhost:${val('port', '5300')}`
 const phone = val('device', 'phone') === 'phone'
 const press = val('press', '0') === '1'
-const [from, to] = val('days', '0-30').split('-').map(Number)
+const [from, to = from] = val('days', '0-30').split('-').map(Number)
 const PAGES = [
   'map',
   'plan',
@@ -230,6 +230,11 @@ for (let n = from; n <= to; n++) {
 }
 await browser.close()
 if (val('out')) fs.writeFileSync(val('out'), JSON.stringify(days, null, 1))
+// A run that lived nothing has proved nothing.
+if (days.length !== to - from + 1 || days.some((d) => !d.steps.length || !d.journal || (val('press') && !d.pressed))) {
+  console.log(`NOT LIVED: ${days.length} of ${to - from + 1} days, or a day without steps, journal or presses`)
+  process.exit(1)
+}
 const all = days.flatMap((d) => d.faults.map((f) => `day ${d.day} ${f}`))
 for (const f of all.slice(0, 60)) console.log('  ', f.slice(0, 220))
 console.log(`FAULTS ${all.length}`)

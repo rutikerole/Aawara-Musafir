@@ -50,7 +50,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] U14 His own to-dos are not on the first screen with their real deadlines.
 - [x] U15 The evening before the trip the app looks for a room in his own city.
 - [x] R1 On a full phone "Done" and "Change the plan" fail without a word.
-- [ ] R2 Break it on purpose: storage, updates, backups, two tabs, clocks (report open).
+- [x] R2 Break it on purpose: storage, updates, backups, two tabs, clocks, tabs killed while typing, recording or adding photos (`tests/e2e/steady-*.spec.ts`). Simulated on a computer, not on a phone.
 - [x] M1 The map up close: names, station, stay, next leg, chemist, water, cash.
 
 **World**
@@ -77,6 +77,11 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] L6 The Aadhaar helpline had no number.
 - [x] L7 The permit's exit date read as if the first possible day were the best one to write.
 - [x] L8 A small trust mark was only 28 px high for the thumb.
+- [x] L9 One evening of the plan could not work on most days: the train that starts it comes in too late. The calm way is now the plan.
+- [x] L10 The booking line named a window that opens later before the seat he needs tomorrow.
+- [x] L11 Sentences that were true only on the evening they were written ("book tonight", "opened today").
+- [x] L12 The first screen waited a third of a second for nothing.
+- [x] L13 A photo this phone cannot draw showed as a broken picture. Now it says that the file is kept.
 
 **Only the traveller**
 
@@ -87,23 +92,23 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 
 ## Critic scores
 
-   | 29 December       | Round 1                                 | Round 2                             |
-   | ----------------- | --------------------------------------- | ----------------------------------- |
-   | First ten seconds | 7.5 (world), 7 (companion)              | 8.5 (world), 8 (companion)          |
-   | Originality       | 8                                       | 9                                   |
-   | 3D and motion     | 7                                       | 7.5                                 |
-   | Photography       | 7                                       | 8.5                                 |
-   | Map               | 6.5 (world critic), 6 (tired traveller) | 8 (world critic), 7 (up close)      |
-   | Useful when tired | 6 (tired traveller), 7 (beginner)       | 5 (tired traveller), 6.5 (beginner) |
-   | Truth of the trip | 8                                       | 8.5                                 |
-   | Reliability       | 5                                       | 9                                   |
-   | Speed             | 9                                       | 9                                   |
+| 29 December       | Round 1                                 | Round 2                             |
+| ----------------- | --------------------------------------- | ----------------------------------- |
+| First ten seconds | 7.5 (world), 7 (companion)              | 8.5 (world), 8 (companion)          |
+| Originality       | 8                                       | 9                                   |
+| 3D and motion     | 7                                       | 7.5                                 |
+| Photography       | 7                                       | 8.5                                 |
+| Map               | 6.5 (world critic), 6 (tired traveller) | 8 (world critic), 7 (up close)      |
+| Useful when tired | 6 (tired traveller), 7 (beginner)       | 5 (tired traveller), 6.5 (beginner) |
+| Truth of the trip | 8                                       | 8.5                                 |
+| Reliability       | 5                                       | 9                                   |
+| Speed             | 9                                       | 9                                   |
 
-   Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. The planner now follows where he really is (`whereAt`, `nightAt` in `src/core/planner.ts`), and `tests/unit/anywhere.test.ts` breaks every journey in every way. **The world side of round 2 is answered:** every place has an event of its own, borders are one clean cut, up to three photographs a state, captions keep off him, credits and the light version are fixed, the map goes country, day, street.
+Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. The planner now follows where he really is (`whereAt`, `nightAt` in `src/core/planner.ts`), and `tests/unit/anywhere.test.ts` breaks every journey in every way. **The world side of round 2 is answered:** every place has an event of its own, borders are one clean cut, up to three photographs a state, captions keep off him, credits and the light version are fixed, the map goes country, day, street.
 
-   **Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: first ten seconds 8.5, originality 9, 3D and motion 8, photography 7.5 (9 on a phone, 6 on wide screens), speed 7.
+**Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: first ten seconds 8.5, originality 9, 3D and motion 8, photography 7.5 (9 on a phone, 6 on wide screens), speed 7.
 
-   **Fixed since, not yet scored again:** the nine serious faults of the tired traveller (`tests/unit/first-screen.test.ts` steps through every breakdown), all train times (read on the railway's own page, see below), START-HERE rewritten with stations and classes. The world report is answered too: pictures keep their shape, small copies first on a slow line, no train leaves its state, new moments in Assam, Karnataka and Goa. Left open from it: every state keeps the same beat (title, scene, pictures); four places share a burst of birds; Manipur's lake edge on wide screens. **Next: round 4 with new critics.**
+**Fixed since, not yet scored again:** the nine serious faults of the tired traveller (`tests/unit/first-screen.test.ts` steps through every breakdown), all train times (read on the railway's own page, see below), START-HERE rewritten with stations and classes. The world report is answered too: pictures keep their shape, small copies first on a slow line, no train leaves its state, new moments in Assam, Karnataka and Goa. Left open from it: every state keeps the same beat (title, scene, pictures); four places share a burst of birds; Manipur's lake edge on wide screens. **Next: round 4 with new critics.**
 Photos: 91 in `public/photos`, made by `node scripts/photos.mjs build -` from `raw-a.json` and `raw-b.json`. Originals are in `.cache` (not in git); `fetch` gets them again.
 
 ## Tell the traveller at the end

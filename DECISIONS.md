@@ -47,3 +47,9 @@ Newest last. Each one says what was chosen, and why.
 43. **A waitlisted ticket is not a ticket.** From ten hours before, the first screen says "Do not board yet" until he confirms CNF or RAC.
 44. **When he is ill, choices that mean travelling the same day go last** and say so.
 45. **Tonight's bed is on the first screen,** in one line under the headline.
+46. **Stay in the berth.** Where a train runs on to the next stop, the ticket is bought through and nobody gets off half asleep to change.
+47. **Two arrival times where they differ:** the one on paper and the one of the last days ("lately"). The plan is built on the second.
+48. **Late corrections are a layer of their own.** They sit on top of the plan, are applied in order, and one that matches nothing stops the build.
+49. **The first half hour of a booking window comes before everything** except a train that is about to leave. Then the train that leaves first.
+50. **The trip is lived by a script** (`scripts/live-trip.mjs`): every step of every day on phone and desktop, every page, every button, the journal written without signal and the tab killed.
+51. **The local history was rewritten once,** before it was ever shared, to take real days beside real states out of old tests.

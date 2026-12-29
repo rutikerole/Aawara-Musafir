@@ -41,3 +41,9 @@ Read this before every round of work.
 - **When everything fails at once, look at the machine.** Eight tests broke because the laptop battery fell under 15% and the site rightly went into its light version.
 - **Do not crop a picture until its caption lies.** On wide screens a tall photograph now stands beside him in its own shape. That also looks better than filling the screen.
 - **A moment on a clock is a moment missed.** The taxi, the sneeze and the tide follow the thumb now.
+- **Read the last line of the test run, not a filtered one.** A filter that kept twenty lines cut off the one that said "1 failed", and a red test was committed. Always print the totals.
+- **If the plan expects its own plan B, plan B is the plan.** One evening needed a train to be on time that had been two hours late every day. The numbers were known; nobody had asked the plan what it says on an ordinary bad day.
+- **Words age faster than facts.** "Tonight" and "today" in a stored text are wrong the next morning. Write the date, and let the app say "today".
+- **A fake clock hides the browser's own measurements.** A speed test under it measured nothing and would have passed for ever if it had asked a weaker question.
+- **Look for private facts as pairs.** A date is harmless and a state is harmless. Side by side in a test they are the route. The leak check now looks for the pair.
+- **"No faults" must also say how much was looked at.** The day runner was given a day in a form it did not understand, lived no day at all, and reported zero faults. It now fails when nothing was lived.
