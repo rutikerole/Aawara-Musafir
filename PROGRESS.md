@@ -131,7 +131,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] F6 At 360 pixels every caption lay over its photograph, by up to 112 pixels. None does now, at any length.
 - [x] F7 On its side: the red button stays over photographs, the long name leaves the tower alone. On a very wide screen the small print is larger.
 - [x] F8 The weakest scenes rebuilt: a horseshoe of falling water, a rhino that stops and looks, five streams that fall, a bridge with a far bank, sleeping stone gods, a painted truck, a dawn aarti, a steam train in the snow. And the flat prints with them.
-- [ ] F9 The weakest photographs.
+- [x] F9 The weakest photographs replaced: eight new ones, looked at in the walk at four sizes. Still plain: Manipur's market, one town view in Mizoram.
 
 **Found by using the first screen as on the morning before leaving**
 
@@ -143,6 +143,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] G6 In the last hour of the trip old chores were still red.
 - [x] G7 The map stalled for a third of a second (slow phone) on the way down to the streets: eleven pictures were unpacked in flight.
 - [x] G8 The day runner pressed "I need a rest day" and then lived the wrong plan for two weeks without noticing. It starts every morning from the real plan now and compares every headline with it.
+- [x] G9 Lived all days as somebody who taps the main button at every step, half hour by half hour, and read every headline: "wash and charge" after "Sleep" was ticked, "You are free" before dawn, a ticket for a shared jeep, a room named after another day.
 
 **Only the traveller**
 

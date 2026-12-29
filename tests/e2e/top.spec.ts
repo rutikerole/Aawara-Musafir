@@ -205,8 +205,10 @@ test.describe('on a laptop', () => {
       await page.evaluate((x) => scrollTo(0, x * innerHeight * 4), n + 0.62)
       const over = () =>
         page.evaluate(() => {
-          if (!document.querySelector('.open-pic')) return 999
-          const [x0, x1] = (window as never as { __world: World }).__world.box
+          const w = (window as never as { __world: World }).__world
+          // The camera glides. Until it is at this stop, the page still shows the last one.
+          if (!document.querySelector('.open-pic') || Math.abs(w.at - scrollY / innerHeight / 4) > 0.01) return 999
+          const [x0, x1] = w.box
           const l = [...document.querySelectorAll('.world-foot button')].map((b) => b.getBoundingClientRect())
           return Math.round(Math.max(...l.map((r) => Math.min(r.right, x1 * innerWidth) - Math.max(r.left, x0 * innerWidth))))
         })

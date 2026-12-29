@@ -644,12 +644,15 @@ export function Now() {
   const g = glance({ ...t, night, dues })
   const nextLeg = g.leg
   const ready = (id: string) => ['booked', 'waitlisted'].includes(t.bookings.find((b) => b.leg.id === id)?.status ?? '')
+  /** A shared jeep has no ticket to get. */
+  const ticketWord = (m: Moment, none = 'Get the ticket') =>
+    m.leg && ready(m.leg.id) ? 'Show my ticket' : m.option?.book.rule === 'on-the-spot' ? 'About this ride' : none
   const soon = nextLeg && nextLeg.start - t.now < 6 * 3600_000
   const moving = Boolean(current?.leg)
   const ends = current && throughTo(current)
   /** He has said that he sits in it. Near the end the button asks if he is there. */
   const aboard = Boolean(current?.leg && t.done.has(current.key))
-  const nearly = Boolean(current?.leg && ends && !current.guess && t.now > ends.end - 45 * 60_000)
+  const nearly = Boolean(current?.leg && ends && !current.guess && t.now > ends.end - 20 * 60_000)
   const code = stateAt(t.line, t.now, t.done) ?? day?.states[0]
   const riding = whereAt(t.line, t.now, t.done).riding
   // After midnight, tonight is still last night's page.
@@ -691,12 +694,12 @@ export function Now() {
         <h1 className="huge">How do you get to {stuck.leg.to}?</h1>
       </>
     )
-  else if (free && next)
+  else if (next && (free || (rest && late)))
     head = (
       <>
         <p className="when">Nothing for {duration(until - t.now)}</p>
         <h1 className="huge">
-          {late ? 'Sleep.' : 'You are free.'} Nothing until {istTime(until)}
+          {late || hour < 7 ? 'Sleep.' : 'You are free.'} Nothing until {istTime(until)}
         </h1>
         <p className="lead">Then: {next.item.text}</p>
       </>
@@ -880,7 +883,7 @@ export function Now() {
         {main?.leg && main.start - t.now > 15 * 60_000 ? (
           // A train that has not left yet cannot be done. One tired tap must never hide it.
           <a {...link(`/tickets/${main.leg.id}`)} className="btn main">
-            {main.leg && ready(main.leg.id) ? 'Show my ticket' : 'Get the ticket'}
+            {ticketWord(main)}
           </a>
         ) : current?.leg && nearly ? (
           <button
@@ -896,7 +899,7 @@ export function Now() {
           </button>
         ) : current?.leg && aboard ? (
           <a {...link(`/tickets/${current.leg.id}`)} className="btn main">
-            {ready(current.leg.id) ? 'Show my ticket' : 'Add my ticket'}
+            {ticketWord(current, 'Add my ticket')}
           </a>
         ) : main ? (
           <button
@@ -923,7 +926,7 @@ export function Now() {
           </button>
         ) : nextLeg && !lost && istDate(nextLeg.start) === t.today ? (
           <a {...link(`/tickets/${nextLeg.leg?.id}`)} className="btn main">
-            {nextLeg.leg && ready(nextLeg.leg.id) ? 'Show my ticket' : 'Get the ticket'}
+            {ticketWord(nextLeg)}
           </a>
         ) : day && !lost ? (
           <a {...link(`/plan/${day.day}`)} className="btn main">

@@ -145,3 +145,18 @@ test('"I am on it" begins the ride and does not end it, and a late train is not 
   await page.goto('/go')
   await expect(head).not.toContainText('On the way')
 })
+
+test('once "Sleep" is ticked it says sleep until morning, not "wash and charge" and not "you are free"', async ({ page }) => {
+  await withPack(page, '2027-01-05T22:30', (p) => {
+    for (const d of p.days) for (const x of d.timeline) if (/breakfast/i.test(x.text)) x.at = '08:15'
+  })
+  const head = page.locator('main h1')
+  await expect(head).toHaveText('Sleep. Alarm for 08:15')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByText('Done. Here is the next thing.')).toBeVisible()
+  for (const t of ['2027-01-05T22:31', '2027-01-06T01:00', '2027-01-06T04:00', '2027-01-06T05:20']) {
+    await page.clock.setSystemTime(ist(t))
+    await page.goto('/go')
+    await expect(head).toHaveText(/^Sleep\. Nothing until \d\d:\d\d$/)
+  }
+})
