@@ -102,6 +102,8 @@ export interface LegOption extends Claim {
   before?: string
   /** This one still saves the day after the first choice is lost, even if the clock says it leaves earlier. */
   rescue?: boolean
+  /** It leaves from another town, and he gets there by himself first. Without this, another town means it is not his train. */
+  reach?: boolean
   /** When it has really been coming in lately, 'HH:MM', if that is not what the timetable says. */
   lately?: string
   /** The leg whose ticket already pays for this part. Nothing to buy. */

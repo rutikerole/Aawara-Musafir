@@ -1,7 +1,7 @@
 import type { BookingView } from './bookings'
 import { daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
 import { inr } from './money'
-import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, secondPart, sleepsIn, throughTo } from './planner'
+import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, nightDate, secondPart, sleepsIn, throughTo } from './planner'
 import type { Due } from './todo'
 import type { TripPack } from './types'
 
@@ -89,6 +89,13 @@ export function alarmFor(line: Moment[], m: Moment, stop: number): string {
   return istTime(stop - 45 * 60_000)
 }
 
+export const roomKey = (now: number) => `room.${nightDate(now)}`
+/** A town the plan never meant to sleep in, and the day is nearly over: the name of the place to look for a room. */
+export const needsRoom = (night: Night | null, now: number, done: ReadonlySet<string>): string => {
+  const hour = Number(istTime(now).slice(0, 2))
+  return night?.kind === 'bed' && !night.day && !night.unsure && (hour >= 15 || hour < 3) && !done.has(roomKey(now)) ? night.spot.name : ''
+}
+
 export function glance(t: {
   pack: TripPack
   line: Moment[]
@@ -166,7 +173,13 @@ export function glance(t: {
   else ride = { big: 'No more journeys', small: 'After this one the road is done.', tone: 'ok' }
 
   // A second train early in the morning: the hour to get up belongs beside the bed.
-  const wake = part?.night && part.leaves - now > HOUR && Number(istTime(part.leaves).slice(0, 2)) < 10 ? istTime(part.leaves - HOUR) : ''
+  // So does one that the plan never knew about, after a missed night train. The plan's own hour goes first.
+  const from = leg && !leg.guess ? (line.find((x) => x.key === `${leg.key}.to`)?.start ?? byWhen(line, leg)) : null
+  const said = line.some(
+    (x) => !x.leg && leg && x.end > now && x.start < leg.start && /\balarm\b|\b(get|wake) up\b|wake-up/i.test(x.item.text),
+  )
+  const up = part?.night ? part.leaves - HOUR : from !== null && !said ? from - 45 * 60_000 : null
+  const wake = up !== null && up > now && (part?.night || up - now < 14 * HOUR) && Number(istTime(up).slice(0, 2)) < 9 ? istTime(up) : ''
   let sleep: Row
   if (lost) sleep = { big: 'I do not know', small: 'First say where you are.', tone: 'now' }
   else if (!night) sleep = { big: 'I do not know', small: 'Look for a room near the station before dark.', tone: 'now' }
@@ -198,7 +211,9 @@ export function glance(t: {
             ? (stay?.area ?? '')
             : stay
               ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
-              : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 ? 'Take one now.' : 'Take one before dark.'}`,
+              : done.has(roomKey(now))
+                ? 'You have a room.'
+                : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 ? 'Take one now.' : 'Take one before dark.'}`,
       tone: mine ? 'ok' : 'plain',
     }
     if (wake) sleep.small += ` Alarm at ${wake}.`

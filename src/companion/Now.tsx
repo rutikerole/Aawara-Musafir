@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { alarmFor, dayWord, glance, RIDE, type Row } from '../core/glance'
+import { alarmFor, dayWord, glance, needsRoom, RIDE, type Row, roomKey } from '../core/glance'
 import { inr } from '../core/money'
 import {
   apart,
@@ -630,6 +630,8 @@ export function Now() {
   const rest = !current && next && istDate(next.start) !== t.today && next.start - t.now > 8 * 3600_000
   // Nothing for hours: he is free, and that is the news. What comes then stands below it.
   const free = !current && !rest && next && !next.guess && next.start - t.now > 2.5 * 3600_000
+  // A train is not "nothing until 06:10": he has to stand there before.
+  const until = next ? (byWhen(t.line, next) ?? next.start) : 0
   const main = current ?? (rest || free ? undefined : next)
   const day = t.day?.type === 'trip' ? t.day.src : (current ?? next)?.day
   const night = nightAt(t.pack, t.plan, t.line, t.now, t.done)
@@ -650,6 +652,8 @@ export function Now() {
   const before = change && t.now < change.at
   const onto = secondPart(t.line, t.now)
   const between = change && !before && t.now < (change.leaves ?? change.at + 3 * 3600_000)
+  // No room was planned for this town. Late in the day that is the one thing left to do.
+  const room = needsRoom(night, t.now, t.done)
   const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
   const hour = Number(istTime(t.now).slice(0, 2))
   const late = hour >= 22 || hour < 5
@@ -670,12 +674,20 @@ export function Now() {
         <h1 className="huge">How do you get to {stuck.leg.to}?</h1>
       </>
     )
+  else if (room && !main && !stuck)
+    head = (
+      <>
+        <p className="when">Nothing more today</p>
+        <h1 className="huge">Take a room near {room}</h1>
+        <p className="lead">None was planned here. Ask to see it first, then eat, wash and charge everything.</p>
+      </>
+    )
   else if (free && next)
     head = (
       <>
-        <p className="when">Nothing for {duration(next.start - t.now)}</p>
+        <p className="when">Nothing for {duration(until - t.now)}</p>
         <h1 className="huge">
-          {late ? 'Sleep.' : 'You are free.'} Nothing until {istTime(next.start)}
+          {late ? 'Sleep.' : 'You are free.'} Nothing until {istTime(until)}
         </h1>
         <p className="lead">Then: {next.item.text}</p>
       </>
@@ -855,6 +867,17 @@ export function Now() {
             }}
           >
             {main.leg ? 'I am on it' : 'Done'}
+          </button>
+        ) : room && !lost && !stuck ? (
+          <button
+            type="button"
+            className="btn main"
+            onClick={async () => {
+              if (await toggleCheck(`do.${roomKey(t.now)}`, true))
+                toast('Good. Sleep well.', () => toggleCheck(`do.${roomKey(t.now)}`, false))
+            }}
+          >
+            I have a room
           </button>
         ) : nextLeg && !lost && istDate(nextLeg.start) === t.today ? (
           <a {...link(`/tickets/${nextLeg.leg?.id}`)} className="btn main">

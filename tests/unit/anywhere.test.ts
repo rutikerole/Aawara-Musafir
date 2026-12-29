@@ -39,12 +39,19 @@ function faults(pack: TripPack, ops: PlanOp[], from: number): string[] {
     if (m.leg && m.option && !m.cannot) {
       if (was?.leg && was.option && m.start >= from) {
         if (m.start < was.end) out.push(`${m.leg.id} leaves ${at(m.start)} before ${was.leg.id} is over`)
-        if (apart(landing(was.leg, was.option), m.option.from)) out.push(`${m.leg.id} leaves from ${m.option.from.name}, he is elsewhere`)
+        // A train in the next town is only right if the page sends him there first, in time.
+        const sent =
+          m.option.reach &&
+          line.some((x) => x.key === `${m.key}.to` && x.start >= was!.end && x.end < m.start && x.item.place === m.option?.from.name)
+        if (!sent && apart(landing(was.leg, was.option), m.option.from))
+          out.push(`${m.leg.id} leaves from ${m.option.from.name}, he is elsewhere`)
       }
       was = m
       continue
     }
     if (m.start < from || m.item.anywhere) continue
+    // The way to that train is the one step that leads out of the town he is in.
+    if (m.key.endsWith('.to') && line.some((x) => x.option?.reach && m.key === `${x.key}.to`)) continue
     const w = whereAt(line, m.start)
     if (w.riding && !m.item.ride && m.start > w.riding.start)
       out.push(`${at(m.start)} "${m.item.text.slice(0, 50)}" while on ${w.riding.leg?.id}`)

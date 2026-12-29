@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildPlan, choices, isOver, landing, moments, type PlanOp, setDelay, setOption } from '../../src/core/planner'
+import { istTime } from '../../src/core/clock'
+import { glance, needsRoom, roomKey } from '../../src/core/glance'
+import { buildPlan, choices, focusAt, isOver, landing, moments, nightAt, type PlanOp, setDelay, setOption } from '../../src/core/planner'
 import { dueList } from '../../src/core/todo'
 import type { TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
@@ -98,5 +100,106 @@ describe.each(trips)('after a change, on the %s trip', (_, pack) => {
     const plan = buildPlan(pack, [])
     expect(isOver(plan, base, last.end - HOUR, none)).toBe(false)
     expect(isOver(plan, base, last.end + 25 * HOUR, none)).toBe(true)
+  })
+
+  it('a way that starts or ends at another station brings its own step to get there', () => {
+    const km = (a: { lat?: number | null; lng?: number | null }, b: { lat?: number | null; lng?: number | null }) =>
+      a.lat == null || b.lat == null
+        ? 0
+        : Math.hypot((a.lat - b.lat) * 110.6, ((a.lng ?? 0) - (b.lng ?? 0)) * 111.3 * Math.cos((a.lat * Math.PI) / 180))
+    let to = 0
+    let out = 0
+    for (const m of legs)
+      m.leg?.planB.forEach((o, i) => {
+        const after = line(setOption([], m.leg?.id ?? '', i + 1))
+        const ride = after.find((x) => x.leg?.id === m.leg?.id)
+        if (!m.leg || !ride || ride.cannot || ride.guess || o.mode === 'cab') return
+        const name = `${m.leg.id}, ${o.name}`
+        const go = after.find((x) => x.key === `${ride.key}.to`)
+        const d = km(m.leg.primary.from, o.from)
+        if (d > 3 && d < 110) {
+          to++
+          expect(go?.item.text, name).toContain(o.from.name)
+          expect(go?.end ?? 0, `${name}: there in time`).toBeLessThanOrEqual(ride.start)
+        }
+        const on = after.find((x) => x.key === `${ride.key}.out`)
+        if (on) {
+          out++
+          expect(on.start, name).toBeGreaterThanOrEqual(ride.end)
+          // Never towards a place he only sees after another ride.
+          const next = after.find((x) => x.leg && x.n > ride.n)
+          if (next) expect(on.start, name).toBeLessThan(next.start)
+        }
+      })
+    if (pack.legs.length > 40) expect(Math.min(to, out)).toBeGreaterThan(5)
+  })
+
+  it('no step speaks of a train he no longer takes', () => {
+    for (const m of legs)
+      m.leg?.planB.forEach((_, i) => {
+        const id = m.leg?.id ?? ''
+        const plan = buildPlan(pack, setOption([], id, i + 1))
+        const kept = new Set(
+          pack.legs.flatMap((l) => ((plan.options[l.id] ?? 0) > 0 || plan.covered.has(l.id) ? [] : [l.primary.number])),
+        ).add(m.leg?.planB[i]?.number)
+        for (const x of moments(pack, plan))
+          if (!x.leg && m.leg?.primary.number && !kept.has(m.leg.primary.number))
+            expect(x.item.text, `${id} ${i + 1}`).not.toContain(m.leg.primary.number)
+      })
+  })
+
+  it('every place in every way out has a point on the map', () => {
+    for (const l of pack.legs)
+      for (const o of [l.primary, ...l.planB])
+        for (const p of [o.from, o.to]) if (pack.legs.length > 40) expect(p.lat, `${l.id}: ${p.name}`).not.toBeNull()
+  })
+
+  it('the alarm rings before the first step of the morning, and a room comes before "free"', () => {
+    let rang = 0
+    let rooms = 0
+    for (const m of legs)
+      m.leg?.planB.forEach((_, i) => {
+        for (const later of [0, 1]) {
+          const plan = buildPlan(pack, setOption([], m.leg?.id ?? '', i + 1, later))
+          const after = moments(pack, plan)
+          const at = m.start + 15 * 60_000
+          const focus = focusAt(after, at, none)
+          const night = nightAt(pack, plan, after, at, none)
+          const g = glance({ pack, line: after, now: at, done: none, focus, night, bookings: [], beds: new Map(), dues: [] })
+          const wake = g.sleep.small.match(/Alarm at (\d\d:\d\d)/)?.[1]
+          if (night?.kind === 'bed' && wake) {
+            rang++
+            const first = after.find(
+              (x) => (x.leg || x.item.kind === 'move') && x.start > at + 3 * HOUR && istTime(x.start) < '12:00' && x.start < at + 20 * HOUR,
+            )
+            if (first)
+              expect(wake <= istTime(first.start), `${m.leg?.id} ${i + 1}: alarm ${wake}, ${istTime(first.start)} ${first.item.text}`).toBe(
+                true,
+              )
+          }
+          const room = needsRoom(night, at, none)
+          if (room) {
+            rooms++
+            expect(needsRoom(night, at, new Set([roomKey(at)])), 'ticked').toBe('')
+          }
+        }
+      })
+    if (pack.legs.length > 40) expect(Math.min(rang, rooms)).toBeGreaterThan(3)
+  })
+
+  it('nobody is sent to look at a fort in the middle of the night', () => {
+    for (const m of legs)
+      for (const mins of [180, 360, 600]) {
+        const after = line(setDelay([], m.leg?.id ?? '', mins, 'way'))
+        for (const [i, x] of after.entries()) {
+          const next = after[i + 1]
+          const hour = Number(istTime(x.start).slice(0, 2))
+          if (x.leg || x.item.kind !== 'move' || (hour < 19 && hour >= 5) || base.some((b) => b.key === x.key && b.start === x.start))
+            continue
+          // To his bed is always right.
+          if (/to your bed/.test(x.item.text)) continue
+          expect(next?.item.kind === 'see' && next.day === x.day && !next.leg, `${m.leg?.id} ${mins} late: ${x.item.text}`).toBe(false)
+        }
+      }
   })
 })
