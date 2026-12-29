@@ -22,8 +22,8 @@ See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go
 
 ## Still to do
 
-1. Photos: two editors are choosing them. Look at every pick, make `-s` and `-l` WebP files, fill `src/data/photos/photos.json`, check them in the world and in the credits.
-2. Icons and share image: done.
+1. The tester's findings are fixed, each with a test (`tests/unit/broken-day.test.ts`, `safe.test.ts`, `tests/e2e/road.spec.ts`).
+2. Photos: 87 picks for 28 states are in `src/data/photos/raw-a.json` and `raw-b.json`. Look at every pick, make `-s` and `-l` WebP files, fill `src/data/photos/photos.json`, check them in the world and in the credits.
 3. Film phone and desktop once more after the photos are in. (Scenes reviewed in grey; each now has its own framing.)
 4. Map compared with the Survey of India 2026 sheet: done, see decision 19.
 5. Fresh critics, two rounds in a row. **No scores yet.**

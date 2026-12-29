@@ -14,3 +14,9 @@ Read this before every round of work.
 - **Look at the scenes in grey, side by side.** In colour the 28 states looked different. In grey it was one camera, 28 times. Each place now has its own framing in `src/world/shots.ts`.
 - **Check the camera before the scene.** The quick photo tool shot before the last ink had printed, so it showed a gold roof that no visitor would ever see. Wait for the finished print.
 - **A paper card is a screen too.** It listed backup trains that leave before the one just missed, and dropped the warning beside an uncertain number.
+- **Break the day, not just the code.** A tester who missed trains, changed trains and filled the disk found in two hours what 95 passing tests had not: the rescue button offered tomorrow's train. Now a test breaks every leg of the real trip in turn.
+- **Check that a test can fail.** The old "phone is full" test used a browser switch that did nothing. It had always passed, and it had never tested anything.
+- **Two screens, one truth.** Whenever the same fact is stored twice (the booked train and the planned train), some day they will disagree. Store it once.
+- **"Saved" must be true of the thing on the screen.** A box drawn before the rescued number arrived stayed empty, and typing there would have wiped it. Boxes now follow the saved value until they are touched.
+- **Run the hard tests on a busy machine, several times.** That empty box only showed up when everything ran at once.
+- **An error screen must sit outside the part that can break.** The first one was inside it.
