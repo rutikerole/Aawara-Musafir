@@ -130,7 +130,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] F5 The keyboard lost its place when a label opened or the box closed. Arrow keys go from state to state. The focus ring is seen on every ground.
 - [x] F6 At 360 pixels every caption lay over its photograph, by up to 112 pixels. None does now, at any length.
 - [x] F7 On its side: the red button stays over photographs, the long name leaves the tower alone. On a very wide screen the small print is larger.
-- [ ] F8 The weakest scenes: a falling river, the grassland, the end of the delta, the last two of the east.
+- [x] F8 The weakest scenes rebuilt: a horseshoe of falling water, a rhino that stops and looks, five streams that fall, a bridge with a far bank, sleeping stone gods, a painted truck, a dawn aarti, a steam train in the snow. And the flat prints with them.
 - [ ] F9 The weakest photographs.
 
 **Only the traveller**

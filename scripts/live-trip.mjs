@@ -68,8 +68,15 @@ const watch = (p) => {
 context.on('page', watch)
 let page = await context.newPage()
 
+/** A button may load the page anew. It has two seconds to be back. Empty after that is a fault. */
+const look = async () => {
+  await page
+    .waitForFunction(() => (document.querySelector('main')?.innerText ?? '').trim().length >= 30, null, { timeout: 2000 })
+    .catch(() => {})
+  return read()
+}
 /** Everything a careful reader would stumble over, on whatever page is open. */
-const look = () =>
+const read = () =>
   page.evaluate((small) => {
     const bad = []
     const main = document.querySelector('main') ?? document.body
