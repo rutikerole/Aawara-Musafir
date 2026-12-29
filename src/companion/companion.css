@@ -156,7 +156,7 @@ h3 {
 .chip {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 48px;
   padding: 2px 11px;
   font-weight: 600;
   font-size: 0.95rem;
@@ -228,7 +228,7 @@ details > :not(summary) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 36px;
+  min-height: 48px;
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--soft);
@@ -271,7 +271,7 @@ details > :not(summary) {
 }
 .dep-times {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr));
   gap: 8px;
 }
 .dep-times small,
@@ -1069,7 +1069,8 @@ input:not([type="checkbox"]):not([type="file"]) {
   position: fixed;
   z-index: 60;
   left: 50%;
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  /* above the big buttons: a message must never sit on the thing he wants to press */
+  bottom: calc(166px + env(safe-area-inset-bottom));
   transform: translate(-50%, 24px);
   opacity: 0;
   pointer-events: none;
@@ -1083,7 +1084,16 @@ input:not([type="checkbox"]):not([type="file"]) {
   transition: 0.2s;
   line-height: 1.25;
 }
+.toast button {
+  min-height: 48px;
+  margin: -8px -8px -8px 12px;
+  padding: 0 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  color: inherit;
+}
 .toast[data-on="true"] {
+  pointer-events: auto;
   transform: translate(-50%, 0);
   opacity: 1;
 }
@@ -1652,4 +1662,33 @@ input.title:not([type="checkbox"]) {
 .due .check {
   border-left: 8px solid var(--red);
   padding-left: 12px;
+}
+/* Three places, one line each. */
+.map-card.near a {
+  display: grid;
+  grid-template-columns: 5.2em 1fr auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid var(--rule);
+}
+.map-card.near b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bed-form {
+  display: grid;
+  gap: 8px;
+}
+/* A short phone: the train's times matter more than a big headline. */
+@media (max-height: 720px) {
+  .now h1.huge {
+    font-size: 1.62rem;
+  }
+  .now .dep .stick {
+    display: none;
+  }
 }

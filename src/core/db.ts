@@ -52,6 +52,8 @@ export interface TicketRow {
   /** Which option of the leg was booked: 0 = first choice, 1.. = plan B. */
   option: number
   files: string[]
+  /** Files he took off. They stay on the phone until he says to delete them for good. */
+  gone?: string[]
   updatedAt: number
 }
 export type BodyKind = 'water' | 'meal' | 'sleep' | 'energy' | 'ill'

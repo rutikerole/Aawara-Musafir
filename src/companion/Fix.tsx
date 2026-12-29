@@ -1,7 +1,19 @@
 import { useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
-import { buildPlan, legsInHand, type Moment, moments, optionName, repairs, setDelay, setOption, type Way, waysOn } from '../core/planner'
+import {
+  buildPlan,
+  legsInHand,
+  type Moment,
+  moments,
+  optionName,
+  plainName,
+  repairs,
+  setDelay,
+  setOption,
+  type Way,
+  waysOn,
+} from '../core/planner'
 import { Sheet, Top, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { setOps, useTrip } from './store'
@@ -24,11 +36,17 @@ export function Ways({
   const [more, setMore] = useState(false)
   if (!m.leg) return null
   const leg = m.leg
-  const list = waysOn(t.pack, leg, m.date, after, not)
+  const list = waysOn(t.pack, leg, m.date, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number })
   const day = istDate(t.now)
   const take = async (w: Way) => {
     await setOps(setOption(t.ops, leg.id, w.option, w.later))
-    toast(`Changed to ${optionName(w.o)}. The rest of the plan moved with it.`)
+    const line = moments(t.pack, buildPlan(t.pack, setOption(t.ops, leg.id, w.option, w.later)))
+    const stuck = line.find((x) => x.cannot && x.start > t.now && x.start < t.now + 3 * 86_400_000)
+    toast(
+      stuck?.leg
+        ? `Changed to ${plainName(w.o)}. Now ${stuck.leg.from} to ${stuck.leg.to} needs a new way too.`
+        : `Changed to ${plainName(w.o)}. The rest of the plan moved with it.`,
+    )
     onTaken?.()
   }
   if (!list.length)
@@ -39,12 +57,16 @@ export function Ways({
         const on = w.leaves === null ? day : istDate(w.leaves)
         return (
           <div key={`${w.option}.${w.later}`} className="option">
-            <b>{optionName(w.o)}</b>
+            <b>{plainName(w.o)}</b>
             <span>
-              {w.leaves === null ? 'Goes when it is full, or no time is published' : `Leaves ${istTime(w.leaves)}`}
+              {w.leaves === null
+                ? w.later
+                  ? 'Tomorrow, after sunrise'
+                  : 'Goes when it is full, or no time is published'
+                : `Leaves ${istTime(w.leaves)}`}
               {on !== day && <b> on {prettyDate(on)}</b>}
               {w.leaves !== null && on === day && w.leaves > t.now && `, in ${duration(w.leaves - t.now)}`}
-              {w.arrives !== null && `. There at ${istTime(w.arrives)}`}
+              {w.arrives !== null && `. ${w.o.onward ? 'There about' : 'There at'} ${istTime(w.arrives)}`}
               {w.arrives !== null && istDate(w.arrives) !== on && ` on ${prettyDate(istDate(w.arrives))}`}
               {w.o.fare?.lowInr ? `. About ₹${w.o.fare.lowInr}${w.o.fare.highInr ? `–${w.o.fare.highInr}` : ''}` : ''}
             </span>
@@ -89,7 +111,8 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
     const line = moments(t.pack, buildPlan(t.pack, ops))
     const me = line.find((x) => x.leg?.id === m.leg?.id)
     const next = me && line.find((x) => x.leg && x.start > m.start && x.leg.id !== m.leg?.id)
-    if (next?.cannot) toast('Then the next one is gone. Here is what still goes.')
+    if (next?.cannot?.why === 'dark') toast(`Too late in the day to start for ${next.leg?.to}. Here is what to do.`)
+    else if (next?.cannot) toast('Then the next one is gone. Here is what still goes.')
     else if (next && me) toast(`Still fine. You have ${duration(next.start - me.end)} before the next one leaves.`)
     else toast('Changed.')
     onClose()
@@ -151,11 +174,11 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
       )}
       {m?.leg && (which === 'ahead' || what === 'missed') && (
         <>
-          <p className="howto">
-            <b>Right now:</b> {m.leg.ifItBreaks}
-          </p>
           <h3>{which === 'gone' ? 'What still goes' : 'Other ways there'}</h3>
           <Ways m={m} after={Math.max(t.now, m.cannot ? m.cannot.arrives + 30 * 60_000 : 0)} not={here} onTaken={onClose} />
+          <p className="howto">
+            <b>What I noted before you left:</b> {m.leg.ifItBreaks}
+          </p>
           {which === 'ahead' && !m.cannot && (
             <>
               <h3>It is only late</h3>

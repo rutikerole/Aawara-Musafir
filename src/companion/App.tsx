@@ -1,12 +1,13 @@
 import { Component, type ReactNode, useEffect, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
-import { duration, isNight, now } from '../core/clock'
-import { askToPersist, layBallast } from '../core/db'
+import { duration, isNight, now, prettyDate } from '../core/clock'
+import { askToPersist, db, layBallast } from '../core/db'
 import { rescueAll } from '../core/journal'
 import { fetchPack, packLink, savePack } from '../core/pack'
 import { stateAt } from '../core/planner'
 import { replayTyped } from '../core/typed'
+import { FileImg } from '../ui/FileView'
 import { shareOrSave, Toasts, toast } from '../ui/kit'
 import { go, link, usePath } from '../ui/router'
 import { Label, Matchstick } from '../ui/Walker'
@@ -20,7 +21,7 @@ import { Paper } from './Paper'
 import { DayView, PlanView, Truth } from './PlanView'
 import { Body, Lists, Money, QuickLog } from './Self'
 import { SyncView } from './Sync'
-import { TripContext, useOnline, useTripValue } from './store'
+import { TripContext, useLive, useOnline, useTripValue } from './store'
 import { Ticket, Tickets } from './Tickets'
 import './companion.css'
 
@@ -65,6 +66,32 @@ function useScannedTrip() {
   return state
 }
 
+/** His own pages open without the trip file. They are his, whatever happened to the plan. */
+function MyPages() {
+  const pages = useLive(async () =>
+    (await db.journal.orderBy('id').toArray()).filter((e) => e.text || e.title || e.photos.length || e.voice.length),
+  )
+  if (!pages?.length) return null
+  return (
+    <details className="block mine-pages">
+      <summary>
+        Read your journal: {pages.length} {pages.length === 1 ? 'page' : 'pages'}
+      </summary>
+      {pages.map((e) => (
+        <article key={e.id} className="block">
+          <p className="kicker">{prettyDate(e.id)}</p>
+          {e.title && <h2>{e.title}</h2>}
+          <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>
+          {e.photos.map((p) => (
+            <FileImg key={p.fileId} id={p.fileId} alt={p.caption || 'Your photo'} />
+          ))}
+          {e.voice.length > 0 && <p className="dim">{e.voice.length} voice notes. They play once your trip file is loaded.</p>}
+        </article>
+      ))}
+    </details>
+  )
+}
+
 function Welcome({ state }: { state: string }) {
   return (
     <main className="page welcome">
@@ -79,9 +106,10 @@ function Welcome({ state }: { state: string }) {
           <h1>This box belongs to one traveller</h1>
           {state !== 'idle' && <p className="warn">{state}</p>}
           <p className="lead">Is it yours? Scan the code on your laptop, or load the trip file.</p>
-          <PackIn label="Load my trip file" />
+          <MyPages />
+          <PackIn label="Load my trip file" main />
           <BackupIn>Bring back a backup</BackupIn>
-          <a {...link('/')} className="btn wide main">
+          <a {...link('/')} className="btn wide">
             I just want to walk along
           </a>
           <a {...link('/help')} className="quiet">

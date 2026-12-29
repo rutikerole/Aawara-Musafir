@@ -117,7 +117,8 @@
 html {
   background: var(--bg);
   color: var(--fg);
-  font: 400 18px / 1.45 var(--body);
+  /* 18 px, or more if he asked his phone for bigger letters */
+  font: 400 112.5% / 1.45 var(--body);
   -webkit-text-size-adjust: 100%;
   overscroll-behavior-y: none;
   scrollbar-gutter: stable;

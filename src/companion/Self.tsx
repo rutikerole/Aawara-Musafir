@@ -80,7 +80,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
         onSubmit={async (e) => {
           e.preventDefault()
           const n = Number(amount)
-          if (!(n > 0)) return
+          if (!(n > 0)) return amount && toast('Write what you spent, without a minus.')
           await db.money.add({ at: now(), amount: n, tag, note: '', cash: true })
           setAmount('')
           toast(`${inr(n)} on ${tag.toLowerCase()}`)
@@ -88,7 +88,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
       >
         <input
           value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+          onChange={(e) => setAmount(e.target.value.replace(/[^\d.-]/g, ''))}
           inputMode="decimal"
           placeholder="₹"
           aria-label="Amount in rupees"

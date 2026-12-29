@@ -41,7 +41,9 @@ interface View {
   k: number
 }
 const PAPER = '#fff3d6'
-const MAX = 420
+const MAX = 1100
+/** About two kilometres across a phone: he sees the next few streets. */
+const NEAR = 620
 const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
 
 const paths = new Map<string, Path2D>()
@@ -465,7 +467,7 @@ export function MapView() {
   useEffect(() => () => navigator.geolocation?.clearWatch(watch.current), [])
   const locate = () => {
     if (me) {
-      fitMe({ x: project(...me.at)[0], y: project(...me.at)[1], k: Math.max(view.current?.k ?? 1, 60) })
+      fitMe({ x: project(...me.at)[0], y: project(...me.at)[1], k: Math.max(view.current?.k ?? 1, NEAR) })
       return
     }
     if (!navigator.geolocation) return toast('This phone will not share its position.')
@@ -475,12 +477,41 @@ export function MapView() {
       (p) => {
         const at: [number, number] = [p.coords.latitude, p.coords.longitude]
         setMe({ at, acc: p.coords.accuracy })
-        if (first) fitMe({ x: project(...at)[0], y: project(...at)[1], k: 60 })
+        if (first) fitMe({ x: project(...at)[0], y: project(...at)[1], k: NEAR })
         first = false
       },
       (e) => toast(e.code === 1 ? 'Location is switched off for this app.' : 'No position yet. Go outside and try again.'),
       { enableHighAccuracy: true, timeout: 45_000, maximumAge: 30_000 },
     )
+  }
+  // The three places he may need from where he stands, nearest facts first.
+  const around = useMemo(() => {
+    if (!me) return []
+    const out: { what: string; name: string; at: [number, number] }[] = []
+    const next = t.focus.next ?? t.focus.current
+    if (next?.item.lat != null && next.item.lng != null)
+      out.push({ what: 'Next', name: next.item.place || next.item.text, at: [next.item.lat, next.item.lng] })
+    const bed = t.day?.type === 'trip' ? t.day.src.stay : undefined
+    if (bed?.lat != null && bed.lng != null && !/^(your )?berth/i.test(bed.area))
+      out.push({ what: 'Tonight', name: bed.area, at: [bed.lat, bed.lng] })
+    let best: { d: number; name: string; at: [number, number] } | undefined
+    for (const s of Object.values(t.pack.streets ?? {}) as Streets[]) {
+      if (kmBetween(me.at, s.at as [number, number]) > 30) continue
+      const lat = 1 / 111_320
+      const lng = lat / Math.cos((s.at[0] * Math.PI) / 180)
+      for (const [kind, x, y, name] of s.pois) {
+        if (kind !== 'h') continue
+        const at: [number, number] = [s.at[0] + y * lat, s.at[1] + x * lng]
+        const d = kmBetween(me.at, at)
+        if (!best || d < best.d) best = { d, name: name || 'Hospital', at }
+      }
+    }
+    if (best) out.push({ what: 'Hospital', name: best.name, at: best.at })
+    return out
+  }, [me, t.focus, t.day, t.pack.streets])
+  const away = (at: [number, number]) => {
+    const d = me ? kmBetween(me.at, at) : 0
+    return d < 1 ? `${Math.round(d * 100) * 10} m` : `${d.toFixed(d < 20 ? 1 : 0)} km`
   }
   const sel = pick?.type === 'stop' ? pick.stop : pick?.type === 'spot' ? pick.spot : null
   const far = sel && me ? kmBetween(me.at, sel.at) : null
@@ -517,6 +548,18 @@ export function MapView() {
           {me ? 'Me' : 'Find me'}
         </button>
       </div>
+      {!pick && close && around.length > 0 && (
+        <section className="map-card near">
+          {around.map((a) => (
+            <a key={a.what} href={`geo:${a.at.join(',')}?q=${a.at.join(',')}(${encodeURIComponent(a.name)})`}>
+              <small>{a.what}</small>
+              <b>{a.name}</b>
+              <span>{away(a.at)}</span>
+            </a>
+          ))}
+          <p className="dim">Straight line. The walk is longer. Tap one for directions.</p>
+        </section>
+      )}
       {pick?.type === 'stop' && (
         <section className="map-card">
           <p className="dim">
@@ -610,9 +653,20 @@ function streets(g: CanvasRenderingContext2D, s: Streets, v: View, W: number, H:
     w: ['W', '#2b7f96'],
     c: ['P', '#24478f'],
   }
-  for (const [kind, x, y, name] of s.pois) {
+  // Hospitals first. A mark or a name that would sit on another one waits until he comes closer.
+  const taken: [number, number, number, number][] = []
+  const free = (x: number, y: number, w: number, h: number) => {
+    if (taken.some(([a, b, c, d]) => x < a + c && x + w > a && y < b + d && y + h > b)) return false
+    taken.push([x, y, w, h])
+    return true
+  }
+  const first = 'hspcabw'
+  for (const [kind, x, y, name] of [...s.pois].sort((a, b) => first.indexOf(a[0]) - first.indexOf(b[0]))) {
     const m = MARK[kind]
     if (!m) continue
+    const X = (ox + x * u - v.x) * v.k
+    const Y = (oy - y * u - v.y) * v.k
+    if (Math.abs(X) > W || Math.abs(Y) > H || !free(X - 9, Y - 9, 18, 18)) continue
     g.save()
     g.translate(ox + x * u, oy - y * u)
     g.scale(1 / v.k, 1 / v.k)
@@ -624,13 +678,15 @@ function streets(g: CanvasRenderingContext2D, s: Streets, v: View, W: number, H:
     g.font = '800 11px Anek, system-ui, sans-serif'
     g.textAlign = 'center'
     g.fillText(m[0], 0, 4)
-    if (name && v.k > 150) {
-      g.font = '600 11px Anek, system-ui, sans-serif'
+    g.font = '600 12px Anek, system-ui, sans-serif'
+    const long = name && name.length > 26 ? `${name.slice(0, 24)}…` : name
+    const wide = long ? g.measureText(long).width : 0
+    if (long && v.k > (kind === 'h' ? 150 : 420) && free(X - wide / 2 - 3, Y + 11, wide + 6, 15)) {
       g.lineWidth = 3
       g.strokeStyle = night ? '#0b1026' : PAPER
-      g.strokeText(name, 0, 22)
+      g.strokeText(long, 0, 22)
       g.fillStyle = night ? '#fdf0d0' : m[1]
-      g.fillText(name, 0, 22)
+      g.fillText(long, 0, 22)
     }
     g.restore()
   }

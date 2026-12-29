@@ -11,7 +11,7 @@ import type { TripPack } from './types'
 const PLAN = 'aawara.boat.plan'
 const REST = 'aawara.boat.rest'
 const TABLES = ['tickets', 'papers', 'money', 'body', 'checks'] as const
-const KV = ['ops', 'opsPast', 'opsAt', 'thrown', 'recovery', 'backupAt', 'syncPhrase']
+const KV = ['ops', 'opsPast', 'opsAt', 'thrown', 'recovery', 'backupAt', 'syncPhrase', 'beds']
 
 type Rows = Partial<Record<(typeof TABLES)[number] | 'kv', unknown[]>>
 export interface Boat {

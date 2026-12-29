@@ -118,17 +118,18 @@ export function useTyped(saved: string): [string, (v: string) => void] {
   return [typed ?? saved, set]
 }
 
-export function toast(msg: string) {
-  window.dispatchEvent(new CustomEvent('toast', { detail: msg }))
+export function toast(msg: string, undo?: () => void) {
+  window.dispatchEvent(new CustomEvent('toast', { detail: { msg, undo } }))
 }
 export function Toasts() {
-  const [msg, set] = useState('')
+  const [{ msg, undo }, set] = useState<{ msg: string; undo?: () => void }>({ msg: '' })
   useEffect(() => {
     let id = 0
     const f = (e: Event) => {
-      set((e as CustomEvent<string>).detail)
+      const d = (e as CustomEvent<{ msg: string; undo?: () => void }>).detail
+      set(d)
       clearTimeout(id)
-      id = window.setTimeout(() => set(''), 3600)
+      id = window.setTimeout(() => set({ msg: '' }), d.undo ? 9000 : 3600)
     }
     window.addEventListener('toast', f)
     return () => window.removeEventListener('toast', f)
@@ -136,6 +137,17 @@ export function Toasts() {
   return (
     <div className="toast" role="status" data-on={Boolean(msg)}>
       {msg}
+      {undo && (
+        <button
+          type="button"
+          onClick={() => {
+            undo()
+            set({ msg: '' })
+          }}
+        >
+          Undo
+        </button>
+      )}
     </div>
   )
 }

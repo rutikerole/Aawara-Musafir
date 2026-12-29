@@ -5,12 +5,14 @@ import { type Leg, type LegOption, STATE_CODES, type TripDay, type TripPack } fr
 const START = '2026-12-31'
 const ORDER = [...STATE_CODES].sort()
 
+/** Every town has its own place on the map, about 100 km from the last one. */
+export const town = (n: number) => ({ name: `Town ${n}`, lat: 8 + n * 0.9, lng: 78 })
 const opt = (n: number, date: string, over: Partial<LegOption> = {}): LegOption => ({
   mode: 'train',
   name: `Test Express ${n}`,
   number: String(90000 + n),
-  from: { name: `Town ${n}`, lat: 20, lng: 78 },
-  to: { name: `Town ${n + 1}`, lat: 21, lng: 79 },
+  from: town(n % 100),
+  to: town((n % 100) + 1),
   dep: '14:00',
   arr: '20:00',
   arrDayOffset: 0,
@@ -81,8 +83,8 @@ export function fixture(): TripPack {
       ],
       stay: {
         area: `Station road ${day}`,
-        lat: 21,
-        lng: 79,
+        lat: town(day + 1).lat,
+        lng: 78,
         priceInr: [500, 900],
         ifNoRoom: 'Waiting room.',
         confidence: 'unverified',

@@ -87,6 +87,7 @@ for (const f of mine.legFixes ?? []) {
   else bad(`second look at ${f.leg} ${f.name ?? f.number ?? f.mode} matches nothing`)
 }
 for (const [id, t] of Object.entries(mine.legBreaks ?? {})) legs.find((l) => l.id === id).ifItBreaks = t
+for (const [id, t] of Object.entries(mine.latest ?? {})) legs.find((l) => l.id === id).latest = t
 for (const [id, order] of Object.entries(mine.firstB ?? {})) {
   const l = legs.find((x) => x.id === id)
   const at = (o) => order.findIndex((k) => k === o.number || k === o.name) + 1 || 99
@@ -133,6 +134,7 @@ const mark = (d) => {
   const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3)
   const line = d.timeline.map((t) => {
     const c = { ...t }
+    if (c.kind === 'admin' && /\b(Tatkal|IRCTC|NTES|RailOne|Check in for both flights)\b/.test(c.text)) c.anywhere = true
     if (/^(A plan choice|Your own timing)/.test(c.howToCheck ?? '')) {
       c.choice = true
       delete c.howToCheck

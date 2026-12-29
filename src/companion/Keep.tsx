@@ -298,9 +298,9 @@ export function Keep() {
   )
 }
 
-export function PackIn({ label }: { label: string }) {
+export function PackIn({ label, main }: { label: string; main?: boolean }) {
   return (
-    <label className="btn wide">
+    <label className={main ? 'btn wide main' : 'btn wide'}>
       {label}
       <input
         type="file"

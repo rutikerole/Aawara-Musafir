@@ -420,3 +420,103 @@ test('a trip file from something else is refused kindly', async ({ page }) => {
   await page.setInputFiles('input[type=file] >> nth=0', { ...PACK, buffer: Buffer.from('{"hello":1}') })
   await expect(page.locator('body')).toContainText('This is not a trip pack.')
 })
+
+test('a train that has not left cannot be ticked away, and a wrong Done comes back', async ({ page }) => {
+  await open(page, '2027-01-02T08:50')
+  const head = page.locator('main h1.huge')
+  const before = await head.innerText()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(head).not.toHaveText(before)
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(head).toHaveText(before)
+  // However often he taps, the 14:00 stays.
+  for (let i = 0; i < 6; i++) {
+    const done = page.getByRole('button', { name: 'Done', exact: true })
+    if (!(await done.count())) break
+    await done.click()
+    await page.waitForTimeout(150)
+  }
+  await expect(page.locator('main')).toContainText('14:00')
+  await expect(page.getByRole('link', { name: 'Show my ticket' }).last()).toBeVisible()
+})
+
+test('a ticket file taken off by mistake comes back, now or later', async ({ page }) => {
+  await open(page, '2027-01-02T08:50')
+  await page.goto('/tickets/T3')
+  await page.setInputFiles('main input[type=file] >> nth=0', {
+    name: 'ticket.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test'),
+  })
+  const file = page.locator('main').getByRole('link', { name: 'Open ticket.pdf' })
+  await expect(file).toBeVisible()
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(file).toBeVisible()
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.locator('.toast')).toContainText('Taken off this ticket')
+  await page.reload()
+  await page.getByText('Taken off: 1').click()
+  await page.getByRole('button', { name: 'Put it back' }).click()
+  await expect(page.getByRole('button', { name: 'Remove' })).toBeVisible()
+})
+
+test('a ticket for a day he dropped stays in Tickets until he has cancelled it', async ({ page }) => {
+  await open(page, '2027-01-09T12:00')
+  await page.goto('/tickets/T12')
+  await page.getByRole('button', { name: 'Booked', exact: true }).click()
+  await page.evaluate(
+    () =>
+      new Promise<void>((ok, no) => {
+        const r = indexedDB.open('aawara')
+        r.onsuccess = () => {
+          const t = r.result.transaction('kv', 'readwrite')
+          t.objectStore('kv').put({ k: 'ops', v: [{ kind: 'cut', id: 'x', cutId: 'c12' }] })
+          t.oncomplete = () => ok()
+          t.onerror = () => no(t.error)
+        }
+        r.onerror = () => no(r.error)
+      }),
+  )
+  await page.goto('/tickets')
+  await expect(page.locator('main')).toContainText('Not in your plan any more')
+  await page.goto('/tickets/T12')
+  await page.getByRole('button', { name: 'I cancelled it' }).click()
+  await expect(page.locator('.toast')).toContainText('Marked as cancelled')
+  await page.goto('/tickets')
+  await expect(page.locator('main')).not.toContainText('Not in your plan any more')
+})
+
+test('his words can be read even when the trip file is gone', async ({ page }) => {
+  await open(page, '2027-01-02T20:00')
+  await page.goto('/journal/2027-01-02')
+  await page.locator('main textarea').first().fill('The tea seller knew my name.')
+  await page.waitForTimeout(900)
+  await page.evaluate(
+    () =>
+      new Promise<void>((ok) => {
+        for (const k of Object.keys(localStorage)) localStorage.removeItem(k)
+        const r = indexedDB.open('aawara')
+        r.onsuccess = () => {
+          const t = r.result.transaction('kv', 'readwrite')
+          t.objectStore('kv').delete('pack')
+          t.oncomplete = () => ok()
+        }
+      }),
+  )
+  await page.goto('/go')
+  await page.getByText('Read your journal: 1 page').click()
+  await expect(page.getByText('The tea seller knew my name.')).toBeVisible()
+})
+
+test('his hotel is saved for the night and stays after a restart', async ({ page }) => {
+  await open(page, '2027-01-02T20:30')
+  await page.getByRole('button', { name: 'Save my hotel' }).click()
+  await page.getByLabel('Hotel name').fill('Hotel Sample')
+  await page.getByLabel('Hotel phone').fill('00000 00000')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByLabel('Hotel name')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('Hotel Sample')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Call the hotel/ })).toHaveAttribute('href', 'tel:0000000000')
+})

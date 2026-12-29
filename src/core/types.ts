@@ -78,6 +78,8 @@ export interface LegOption extends Claim {
   book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null; openNow?: boolean }
   fog?: { status: 'not-listed' | 'cancelled' | 'partly-cancelled' | 'unknown' | 'n/a'; note?: string | null } | null
   seatsSeen?: string | null
+  /** `to` is only where he changes. This is where and about when the whole journey ends. */
+  onward?: { to?: { name: string; lat: number; lng: number }; arr?: string; arrDayOffset?: number }
   /** This one still saves the day after the first choice is lost, even if the clock says it leaves earlier. */
   rescue?: boolean
   /** Legs that need no travelling once this option is taken, because it already goes there. */
@@ -90,6 +92,8 @@ export interface Leg {
   /** Only travelled when this cut was chosen. */
   cutId?: string
   day: number
+  /** For a road with no timetable: after this time of day he must not set out any more. */
+  latest?: string
   date: string
   from: string
   to: string
@@ -114,6 +118,8 @@ export interface TimelineItem extends Claim {
   legId?: string | null
   /** The state this place lies in, worked out from its coordinates when the pack is made. */
   state?: StateCode
+  /** Done on the phone, so it does not matter where he is. */
+  anywhere?: boolean
   /** A suggestion of ours (sleep, eat, wash), not a fact about the world. It carries no trust mark. */
   choice?: boolean
 }

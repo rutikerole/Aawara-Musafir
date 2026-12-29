@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
 import { duration, prettyDate } from '../core/clock'
-import type { TicketStatus } from '../core/db'
+import type { TicketRow, TicketStatus } from '../core/db'
 import { addFile } from '../core/journal'
-import { leaves, optionName, setOption } from '../core/planner'
+import { leaves, legOf, optionName, setOption, strays } from '../core/planner'
 import { moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped } from '../core/typed'
 import { FileCard } from '../ui/FileView'
@@ -44,7 +44,7 @@ function Line({ b, now }: { b: BookingView; now: number }) {
           <span>{optionName(b.option)}</span>
           <span className={`say s-${b.urgency}`}>
             {b.departs <= now && b.status !== 'booked' ? 'No ticket saved here' : b.say}
-            {b.ticket?.pnr && `, ${b.ticket.pnr}`}
+            {b.ticket?.pnr && b.status !== 'to-book' && `, ${b.ticket.pnr}`}
           </span>
         </span>
         <span className="d">
@@ -57,8 +57,51 @@ function Line({ b, now }: { b: BookingView; now: number }) {
   )
 }
 
+/** Held for a journey the plan dropped. Money sits in it, so it stays on top until he says it is cancelled. */
+function useStrays() {
+  const t = useTrip()
+  const inPlan = new Set(t.bookings.map((b) => b.leg.id))
+  return strays(t.tickets, inPlan).filter((x) => x.date >= t.today)
+}
+const strayFor = (x: TicketRow): TicketFor => ({ legId: x.legId ?? '', option: x.option, title: x.title, date: x.date })
+function Stray({ x }: { x: TicketRow }) {
+  const { pack } = useTrip()
+  const leg = legOf(pack, x.legId)
+  const o = leg && [leg.primary, ...leg.planB][x.option]
+  const cancelled = () =>
+    saveTicket(strayFor(x), { status: 'cancelled' })
+      .then(() => toast('Marked as cancelled.', () => saveTicket(strayFor(x), { status: x.status })))
+      .catch(() => toast('No room left on the phone. Free some space and try again.'))
+  return (
+    <section className="block warn-block">
+      <p>
+        <b>{x.title || (leg && `${leg.from} to ${leg.to}`)}</b>
+        <br />
+        {o && `${optionName(o)}, `}
+        {prettyDate(x.date)}
+        {x.pnr && `, ${x.pnr}`}
+      </p>
+      {x.note && <p>{x.note}</p>}
+      {x.files.map((id) => (
+        <FileCard key={id} id={id} />
+      ))}
+      <div className="row wrap">
+        <button type="button" className="btn" onClick={cancelled}>
+          I cancelled it
+        </button>
+        {o?.book.url && (
+          <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
+            Cancel on {o.book.where.split(/[ ,/(]/)[0]}
+          </a>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function Tickets() {
   const t = useTrip()
+  const extra = useStrays()
   // A late train is still his train, so a ticket stays in front for half a day after it should have arrived.
   const live = t.bookings.filter((b) => b.arrives + AFTER > t.now)
   const old = t.bookings.filter((b) => b.arrives + AFTER <= t.now)
@@ -95,6 +138,14 @@ export function Tickets() {
       >
         Put every alarm in my calendar
       </button>
+      {extra.length > 0 && (
+        <section className="block">
+          <h3>Not in your plan any more. Cancel for the refund</h3>
+          {extra.map((x) => (
+            <Stray key={x.id} x={x} />
+          ))}
+        </section>
+      )}
       {GROUPS.map(([name, test]) => {
         const list = live.filter((b) => test(b, t.now))
         return list.length ? (
@@ -154,6 +205,16 @@ export function Ticket({ legId }: { legId: string }) {
   const t = useTrip()
   const b = t.bookings.find((x) => x.leg.id === legId)
   const [busy, setBusy] = useState(false)
+  const held = t.tickets.filter((x) => x.legId === legId)
+  if (!b && held.length)
+    return (
+      <main className="page">
+        <Top title="Not in your plan any more" up="/tickets" />
+        {held.map((x) => (
+          <Stray key={x.id} x={x} />
+        ))}
+      </main>
+    )
   if (!b)
     return (
       <main className="page">
@@ -165,6 +226,7 @@ export function Ticket({ legId }: { legId: string }) {
   const me = ticketFor(b)
   const full = () => toast('No room left on the phone. Free some space and try again.')
   const save = (patch: Parameters<typeof saveTicket>[1]) => saveTicket(me, patch).catch(full)
+  const putBack = (id: string) => save((x) => ({ files: [...new Set([...x.files, id])], gone: (x.gone ?? []).filter((f) => f !== id) }))
   const type = (field: 'pnr' | 'note' | 'status', value: string) =>
     saveTyped({ kind: 'ticket', of: me, field, value, at: Date.now() }).catch(full)
   /** One truth: the train he booked is the train the whole plan uses, and the paper goes with it. */
@@ -216,8 +278,28 @@ export function Ticket({ legId }: { legId: string }) {
         </section>
       ))}
       {b.ticket?.files.map((id) => (
-        <FileCard key={id} id={id} onRemove={() => save((x) => ({ files: x.files.filter((f) => f !== id) }))} />
+        <FileCard
+          key={id}
+          id={id}
+          onRemove={async () => {
+            await save((x) => ({ files: x.files.filter((f) => f !== id), gone: [...new Set([...(x.gone ?? []), id])] }))
+            toast('Taken off this ticket.', () => putBack(id))
+          }}
+        />
       ))}
+      {(b.ticket?.gone?.length ?? 0) > 0 && (
+        <details>
+          <summary>Taken off: {b.ticket?.gone?.length}</summary>
+          {b.ticket?.gone?.map((id) => (
+            <div key={id}>
+              <FileCard id={id} />
+              <button type="button" className="btn" onClick={() => putBack(id)}>
+                Put it back
+              </button>
+            </div>
+          ))}
+        </details>
+      )}
       <label className={busy ? 'btn wide main busy' : 'btn wide main'}>
         {busy ? 'Keeping it safe' : b.ticket?.files.length ? 'Add another file' : 'Attach the ticket'}
         <input

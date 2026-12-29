@@ -54,12 +54,18 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
       const arrives = (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
+      const left = departs - at
       const status = ticket && ticket.status !== 'cancelled' ? ticket.status : 'to-book'
       let urgency: Urgency
       let say: string
       if (status === 'booked' || status === 'not-needed') [urgency, say] = ['done', status === 'booked' ? 'Booked' : 'No ticket needed']
       else if (departs < at) [urgency, say] = ['missed', 'This one has left']
       else if (status === 'waitlisted') [urgency, say] = ['now', 'Waitlisted. Line up plan B before the chart is made.']
+      else if (left < (option.mode === 'flight' ? 3 : 2) * 3600_000 && option.book.rule !== 'on-the-spot')
+        [urgency, say] = [
+          'now',
+          option.mode === 'flight' ? 'No ticket saved. Ask at the airline desk now.' : 'No ticket saved. Ask at the counter now.',
+        ]
       else if (option.book.rule === 'on-the-spot') [urgency, say] = ['on-the-spot', 'Buy it there']
       else if (opens !== null && opens > at && option.book.openNow)
         [urgency, say] = [
@@ -76,6 +82,7 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
           departs - at < 4 * DAY || opens !== null ? 'now' : 'soon',
           opens !== null ? 'Tatkal is open now' : 'You can book this now',
         ]
+      if (ticket?.status === 'cancelled' && departs > at) say = `You cancelled this one. ${say}`
       out.push({ leg, option, optionIndex, date, sits, status, ticket, others, opens, departs, arrives, urgency, say })
     }
   }
