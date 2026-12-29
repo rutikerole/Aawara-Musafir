@@ -1,5 +1,5 @@
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { INDIA, kmBetween, project, unitsPerKm } from '../atlas/project'
+import { INDIA, ISLANDS, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
 import { istToMs, prettyDate } from '../core/clock'
 import { arrival, departure, legsOn, optionOf } from '../core/planner'
@@ -191,6 +191,14 @@ export function MapView() {
     for (const [id, s] of Object.entries(INDIA.states)) g.stroke(shape(id, s.d))
     for (const s of INDIA.territories) g.stroke(shape(s.n, s.d))
     g.globalAlpha = 1
+    // Lakshadweep and the far Andaman islands: never smaller than a mark you can see
+    for (const [x, y] of ISLANDS) {
+      g.beginPath()
+      g.arc(x, y, Math.max(2 * px, 0.35), 0, 7)
+      g.fillStyle = blank
+      g.fill()
+      g.stroke()
+    }
 
     // streets, only where he sleeps
     if (v.k > 26) for (const s of stops) if (t.pack.streets?.[s.day]) streets(g, t.pack.streets[s.day] as Streets, v, W, H, night, key)

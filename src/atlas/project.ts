@@ -13,3 +13,24 @@ export function kmBetween(a: [number, number], b: [number, number]): number {
   return 12742 * Math.asin(Math.sqrt(h))
 }
 export const INDIA = india
+
+/**
+ * Islands too small to survive at this scale. The Survey of India's 2026 political map marks each of them, so this one does too.
+ * [latitude, longitude]
+ */
+const ISLETS: Record<string, [number, number]> = {
+  Chetlat: [11.69, 72.71],
+  Bitra: [11.6, 72.18],
+  Kiltan: [11.48, 73.0],
+  Kadmat: [11.23, 72.78],
+  Amini: [11.12, 72.73],
+  Agatti: [10.85, 72.19],
+  Andrott: [10.81, 73.68],
+  Kavaratti: [10.57, 72.64],
+  Suheli: [10.09, 72.28],
+  Kalpeni: [10.08, 73.65],
+  Minicoy: [8.28, 73.04],
+  Narcondam: [13.43, 94.27],
+  Barren: [12.28, 93.86],
+}
+export const ISLANDS = Object.values(ISLETS).map(([a, b]) => project(a, b))

@@ -1,0 +1,123 @@
+// Turns the photo editors' picks into web files and the credits list.
+//   node scripts/photos.mjs sheet out.jpg [A|B]   every pick on one contact sheet, to be looked at before anything is used
+//   node scripts/photos.mjs build                 writes public/photos and src/data/photos/photos.json
+// Picks: src/data/photos/raw-a.json and raw-b.json. Originals are kept in .cache/photos/full, outside git.
+// src/data/photos/no.json lists the ids that were looked at and turned down, with the reason.
+import fs from 'node:fs'
+import path from 'node:path'
+import sharp from 'sharp'
+
+const DIR = 'src/data/photos'
+const FULL = '.cache/photos/full'
+const read = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d)
+const no = read(`${DIR}/no.json`, {})
+const [mode, out, half] = process.argv.slice(2)
+const picks = ['a', 'b'].filter((h) => !half || h === half.toLowerCase()).flatMap((h) => read(`${DIR}/raw-${h}.json`, []))
+fs.mkdirSync(FULL, { recursive: true })
+
+// Free licences that allow resizing and cropping. Anything else stops the build.
+const FREE = /^(cc0|public domain|pd|cc[- ]by(-sa)?[- ][1-4]\.\d|cc[- ]by(-sa)?\b)/i
+async function original(p) {
+  const f = path.join(FULL, `${p.id}${path.extname(new URL(p.original).pathname).toLowerCase() || '.jpg'}`)
+  if (fs.existsSync(f) && fs.statSync(f).size > 20_000) return f
+  for (let k = 0; k < 4; k++) {
+    const r = await fetch(p.original, { headers: { 'user-agent': 'photo-credits-tool/1.0 (personal, non-commercial)' } })
+    if (r.ok && r.headers.get('content-type')?.startsWith('image/')) {
+      fs.writeFileSync(f, Buffer.from(await r.arrayBuffer()))
+      return f
+    }
+    await new Promise((s) => setTimeout(s, 1500 * 2 ** k))
+  }
+  throw new Error(`could not fetch ${p.id}`)
+}
+/** Two at a time: kind to the source, and to a laptop with little memory. */
+async function each(list, f) {
+  const q = [...list]
+  await Promise.all(
+    [0, 1].map(async () => {
+      while (q.length) await f(q.shift())
+    }),
+  )
+}
+
+if (mode === 'sheet') {
+  const W = 300
+  const cells = []
+  await each(picks, async (p) => {
+    const img = await sharp(await original(p), { limitInputPixels: false })
+      .rotate()
+      .resize(W, 225, { fit: 'contain', background: '#222' })
+      .jpeg()
+      .toBuffer()
+    const t = `${p.id} · ${p.place}`.replace(/[<&]/g, ' ').slice(0, 48)
+    cells.push({
+      p,
+      img,
+      cap: Buffer.from(
+        `<svg width="${W}" height="24"><rect width="100%" height="100%" fill="#111"/><text x="4" y="16" font-size="12" font-family="Helvetica" fill="${no[p.id] ? '#f66' : '#fff'}">${t}</text></svg>`,
+      ),
+    })
+  })
+  cells.sort((a, b) => picks.indexOf(a.p) - picks.indexOf(b.p))
+  const n = 6
+  await sharp({ create: { width: n * (W + 6), height: Math.ceil(cells.length / n) * 256, channels: 3, background: '#555' } })
+    .composite(
+      cells.flatMap((c, i) => [
+        { input: c.img, left: (i % n) * (W + 6), top: Math.floor(i / n) * 256 },
+        { input: c.cap, left: (i % n) * (W + 6), top: Math.floor(i / n) * 256 + 226 },
+      ]),
+    )
+    .jpeg({ quality: 82 })
+    .toFile(out)
+  console.log(`${cells.length} picks on ${out}`)
+} else if (mode === 'build') {
+  fs.mkdirSync('public/photos', { recursive: true })
+  const good = []
+  await each(
+    picks.filter((p) => !no[p.id]),
+    async (p) => {
+      if (!FREE.test(p.licence)) throw new Error(`${p.id}: licence "${p.licence}" is not on the list`)
+      for (const k of ['author', 'page', 'place', 'alt']) if (!p[k]) throw new Error(`${p.id}: no ${k}`)
+      const src = sharp(await original(p), { limitInputPixels: false }).rotate()
+      const big = await src
+        .clone()
+        .resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 78, effort: 5, smartSubsample: true })
+        .toFile(`public/photos/${p.id}-l.webp`)
+      await src
+        .clone()
+        .resize({ width: 1100, height: 1100, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 70, effort: 5, smartSubsample: true })
+        .toFile(`public/photos/${p.id}-s.webp`)
+      good.push({
+        id: p.id,
+        state: p.state,
+        place: p.place,
+        title: p.title,
+        alt: p.alt,
+        w: big.width,
+        h: big.height,
+        focal: p.focal,
+        author: p.author,
+        authorUrl: p.authorUrl,
+        licence: p.licence,
+        licenceUrl: p.licenceUrl,
+        page: p.page,
+        taken: p.taken,
+      })
+    },
+  )
+  good.sort((a, b) => picks.findIndex((p) => p.id === a.id) - picks.findIndex((p) => p.id === b.id))
+  const keep = new Set(good.flatMap((g) => [`${g.id}-s.webp`, `${g.id}-l.webp`]))
+  for (const f of fs.readdirSync('public/photos')) if (f.endsWith('.webp') && !keep.has(f)) fs.rmSync(`public/photos/${f}`)
+  fs.writeFileSync(`${DIR}/photos.json`, `${JSON.stringify(good, null, 2)}\n`)
+  const size = (s) =>
+    (
+      fs
+        .readdirSync('public/photos')
+        .filter((f) => f.endsWith(`-${s}.webp`))
+        .reduce((n, f) => n + fs.statSync(`public/photos/${f}`).size, 0) / 1e6
+    ).toFixed(1)
+  const per = Object.groupBy(good, (g) => g.state)
+  console.log(`${good.length} photos, ${Object.keys(per).length} states, small ${size('s')} MB, large ${size('l')} MB`)
+} else console.log('sheet or build?')
