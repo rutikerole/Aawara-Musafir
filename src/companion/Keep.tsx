@@ -2,10 +2,11 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react
 import { type BackupCheck, backupName, makeBackup, openBackup, restore } from '../core/backup'
 import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
-import { askToPersist, db, kvGet, kvSet, storageRoom, whyNot } from '../core/db'
+import { askToPersist, db, kvGet, kvSet, notKept, storageRoom, whyNot } from '../core/db'
 import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
-import { readPackFile, savePack } from '../core/pack'
+import { isOlder, packBack, readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
+import type { TripPack } from '../core/types'
 import { Check, shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { endPlay, useLive } from './store'
@@ -294,8 +295,101 @@ export function Keep() {
       <section className="block">
         <h3>Trip pack</h3>
         <PackIn label="Load a newer plan" />
+        <PackBack />
       </section>
     </main>
+  )
+}
+
+/** A damaged file says what is wrong with it. A full phone says that. */
+export const packSay = (e: unknown) => (notKept(e) || !(e as Error)?.message ? whyNot(e) : (e as Error).message)
+let asked: TripPack | null = null
+const askers = new Set<() => void>()
+const ask = (p: TripPack | null) => {
+  asked = p
+  for (const f of askers) f()
+}
+/** Every trip file comes in through here. An older one waits until he has said yes. */
+export async function takeIn(p: TripPack, say: string) {
+  if (await isOlder(p)) return ask(p)
+  await savePack(p)
+  go('/go', true)
+  toast(say)
+}
+const made = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+export function OlderPlan() {
+  const p = useSyncExternalStore(
+    (f) => {
+      askers.add(f)
+      return () => askers.delete(f)
+    },
+    () => asked,
+  )
+  if (!p) return null
+  return (
+    <section className="block warn-block older-plan">
+      <p>This plan was made {made(p.builtAt)}. It is older than the one on this phone.</p>
+      <div className="row wrap">
+        <button type="button" className="btn main" onClick={() => ask(null)}>
+          Keep the one I have
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() =>
+            savePack(p)
+              .then(() => {
+                ask(null)
+                toast('The older plan is in use now.')
+              })
+              .catch((e) => toast(packSay(e)))
+          }
+        >
+          Use the older one
+        </button>
+      </div>
+    </section>
+  )
+}
+/** What of his did not fit the new plan. It stays until he has read it, so a killed tab cannot swallow it. */
+export function PackNews() {
+  const news = useLive(async () => (await kvGet<string[]>('packNews')) ?? [])
+  if (!news?.length) return null
+  return (
+    <section className="block warn-block pack-news">
+      <h3>The new plan is here. Look at this</h3>
+      <ul>
+        {news.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+      <button type="button" className="btn wide" onClick={() => db.kv.delete('packNews').catch((e) => toast(whyNot(e)))}>
+        I have read it
+      </button>
+    </section>
+  )
+}
+function PackBack() {
+  const was = useLive(async () => (await kvGet<{ pack: TripPack }>('packBefore'))?.pack.builtAt ?? null)
+  if (!was) return null
+  return (
+    <>
+      <button
+        type="button"
+        className="btn wide"
+        onClick={() =>
+          packBack()
+            .then(() => {
+              go('/go')
+              toast('Your old plan is back. Tickets and pages came along.')
+            })
+            .catch((e) => toast(packSay(e)))
+        }
+      >
+        Back to the plan before this one
+      </button>
+      <p className="dim">Made {made(was)}. You can go forward again the same way.</p>
+    </>
   )
 }
 
@@ -311,11 +405,9 @@ export function PackIn({ label, main }: { label: string; main?: boolean }) {
           e.target.value = ''
           if (!f) return
           try {
-            await savePack(await readPackFile(f))
-            toast('The trip is on this phone.')
-            go('/go')
+            await takeIn(await readPackFile(f), 'The trip is on this phone.')
           } catch (err) {
-            toast((err as Error).message)
+            toast(packSay(err))
           }
         }}
       />

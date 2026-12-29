@@ -22,6 +22,25 @@ export function ticketOf(tickets: TicketRow[], legId: string, option: number): T
   )
 }
 
+/** Two records of one ticket, from two phones or from before and after. The later one is right, but nothing that only the other has is lost. */
+export function mergeTickets(a: TicketRow, b: TicketRow): TicketRow {
+  const [late, early] = a.updatedAt >= b.updatedAt ? [a, b] : [b, a]
+  const known = new Set([...late.files, ...(late.gone ?? [])])
+  const extra = early.files.filter((f) => !known.has(f))
+  const files = [...late.files, ...extra]
+  const gone = [...new Set([...(late.gone ?? []), ...(early.gone ?? [])])].filter((f) => !files.includes(f))
+  // The later record never knew this file or number, so it was begun afresh somewhere else. Its "not yet" is no answer.
+  const afresh = extra.length > 0 || (!late.pnr && Boolean(early.pnr))
+  return {
+    ...late,
+    pnr: late.pnr || early.pnr,
+    note: late.note || early.note,
+    files,
+    ...(gone.length ? { gone } : {}),
+    status: afresh && late.status === 'to-book' ? early.status : late.status,
+  }
+}
+
 export interface TicketFor {
   legId: string
   option: number

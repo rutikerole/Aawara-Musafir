@@ -243,12 +243,12 @@ export class BadFile extends Error {}
  * If the phone refuses, the room set aside on day one is given back and it is written once more.
  * So it is kept, or this throws, and then `whyNot` has the words for him.
  */
-export async function keep<T>(write: () => PromiseLike<T>, d: AawaraDB = db): Promise<T> {
+export async function keep<T>(write: () => PromiseLike<T>, d: AawaraDB = db, patience = 5000): Promise<T> {
   // Inside a larger step that step decides: half of it must never be written a second time.
   if (Dexie.currentTransaction) return write()
   let id: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<never>((_, no) => {
-    id = setTimeout(() => no(new TooSlow()), 5000)
+    id = setTimeout(() => no(new TooSlow()), patience)
   })
   return Promise.race([insist(write, d), late]).finally(() => clearTimeout(id))
 }

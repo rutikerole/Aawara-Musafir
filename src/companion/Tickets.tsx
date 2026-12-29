@@ -63,6 +63,8 @@ function useStrays() {
   const inPlan = new Set(t.bookings.map((b) => b.leg.id))
   return strays(t.tickets, inPlan).filter((x) => x.date >= t.today)
 }
+/** What he wrote or added for a journey that an older plan had. Not bought, so nothing to cancel, but it is his. */
+const keptFromOld = (all: TicketRow[], shown: TicketRow[]) => all.filter((x) => x.legId?.startsWith('old-') && !shown.includes(x))
 const sayWhy = (e: unknown) => {
   toast(whyNot(e))
   return false
@@ -90,9 +92,11 @@ function Stray({ x }: { x: TicketRow }) {
         <FileCard key={id} id={id} />
       ))}
       <div className="row wrap">
-        <button type="button" className="btn" onClick={cancelled}>
-          I cancelled it
-        </button>
+        {(x.status === 'booked' || x.status === 'waitlisted') && (
+          <button type="button" className="btn" onClick={cancelled}>
+            I cancelled it
+          </button>
+        )}
         {o?.book.url && (
           <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
             Cancel on {o.book.where.split(/[ ,/(]/)[0]}
@@ -106,6 +110,7 @@ function Stray({ x }: { x: TicketRow }) {
 export function Tickets() {
   const t = useTrip()
   const extra = useStrays()
+  const kept = keptFromOld(t.tickets, extra)
   // A late train is still his train, so a ticket stays in front for half a day after it should have arrived.
   const live = t.bookings.filter((b) => b.arrives + AFTER > t.now)
   const old = t.bookings.filter((b) => b.arrives + AFTER <= t.now)
@@ -149,6 +154,14 @@ export function Tickets() {
             <Stray key={x.id} x={x} />
           ))}
         </section>
+      )}
+      {kept.length > 0 && (
+        <details>
+          <summary>From your old plan: {kept.length}</summary>
+          {kept.map((x) => (
+            <Stray key={x.id} x={x} />
+          ))}
+        </details>
       )}
       {GROUPS.map(([name, test]) => {
         const list = live.filter((b) => test(b, t.now))

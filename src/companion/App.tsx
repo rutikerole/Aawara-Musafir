@@ -4,17 +4,17 @@ import { backupName, makeBackup } from '../core/backup'
 import { duration, isNight, now, prettyDate } from '../core/clock'
 import { askToPersist, layBallast, notKept, otherWindowAsleep, type Trouble, trouble, whyNot } from '../core/db'
 import { allPages, copyPages, rescueAll } from '../core/journal'
-import { fetchPack, packLink, savePack } from '../core/pack'
+import { fetchPack, packLink } from '../core/pack'
 import { stateAt } from '../core/planner'
 import { replayTyped } from '../core/typed'
 import { FileImg } from '../ui/FileView'
 import { shareOrSave, Toasts, toast, useTitle } from '../ui/kit'
-import { go, link, usePath } from '../ui/router'
+import { link, usePath } from '../ui/router'
 import { Label, Matchstick, Walker } from '../ui/Walker'
 import { Fix } from './Fix'
 import { Help, Papers, Permits, Rules, TroubleView } from './Help'
 import { Journal, Page } from './Journal'
-import { BackupIn, Install, Keep, More, PackIn, RehearsalBar } from './Keep'
+import { BackupIn, Install, Keep, More, OlderPlan, PackIn, PackNews, packSay, RehearsalBar, takeIn } from './Keep'
 import { MapView } from './MapView'
 import { Now } from './Now'
 import { Paper } from './Paper'
@@ -38,16 +38,14 @@ function useScannedTrip() {
       const l = waiting
       set('opening')
       fetchPack(l.id, l.key)
-        .then(savePack)
+        .then((p) => takeIn(p, 'The trip is on this phone now. It works without signal.'))
         .then(() => {
           waiting = null
           set('idle')
-          go('/go', true)
-          toast('The trip is on this phone now. It works without signal.')
         })
         .catch((e: Error) => {
           if (!(e instanceof TypeError)) waiting = null
-          set(e instanceof TypeError ? 'No signal. This opens by itself when there is some.' : e.message)
+          set(e instanceof TypeError ? 'No signal. This opens by itself when there is some.' : packSay(e))
         })
     }
     const look = () => {
@@ -405,6 +403,8 @@ function Everything({ path }: { path: string }) {
           This phone's clock is {duration(Math.abs(wrong))} {wrong > 0 ? 'fast' : 'slow'}. Every time shown here is wrong until you set it.
         </div>
       )}
+      <OlderPlan />
+      {trip && (a === 'go' || a === 'tickets') && <PackNews />}
       <Net at={path}>
         {open ? (
           // Help never waits for anything.
