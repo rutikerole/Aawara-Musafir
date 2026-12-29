@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
-import { type BackupCheck, backupName, makeBackup, openBackup, restore } from '../core/backup'
+import { backupName, type Opened, openBackup, packBackup, restore } from '../core/backup'
 import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
 import { askToPersist, db, kvGet, kvSet, notKept, storageRoom, whyNot } from '../core/db'
+import { copyPages } from '../core/journal'
 import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
 import { isOlder, packBack, readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
@@ -48,28 +49,83 @@ export function More() {
   )
 }
 
+/** Set while a backup is coming in. If it is still there when the app opens, the phone was switched off in the middle. */
+const HALF = 'aawara.restoring'
+const half = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(HALF, '1')
+    else localStorage.removeItem(HALF)
+  } catch {
+    /* only a reminder */
+  }
+}
+const wasCut = () => {
+  try {
+    return localStorage.getItem(HALF) === '1'
+  } catch {
+    return false
+  }
+}
+const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
+
 export function BackupIn({ children }: { children?: ReactNode }) {
   const [file, setFile] = useState<File | null>(null)
-  const [check, setCheck] = useState<BackupCheck | null>(null)
+  const [opened, setOpened] = useState<Opened | null>(null)
   const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('')
+  const [cut, setCut] = useState(wasCut)
+  const [left, setLeft] = useState('')
+  const check = opened?.check
   const look = async (f: File, c: string) => {
-    setBusy(true)
-    const o = await openBackup(f, c || null).catch(() => null)
-    setCheck(
-      o?.check ?? {
-        ok: false,
-        locked: false,
-        madeAt: 0,
-        counts: { pages: 0, files: 0, tickets: 0 },
-        damaged: [],
-        fatal: 'This file could not be read.',
-      },
+    setBusy('Reading every page of it')
+    setOpened(
+      await openBackup(f, c || null).catch(() => ({
+        check: {
+          ok: false,
+          locked: false,
+          madeAt: 0,
+          counts: { pages: 0, files: 0, tickets: 0 },
+          damaged: [],
+          fatal: 'This file could not be read.',
+        },
+        rows: {},
+        files: [],
+      })),
     )
-    setBusy(false)
+    setBusy('')
+  }
+  const bring = async (o: Opened) => {
+    setBusy('Bringing it back. Keep this open')
+    half(true)
+    try {
+      const r = await restore(o)
+      half(false)
+      setCut(false)
+      await copyPages().catch(() => {})
+      toast(`Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}.`)
+      setLeft(
+        [
+          r.left &&
+            `${many(r.left, 'photo or file', 'photos and files')} did not fit or could not be read. Every page and ticket is back. Free some space, then bring the same backup back again: it goes on from there.`,
+          r.noPlan && 'The trip file inside does not open here. Load the trip file by itself.',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      )
+      if (!r.left) setFile(null)
+    } catch (e) {
+      toast(notKept(e) ? whyNot(e) : 'That did not work. Nothing was deleted. Try again.')
+    }
+    setBusy('')
   }
   return (
     <>
+      {cut && !file && (
+        <p className="warn">
+          The last time a backup came in, the app was closed in the middle. Nothing is broken. Bring the same file back again: it goes on
+          from there.
+        </p>
+      )}
       <label className="btn wide">
         {children ?? 'Bring a backup back'}
         <input
@@ -81,11 +137,13 @@ export function BackupIn({ children }: { children?: ReactNode }) {
             if (!f) return
             setFile(f)
             setCode('')
+            setLeft('')
             look(f, '')
           }}
         />
       </label>
-      {busy && <p>Reading every page of it</p>}
+      {busy && <p>{busy}</p>}
+      {left && <p className="warn">{left}</p>}
       {file && check && (
         <div className="block">
           {check.locked && (
@@ -114,9 +172,12 @@ export function BackupIn({ children }: { children?: ReactNode }) {
           ) : (
             <>
               <p className="big">
-                {check.counts.pages} journal pages, {check.counts.files} files, {check.counts.tickets} tickets
+                {many(check.counts.pages, 'journal page')}, {many(check.counts.files, 'file')}, {many(check.counts.tickets, 'ticket')}
               </p>
               <p className="dim">Made {new Date(check.madeAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+              {check.without && (
+                <p>This is a small copy. {many(check.without, 'photo or voice note', 'photos and voice notes')} are not in it.</p>
+              )}
               {check.damaged.length > 0 && (
                 <p className="warn">Part of this backup is damaged: {check.damaged.join(', ')}. Everything else can come back.</p>
               )}
@@ -124,22 +185,7 @@ export function BackupIn({ children }: { children?: ReactNode }) {
                 Nothing on this phone is deleted. If both have the same page, the newer words win and the others are kept as an older
                 version.
               </p>
-              <button
-                type="button"
-                className="btn wide main"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true)
-                  try {
-                    const r = await restore(await openBackup(file, code || null))
-                    toast(`Back: ${r.pages} pages, ${r.files} files.`)
-                    setFile(null)
-                  } catch (e) {
-                    toast((e as Error).message || 'That did not work. Nothing was deleted.')
-                  }
-                  setBusy(false)
-                }}
-              >
+              <button type="button" className="btn wide main" disabled={Boolean(busy)} onClick={() => opened && bring(opened)}>
                 Bring it back
               </button>
             </>
@@ -155,8 +201,9 @@ export function Keep() {
   const code = useLive(() => kvGet<string>('recovery'))
   const lastBackup = useLive(() => kvGet<number>('backupAt'))
   const [busy, setBusy] = useState(false)
-  const [room, setRoom] = useState<{ usedMB: number; freeMB: number } | null>(null)
+  const [room, setRoom] = useState<Awaited<ReturnType<typeof storageRoom>>>(null)
   const [kept, setKept] = useState<boolean | null>(null)
+  const [lost, setLost] = useState('')
   const [server, setServer] = useState<Server | null>(null)
   const [when, setWhen] = useState('2027-01-02T04:10')
   useEffect(() => {
@@ -164,34 +211,41 @@ export function Keep() {
     askToPersist().then(setKept)
     serverStatus().then(setServer)
   }, [])
+  const out = async (small: boolean) => {
+    setBusy(true)
+    setLost('')
+    try {
+      const { file, lost } = await packBackup(code || null, db, small)
+      const r = await shareOrSave(file, backupName(now()).replace('.aawara', small ? '-small.aawara' : '.aawara'), 'Aawara backup')
+      if (lost.length)
+        setLost(
+          `${many(lost.length, 'file')} on this phone can no longer be read and ${lost.length === 1 ? 'is' : 'are'} not in the backup: ${lost.slice(0, 5).join(', ')}. Keep your older backups.`,
+        )
+      if (r !== 'cancelled') {
+        // The file is out. That the phone has no room to note the date does not change that.
+        if (!small) await kvSet('backupAt', Date.now()).catch(() => {})
+        toast(r === 'shared' ? 'Sent. Now it lives in two places.' : 'Saved to Downloads. Now send it to someone, or to your Drive.')
+      }
+    } catch {
+      toast('The backup could not be made. Free some space and try again.')
+    }
+    setBusy(false)
+  }
   return (
     <main className="page">
       <Top title="Keep it safe" up="/more" />
-      <button
-        type="button"
-        className="btn wide main tall"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true)
-          try {
-            const r = await shareOrSave(await makeBackup(code || null), backupName(now()), 'Aawara backup')
-            if (r !== 'cancelled') {
-              // The file is out. That the phone has no room to note the date does not change that.
-              await kvSet('backupAt', Date.now()).catch(() => {})
-              toast(r === 'shared' ? 'Sent. Now it lives in two places.' : 'Saved to Downloads. Now send it to someone, or to your Drive.')
-            }
-          } catch {
-            toast('The backup could not be made. Free some space and try again.')
-          }
-          setBusy(false)
-        }}
-      >
+      <button type="button" className="btn wide main tall" disabled={busy} onClick={() => out(false)}>
         {busy ? 'Packing everything' : 'Back up everything'}
       </button>
+      {lost && <p className="warn">{lost}</p>}
       <p className="dim">
         {lastBackup ? `Last one ${new Date(lastBackup).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}. ` : 'Never backed up. '}
         Send it to your own Drive or to someone you trust.
       </p>
+      <button type="button" className="btn wide" disabled={busy} onClick={() => out(true)}>
+        Small copy, without photos and voice
+      </button>
+      <p className="dim">Every word, ticket and paper. Small enough for a bad line, so send one every few days.</p>
       <section className="block">
         <h3>Lock the backup</h3>
         {code ? (
@@ -235,7 +289,10 @@ export function Keep() {
             <>
               <dt>Space</dt>
               <dd>
-                {room.usedMB} MB used, {room.freeMB > 1000 ? `${Math.round(room.freeMB / 1000)} GB` : `${room.freeMB} MB`} free
+                {room.usedMB} MB used by this app.{' '}
+                {room.freeMB === null
+                  ? 'How much is left stands in the settings of the phone.'
+                  : `${room.freeMB > 1000 ? `${Math.round(room.freeMB / 1000)} GB` : `${room.freeMB} MB`} free.`}
               </dd>
             </>
           )}

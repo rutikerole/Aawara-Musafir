@@ -82,7 +82,7 @@ export async function readSaved(d: AawaraDB): Promise<Saved> {
   }
 }
 /** Walks through the whole trip once, so a plan that would break a screen is found out here and not on a platform. */
-function rehearse(p: TripPack, s: Saved) {
+export function rehearse(p: TripPack, s: Pick<Saved, 'ops' | 'tickets'>) {
   try {
     const plan = buildPlan(p, s.ops)
     const line = moments(p, plan)

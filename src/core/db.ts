@@ -306,11 +306,14 @@ export async function askToPersist(): Promise<boolean> {
     return false
   }
 }
-export async function storageRoom(): Promise<{ usedMB: number; freeMB: number } | null> {
+/** Chrome answers "ten gigabytes more than you use", whatever the phone really has. That is no measurement, so it is not passed on. */
+const MADE_UP = 10 * 2 ** 30
+export async function storageRoom(): Promise<{ usedMB: number; freeMB: number | null } | null> {
   try {
     const e = await navigator.storage.estimate()
     if (!e.quota) return null
-    return { usedMB: Math.round((e.usage ?? 0) / 1e6), freeMB: Math.round((e.quota - (e.usage ?? 0)) / 1e6) }
+    const free = e.quota - (e.usage ?? 0)
+    return { usedMB: Math.round((e.usage ?? 0) / 1e6), freeMB: Math.abs(free - MADE_UP) < 1e8 ? null : Math.round(free / 1e6) }
   } catch {
     return null
   }

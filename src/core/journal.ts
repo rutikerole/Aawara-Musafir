@@ -204,6 +204,19 @@ export async function copyPages(d = db) {
     }
   }
 }
+/** The pages as they really are: on a full phone the newest words are only in the second copy, and a backup must have them. */
+export function withCopies(rows: JournalRow[]): JournalRow[] {
+  const all = new Map(rows.map((r) => [r.id, r]))
+  for (const id of pendingWalIds()) {
+    const w = readWal(id)
+    const row = all.get(id)
+    if (!w || w.rev <= (row?.rev ?? -1)) continue
+    const { at, ...words } = w
+    const base = row ?? blankEntry(id, w.day, w.states, at)
+    all.set(id, { ...base, ...words, photos: w.photos ?? base.photos, voice: w.voice ?? base.voice, updatedAt: at })
+  }
+  return [...all.values()]
+}
 /** All his pages, from wherever they can still be read. */
 export async function allPages(d = db): Promise<Pick<JournalRow, 'id' | 'title' | 'text' | 'photos' | 'voice'>[]> {
   const rows = await soon(

@@ -1,6 +1,6 @@
-import { type AawaraDB, db, keep, newId, second, type TicketStatus } from './db'
+import { type AawaraDB, db, keep, newId, type PaperRow, second, type TicketRow, type TicketStatus } from './db'
 import { addFile } from './journal'
-import { saveTicket, type TicketFor } from './tickets'
+import { saveTicket, type TicketFor, ticketId } from './tickets'
 
 /**
  * A PNR typed in the second before the phone dies must not be lost. Each key goes to a synchronous copy first,
@@ -32,6 +32,7 @@ export function waiting(t: Where): string | undefined {
   }
 }
 
+const waitingKeys = () => Array.from({ length: second?.length ?? 0 }, (_, i) => second?.key(i) ?? '').filter((x) => x.startsWith(T))
 export async function saveTyped(t: Typed, d: AawaraDB = db) {
   const k = keyOf(t)
   const s = JSON.stringify(t)
@@ -46,7 +47,7 @@ export async function saveTyped(t: Typed, d: AawaraDB = db) {
 export async function replayTyped(d: AawaraDB = db) {
   const s = second
   if (!s) return
-  for (const k of Array.from({ length: s.length }, (_, i) => s.key(i) ?? '').filter((x) => x.startsWith(T))) {
+  for (const k of waitingKeys()) {
     try {
       const raw = s.getItem(k) as string
       await write(JSON.parse(raw) as Typed, d, () => s.getItem(k) === raw)
@@ -55,6 +56,30 @@ export async function replayTyped(d: AawaraDB = db) {
       /* stays there for the next time */
     }
   }
+}
+
+/** Tickets and papers with everything he typed, also what the full phone has not taken yet. For the backup. */
+export function withTyped(tickets: TicketRow[], papers: PaperRow[]): { tickets: TicketRow[]; papers: PaperRow[] } {
+  const t = new Map(tickets.map((x) => [x.id, x]))
+  const p = new Map(papers.map((x) => [x.label, x]))
+  for (const k of waitingKeys()) {
+    let w: Typed
+    try {
+      w = JSON.parse(second?.getItem(k) ?? '') as Typed
+      if (typeof w.value !== 'string') continue
+    } catch {
+      continue
+    }
+    if (w.kind === 'ticket') {
+      const id = ticketId(w.of.legId, w.of.option)
+      const was = t.get(id) ?? { id, ...w.of, status: 'to-book' as const, pnr: '', note: '', costInr: null, files: [], updatedAt: 0 }
+      t.set(id, { ...was, [w.field]: w.value, updatedAt: Math.max(w.at, was.updatedAt + 1) } as TicketRow)
+    } else if (w.kind === 'paper') {
+      const was = p.get(w.label) ?? { id: newId(), label: w.label, number: '', fileIds: [], updatedAt: 0 }
+      p.set(w.label, { ...was, number: w.value, updatedAt: Math.max(w.at, was.updatedAt + 1) })
+    }
+  }
+  return { tickets: [...t.values()], papers: [...p.values()] }
 }
 
 type Paper = { number: string; fileIds: string[] }
