@@ -20,3 +20,6 @@ Read this before every round of work.
 - **"Saved" must be true of the thing on the screen.** A box drawn before the rescued number arrived stayed empty, and typing there would have wiped it. Boxes now follow the saved value until they are touched.
 - **Run the hard tests on a busy machine, several times.** That empty box only showed up when everything ran at once.
 - **An error screen must sit outside the part that can break.** The first one was inside it.
+- **Look at the corner of the screen too.** Every headline was right while the small label beside it named the wrong state, and the local ambulance number hung on that label.
+- **Check all crops on one sheet.** Drawing 91 photos in both shapes with their caption boxes took seconds and showed eight hidden subjects that single screens had not.
+- **Measure before fixing.** A reported slow page turned out to be the way it was measured. The fix was thrown away.

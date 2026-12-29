@@ -30,3 +30,7 @@ Newest last. Each one says what was chosen, and why.
 26. **Nothing he removes is gone until he says "Delete for good".** Cut or replaced words of 12 letters or more keep an older version; removed photos wait at the foot of the page.
 27. **Photos and tickets are refused while 4 MB are still free,** so there is always room for words.
 28. **The app compares the phone's clock with the server when there is signal.** A clock one day out would show the wrong day with full confidence.
+29. **The app follows where he stands, not where the day ends.** The state name, the colours and the local help numbers come from the coordinates of the step he is on. On a journey, the second half belongs to where it goes.
+30. **A deadline that falls inside the trip waits for its day,** then comes first.
+31. **A photo file is tied to the exact address it came from.** A picture can be swapped under the same name; the old file must never pass for the new one.
+32. **Captions keep off the subject.** If what matters sits low in the picture, the words go to the top. Names of places say only what the photographer's page says.
