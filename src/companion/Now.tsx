@@ -605,12 +605,21 @@ function WhereAreYou({ m }: { m: Moment }) {
 }
 
 /** One word is no help at four in the morning. "Sleep" says until when. */
-const headline = (m: Moment | undefined, up: number | null) =>
-  !m ? '' : BARE_SLEEP.test(m.item.text) && up !== null ? `Sleep. Alarm for ${istTime(up)}` : m.item.text
+const headline = (m: Moment | undefined, up: number | null, wake: string) =>
+  !m
+    ? ''
+    : BARE_SLEEP.test(m.item.text) && up !== null
+      ? `Sleep. Alarm for ${istTime(up)}`
+      : m.item.kind === 'sleep' && wake && !/alarm/i.test(m.item.text)
+        ? `${m.item.text.replace(/([^.])$/, '$1.')} Alarm at ${wake}.`
+        : m.item.text
 /** A long sentence is a headline and what stands under it. */
 function split(text: string): [string, string] {
   if (text.length < 52) return [text, '']
-  const i = text.search(/[.:] /)
+  // "Sleep." alone says too little: the alarm goes with it.
+  const one = text.search(/[.:] /)
+  const two = one > 0 && one < 12 ? text.indexOf('. ', one + 2) : -1
+  const i = two > 0 && two < 52 ? two : one
   return i > 0 && i < 70 ? [text.slice(0, i + 1).replace(/:$/, ''), text.slice(i + 2)] : [text, '']
 }
 
@@ -622,12 +631,12 @@ export function Now() {
   if (t.phase === 'after') return <After />
   const { current, next, later, stuck } = t.focus
   const lost = lostTrack(t.focus, t.now)
-  // What comes tomorrow is not something to do now.
-  const rest = !current && next && istDate(next.start) !== t.today && next.start - t.now > 8 * 3600_000
-  // Nothing for hours: he is free, and that is the news. What comes then stands below it.
-  const free = !current && !rest && next && !next.guess && next.start - t.now > 2.5 * 3600_000
   // A train is not "nothing until 06:10": he has to stand there before.
   const until = next ? (byWhen(t.line, next) ?? next.start) : 0
+  // What comes tomorrow is not something to do now.
+  const rest = !current && next && istDate(until) !== t.today && until - t.now > 8 * 3600_000
+  // Nothing for hours: he is free, and that is the news. What comes then stands below it.
+  const free = !current && !rest && next && !next.guess && next.start - t.now > 2.5 * 3600_000
   const main = current ?? (rest || free ? undefined : next)
   const day = t.day?.type === 'trip' ? t.day.src : (current ?? next)?.day
   const night = nightAt(t.pack, t.plan, t.line, t.now, t.done)
@@ -653,7 +662,7 @@ export function Now() {
   const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
   const hour = Number(istTime(t.now).slice(0, 2))
   const late = hour >= 22 || hour < 5
-  const [title, more] = split(headline(main, getUp(t.line, t.now, t.done)))
+  const [title, more] = split(headline(main, getUp(t.line, t.now, t.done), g.wake))
   let head: ReactNode
   if (wait && main) head = <Waitlisted m={main} />
   else if (lost)
@@ -663,19 +672,19 @@ export function Now() {
         <h1 className="huge">Tell me where you are</h1>
       </>
     )
-  else if (!main && !rest && !free && stuck?.leg)
-    head = (
-      <>
-        <p className="when">Stop here for a moment</p>
-        <h1 className="huge">How do you get to {stuck.leg.to}?</h1>
-      </>
-    )
-  else if (room && !main && !stuck)
+  else if (room && !main && !(stuck && stuck.start - t.now < 6 * 3600_000))
     head = (
       <>
         <p className="when">Nothing more today</p>
         <h1 className="huge">Take a room near {room}</h1>
         <p className="lead">None was planned here. Ask to see it first, then eat, wash and charge everything.</p>
+      </>
+    )
+  else if (!main && !rest && !free && stuck?.leg)
+    head = (
+      <>
+        <p className="when">Stop here for a moment</p>
+        <h1 className="huge">How do you get to {stuck.leg.to}?</h1>
       </>
     )
   else if (free && next)
@@ -864,7 +873,7 @@ export function Now() {
           >
             {main.leg ? 'I am on it' : 'Done'}
           </button>
-        ) : room && !lost && !stuck ? (
+        ) : room && !lost && !(stuck && stuck.start - t.now < 6 * 3600_000) ? (
           <button
             type="button"
             className="btn main"

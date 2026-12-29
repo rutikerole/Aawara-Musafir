@@ -149,10 +149,15 @@ for (const [name, pack] of packs)
       if (dues.some((d) => !d.past) !== Boolean(g.todo)) bad.push('the to-do line and the list disagree')
       return bad.map((b) => `${istDate(t).slice(5)} ${istTime(t)} ${b}`)
     }
-    it('are there and are true at every half hour, from two days before to the way home', () => {
+    // Every half hour of the whole trip, in four parts, so that a busy machine can finish each of them in time.
+    const first = istToMs(addDays(pack.startDate, -2), '00:00')
+    const steps = (istToMs(buildPlan(pack, []).finish, '23:30') - first) / (HOUR / 2) + 1
+    it.each([0, 1, 2, 3])('are there and are true at every half hour, from two days before to the way home, part %i of 4', (part) => {
       const bad: string[] = []
-      const end = istToMs(buildPlan(pack, []).finish, '23:30')
-      for (let t = istToMs(addDays(pack.startDate, -2), '00:00'); t <= end; t += HOUR / 2) bad.push(...faults([], t))
+      let n = 0
+      for (let k = Math.floor((steps * part) / 4); k < Math.floor((steps * (part + 1)) / 4); k++, n++)
+        bad.push(...faults([], first + (k * HOUR) / 2))
+      expect(n).toBeGreaterThan(steps / 4 - 2)
       expect(bad).toEqual([])
     })
     it('stay true after any journey is missed and any way out is taken', () => {

@@ -13,6 +13,8 @@ export interface Row {
   tone: 'now' | 'ok' | 'plain'
 }
 export interface Glance {
+  /** The hour to get up for a ride early in the morning, if no step of the plan names one. */
+  wake: string
   ride: Row
   sleep: Row
   book: Row
@@ -235,7 +237,9 @@ export function glance(t: {
                 : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 ? 'Take one now.' : 'Take one before dark.'}`,
       tone: mine ? 'ok' : 'plain',
     }
-    if (wake) sleep.small += ` Alarm at ${wake}.`
+    // From three in the morning this line speaks of the next bed. That alarm is not for it.
+    const hour = Number(istTime(now).slice(0, 2))
+    if (wake && (hour < 3 || hour >= 10)) sleep.small += ` Alarm at ${wake}.`
   }
 
   const next = nextToBook(t.bookings, now, new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : []))))
@@ -266,5 +270,5 @@ export function glance(t: {
     small: `${dueSay(top, now)}${live.length > 1 ? ` ${live.length - 1} more below.` : ''}`,
     tone: top.mark && (top.late || (top.due !== null && top.due - now < 6 * HOUR)) ? 'now' : 'plain',
   }
-  return { ride, sleep, book, todo, leg, ticket: next?.b }
+  return { ride, sleep, book, todo, leg, ticket: next?.b, wake }
 }
