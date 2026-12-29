@@ -16,6 +16,7 @@ import {
   nightAt,
   nightDate,
   notesOn,
+  offKey,
   optionName,
   plainName,
   secondPart,
@@ -646,6 +647,9 @@ export function Now() {
   const soon = nextLeg && nextLeg.start - t.now < 6 * 3600_000
   const moving = Boolean(current?.leg)
   const ends = current && throughTo(current)
+  /** He has said that he sits in it. Near the end the button asks if he is there. */
+  const aboard = Boolean(current?.leg && t.done.has(current.key))
+  const nearly = Boolean(current?.leg && ends && !current.guess && t.now > ends.end - 45 * 60_000)
   const code = stateAt(t.line, t.now, t.done) ?? day?.states[0]
   const riding = whereAt(t.line, t.now, t.done).riding
   // After midnight, tonight is still last night's page.
@@ -728,7 +732,7 @@ export function Now() {
                   : onto && onto.leaves - t.now > 3 * 3600_000
                     ? `In ${change.spot.name} until ${istTime(onto.leaves)}`
                     : `Change in ${change.spot.name}`
-            : moving && current && t.now > current.start + 10 * 60_000
+            : moving && current && (aboard || t.now > current.start + 10 * 60_000)
               ? `On the way to ${before ? change.spot.name : goalOf(ends ?? current)}`
               : title}
         </h1>
@@ -736,15 +740,30 @@ export function Now() {
           <div className="riding">
             <Walker walking size={54} />
             <p>
-              There in <b>{duration((before ? change.at : (ends ?? current).end) - t.now)}</b>, around{' '}
-              {istTime(before ? change.at : (ends ?? current).end)}
-              {current.delay ? `, ${duration(current.delay * 60_000)} late` : ''}
-              {!before && lately(ends ?? current)}
+              {t.now >= (ends ?? current).end ? (
+                <>
+                  On paper it came in at {istTime((ends ?? current).end)}. Lately it was about <b>{(ends ?? current).option?.lately}</b>.
+                </>
+              ) : (
+                <>
+                  There in <b>{duration((before ? change.at : (ends ?? current).end) - t.now)}</b>, around{' '}
+                  {istTime(before ? change.at : (ends ?? current).end)}
+                  {current.delay ? `, ${duration(current.delay * 60_000)} late` : ''}
+                  {!before && lately(ends ?? current)}
+                </>
+              )}
             </p>
           </div>
         ) : (
           !between && (more || main.item.place) && <p className="lead">{more || main.item.place}</p>
         )}
+      </>
+    )
+  else if (g.over)
+    head = (
+      <>
+        <h1 className="huge">Nearly home</h1>
+        <p className="lead">The last journey is behind you. If it did not go, tap "It broke".</p>
       </>
     )
   else head = <h1 className="huge">That was the last thing today</h1>
@@ -812,10 +831,12 @@ export function Now() {
         </p>
       )}
       {soon && nextLeg !== current && <Departure m={nextLeg} />}
-      <section className="block" id="todo">
-        <h3>To do, the most urgent first</h3>
-        <TodoList limit={3} />
-      </section>
+      {!g.over && (
+        <section className="block" id="todo">
+          <h3>To do, the most urgent first</h3>
+          <TodoList limit={3} />
+        </section>
+      )}
       {nextLeg && !soon && <Departure m={nextLeg} />}
       {stuck && !near && !lost && (
         <a {...link('/plan')} className="nudge">
@@ -861,6 +882,22 @@ export function Now() {
           <a {...link(`/tickets/${main.leg.id}`)} className="btn main">
             {main.leg && ready(main.leg.id) ? 'Show my ticket' : 'Get the ticket'}
           </a>
+        ) : current?.leg && nearly ? (
+          <button
+            type="button"
+            className="btn main"
+            onClick={async () => {
+              if (!(await toggleCheck(`do.${offKey(current)}`, true))) return
+              navigator.vibrate?.(20)
+              toast('Good. Here is the next thing.', () => toggleCheck(`do.${offKey(current)}`, false))
+            }}
+          >
+            I have arrived
+          </button>
+        ) : current?.leg && aboard ? (
+          <a {...link(`/tickets/${current.leg.id}`)} className="btn main">
+            {ready(current.leg.id) ? 'Show my ticket' : 'Add my ticket'}
+          </a>
         ) : main ? (
           <button
             type="button"
@@ -868,7 +905,7 @@ export function Now() {
             onClick={async () => {
               if (!(await toggleCheck(`do.${main.key}`, true))) return
               navigator.vibrate?.(20)
-              toast('Done. Here is the next thing.', () => toggleCheck(`do.${main.key}`, false))
+              toast(main.leg ? 'Good. Have a safe ride.' : 'Done. Here is the next thing.', () => toggleCheck(`do.${main.key}`, false))
             }}
           >
             {main.leg ? 'I am on it' : 'Done'}

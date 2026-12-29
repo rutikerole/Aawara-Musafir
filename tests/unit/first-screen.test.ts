@@ -6,11 +6,13 @@ import {
   buildPlan,
   byWhen,
   focusAt,
+  inBy,
   isBerth,
   type Moment,
   moments,
   nightAt,
   nightDate,
+  offKey,
   type PlanOp,
   setOption,
   waysOn,
@@ -78,6 +80,25 @@ for (const [name, pack] of packs)
             bad.push(`${m.leg.id}, ${w.o.name}${w.later ? ' next day' : ''}: ${x}`)
       }
       expect([...new Set(bad)].join('\n')).toBe('')
+    })
+    it('keeps him on board after "I am on it", until the train is really in or he says that he has arrived', () => {
+      const bad: string[] = []
+      let n = 0
+      for (const m of base) {
+        if (!m.leg || m.cannot) continue
+        const tapped = new Set([m.key])
+        for (let t = m.start + 60_000; t < inBy(m); t += HALF) {
+          n++
+          const now = focusAt(base, t, tapped).current
+          // His own steps on board, or one planned for after the paper arrival, may speak instead. Silence may not.
+          if (now !== m && !(now && now.n > m.n)) bad.push(`${m.leg.id} ${when(t)}: ${now ? now.item.text : 'nothing'}`)
+          if (focusAt(base, t, new Set([m.key, offKey(m)])).current === m)
+            bad.push(`${m.leg.id} ${when(t)}: still on board after he got off`)
+        }
+        if (focusAt(base, inBy(m) + 60_000, tapped).current === m) bad.push(`${m.leg.id}: on board for ever`)
+      }
+      expect(n).toBeGreaterThan(10)
+      expect(bad.join('\n')).toBe('')
     })
     it('never tells him to be somewhere before the journey that brings him there', () => {
       const legs = base.filter((m) => m.leg)

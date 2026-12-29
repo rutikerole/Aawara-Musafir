@@ -55,3 +55,5 @@ Read this before every round of work.
 - **Every source must be a page a person can open.** The build checks the address now. And open each page again before the end: one had become a casino.
 - **Scripted pictures lie in small ways.** A screenshot taken while the page still scrolls shows fixed things out of place, and one taken before the fonts are in waits for them. Let it rest 200 ms, then believe it.
 - **The coordinates of a step are a claim as well.** "Rest at the hotel" stood on the station, 3.5 km away. Compare every step at a bed with the bed.
+- **Tap the button, then look again an hour later.** Every test tapped "I am on it" or looked at the ride, none did both. The most natural tap of the trip took the journey off the screen.
+- **A runner that presses everything changes the world it runs in.** It must put it back, and compare what it sees with what it expects, or it proves the wrong plan.

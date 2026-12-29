@@ -24,6 +24,8 @@ export interface Glance {
   leg?: Moment
   /** The booking the third line speaks of. */
   ticket?: BookingView
+  /** The last journey has landed at home. */
+  over: boolean
 }
 export const RIDE = {
   train: 'train',
@@ -130,6 +132,9 @@ export function glance(t: {
   const leg = line.find((m) => m.leg && !goesOn.has(m) && !m.cannot && m.start > now && !done.has(m.key) && (!stuck || m.n < stuck.n))
   const ticket = leg && t.bookings.find((b) => b.leg.id === leg.leg?.id)
 
+  /** The last journey has landed at home. What was not done by now was not needed. */
+  const over = !stuck && night?.kind === 'home' && !night.leaving && !line.some((m) => m.leg && !m.cannot && m.end > now)
+
   // In the middle of a journey of two parts, the second part is what he must not miss.
   const part = secondPart(line, now)
   let ride: Row
@@ -185,7 +190,10 @@ export function glance(t: {
       small: lost ? 'First say where you are.' : 'Choose one of the ways below.',
       tone: 'now',
     }
-  else ride = { big: 'No more journeys', small: 'After this one the road is done.', tone: 'ok' }
+  else
+    ride = over
+      ? { big: 'You are home', small: 'The road is done.', tone: 'ok' }
+      : { big: 'No more journeys', small: 'After this one the road is done.', tone: 'ok' }
 
   // A second train early in the morning: the hour to get up belongs beside the bed.
   // So does one that the plan never knew about, after a missed night train. The plan's own hour goes first.
@@ -263,12 +271,13 @@ export function glance(t: {
       tone: due - now < 14 * HOUR ? 'now' : 'plain',
     }
   }
-  const live = t.dues.filter((d) => !d.past)
+  // Nobody prints their tickets after the last landing.
+  const live = over ? [] : t.dues.filter((d) => !d.past)
   const top = live.find((d) => !next || !d.parts.some((p) => !p.done && p.leg === next.b.leg.id)) ?? live[0]
   const todo: Row | undefined = top && {
     big: top.title,
     small: `${dueSay(top, now)}${live.length > 1 ? ` ${live.length - 1} more below.` : ''}`,
     tone: top.mark && ((top.fixed && top.late) || (top.due !== null && top.due - now < 6 * HOUR)) ? 'now' : 'plain',
   }
-  return { ride, sleep, book, todo, leg, ticket: next?.b, wake }
+  return { ride, sleep, book, todo, leg, ticket: next?.b, wake, over }
 }

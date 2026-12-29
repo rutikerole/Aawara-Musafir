@@ -794,12 +794,30 @@ export interface Focus {
   /** The next leg that cannot be caught. Nothing after it is true until that is settled. */
   stuck?: Moment
 }
+/** The tick for "I have arrived". The one for "I am on it" is the key itself. */
+export const offKey = (m: Moment) => `${m.key}.off`
+/** When it is likely to come in: on paper, or as late as it has been these weeks. What he says himself counts more. */
+export function inBy(m: Moment): number {
+  const late = m.option?.lately
+  if (!late || m.delay || m.guess) return m.end
+  const t = istToMs(istDate(m.end), late)
+  return Math.max(m.end, t < m.end - 12 * HOUR ? t + 24 * HOUR : t)
+}
 export function focusAt(list: Moment[], at: number, done: ReadonlySet<string>): Focus {
   // It stays until he settles it. Forgetting it after a day would put him in two towns at once.
   const stuck = brokenAt(list, (m) => !done.has(m.key))
-  const open = list.filter((m) => !done.has(m.key) && !m.cannot && (!stuck || m.n < stuck.n))
+  const real = list.filter((m) => !m.cannot && (!stuck || m.n < stuck.n))
+  const open = real.filter((m) => !done.has(m.key))
+  // "I am on it" does not end a journey, it begins one. It lasts until the train is really in, or until he says that he got off.
+  const aboard = (m: Moment) =>
+    Boolean(m.leg) &&
+    !done.has(offKey(m)) &&
+    m.start <= at &&
+    inBy(m) > at &&
+    // Whoever has ticked something at the other end has arrived.
+    !real.some((x) => x.n > m.n && x.start >= m.end && done.has(x.key))
   // The latest thing that has started and is not over. An unticked step does not block the ones after it.
-  const current = open.filter((m) => m.start <= at && m.end > at).at(-1)
+  const current = real.filter((m) => aboard(m) || (!done.has(m.key) && !done.has(offKey(m)) && m.start <= at && m.end > at)).at(-1)
   const ahead = open.filter((m) => m.start > at)
   return { current, next: ahead[0], later: ahead.slice(1, 5), ...(stuck ? { stuck } : {}) }
 }

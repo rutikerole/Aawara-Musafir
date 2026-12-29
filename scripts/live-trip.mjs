@@ -117,6 +117,35 @@ const turn = async (path) => {
   await page.waitForTimeout(90)
   return look()
 }
+const plain = (x) =>
+  x
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+const sameThing = (step, says) =>
+  plain(step).startsWith(plain(says).slice(0, 24)) ||
+  plain(says).startsWith(plain(step).slice(0, 24)) ||
+  /^(On the way to|Change in|On to|Sleep|In .* until|Nearly home|Alarm)/.test(says)
+/** Everything decided, ticked and booked is taken back. What he wrote stays. */
+const freshPlan = () =>
+  page.evaluate(
+    () =>
+      new Promise((ok, no) => {
+        const open = indexedDB.open('aawara')
+        open.onerror = () => no(open.error)
+        open.onsuccess = () => {
+          const t = open.result.transaction(['kv', 'checks', 'tickets'], 'readwrite')
+          for (const k of ['ops', 'opsAt', 'opsPast', 'beds', 'unticked']) t.objectStore('kv').delete(k)
+          t.objectStore('checks').clear()
+          t.objectStore('tickets').clear()
+          t.oncomplete = () => {
+            open.result.close()
+            ok()
+          }
+          t.onerror = () => no(t.error)
+        }
+      }),
+  )
 page.setDefaultTimeout(8000)
 const start = pack.startDate
 await page.clock.setSystemTime(at(plus(start, from - 1), '06:50'))
@@ -144,6 +173,9 @@ for (let n = from; n <= to; n++) {
   errors = []
   const fault = (list, w) => out.faults.push(...list.map((x) => `${w}: ${x}`))
 
+  // Yesterday every button was pressed, also "Skip this state". Today starts from the plan again. The journal stays.
+  if (press) await freshPlan()
+
   // 1. Every step of the day, a minute after it begins.
   for (const t of d?.timeline ?? [{ at: '07:30' }, { at: '13:00' }, { at: '18:30' }]) {
     const time = after(t.at, 1)
@@ -153,6 +185,9 @@ for (let n = from; n <= to; n++) {
     fault(seen.bad, `${time} /go`)
     const rows = seen.text.match(/\nNext\n([^\n]+)\n[^\n]*\n*Sleep\n([^\n]+)\n[^\n]*\n*Book\n([^\n]+)/)
     out.steps.push({ time, plan: t.text, says: seen.h, next: rows?.[1], sleep: rows?.[2], book: rows?.[3] })
+    // The headline is the step itself, or what follows from it on the way. "Rest day" on a day of travel means this is no longer the plan.
+    if (d && !sameThing(t.text, seen.h))
+      fault([`the plan says "${t.text.slice(0, 60)}", the screen says "${seen.h.slice(0, 60)}"`], `${time} /go`)
     if (d && !rows) fault(['the first screen does not show next, sleep and book'], `${time} /go`)
   }
 

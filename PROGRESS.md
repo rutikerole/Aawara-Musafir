@@ -138,6 +138,11 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] G1 A note such as "four berths left" was treated like a window that opens and pushed the first train off the top. Only real windows jump the queue now.
 - [x] G2 Whatever had no end sank twelve hours down the list when it was ten minutes late. On its own day it keeps its place.
 - [x] G3 One rest at a hotel stood on the map at the station.
+- [x] G4 "I am on it" took the ride off the screen: an hour later, in the night train, it said "That was the last thing today". The ride now lasts until he has arrived, and near the end the button asks for that.
+- [x] G5 On the minute of the paper arrival the screen sent him to the hotel, although the train has been coming in up to three hours later. It now says both hours.
+- [x] G6 In the last hour of the trip old chores were still red.
+- [x] G7 The map stalled for a third of a second (slow phone) on the way down to the streets: eleven pictures were unpacked in flight.
+- [x] G8 The day runner pressed "I need a rest day" and then lived the wrong plan for two weeks without noticing. It starts every morning from the real plan now and compares every headline with it.
 
 **Only the traveller**
 

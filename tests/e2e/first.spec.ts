@@ -118,3 +118,30 @@ test('ill: first what helps him, then the plan', async ({ page }) => {
     .boundingBox()
   expect(first?.y ?? 0).toBeLessThan(plan?.y ?? 0)
 })
+
+test('"I am on it" begins the ride and does not end it, and a late train is not in before it is in', async ({ page }) => {
+  // Out at 14:00, in at 20:00 on paper, and lately at 21:10.
+  await withPack(page, '2027-01-06T14:05', (p) => {
+    for (const l of p.legs) if (l.primary.dep === '14:00') Object.assign(l.primary, { lately: '21:10' })
+  })
+  const head = page.locator('main h1')
+  const main = page.locator('.btn.main').last()
+  await page.getByRole('button', { name: 'I am on it' }).click()
+  await expect(page.getByText('Good. Have a safe ride.')).toBeVisible()
+  for (const t of ['14:30', '17:00', '19:00']) {
+    await page.clock.setSystemTime(ist(`2027-01-06T${t}`))
+    await page.goto('/go')
+    await expect(head).toContainText('On the way to Town 8')
+    await expect(main).toHaveText(/ticket/)
+  }
+  // Past the hour on paper, and still rolling.
+  await page.clock.setSystemTime(ist('2027-01-06T20:30'))
+  await page.goto('/go')
+  await expect(head).toContainText('On the way to Town 8')
+  await expect(page.locator('.riding')).toContainText('On paper it came in at 20:00. Lately it was about 21:10')
+  await page.getByRole('button', { name: 'I have arrived' }).click()
+  await expect(page.getByText('Good. Here is the next thing.')).toBeVisible()
+  await expect(head).not.toContainText('On the way')
+  await page.goto('/go')
+  await expect(head).not.toContainText('On the way')
+})

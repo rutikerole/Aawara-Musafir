@@ -149,6 +149,17 @@ for (const [name, pack] of packs)
         g: glance({ pack, line, now: t, done, focus, night, dues, bookings: bookings(pack, plan, [], t), beds: new Map() }),
       }
     }
+    it('asks for nothing any more once the last journey has landed, and not a minute earlier', () => {
+      const { line } = read([], istToMs(pack.startDate, '12:00'))
+      const land = Math.max(...line.filter((m) => m.leg).map((m) => m.end))
+      const [before, after] = [read([], land - 60_000).g, read([], land + 60_000).g]
+      expect(before.over).toBe(false)
+      expect(after.over).toBe(true)
+      expect(after.todo).toBeUndefined()
+      expect(after.ride.big).toBe('You are home')
+      // Nothing of this before the trip, when he is at home too.
+      expect(read([], istToMs(addDays(pack.startDate, -1), '12:00')).g.over).toBe(false)
+    })
     const faults = (ops: PlanOp[], t: number) => {
       const { line, focus, night, dues, g } = read(ops, t)
       const bad: string[] = []
@@ -171,7 +182,7 @@ for (const [name, pack] of packs)
       if (lostTrack(focus, t) && !/where you are/.test(g.sleep.small)) bad.push('guesses a bed while lost')
       if (night?.kind === 'ride' && !g.sleep.big.startsWith('On the ')) bad.push('a bed on a night train')
       if (nightDate(t) < pack.startDate && g.sleep.big !== 'Your own bed') bad.push('not at home before the trip')
-      if (dues.some((d) => !d.past) !== Boolean(g.todo)) bad.push('the to-do line and the list disagree')
+      if ((dues.some((d) => !d.past) && !g.over) !== Boolean(g.todo)) bad.push('the to-do line and the list disagree')
       return bad.map((b) => `${istDate(t).slice(5)} ${istTime(t)} ${b}`)
     }
     // Every half hour of the whole trip, in four parts, so that a busy machine can finish each of them in time.
