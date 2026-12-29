@@ -34,3 +34,8 @@ Read this before every round of work.
 - **Measure the figure, not everything tied to him.** The check for words over the walker measured his invisible line and his hidden boat as well, and failed where nothing was wrong. The fix was in the measuring, and the measure still had to pass on every screen size.
 - **The same name can hold another picture.** The offline worker kept pictures by name only, so a redrawn one would never have reached a phone. Kept files now carry a mark made from their content.
 - **Judge a moving scene from many moments.** One still per state hid steps that looked like organ pipes and trees that looked like elephants.
+- **A timetable has a date.** Ticket sites showed December times for January trains, and "checked twice" was twice the same old number. Read the railway's own page for the very day, keep the reading, and let the build compare.
+- **The clock is not the order of travel.** A journey moved to tomorrow comes later than the connection it breaks, so sorting by time hid the very ride he had chosen. Every step now knows its place in the order.
+- **Test the sentence, not only the plan.** The plan was right and the first screen was still silent. A second simulator now asks: would he be told?
+- **A new test that passes at once has proved nothing.** Run it against the old code first. This one failed there on almost every journey.
+- **When everything fails at once, look at the machine.** Eight tests broke because the laptop battery fell under 15% and the site rightly went into its light version.

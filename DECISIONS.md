@@ -42,3 +42,8 @@ Newest last. Each one says what was chosen, and why.
 38. **The next state is built only while he stands still or a photograph fills the screen,** so the work never shows as a stutter.
 39. **Nights that lie on top of each other on the map are one mark.** Touching it opens them. "Today" shows the day, and one more touch shows the streets.
 40. **Unknown addresses answer 404** and still show the burnt match with a way back.
+41. **The railway's own page wins over every ticket site.** Where they differ, the plan uses the railway's time and says so.
+42. **An unknown time never passes by itself.** The app keeps asking until he types it in or says he is there.
+43. **A waitlisted ticket is not a ticket.** From ten hours before, the first screen says "Do not board yet" until he confirms CNF or RAC.
+44. **When he is ill, choices that mean travelling the same day go last** and say so.
+45. **Tonight's bed is on the first screen,** in one line under the headline.

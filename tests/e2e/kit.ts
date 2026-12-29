@@ -13,6 +13,10 @@ export const test = base.extend<{ quiet: string[] }>({
         p.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`))
       }
       context.on('page', watch)
+      // The site is lighter on a dying battery. The tests must not depend on the one in this machine.
+      await context.addInitScript(() => {
+        Object.assign(navigator, { getBattery: async () => ({ level: 1, charging: true }) })
+      })
       await use(errors)
       expect(errors).toEqual([])
     },

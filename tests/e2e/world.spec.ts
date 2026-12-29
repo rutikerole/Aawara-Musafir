@@ -163,3 +163,12 @@ test('an address nobody knows is a real 404 with a way back', async ({ page, qui
   expect(quiet.pop()).toMatch(/404 \(Not Found\)/)
   for (const p of ['/walk/goa', '/plan/3', '/keep/sync', '/credits']) expect((await page.request.get(p)).status(), p).toBe(200)
 })
+
+test('a phone about to die gets the light version, and a charging one does not', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(navigator, { getBattery: async () => ({ level: 0.1, charging: false }) })
+  })
+  await page.goto('/')
+  await expect(page.locator('.pr')).toHaveCount(28)
+  await expect(page.locator('canvas')).toHaveCount(0)
+})
