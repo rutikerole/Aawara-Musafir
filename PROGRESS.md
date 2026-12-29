@@ -28,30 +28,30 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 
 **Could strand him**
 
-- [ ] U1 A way out that leaves tomorrow: tonight's bed names the town he has not reached, and the day is called a rest day.
-- [ ] U2 A way out by a train that itself runs on to the next stop tells him to get off early, although the seat goes all the way.
-- [ ] U3 The first screen talks about a booking chore while a train he must catch leaves in a few hours.
-- [ ] U4 The last journey home breaks: the app says "you are home".
-- [ ] U5 One break left open and then a change of plan: one screen shows two towns at once.
-- [ ] U6 The plan moves by a day or two: the permits page keeps the old entry dates and says nothing.
-- [ ] T1 A booking instruction for a waitlisted ticket cannot work: its boarding station can only change once it is confirmed.
-- [ ] T2 Two trains start a day earlier than the plan counted, so their Tatkal day was wrong.
-- [ ] T3 Every leg, connection, permit, opening hour and source rechecked for its own date.
+- [x] U1 A way out that leaves tomorrow: tonight's bed names the town he has not reached, and the day is called a rest day.
+- [x] U2 A way out by a train that itself runs on to the next stop tells him to get off early, although the seat goes all the way.
+- [x] U3 The first screen talks about a booking chore while a train he must catch leaves in a few hours.
+- [x] U4 The last journey home breaks: the app says "you are home".
+- [x] U5 One break left open and then a change of plan: one screen shows two towns at once.
+- [x] U6 The plan moves by a day or two: the permits page keeps the old entry dates and says nothing.
+- [x] T1 A booking instruction for a waitlisted ticket cannot work: its boarding station can only change once it is confirmed.
+- [x] T2 Two trains start a day earlier than the plan counted, so their Tatkal day was wrong.
+- [x] T3 Every leg, connection, permit, opening hour and source rechecked for its own date.
 
 **Costs time, money or trust**
 
-- [ ] U7 Two times on one screen for the same thing: headline, card and note disagree.
-- [ ] U8 A chore whose hour has passed is still "do today".
-- [ ] U9 Notes written for the old day ("cancelled on", "reaches on") stay after a move. So do dates inside to-dos.
-- [ ] U10 A flight with no known time sits there for a day without pressing for it.
-- [ ] U11 After an arrival by another way, the old day's steps go on ("sleep in, late breakfast").
-- [ ] U12 The page for "I am ill": 21 choices, "1 things to fix", and not a word about getting well.
-- [ ] U13 What now, where he sleeps and what to book next are not all visible in three seconds.
-- [ ] U14 His own to-dos are not on the first screen with their real deadlines.
-- [ ] U15 The evening before the trip the app looks for a room in his own city.
-- [ ] R1 On a full phone "Done" and "Change the plan" fail without a word.
+- [x] U7 Two times on one screen for the same thing: headline, card and note disagree.
+- [x] U8 A chore whose hour has passed is still "do today".
+- [x] U9 Notes written for the old day ("cancelled on", "reaches on") stay after a move. So do dates inside to-dos.
+- [x] U10 A flight with no known time sits there for a day without pressing for it.
+- [x] U11 After an arrival by another way, the old day's steps go on ("sleep in, late breakfast").
+- [x] U12 The page for "I am ill": 21 choices, "1 things to fix", and not a word about getting well.
+- [x] U13 What now, where he sleeps and what to book next are not all visible in three seconds.
+- [x] U14 His own to-dos are not on the first screen with their real deadlines.
+- [x] U15 The evening before the trip the app looks for a room in his own city.
+- [x] R1 On a full phone "Done" and "Change the plan" fail without a word.
 - [ ] R2 Break it on purpose: storage, updates, backups, two tabs, clocks (report open).
-- [ ] M1 The map up close: names, station, stay, next leg, chemist, water, cash.
+- [x] M1 The map up close: names, station, stay, next leg, chemist, water, cash.
 
 **World**
 
@@ -60,7 +60,23 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [ ] W3 Every state keeps the same beat: title, scene, three pictures, exit.
 - [ ] W4 Four places share one burst of birds; two share a train on a viaduct; two share green rows and an orange sun.
 - [ ] W5 The lake that ends in a straight edge on wide screens.
-- [ ] W6 First ten seconds: from 8.5 to 9.
+- [ ] W6 First ten seconds on a thin line: no words for sixteen seconds (round 4 gave 9 on a normal line, about 6 there).
+- [ ] W7 On wide and lying screens a famous dome is cut off, captions cover pictures, upright photographs fill only a part.
+- [ ] W8 Four states have a place but no event to retell; one more event is too small to see.
+- [ ] W9 The next pictures come in the wrong order after a far jump.
+- [ ] W10 On a very small phone the title hides the landmark, and the light version's button covers photo titles on a laptop.
+- [ ] W11 He stands on part of two photographs.
+
+**Found by living the days in a browser (all fixed)**
+
+- [x] L1 Get-up alarm was a fixed number of minutes before leaving, not the hour the plan names.
+- [x] L2 Arrival on paper only. Now also when it has really been coming in.
+- [x] L3 One train over two legs was shown as two rides with a change.
+- [x] L4 Old chores pushed what is due in the next hours off the screen.
+- [x] L5 The map counted a state in the morning that he only reaches at night.
+- [x] L6 The Aadhaar helpline had no number.
+- [x] L7 The permit's exit date read as if the first possible day were the best one to write.
+- [x] L8 A small trust mark was only 28 px high for the thumb.
 
 **Only the traveller**
 

@@ -3,7 +3,7 @@ import { bookings } from '../../src/core/bookings'
 import { istTime, istToMs } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
 import { glance } from '../../src/core/glance'
-import { buildPlan, focusAt, moments, nightAt, type PlanOp, throughTo } from '../../src/core/planner'
+import { buildPlan, focusAt, moments, nightAt, type PlanOp, staysOn, throughTo } from '../../src/core/planner'
 import type { Leg, TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
 
@@ -53,6 +53,8 @@ it('a train that goes on after a stop is one ride, and the change of ten minutes
   expect(one(line, A.id).on).toBe(one(line, B.id))
   expect(istTime(throughTo(one(line, A.id)).end)).toBe('11:55')
   expect(line.some((m) => m.cannot)).toBe(false)
+  // The paper card asks this, so that it does not send him to a platform he is passing in his berth.
+  expect([A.id, B.id].map((id) => staysOn(line, one(line, id)))).toEqual([false, true])
 })
 
 it('late before the stop is late after it, and never a missed train', () => {

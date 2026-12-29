@@ -217,6 +217,8 @@ export interface Moment {
 }
 /** Where a ride really ends, for somebody who stays in his berth past a stop. */
 export const throughTo = (m: Moment): Moment => (m.on ? throughTo(m.on) : m)
+/** He is on this train already: it is the same one he took before the stop. */
+export const staysOn = (line: Moment[], m: Moment) => line.some((x) => x.on === m)
 /** Less than this between arriving and leaving is a missed connection, whatever the clock says. */
 const MIN_CHANGE = 10 * 60_000
 

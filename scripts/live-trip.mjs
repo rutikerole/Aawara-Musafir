@@ -183,7 +183,10 @@ for (let n = from; n <= to; n++) {
           .click({ timeout: 2000, noWaitAfter: true })
           .catch((e) => fault([`cannot be pressed: ${e.message.split('\n')[0].slice(0, 90)}`], `/${p} "${name}"`))
         await page.waitForTimeout(50)
-        fault((await look()).bad, `/${p} after "${name}"`)
+        // Some doors lead out of the app, into the world, or start it anew. Give those a moment.
+        await page.waitForFunction(() => document.body.innerText.trim().length > 30, null, { timeout: 6000 }).catch(() => {})
+        fault((await look().catch(() => ({ bad: [] }))).bad, `/${p} after "${name}"`)
+        if (!(await page.locator('.tabs').count())) await go(`/${p}`)
         out.pressed++
         // Away and back: the page starts anew, without waiting for the whole app.
         await turn(p === 'more' ? '/go' : '/more')

@@ -1,7 +1,7 @@
 import { STATES } from '../atlas/states'
 import { istTime, istToMs, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { byWhen, departure, legsOn, nightAt, optionName, optionOf, sits, sleepsIn } from '../core/planner'
+import { byWhen, departure, legsOn, nightAt, optionName, optionOf, sits, sleepsIn, staysOn } from '../core/planner'
 import type { Leg, LegOption } from '../core/types'
 import { Top } from '../ui/kit'
 import { HELP } from './Help'
@@ -97,7 +97,7 @@ export function Paper() {
                           {o.dep ? (
                             <>
                               <b>{o.dep}</b>
-                              {by ? `, be there ${istTime(by)}` : ''}
+                              {m && staysOn(t.line, m) ? ', same train, do not get off' : by ? `, be there ${istTime(by)}` : ''}
                               {o.arr ? `, in ${o.arr}${o.arrDayOffset ? ' next day' : ''}` : ''}
                             </>
                           ) : (
