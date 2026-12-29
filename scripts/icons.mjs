@@ -1,5 +1,6 @@
 // Draws every icon from the same walker. node scripts/icons.mjs
 import fs from 'node:fs'
+import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
 const src = fs.readFileSync('src/ui/Walker.tsx', 'utf8')
@@ -42,13 +43,29 @@ const strips = await Promise.all(
     top: 0,
   })),
 )
-const title = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect y="462" width="${W}" height="168" fill="#f0432a"/><g transform="translate(150 440) scale(-1.32 1.32)">${man('#1f1230', '#fff6df')}</g><text x="186" y="566" font-family="Yatra One, Yatra, Georgia" font-size="84" fill="#fff6df">Aawara Traveller</text><text x="190" y="608" font-family="Helvetica" font-weight="700" font-size="25" fill="#fff6df">28 states, one person walking. Which one is yours?</text></svg>`,
-)
-await sharp({ create: { width: W, height: H, channels: 3, background: '#0b1026' } })
-  .composite([...strips, { input: title }])
+// Drawn in a browser, so the name is set in the site's own letters.
+const b64 = (f) => fs.readFileSync(f).toString('base64')
+const row = await sharp({ create: { width: W, height: H, channels: 3, background: '#0b1026' } })
+  .composite(strips)
+  .png()
+  .toBuffer()
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: W, height: H } })
+await page.setContent(`<style>
+@font-face{font-family:Yatra;src:url(data:font/woff2;base64,${b64('public/fonts/yatra.woff2')})}
+@font-face{font-family:Anek;font-weight:100 900;src:url(data:font/woff2;base64,${b64('public/fonts/anek.woff2')})}
+body{margin:0;width:${W}px;height:${H}px;background:url(data:image/png;base64,${row.toString('base64')});position:relative;overflow:hidden}
+div{position:absolute;inset:auto 0 0 0;height:168px;background:#f0432a;color:#fff6df}
+h1{position:absolute;left:186px;top:22px;margin:0;font:400 86px/1 Yatra}
+p{position:absolute;left:190px;top:116px;margin:0;font:650 29px/1 Anek}
+svg{position:absolute;inset:0}
+</style><div><h1>Aawara Traveller</h1><p>28 states, one person walking. Which one is yours?</p></div>
+<svg width="${W}" height="${H}"><g transform="translate(150 440) scale(-1.32 1.32)">${man('#1f1230', '#fff6df')}</g></svg>`)
+await page.evaluate(() => document.fonts.ready)
+await sharp(await page.screenshot())
   .png({ quality: 90, palette: true })
   .toFile('public/og.png')
+await browser.close()
 fs.writeFileSync(
   'public/manifest.webmanifest',
   JSON.stringify(

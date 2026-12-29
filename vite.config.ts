@@ -44,6 +44,9 @@ function offline(): Plugin {
   }
 }
 
+// Filled in by `npm run golive`, which knows the real address.
+process.env.VITE_SITE ??= ''
+
 export default defineConfig({
   plugins: [react(), offline()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },

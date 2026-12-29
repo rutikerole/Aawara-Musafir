@@ -28,7 +28,10 @@ const { id, key } = JSON.parse(fs.readFileSync('private/pack-key.json', 'utf8'))
 if (!fs.existsSync(`public/pack/${id}.bin`)) stop('The sealed trip is missing. Run: npm run pack')
 
 say('1. Building, and looking for anything private in the build.')
-const env = { ...process.env, ...(sync ? { VITE_LIVE: '1' } : {}) }
+// Shared links need the full address of the picture. It is known for sure only after the first upload, so it is remembered.
+const SITE = 'private/site.txt'
+const guess = () => (fs.existsSync(SITE) ? fs.readFileSync(SITE, 'utf8').trim() : `https://${NAME}.vercel.app`)
+const env = { ...process.env, VITE_SITE: guess(), ...(sync ? { VITE_LIVE: '1' } : {}) }
 run('npx', ['vite', 'build', '--logLevel', 'warn'], { env })
 run('node', ['scripts/leaks.mjs'])
 
@@ -68,26 +71,32 @@ if (sync) {
 
 say(`${sync ? 4 : 3}. Uploading only the finished build. The private folder never leaves this laptop.`)
 vercel(['pull', '--yes', '--environment=production'])
-vercel(['build', '--prod'], { env })
-const out = execFileSync('npx', ['--yes', 'vercel@latest', 'deploy', '--prebuilt', '--prod', '--archive=tgz'], {
-  encoding: 'utf8',
-  stdio: ['inherit', 'pipe', 'inherit'],
-})
-const first = out.match(/https:\/\/[^\s"]+\.vercel\.app/)?.[0]
-if (!first) stop('Vercel gave no address back. Look at the lines above.')
-// The short address is open to everyone. The long one may ask for a Vercel login.
-const open = async (u) => {
-  const r = await fetch(`${u}/go`, { redirect: 'manual' }).catch(() => null)
-  return r?.status === 200
+const upload = () => {
+  vercel(['build', '--prod'], { env })
+  const out = execFileSync('npx', ['--yes', 'vercel@latest', 'deploy', '--prebuilt', '--prod', '--archive=tgz'], {
+    encoding: 'utf8',
+    stdio: ['inherit', 'pipe', 'inherit'],
+  })
+  const one = out.match(/https:\/\/[^\s"]+\.vercel\.app/)?.[0]
+  if (!one) stop('Vercel gave no address back. Look at the lines above.')
+  // The short address is open to everyone. The long one may ask for a Vercel login.
+  const r = quiet(['inspect', one])
+  const all = `${r.stdout ?? ''}${r.stderr ?? ''}`.match(/https:\/\/[a-z0-9.-]+\.[a-z]+/g) ?? []
+  return [...all.filter((u) => u.endsWith('.vercel.app')), one].sort((a, b) => a.length - b.length)[0]
 }
-const site =
-  (await open(`https://${NAME}.vercel.app`)) && (await (await fetch(`https://${NAME}.vercel.app/go`)).text()).includes('Aawara')
-    ? `https://${NAME}.vercel.app`
-    : first
+let site = upload()
+if (site !== env.VITE_SITE) {
+  say(`Your address is ${site}. Building once more, so shared links show the picture.`)
+  fs.writeFileSync(SITE, site)
+  env.VITE_SITE = site
+  site = upload()
+}
+fs.writeFileSync(SITE, site)
 
 say('Checking the live site.')
 const checks = {
-  'the site opens': (await fetch(`${site}/`)).status === 200,
+  'the site opens': (await (await fetch(`${site}/`)).text()).includes('Aawara Traveller'),
+  'shared links show the picture': (await fetch(`${site}/og.png`)).headers.get('content-type') === 'image/png',
   'your trip is there, sealed': (await fetch(`${site}/pack/${id}.bin`)).headers.get('content-type') !== 'text/html; charset=utf-8',
   'the private folder is not': !(await (await fetch(`${site}/private/trip.json`)).text()).includes('aawara-pack'),
   'sync answers as it should': (await (await fetch(`${site}/api/status`)).json()).sync === sync,
