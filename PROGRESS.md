@@ -117,8 +117,8 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] E4 One Tatkal try was missing from the first screen.
 - [x] E5 A spare train runs on a diverted route all month. Said so, and it is no longer called a good plan.
 - [x] E6 "Checked twice" stood on facts with one official source. It says "Checked" now.
-- [ ] E7 The exception calendar of the railway, read for every train of the plan.
-- [ ] E8 Every source page opened once: is it still there and still the same?
+- [x] E7 The exception calendar of the railway, read for all 81 trains of the plan: on its own day only one spare is affected, the one of E5.
+- [x] E8 All 599 public source pages and the 82 of the help page opened. Four addresses had been cut off while copying, five pages were gone: all replaced. The Aadhaar office blocks my requests, so its page was not opened by me.
 - [ ] E9 The order of the guide and of the first screen differ.
 
 **Only the traveller**
