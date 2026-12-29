@@ -11,3 +11,13 @@ Newest last. Each one says what was chosen, and why.
 7. **The public trail runs at least a day behind.** A state appears only after he has left it, and only when he publishes it.
 8. **Stack:** Vite, React 19, TypeScript 7, hand-written three.js for the world (loaded only when wanted), Dexie over IndexedDB, own service worker (companion first, scenery after), Vercel functions for optional sync and publishing. No accounts needed for anything else.
 9. **Vercel CLI is not logged in on this machine,** so the project is left one command from live, as the brief says.
+10. **27 states, not 28.** Manipur is out because it is not safe for one person travelling alone right now. Forcing it in would also shrink a neighbouring state to one dark evening, so it would still not be an honest 28. The app shows this on "The truth", with what the full 28 would cost.
+11. **What counts as covering a state:** four waking hours outside stations and vehicles, one real place in daylight, one local meal. Crossing a state asleep does not count. Three states only just pass, and the app names them.
+12. **Dropping a state rewrites the days around it.** Each cut carries its own replacement days. Before this, the app dropped a state and still told him to watch its sunrise the next morning.
+13. **Every lost day has a tested answer.** The pack compiler loses each day in turn and refuses to build if no repair gets him home on time.
+14. **Running days are parsed, not guessed.** "Not Tue", "daily except Tue" and "Mon-Sat" were all once read wrongly. That parser now has its own tests, because it decides which backup trains are offered.
+15. **Undo takes back a whole decision,** even when that decision was several changes.
+16. **Sync uses one phrase.** A hash made from it logs in; the phrase itself encrypts the backup on the phone and is never sent. The server keeps only a hash of the login, so it can store the copy but not read it. Off until a store and a key exist, and the app says so.
+17. **The key in a scanned link is removed from the address bar before anything else happens.** It opens the whole plan, so it must not stay in the history.
+18. **Dated or route-revealing help goes only in the sealed pack,** never in the public help file.
+19. **India's boundary** was compared by eye with the Survey of India's 2026 political map and agreed. Lakshadweep markers and relief were redrawn after that, so it needs one more look before the end. Credit for the boundary data needs care: its repository says MIT in one file and CC BY-SA 2.5 / ODbL in another. We credit it under the stricter one.

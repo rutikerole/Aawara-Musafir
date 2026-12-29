@@ -39,8 +39,10 @@ export function Credits() {
         <h2>The rest</h2>
         <ul>
           <li>
-            Boundaries: <a href="https://github.com/datameet/maps">DataMeet community maps</a>, compared by eye with the political map of
-            the <a href="https://surveyofindia.gov.in">Survey of India</a>.
+            Boundaries: <a href="https://github.com/datameet/maps">DataMeet community maps</a>, under{' '}
+            <a href="https://creativecommons.org/licenses/by-sa/2.5/in/">CC BY-SA 2.5 India</a> and{' '}
+            <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>. Made simpler for this site and shared again under the same
+            licences. Compared by eye with the political map of the <a href="https://surveyofindia.gov.in">Survey of India</a>.
           </li>
           <li>
             Mountains: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>, from SRTM, GMTED2010, ETOPO1 and other
