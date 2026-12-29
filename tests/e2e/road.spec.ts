@@ -519,7 +519,8 @@ test('his hotel is saved for the night and stays after a restart', async ({ page
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByLabel('Hotel name')).toHaveCount(0)
   await page.reload()
-  await expect(page.getByText('Hotel Sample')).toBeVisible()
+  await expect(page.locator('.glance li', { hasText: 'Sleep' })).toContainText('Hotel Sample')
+  await expect(page.locator('section#bed')).toContainText('Hotel Sample')
   await expect(page.getByRole('link', { name: /Call the hotel/ })).toHaveAttribute('href', 'tel:0000000000')
 })
 

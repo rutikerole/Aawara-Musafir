@@ -1,6 +1,6 @@
 import { addDays, daysBetween, dowOf, istDate, istTime, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
-import type { Cut, FogCancellation, Leg, LegOption, StateCode, TimelineItem, TripDay, TripPack } from './types'
+import type { Cut, FogCancellation, Leg, LegOption, Permit, StateCode, TimelineItem, TripDay, TripPack } from './types'
 
 export type PlanOp =
   /** A day went to waiting, sleeping or being ill. It sits before trip day `beforeDay`. */
@@ -744,6 +744,34 @@ export function notesOn(o: LegOption, leg: Leg, date: string, notes: string[] = 
 export const strays = (tickets: TicketRow[], inPlan: ReadonlySet<string>): TicketRow[] =>
   tickets.filter((t) => t.legId && !inPlan.has(t.legId) && (t.status === 'booked' || t.status === 'waitlisted'))
 
+export interface PermitNow {
+  /** The date to write in the form today, or null if the plan no longer goes there. */
+  entry: string | null
+  /** The day he is out of that state again. */
+  leave: string | null
+  moved: boolean
+  /** A permit that was made out for the first plan still covers the new days. */
+  stillGood: boolean
+}
+/** Permits carry a date. When the plan moves, the date in the form moves with it. */
+export function permitNow(pack: TripPack, plan: Plan, p: Permit): PermitNow {
+  const trips = plan.days.flatMap((d) => (d.type === 'trip' ? [d] : []))
+  const inside = trips.filter((d) => d.src.states.includes(p.state)).map((d) => d.date)
+  if (!inside.length || !plan.states.includes(p.state)) return { entry: null, leave: null, moved: true, stillGood: false }
+  // The border can come the evening before the day that carries the state's name.
+  const written = trips.find((d) => pack.days.find((x) => x.date === p.entryOn)?.day === d.src.day)?.date
+  const entry = [...inside, ...(written ? [written] : [])].sort()[0] as string
+  // He leaves on the morning after the last day that carries the state's name.
+  const leave = addDays(inside.sort().at(-1) as string, 1)
+  const until = p.entryOn && p.coversDays ? addDays(p.entryOn, p.coversDays - 1) : null
+  return {
+    entry,
+    leave,
+    moved: Boolean(p.entryOn) && entry !== p.entryOn,
+    stillGood: Boolean(p.entryOn && until && entry >= p.entryOn && leave <= until),
+  }
+}
+
 export interface PlanProblem {
   day: number
   date: string
@@ -809,19 +837,21 @@ export function problemsIn(pack: TripPack, plan: Plan, tickets: TicketRow[] = []
         fix: alt >= 0 ? { option: alt, label: all[alt]?.name ?? 'plan B' } : undefined,
       })
     }
-    if (d.movedBy)
-      for (const p of pack.permits)
-        if (
-          p.needed &&
-          d.src.states.includes(p.state) &&
-          !(p.entryOn && p.coversDays && d.date >= p.entryOn && d.date < addDays(p.entryOn, p.coversDays)) &&
-          !out.some((x) => x.text.startsWith(p.name))
-        )
-          out.push({
-            day: d.src.day,
-            date: d.date,
-            text: `${p.name}: you now enter on ${prettyDate(d.date)}. Check the dates printed on the permit.`,
-          })
+    for (const p of pack.permits) {
+      if (!p.needed || !d.src.states.includes(p.state) || out.some((x) => x.text.startsWith(p.name))) continue
+      const n = permitNow(pack, plan, p)
+      if (!n.entry || !(p.entryOn ? n.moved : d.movedBy)) continue
+      out.push({
+        day: d.src.day,
+        date: d.date,
+        text: `${p.name}: you now enter on ${prettyDate(n.entry)}. ${
+          n.stillGood
+            ? 'One made out for the first date still covers you. If you have not applied yet, write the new date.'
+            : 'Check the dates printed on the permit.'
+        }`,
+        ...(n.stillGood ? { soft: true } : {}),
+      })
+    }
   }
   const inPlan = new Set(plan.days.flatMap((d) => (d.type === 'trip' ? legsOn(pack, d.src, plan).map((l) => l.id) : [])))
   for (const t of strays(tickets, inPlan)) {

@@ -1,0 +1,116 @@
+import { daysBetween, istDate, istToMs, prettyDate } from './clock'
+import type { TicketRow } from './db'
+import { departure, leaves, legOf, legsOn, type Plan, sits } from './planner'
+import { ticketOf } from './tickets'
+import type { TodoPart, TripPack } from './types'
+
+export interface DuePart extends TodoPart {
+  /** Where its tick is kept. */
+  key: string
+  /** The date it is for in the plan as it is now. */
+  date?: string
+  done: boolean
+}
+export interface Due {
+  id: string
+  key: string
+  title: string
+  why: string
+  /** What that hour is: "Tatkal opens". */
+  mark?: string
+  url?: string | null
+  minutes?: number
+  parts: DuePart[]
+  due: number | null
+  /** Its hour has passed and it is still worth doing. */
+  late: boolean
+  /** Its hour has passed and it helps nobody any more. */
+  past: boolean
+}
+export interface Have {
+  checks: ReadonlySet<string>
+  tickets: TicketRow[]
+  /** Trip days with a hotel saved. */
+  beds: ReadonlySet<number>
+}
+
+const HOUR = 3600_000
+const ms = (s: string) => istToMs(s.slice(0, 10), s.slice(11, 16) || '20:00')
+
+/** Everything still to do, the most urgent first. What the plan no longer needs is gone, what moved with it has its new date. */
+export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due[] {
+  const dates = new Map(plan.days.flatMap((d) => (d.type === 'trip' ? [[d.src.day, d] as const] : [])))
+  const legs = new Map(
+    plan.days.flatMap((d) => (d.type === 'trip' ? legsOn(pack, d.src, plan).map((l) => [l.id, sits(plan, d, l)] as const) : [])),
+  )
+  /** "{d17}" in a text is the date of trip day 17 in the plan as it is now. */
+  const say = (s: string) =>
+    s.replace(/\{d(\d+)\}/g, (_, n) =>
+      prettyDate(dates.get(Number(n))?.date ?? pack.days.find((d) => d.day === Number(n))?.date ?? pack.startDate),
+    )
+  const out: (Due & { rank: number })[] = []
+  for (const x of pack.todo) {
+    const key = `todo.${x.id}`
+    if (have.checks.has(key)) continue
+    const home = x.day === undefined ? undefined : dates.get(x.day)
+    if (x.day !== undefined && !home) continue
+    const moved = home ? daysBetween(home.src.date, home.date) : 0
+    let last = 0
+    const parts = (x.parts ?? []).flatMap((p): DuePart[] => {
+      const k = `${key}.${p.leg ?? `d${p.day}`}${p.option ? `.${p.option}` : ''}`
+      const said = have.checks.has(k)
+      if (p.leg) {
+        const leg = legOf(pack, p.leg)
+        const day = legs.get(p.leg)
+        const o = leg && [leg.primary, ...leg.planB][p.option ?? 0]
+        if (!leg || !day || !o) return []
+        // He travels it another way now, so this seat is not needed. A spare ticket is only wanted beside the first choice.
+        const now = plan.options[p.leg] ?? 0
+        if (now !== 0 && now !== (p.option ?? 0)) return []
+        const go = departure(o, day) ?? istToMs(leaves(o, day), '20:00')
+        last = Math.max(last, go)
+        const t = ticketOf(have.tickets, p.leg, p.option ?? 0)
+        return [{ ...p, key: k, date: leaves(o, day), done: said || t?.status === 'booked' || t?.status === 'not-needed' || go < at }]
+      }
+      const d = p.day === undefined ? undefined : dates.get(p.day)
+      if (!d || p.day === undefined) return []
+      last = Math.max(last, istToMs(d.date, '23:00'))
+      return [{ ...p, key: k, date: d.date, done: said || have.beds.has(p.day) || istDate(at) > d.date }]
+    })
+    if (x.parts?.length && parts.every((p) => p.done)) continue
+    const by = x.by ?? (x.on ? `${x.on}T20:00` : undefined)
+    const due = by ? ms(by) + moved * 24 * HOUR : null
+    const until = x.until ? ms(x.until) + moved * 24 * HOUR : last || null
+    const late = due !== null && due < at
+    const past = until !== null && until < at
+    // Late and still useful comes first. Late with no end ("print your papers") waits behind what is due in the next hours.
+    const rank = past
+      ? Number.MAX_SAFE_INTEGER
+      : due === null
+        ? Number.MAX_SAFE_INTEGER - 1
+        : !late
+          ? due
+          : until !== null
+            ? at - 1
+            : at + 12 * HOUR
+    out.push({
+      id: x.id,
+      key,
+      title: say(x.title),
+      why: say(x.why),
+      mark: x.mark,
+      url: x.url,
+      minutes: x.minutes,
+      parts,
+      due,
+      late,
+      past,
+      rank,
+    })
+  }
+  // Same hour: in the order they were written, which is the order to do them in.
+  return out
+    .map((d, i) => [d, i] as const)
+    .sort(([a, i], [b, j]) => a.rank - b.rank || i - j)
+    .map(([{ rank: _, ...d }]) => d)
+}

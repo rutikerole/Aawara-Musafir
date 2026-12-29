@@ -205,7 +205,7 @@ const mark = (d) => {
       line.push({
         at: dep,
         kind: 'move',
-        text: `${o.number && o.mode === 'train' ? `${o.number} ` : ''}${o.name} leaves for ${l.to}.`,
+        text: o.number && /train|flight/.test(o.mode) ? `Board ${o.number} to ${l.to}.` : `Take the ${o.name} to ${l.to}.`,
         place: o.from.name,
         lat: o.from.lat,
         lng: o.from.lng,
@@ -349,10 +349,18 @@ const pack = {
   problems: mine.problems ?? blocks.flatMap(([, b]) => b?.problems ?? []),
   couldNotVerify: mine.couldNotVerify ?? [...blocks.flatMap(([, b]) => b?.couldNotVerify ?? []), ...(rules?.couldNotVerify ?? [])],
   budget: mine.budget ?? { totalInr: 0, perDayInr: 0, note: '' },
-  todo: (mine.todo ?? []).map((t) => {
-    const [, d, m] = /^(\d{1,2}) (Dec|Jan)\b/.exec(t.deadline ?? '') ?? []
-    return d ? { ...t, on: `${m === 'Dec' ? '2026-12' : '2027-01'}-${d.padStart(2, '0')}` } : t
-  }),
+  todo: (mine.todo ?? []).map((t) => ({
+    ...t,
+    ...(t.parts && {
+      parts: t.parts.map(({ number, ...p }) => {
+        if (!p.leg) return days.some((d) => d.day === p.day && d.stay) ? p : bad(`to-do ${t.id}: day ${p.day} has no bed`) || p
+        const l = legs.find((x) => x.id === p.leg)
+        const option = l ? [l.primary, ...l.planB].findIndex((o) => o.number === number || o.name === number) : -1
+        if (option < 0) bad(`to-do ${t.id}: ${p.leg} has no ${number}`)
+        return { ...p, option }
+      }),
+    }),
+  })),
 }
 const streets = read('private/plan/streets.json')
 if (streets) pack.streets = streets
@@ -427,7 +435,7 @@ if (days.length) {
   const look = (x, at) => {
     if (typeof x === 'string') shop.test(x) && bad(`${at} talks shop: "${x.match(shop)[0]}" in "${x.slice(0, 80)}"`)
     else if (x && typeof x === 'object')
-      for (const [k, v] of Object.entries(x)) if (!/^(id|legId|sourceIds|url|cutId|covers|arrives)$/.test(k)) look(v, `${at}.${k}`)
+      for (const [k, v] of Object.entries(x)) if (!/^(id|leg|legId|sourceIds|url|cutId|covers|arrives)$/.test(k)) look(v, `${at}.${k}`)
   }
   for (const k of ['days', 'legs', 'cuts', 'permits', 'advisories', 'calendar', 'problems', 'couldNotVerify', 'todo', 'verdict'])
     look(pack[k], k)

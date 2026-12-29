@@ -3,8 +3,9 @@ import { STATES } from '../atlas/states'
 import { prettyDate } from '../core/clock'
 import { db, kvGet } from '../core/db'
 import { addFile } from '../core/journal'
+import { permitNow } from '../core/planner'
 import { savePaper, saveTyped } from '../core/typed'
-import type { EmergencyNumber, Rule, Source, Trouble } from '../core/types'
+import type { EmergencyNumber, Permit, Rule, Source, Trouble } from '../core/types'
 import data from '../data/help.json'
 import { FileCard } from '../ui/FileView'
 import { Call, Top, Trust, toast, useTyped } from '../ui/kit'
@@ -137,6 +138,30 @@ export function Rules() {
   )
 }
 
+/** The one line of the form that a changed plan makes wrong. */
+function EntryDate({ p }: { p: Permit }) {
+  const { pack, plan } = useTrip()
+  if (!p.needed || !p.entryOn) return null
+  const n = permitNow(pack, plan, p)
+  if (!n.entry || !n.leave) return <p className="howto">Your plan does not go there any more, so you do not need this one.</p>
+  return (
+    <div className={n.moved ? 'block stuck' : 'howto'}>
+      <p>
+        Entry date to write: <b className="big">{prettyDate(n.entry)}</b>
+      </p>
+      <p>Exit date: {prettyDate(n.leave)} or later. A later one does no harm.</p>
+      {n.moved && (
+        <p>
+          <b>Your plan has moved.</b> The steps below still name {prettyDate(p.entryOn)}: write {prettyDate(n.entry)} instead.{' '}
+          {n.stillGood
+            ? `If you already hold a permit from ${prettyDate(p.entryOn)}, it still covers you.`
+            : 'If you already hold a permit for the old date, change it on the portal before you go.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function Permits() {
   const { pack } = useTrip()
   return (
@@ -151,6 +176,7 @@ export function Permits() {
             {p.applyBy && <span className="chip">Apply by {prettyDate(p.applyBy)}</span>}
             <Trust claim={p} sources={pack.sources} what={p.name} />
           </p>
+          <EntryDate p={p} />
           {p.processing && <p>{p.processing}</p>}
           {p.steps && (
             <ol className="steps">

@@ -6,6 +6,8 @@ import { inr, readMoney, TAGS } from '../core/money'
 import { Check, Sheet, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { toggleCheck, useChecks, useTrip } from './store'
+import { TodoList } from './Todo'
+import './now.css'
 
 export const log = async (kind: BodyKind, value: number) => {
   await db.body.add({ at: now(), kind, value })
@@ -252,6 +254,10 @@ export function Lists() {
   return (
     <main className="page">
       <Top title="Lists" up="/more" />
+      <section className="block" id="todo">
+        <h3>To do, the most urgent first</h3>
+        <TodoList limit={5} />
+      </section>
       {lists.map((l, i) => {
         const left = l.items.filter((x) => !checks.has(x.id)).length
         return (

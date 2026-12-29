@@ -1,0 +1,155 @@
+import { useMemo, useState } from 'react'
+import { istDate, prettyDate } from '../core/clock'
+import { dueSay } from '../core/glance'
+import { legOf } from '../core/planner'
+import { saveTicket } from '../core/tickets'
+import { type Due, type DuePart, dueList } from '../core/todo'
+import { Check, toast } from '../ui/kit'
+import { saved, tickAll, toggleCheck, useChecks, useTrip } from './store'
+
+export function useDues(): Due[] {
+  const { pack, plan, now, tickets, beds } = useTrip()
+  const checks = useChecks()
+  return useMemo(() => dueList(pack, plan, now, { checks, tickets, beds: new Set(beds.keys()) }), [pack, plan, now, checks, tickets, beds])
+}
+
+/** The hour it has to be done by, in words nobody has to work out. */
+export function When({ d }: { d: Due }) {
+  const { now } = useTrip()
+  if (d.due === null) return null
+  const hard = Boolean(d.mark) && !d.past
+  return (
+    <small className={hard && d.late ? 'due is-late' : hard && d.due - now < 6 * 3600_000 ? 'due is-near' : 'due'}>
+      {dueSay(d, now)}
+      {d.mark && !d.past && !d.late && ` ${d.mark[0]?.toUpperCase()}${d.mark.slice(1)}.`}
+    </small>
+  )
+}
+
+/** Each ticket ticks by itself, and lands on the ticket page as booked. */
+function Part({ p }: { p: DuePart }) {
+  const { pack } = useTrip()
+  const set = async (on: boolean) => {
+    const leg = p.leg ? legOf(pack, p.leg) : undefined
+    if (leg && p.date)
+      await saved(() =>
+        saveTicket(
+          { legId: leg.id, option: p.option ?? 0, title: `${leg.from} to ${leg.to}`, date: p.date ?? '' },
+          { status: on ? 'booked' : 'to-book' },
+        ),
+      )
+    else await toggleCheck(p.key, on)
+  }
+  return (
+    <Check on={p.done} onChange={set}>
+      <span className="part">
+        <b>{p.text}</b>
+        {p.date && <span>{prettyDate(p.date)}</span>}
+      </span>
+    </Check>
+  )
+}
+
+/** Why, which tickets, and the page to do it on. */
+export function TodoBody({ d }: { d: Due }) {
+  return (
+    <>
+      <p>{d.why}</p>
+      {d.parts.length > 0 && (
+        <div className="parts">
+          {d.parts.map((p) => (
+            <Part key={p.key} p={p} />
+          ))}
+        </div>
+      )}
+      {d.url && (
+        <a className="btn wide" href={d.url} target="_blank" rel="noreferrer">
+          Open {new URL(d.url).hostname.replace(/^www\./, '')}
+        </a>
+      )}
+    </>
+  )
+}
+
+function Item({ d }: { d: Due }) {
+  const left = d.parts.filter((p) => !p.done).length
+  return (
+    <li>
+      <button
+        type="button"
+        className="tickbox"
+        aria-label={`Done: ${d.title}`}
+        onClick={async () => {
+          if (await toggleCheck(d.key, true)) toast('Done. One less.', () => toggleCheck(d.key, false))
+        }}
+      >
+        <span className="tick" aria-hidden="true" />
+      </button>
+      <details>
+        <summary>
+          <span>
+            <b>{d.title}</b>
+            <When d={d} />
+            {d.parts.length > 1 && left < d.parts.length && (
+              <small className="due">
+                {left} of {d.parts.length} left
+              </small>
+            )}
+          </span>
+        </summary>
+        <TodoBody d={d} />
+      </details>
+    </li>
+  )
+}
+
+/** His own list, the most urgent first. It stays until he ticks it off. */
+export function TodoList({ limit, skip }: { limit?: number; skip?: string }) {
+  const { today } = useTrip()
+  const dues = useDues()
+  const [all, setAll] = useState(false)
+  const live = dues.filter((d) => !d.past && d.id !== skip)
+  const past = dues.filter((d) => d.past)
+  const late = live.filter((d) => d.due !== null && istDate(d.due) < today)
+  const show = all || !limit ? live : live.slice(0, limit)
+  return (
+    <>
+      {live.length === 0 && <p>All done. Nothing waits for you.</p>}
+      {(all || !limit) && live.some((d) => d.mark) && live.some((d) => !d.mark) && (
+        <p className="dim">"By" is a real deadline. "About" is the order I would do them in.</p>
+      )}
+      {(all || !limit) && late.length > 3 && (
+        <button
+          type="button"
+          className="btn wide"
+          onClick={async () => {
+            const ids = late.map((d) => d.key)
+            if (await tickAll(ids)) toast(`${ids.length} ticked off.`, () => tickAll(ids, false))
+          }}
+        >
+          I did all {late.length} from the days before
+        </button>
+      )}
+      <ol className="tasks">
+        {show.map((d) => (
+          <Item key={d.id} d={d} />
+        ))}
+      </ol>
+      {live.length > show.length && (
+        <button type="button" className="btn wide" onClick={() => setAll(true)}>
+          All {live.length} things to do
+        </button>
+      )}
+      {(all || !limit) && past.length > 0 && (
+        <details className="over">
+          <summary>Too late now ({past.length})</summary>
+          <ol className="tasks">
+            {past.map((d) => (
+              <Item key={d.id} d={d} />
+            ))}
+          </ol>
+        </details>
+      )}
+    </>
+  )
+}

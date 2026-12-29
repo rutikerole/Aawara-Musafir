@@ -1,0 +1,120 @@
+import type { Page } from '@playwright/test'
+import { fixture } from '../fixture'
+import { expect, ist, open, test } from './kit'
+
+/** The first screen, half asleep: what now, what leaves next, where he sleeps, what he must do himself. */
+const withPack = async (page: Page, when: string, change: (p: ReturnType<typeof fixture>) => void) => {
+  const p = fixture()
+  change(p)
+  await page.clock.setSystemTime(ist(when))
+  await page.goto('/go')
+  await page.setInputFiles('input[type=file] >> nth=0', {
+    name: 'trip.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(p)),
+  })
+  await expect(page.locator('.tabs')).toBeVisible()
+}
+const TODO = [
+  { id: 'far', title: 'Book a room', why: 'Any room.', by: '2027-01-02T10:00' },
+  {
+    id: 'soon',
+    title: 'Apply for the permit',
+    why: 'The office is shut for three days.',
+    by: '2026-12-30T18:00',
+    mark: 'the office closes',
+  },
+]
+
+test('the most urgent thing to do is the headline, and it stays until he ticks it', async ({ page }) => {
+  await withPack(page, '2026-12-30T09:00', (p) => Object.assign(p, { todo: TODO }))
+  const h1 = page.locator('h1')
+  await expect(h1).toHaveText('Apply for the permit')
+  await expect(page.getByText('Today by 18:00, in 9 h.').first()).toBeVisible()
+  await page.reload()
+  await expect(h1).toHaveText('Apply for the permit')
+  await page.getByRole('button', { name: 'Done, next one' }).click()
+  await expect(h1).toHaveText('Book a room')
+  // A wrong tap comes back.
+  await page.getByRole('button', { name: /undo/i }).click()
+  await expect(h1).toHaveText('Apply for the permit')
+  await page.getByRole('button', { name: 'Done, next one' }).click()
+  await expect(h1).toHaveText('Book a room')
+  await page.reload()
+  await expect(h1).toHaveText('Book a room')
+})
+
+test('on the road a to-do that is late is still on the first screen, and says so', async ({ page }) => {
+  await withPack(page, '2027-01-01T12:00', (p) => Object.assign(p, { todo: TODO }))
+  const row = page.locator('.glance li', { hasText: 'To do' })
+  await expect(row).toContainText('Apply for the permit')
+  await expect(row).toContainText('Late: was due Wed 30 Dec, 18:00.')
+  await page.getByRole('button', { name: 'Done: Apply for the permit' }).click()
+  await expect(row).toContainText('Book a room')
+})
+
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const)
+  test(`next, sleep and book are seen without scrolling at ${w}x${h}, at any hour`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h })
+    await open(page, '2026-12-31T04:00')
+    for (const when of [
+      '2026-12-31T04:00',
+      '2026-12-31T13:00',
+      '2027-01-01T02:00',
+      '2027-01-01T18:00',
+      '2027-01-02T09:00',
+      '2027-01-03T23:30',
+    ]) {
+      await page.clock.setSystemTime(ist(when))
+      await page.goto('/go')
+      await expect(page.locator('h1')).toBeVisible()
+      const bar = (await page.locator('.thumb').boundingBox())?.y ?? 0
+      for (const word of ['Next', 'Sleep', 'Book']) {
+        const box = await page.locator('.glance li', { hasText: word }).first().boundingBox()
+        expect(box, `${when} ${word}`).toBeTruthy()
+        expect((box?.y ?? 0) + (box?.height ?? 0), `${when} ${word} stands above the buttons`).toBeLessThanOrEqual(bar)
+      }
+    }
+  })
+
+test('days without a word: it asks where he is before it says anything else, and one tap mends the plan', async ({ page }) => {
+  await open(page, '2027-01-01T09:00')
+  // He took a later way on the first day, which breaks the next journey, and never opened the app again.
+  const legs = fixture().legs
+  await page.evaluate(
+    (id) =>
+      new Promise<void>((ok) => {
+        const r = indexedDB.open('aawara')
+        r.onsuccess = () => {
+          const t = r.result.transaction('kv', 'readwrite')
+          t.objectStore('kv').put({ k: 'ops', v: [{ kind: 'option', id: `opt-${id}`, legId: id, option: 1, later: 1 }] })
+          t.oncomplete = () => ok()
+        }
+      }),
+    legs[0]?.id,
+  )
+  await page.clock.setSystemTime(ist('2027-01-04T12:00'))
+  await page.goto('/go')
+  await expect(page.locator('h1')).toHaveText('Tell me where you are')
+  await expect(page.locator('.glance li', { hasText: 'Sleep' })).toContainText('I do not know')
+  await page.getByRole('button', { name: /^I am .*, as planned$/ }).click()
+  await expect(page.locator('h1')).not.toHaveText('Tell me where you are')
+  await expect(page.locator('.glance li', { hasText: 'Sleep' })).not.toContainText('I do not know')
+})
+
+test('ill: first what helps him, then the plan', async ({ page }) => {
+  await open(page, '2027-01-02T09:00')
+  await page.goto('/fix?why=ill')
+  await expect(page.getByText('First you, then the plan')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Fever' })).toHaveAttribute('href', '/help/fever')
+  await expect(page.locator('a[href="tel:108"]').first()).toBeVisible()
+  const first = await page.getByText('First you, then the plan').boundingBox()
+  const plan = await page
+    .getByRole('button', { name: /Change the plan/ })
+    .first()
+    .boundingBox()
+  expect(first?.y ?? 0).toBeLessThan(plan?.y ?? 0)
+})

@@ -1,6 +1,6 @@
 import { STATES } from '../atlas/states'
 import { addDays, istDate, istTime, istToMs, prettyDate } from '../core/clock'
-import { fogHit, isEarlier, leaves, legsOn, nightAt, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
+import { fogHit, isEarlier, leaves, legsOn, nightAt, notesOn, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
 import type { Advisory, Leg, LegOption, StateCode } from '../core/types'
 import { Top, Trust, toast } from '../ui/kit'
 import { link } from '../ui/router'
@@ -21,10 +21,10 @@ export function PlanView() {
             {t.plan.lost.length > 0 && ` Without ${t.plan.lost.map((s) => STATES[s].name).join(', ')}.`}
           </p>
           <div className="row">
-            <button type="button" className="btn" onClick={() => undoOps().then(() => toast('Last change undone'))}>
+            <button type="button" className="btn" onClick={() => undoOps().then((ok) => ok && toast('Last change undone'))}>
               Undo last
             </button>
-            <button type="button" className="btn" onClick={() => setOps([]).then(() => toast('Back to the first plan'))}>
+            <button type="button" className="btn" onClick={() => setOps([]).then((ok) => ok && toast('Back to the first plan'))}>
               First plan
             </button>
           </div>
@@ -46,8 +46,8 @@ export function PlanView() {
                     type="button"
                     className="btn"
                     onClick={() =>
-                      setOps(setOption(t.ops, p.legId as string, p.fix?.option ?? 0, t.plan.later[p.legId as string] ?? 0)).then(() =>
-                        toast('Changed'),
+                      setOps(setOption(t.ops, p.legId as string, p.fix?.option ?? 0, t.plan.later[p.legId as string] ?? 0)).then(
+                        (ok) => ok && toast('Changed'),
                       )
                     }
                   >
@@ -139,7 +139,7 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
       </span>
       {o.seatsSeen && <span className="dim">Seats: {o.seatsSeen}</span>}
       {fog && <span className="warn">{fog}</span>}
-      {o.warnings?.map((w) => (
+      {notesOn(o, leg, date).map((w) => (
         <span key={w} className="warn">
           {w}
         </span>

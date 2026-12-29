@@ -302,6 +302,34 @@ export interface TripPack {
   rules?: Rule[]
   streets?: Record<number, Streets>
   budget: { totalInr: number; perDayInr: number; note: string }
-  /** `on` is the day it has to be done by, so one that falls during the trip comes up on that day. */
-  todo: { id: string; title: string; why: string; deadline?: string | null; on?: string; url?: string | null; minutes?: number }[]
+  todo: Todo[]
+}
+
+/** One ticket or one bed inside a to-do. It ticks itself off when the ticket is saved, or the hotel. */
+export interface TodoPart {
+  text: string
+  /** The journey it is for, and which way of travelling it (0 = first choice). */
+  leg?: string
+  option?: number
+  /** The trip day whose night it is for. */
+  day?: number
+}
+export interface Todo {
+  id: string
+  title: string
+  why: string
+  /** When it has to be done, in Indian time: "2026-12-30T10:00". This sorts the list. */
+  by?: string
+  /** What that hour is, in a few words: "Tatkal opens". */
+  mark?: string
+  /** After this it makes no sense any more. */
+  until?: string
+  /** It belongs to this trip day, and moves with it. */
+  day?: number
+  parts?: TodoPart[]
+  /** Words from older trip files. */
+  deadline?: string | null
+  on?: string
+  url?: string | null
+  minutes?: number
 }

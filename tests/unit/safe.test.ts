@@ -365,7 +365,9 @@ describe('lists and money', () => {
   const pack = fixture()
   const plan = buildPlan(pack, [])
   it('shows packing before the trip, and tonight at night', () => {
-    expect(listsFor(pack, plan, istToMs('2026-12-30', '12:00'), '2026-12-30')[0]?.id).toBe('todo')
+    const before = listsFor(pack, plan, istToMs('2026-12-30', '12:00'), '2026-12-30').map((l) => l.id)
+    expect(before[0]).toBe('permits')
+    expect(before).toContain('packing')
     expect(listsFor(pack, plan, istToMs('2027-01-05', '21:00'), '2027-01-05')[0]?.id).toBe('tonight')
     expect(listsFor(pack, plan, istToMs('2027-01-05', '06:00'), '2027-01-05')[0]?.id).toBe('morning')
   })

@@ -7,6 +7,7 @@ import { type BodyRow, db, kvGet, kvSet, type MoneyRow, type TicketRow } from '.
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
 import { buildPlan, dayAt, type Focus, focusAt, isOver, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
 import type { TripPack } from '../core/types'
+import { toast } from '../ui/kit'
 
 export function useLive<T>(q: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const [v, set] = useState<T>()
@@ -66,7 +67,13 @@ export interface Trip {
   body: BodyReading
   bodyRows: BodyRow[]
   money: MoneyRow[]
+  /** The hotels he saved, by trip day. */
+  beds: ReadonlyMap<number, Bed>
   phase: 'before' | 'during' | 'after'
+}
+export interface Bed {
+  name: string
+  phone: string
 }
 export const TripContext = createContext<Trip | null>(null)
 export function useTrip(): Trip {
@@ -125,6 +132,8 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   const tickets = useLive(() => db.tickets.toArray()) ?? (spare?.rows.tickets as TicketRow[] | undefined)
   const bodyRows = useLive(() => db.body.toArray()) ?? (spare?.rows.body as BodyRow[] | undefined)
   const money = useLive(() => db.money.toArray()) ?? (spare?.rows.money as MoneyRow[] | undefined)
+  const bedRow = useLive(async () => ((await db.kv.get('beds'))?.v as Record<string, Bed>) ?? {})
+  const beds = useMemo(() => new Map(Object.entries(bedRow ?? {}).map(([d, b]) => [Number(d), b])), [bedRow])
   const held = (row?.v as TripPack | undefined) ?? spare?.pack
   const pack = held ?? (row === null && boat === null ? null : undefined)
   useSecondCopy(row ? pack : undefined)
@@ -156,31 +165,52 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
       body: readBody(bodyRows, seen),
       bodyRows,
       money,
+      beds,
       phase: today < pack.startDate ? 'before' : isOver(plan, line, at, done) ? 'after' : 'during',
     } satisfies Trip
-  }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks])
+  }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks, beds])
 }
 
-/** One decision can be several changes (a lost day and a dropped state), so each decision is remembered whole. */
-export async function setOps(ops: PlanOp[]) {
-  const before = (await kvGet<PlanOp[]>('ops')) ?? []
-  const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
-  await kvSet('opsPast', [...past, before].slice(-20))
-  await kvSet('ops', ops)
-  await kvSet('opsAt', Date.now())
+/** Every tap that writes goes through here. If the phone refuses, he is told, and the caller knows. */
+export async function saved(write: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await write()
+    return true
+  } catch (e) {
+    console.warn('This phone refused to save.', (e as Error)?.name)
+    toast('NOT SAVED. The phone is full. Delete some videos, then tap again.')
+    return false
+  }
 }
-export async function undoOps() {
-  const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
-  await kvSet('ops', past.at(-1) ?? [])
-  await kvSet('opsPast', past.slice(0, -1))
-  await kvSet('opsAt', Date.now())
-}
+/** One decision can be several changes (a lost day and a dropped state), so each decision is remembered whole, or not at all. */
+export const setOps = (ops: PlanOp[]) =>
+  saved(() =>
+    db.transaction('rw', db.kv, async () => {
+      const before = (await kvGet<PlanOp[]>('ops')) ?? []
+      const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
+      await kvSet('opsPast', [...past, before].slice(-20))
+      await kvSet('ops', ops)
+      await kvSet('opsAt', Date.now())
+    }),
+  )
+export const undoOps = () =>
+  saved(() =>
+    db.transaction('rw', db.kv, async () => {
+      const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
+      await kvSet('ops', past.at(-1) ?? [])
+      await kvSet('opsPast', past.slice(0, -1))
+      await kvSet('opsAt', Date.now())
+    }),
+  )
 /** Ticks made while rehearsing are play. They live under another name and go when the rehearsal ends. */
 const ticks = () => (rehearsalOffset() ? 'play.' : '')
-export async function toggleCheck(id: string, on: boolean) {
-  if (on) await db.checks.put({ id: ticks() + id, at: now() })
-  else await db.checks.delete(ticks() + id)
-}
+export const toggleCheck = (id: string, on: boolean) =>
+  saved(() => (on ? db.checks.put({ id: ticks() + id, at: now() }) : db.checks.delete(ticks() + id)))
+/** Several ticks that only make sense together. */
+export const tickAll = (ids: string[], on = true) =>
+  saved(() =>
+    on ? db.checks.bulkPut(ids.map((id) => ({ id: ticks() + id, at: now() }))) : db.checks.bulkDelete(ids.map((id) => ticks() + id)),
+  )
 export const endPlay = () => db.checks.where('id').startsWith('play.').delete()
 export function useChecks(): ReadonlySet<string> {
   const rows = useLive(async () => (await db.checks.toArray()).map((c) => c.id))

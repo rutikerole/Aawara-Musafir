@@ -1,0 +1,185 @@
+import type { BookingView } from './bookings'
+import { daysBetween, duration, istDate, istTime, prettyDate } from './clock'
+import { inr } from './money'
+import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, sleepsIn } from './planner'
+import type { Due } from './todo'
+import type { TripPack } from './types'
+
+/** One of the three answers a tired man needs: what leaves next, where he sleeps, what to book. */
+export interface Row {
+  big: string
+  small: string
+  /** now: it cannot wait. ok: nothing to do. */
+  tone: 'now' | 'ok' | 'plain'
+}
+export interface Glance {
+  ride: Row
+  sleep: Row
+  book: Row
+  /** His own list: the most urgent thing on it that the line above does not say already. */
+  todo?: Row
+  /** The journey the first line speaks of. */
+  leg?: Moment
+  /** The booking the third line speaks of. */
+  ticket?: BookingView
+}
+export const RIDE = {
+  train: 'train',
+  bus: 'bus',
+  flight: 'flight',
+  'shared-taxi': 'shared taxi',
+  cab: 'cab',
+  ferry: 'ferry',
+  local: 'ride',
+} as const
+
+const HOUR = 3600_000
+export const dayWord = (date: string, today: string) => {
+  const n = daysBetween(today, date)
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : prettyDate(date)
+}
+const cap = (s: string) => s[0]?.toUpperCase() + s.slice(1)
+
+/** The hour it has to be done by, in words nobody has to work out. */
+export function dueSay(d: Due, now: number): string {
+  if (d.due === null) return 'No fixed hour.'
+  const day = dayWord(istDate(d.due), istDate(now))
+  if (d.past) return `Was for ${day}.`
+  // Only an hour that somebody else set is a deadline. The others are the order I would do them in, and say so.
+  if (!d.mark) return d.late ? `Planned for ${day}.` : `${cap(day)}, about ${istTime(d.due)}.`
+  if (d.late) return `Late: was due ${day}, ${istTime(d.due)}.`
+  return `${day === 'today' ? `Today by ${istTime(d.due)}, in ${duration(d.due - now)}` : `${cap(day)} by ${istTime(d.due)}`}.`
+}
+
+/** The seat that needs him first: a window that opens soon, or a journey that leaves soon without a ticket. */
+export function nextToBook(
+  bookings: BookingView[],
+  at: number,
+  gone: ReadonlySet<string> = new Set(),
+): { b: BookingView; due: number } | undefined {
+  return bookings
+    .filter(
+      (b) =>
+        b.departs > at &&
+        !gone.has(b.leg.id) &&
+        (b.status === 'to-book' || b.status === 'waitlisted' || b.status === 'cancelled') &&
+        b.option.book.rule !== 'on-the-spot',
+    )
+    .map((b) => ({ b, due: b.opens !== null && b.opens > at ? Math.min(b.opens, b.departs - 2 * HOUR) : b.departs - 2 * HOUR }))
+    .sort((a, b) => a.due - b.due)[0]
+}
+
+export function glance(t: {
+  pack: TripPack
+  line: Moment[]
+  now: number
+  done: ReadonlySet<string>
+  focus: Focus
+  night: Night | null
+  bookings: BookingView[]
+  beds: ReadonlyMap<number, { name: string }>
+  dues: Due[]
+}): Glance {
+  const { line, now, done, night } = t
+  const { stuck } = t.focus
+  const today = istDate(now)
+  const lost = lostTrack(t.focus, now)
+  const leg = line.find((m) => m.leg && !m.cannot && m.start > now && !done.has(m.key) && (!stuck || m.n < stuck.n))
+  const ticket = leg && t.bookings.find((b) => b.leg.id === leg.leg?.id)
+
+  let ride: Row
+  if (leg?.leg && leg.option) {
+    const o = leg.option
+    const on = istDate(leg.start)
+    const day = on === today ? '' : `${cap(dayWord(on, today))}, `
+    const goal = o === leg.leg.primary ? leg.leg.to : landing(leg.leg, o).name
+    const by = byWhen(line, leg)
+    const have =
+      ticket?.status === 'booked' || ticket?.status === 'not-needed'
+        ? ticket.ticket?.files.length
+          ? ' Ticket saved.'
+          : ''
+        : ticket?.status === 'waitlisted'
+          ? ' Waitlisted.'
+          : o.book.rule === 'on-the-spot'
+            ? ' Buy the ticket there.'
+            : ' No ticket yet.'
+    ride = leg.guess
+      ? { big: `${day}${RIDE[o.mode]} to ${goal}`, small: 'I do not know its time. Look it up and type it in.', tone: 'now' }
+      : {
+          big: `${day}${istTime(leg.start)} ${RIDE[o.mode]} to ${goal}`,
+          small: `${by === null ? `From ${o.from.name}.` : by <= now ? `Be at ${o.from.name} now.` : `Be at ${o.from.name} by ${istTime(by)}.`}${have}`,
+          tone: by !== null && by - now < HOUR ? 'now' : 'plain',
+        }
+    ride.big = cap(ride.big)
+  } else if (stuck?.leg)
+    ride = {
+      big: `${stuck.leg.from} to ${stuck.leg.to}: no way yet`,
+      small: lost ? 'First say where you are.' : 'Choose one of the ways below.',
+      tone: 'now',
+    }
+  else ride = { big: 'No more journeys', small: 'After this one the road is done.', tone: 'ok' }
+
+  let sleep: Row
+  if (lost) sleep = { big: 'I do not know', small: 'First say where you are.', tone: 'now' }
+  else if (!night) sleep = { big: 'I do not know', small: 'Look for a room near the station before dark.', tone: 'now' }
+  else if (night.kind === 'home')
+    sleep = { big: 'Your own bed', small: night.leaving ? 'The trip starts from here.' : 'The road is done.', tone: 'ok' }
+  else if (night.kind === 'ride') {
+    const { m } = night
+    const stop = m.change && m.change.at > now ? m.change.at : m.end
+    sleep = {
+      big: `On the ${m.option ? RIDE[m.option.mode] : 'way'} to ${m.change && m.change.at > now ? m.change.spot.name : m.option === m.leg?.primary ? m.leg?.to : m.leg && m.option ? landing(m.leg, m.option).name : ''}`,
+      small: m.guess ? 'Its times are not known yet.' : `${istTime(m.start)} to ${istTime(stop)}. Alarm at ${istTime(stop - 45 * 60_000)}.`,
+      tone: 'plain',
+    }
+  } else {
+    const stay = night.day?.stay
+    const mine = night.day && t.beds.get(night.day.day)
+    sleep = {
+      big: mine?.name || sleepsIn(night),
+      small: night.unsure
+        ? night.unsure.option && night.spot === night.unsure.option.from
+          ? 'It does not look like that flight goes today.'
+          : 'Only if that flight goes today.'
+        : night.early
+          ? `Your flight leaves at ${istTime(night.early.start)}. Stay close to the airport.`
+          : mine
+            ? (stay?.area ?? '')
+            : stay
+              ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
+              : 'No bed was planned here. Take one before dark.',
+      tone: mine ? 'ok' : 'plain',
+    }
+  }
+
+  const next = nextToBook(t.bookings, now, new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : []))))
+  let book: Row
+  if (!next) book = { big: 'Nothing to book', small: 'Every seat ahead is booked, or bought on the spot.', tone: 'ok' }
+  else {
+    const { b, due } = next
+    const opens = b.opens !== null && b.opens > now ? b.opens : null
+    const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep ? istTime(b.departs) : 'time not known'}.`
+    const tatkal = opens && `Tatkal opens ${istDate(opens) === today ? '' : `${dayWord(istDate(opens), today)}, `}${istTime(opens)}`
+    book = {
+      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : b.option.name} to ${b.option === b.leg.primary ? b.leg.to : landing(b.leg, b.option).name}`,
+      small:
+        b.status === 'waitlisted'
+          ? `Waitlisted. ${goes}`
+          : b.departs - now < 3 * HOUR
+            ? b.say
+            : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)
+              ? `${tatkal}, in ${duration(opens - now)}. ${opens - now < 14 * HOUR ? '' : goes}`.trim()
+              : `Book it now. ${goes}`,
+      tone: due - now < 14 * HOUR ? 'now' : 'plain',
+    }
+  }
+  const live = t.dues.filter((d) => !d.past)
+  const top = live.find((d) => !next || !d.parts.some((p) => !p.done && p.leg === next.b.leg.id)) ?? live[0]
+  const todo: Row | undefined = top && {
+    big: top.title,
+    small: `${dueSay(top, now)}${live.length > 1 ? ` ${live.length - 1} more below.` : ''}`,
+    tone: top.mark && (top.late || (top.due !== null && top.due - now < 6 * HOUR)) ? 'now' : 'plain',
+  }
+  return { ride, sleep, book, todo, leg, ticket: next?.b }
+}

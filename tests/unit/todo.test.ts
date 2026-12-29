@@ -1,0 +1,145 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { bookings } from '../../src/core/bookings'
+import { listsFor } from '../../src/core/checklists'
+import { addDays, istDate, istTime, istToMs } from '../../src/core/clock'
+import type { TicketRow } from '../../src/core/db'
+import { dueSay, glance } from '../../src/core/glance'
+import { buildPlan, focusAt, lostTrack, moments, nightAt, nightDate, type PlanOp, setOption, waysOn } from '../../src/core/planner'
+import { dueList, type Have } from '../../src/core/todo'
+import type { TripPack } from '../../src/core/types'
+import { fixture } from '../fixture'
+
+const REAL = 'private/trip.json'
+const HOUR = 3600_000
+const made = fixture()
+const have = (x: Partial<Have> = {}): Have => ({ checks: new Set(), tickets: [], beds: new Set(), ...x })
+
+describe('what he must do himself', () => {
+  const p: TripPack = {
+    ...made,
+    todo: [
+      { id: 'undated', title: 'Pack', why: '' },
+      { id: 'late', title: 'Book the first train', why: '', by: '2026-12-29T08:00', until: '2026-12-31T14:00' },
+      { id: 'soon', title: 'Apply for the permit', why: '', by: '2026-12-30T18:00', mark: 'the office closes' },
+      { id: 'far', title: 'Book a room', why: '', by: '2027-01-02T10:00' },
+    ],
+  }
+  const plan = buildPlan(p, [])
+  const ids = (date: string, time: string, h = have()) => dueList(p, plan, istToMs(date, time), h).map((d) => d.id)
+
+  it('puts what is late and still useful first, then by the hour, and what has no hour last', () =>
+    expect(ids('2026-12-30', '09:00')).toEqual(['late', 'soon', 'far', 'undated']))
+  it('stays until he ticks it, however late it is', () => {
+    expect(ids('2027-01-20', '09:00')).toEqual(expect.arrayContaining(['soon', 'far', 'undated']))
+    expect(ids('2027-01-20', '09:00', have({ checks: new Set(['todo.soon']) }))).not.toContain('soon')
+  })
+  it('says when it was due, and never hides that it is late', () => {
+    const at = istToMs('2027-01-01', '09:00')
+    const d = dueList(p, plan, at, have()).find((x) => x.id === 'soon')
+    expect(d).toMatchObject({ late: true, past: false })
+    expect(d && dueSay(d, at)).toMatch(/^Late: was due .*18:00\.$/)
+  })
+  it('calls an hour a deadline only when somebody else set it', () => {
+    const at = istToMs('2026-12-30', '09:00')
+    const say = Object.fromEntries(dueList(p, plan, at, have()).map((d) => [d.id, dueSay(d, at)]))
+    expect(say.soon).toBe('Today by 18:00, in 9 h.')
+    expect(say.far).toMatch(/, about 10:00\.$/)
+    expect(say.undated).toBe('No fixed hour.')
+  })
+  it('what helps nobody any more is marked as past and goes to the end', () => {
+    const l = dueList(p, plan, istToMs('2027-01-01', '09:00'), have())
+    expect(l.at(-1)).toMatchObject({ id: 'late', past: true })
+  })
+  it('has no second copy among the packing lists', () =>
+    expect(listsFor(p, plan, istToMs('2026-12-30', '12:00'), '2026-12-30').map((l) => l.id)).not.toContain('todo'))
+})
+
+describe('a to-do that hangs on a journey', () => {
+  const leg = made.legs[1] as TripPack['legs'][number]
+  const p: TripPack = {
+    ...made,
+    todo: [{ id: 'seat', title: 'Book it, {d2}', why: '', by: '2027-01-01T10:00', day: 2, parts: [{ text: 'x', leg: leg.id }] }],
+  }
+  const at = istToMs('2026-12-30', '09:00')
+  it('ticks itself when the ticket is saved as booked, not when it is waitlisted', () => {
+    const t = (status: string) => [{ key: 1, legId: leg.id, option: 0, status, files: [], updated: 0 } as unknown as TicketRow]
+    const plan = buildPlan(p, [])
+    expect(dueList(p, plan, at, have({ tickets: t('waitlisted') }))).toHaveLength(1)
+    expect(dueList(p, plan, at, have({ tickets: t('booked') }))).toHaveLength(0)
+  })
+  it('moves its deadline and its date when the plan moves by a day', () => {
+    const a = dueList(p, buildPlan(p, []), at, have())[0]
+    const ops: PlanOp[] = [{ kind: 'lost', id: 'x', beforeDay: 2, reason: 'late' }]
+    const moved = buildPlan(p, ops)
+    const was = made.days.find((d) => d.day === 2)?.date as string
+    const now = moved.days.flatMap((d) => (d.type === 'trip' && d.src.day === 2 ? [d.date] : []))[0]
+    // Guards the test itself: if the plan did not move, the rest would prove nothing.
+    expect(now).toBe(addDays(was, 1))
+    const b = dueList(p, moved, at, have())[0]
+    expect((b?.due ?? 0) - (a?.due ?? 0)).toBe(24 * HOUR)
+    expect(b?.title).not.toBe(a?.title)
+  })
+})
+
+const packs: [string, TripPack][] = [['the made-up trip', made]]
+if (existsSync(REAL)) packs.push(['the real trip', JSON.parse(readFileSync(REAL, 'utf8')) as TripPack])
+for (const [name, pack] of packs)
+  describe(`the three answers on ${name}`, () => {
+    const read = (ops: PlanOp[], t: number) => {
+      const plan = buildPlan(pack, ops)
+      const line = moments(pack, plan)
+      const done = new Set<string>()
+      const focus = focusAt(line, t, done)
+      const night = nightAt(pack, plan, line, t, done)
+      const dues = dueList(pack, plan, t, have())
+      return {
+        line,
+        focus,
+        night,
+        dues,
+        g: glance({ pack, line, now: t, done, focus, night, dues, bookings: bookings(pack, plan, [], t), beds: new Map() }),
+      }
+    }
+    const faults = (ops: PlanOp[], t: number) => {
+      const { focus, night, dues, g } = read(ops, t)
+      const bad: string[] = []
+      const rows = [g.ride, g.sleep, g.book, ...(g.todo ? [g.todo] : [])]
+      for (const r of rows) {
+        if (!r.big.trim() || !r.small.trim()) bad.push('an empty answer')
+        if (/undefined|null|NaN|Invalid/.test(r.big + r.small)) bad.push(`"${r.big} / ${r.small}"`)
+      }
+      if (g.leg && g.leg.start <= t) bad.push('the next ride has left')
+      if (g.leg?.cannot) bad.push('the next ride cannot be caught')
+      if (g.leg && !g.leg.guess && !g.ride.big.includes(istTime(g.leg.start))) bad.push('the next ride has no time')
+      // Nobody boards somewhere he is not: with a clash before it, that ride is not the answer.
+      if (focus.stuck && g.leg && g.leg.n > focus.stuck.n) bad.push('a ride behind a clash')
+      if (g.ticket && g.ticket.departs <= t) bad.push('books what has left')
+      if (lostTrack(focus, t) && !/where you are/.test(g.sleep.small)) bad.push('guesses a bed while lost')
+      if (night?.kind === 'ride' && !g.sleep.big.startsWith('On the ')) bad.push('a bed on a night train')
+      if (nightDate(t) < pack.startDate && g.sleep.big !== 'Your own bed') bad.push('not at home before the trip')
+      if (dues.some((d) => !d.past) !== Boolean(g.todo)) bad.push('the to-do line and the list disagree')
+      return bad.map((b) => `${istDate(t).slice(5)} ${istTime(t)} ${b}`)
+    }
+    it('are there and are true at every half hour, from two days before to the way home', () => {
+      const bad: string[] = []
+      const end = istToMs(buildPlan(pack, []).finish, '23:30')
+      for (let t = istToMs(addDays(pack.startDate, -2), '00:00'); t <= end; t += HOUR / 2) bad.push(...faults([], t))
+      expect(bad).toEqual([])
+    })
+    it('stay true after any journey is missed and any way out is taken', () => {
+      const bad: string[] = []
+      let n = 0
+      for (const m of moments(pack, buildPlan(pack, []))) {
+        if (!m.leg) continue
+        const after = m.start + 10 * 60_000
+        for (const w of waysOn(pack, m.leg, m.date, after, { option: 0, later: 0 })) {
+          n++
+          const ops = setOption([], m.leg.id, w.option, w.later)
+          for (const h of [0, 3, 8, 14, 24, 40]) for (const f of faults(ops, after + h * HOUR)) bad.push(`${m.leg.id} ${w.o.name}: ${f}`)
+        }
+      }
+      expect(n).toBeGreaterThan(0)
+      expect(bad.slice(0, 12)).toEqual([])
+    })
+  })

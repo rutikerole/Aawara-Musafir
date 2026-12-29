@@ -67,16 +67,6 @@ export function listsFor(pack: TripPack | null, plan: Plan | null, at: number, t
   const start = pack?.startDate
   const beforeTrip = !start || today < start
   const hour = (at - istToMs(today)) / 3600_000
-  // Once he has left, only what still lies ahead matters. The bookings page looks after the trains.
-  const todo = (pack?.todo ?? []).filter((t) => beforeTrip || (t.on ?? '') >= today)
-  if (todo.length)
-    out.push({
-      id: 'todo',
-      title: beforeTrip || todo.some((t) => t.on === today) ? 'Do today' : 'Do on the way',
-      sub: 'In this order',
-      weight: beforeTrip || todo.some((t) => t.on === today) ? 100 : 40,
-      items: todo.map((t) => ({ id: `todo.${t.id}`, text: t.title, why: t.why, url: t.url, deadline: t.deadline })),
-    })
   if (pack) {
     const permits = pack.permits.filter((p) => p.needed)
     if (permits.length)

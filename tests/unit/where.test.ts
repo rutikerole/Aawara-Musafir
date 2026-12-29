@@ -1,37 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { listsFor } from '../../src/core/checklists'
 import { istToMs } from '../../src/core/clock'
 import { buildPlan, moments, stateAt } from '../../src/core/planner'
 import type { TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
 
 const pack = fixture()
-const plan = buildPlan(pack, [])
-
-describe('a deadline inside the trip', () => {
-  const p: TripPack = {
-    ...pack,
-    todo: [
-      { id: 'early', title: 'Book the first train', why: '', on: '2026-12-29' },
-      { id: 'mid', title: 'Apply for the permit', why: '', on: '2027-01-02' },
-      { id: 'undated', title: 'Pack', why: '' },
-    ],
-  }
-  const ids = (date: string, time = '09:00') => {
-    const l = listsFor(p, plan, istToMs(date, time), date)
-    return { first: l[0]?.id, title: l.find((x) => x.id === 'todo')?.title, items: l.find((x) => x.id === 'todo')?.items.map((i) => i.id) }
-  }
-  it('shows everything before he leaves', () => expect(ids('2026-12-30').items).toEqual(['todo.early', 'todo.mid', 'todo.undated']))
-  it('waits quietly until its day', () => {
-    expect(ids('2027-01-01')).toMatchObject({ title: 'Do on the way', items: ['todo.mid'] })
-    expect(ids('2027-01-01').first).not.toBe('todo')
-  })
-  it('comes first on its day, and is gone the day after', () => {
-    expect(ids('2027-01-02')).toEqual({ first: 'todo', title: 'Do today', items: ['todo.mid'] })
-    expect(ids('2027-01-03').items).toBeUndefined()
-  })
-})
 
 const REAL = 'private/trip.json'
 describe.skipIf(!existsSync(REAL))('which state he is in, on the real trip', () => {

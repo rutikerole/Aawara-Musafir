@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
-import { duration, istDate, istTime, prettyDate } from '../core/clock'
+import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import {
   buildPlan,
   legsInHand,
   type Moment,
   moments,
+  notesOn,
   optionName,
   plainName,
   repairs,
@@ -14,7 +15,7 @@ import {
   type Way,
   waysOn,
 } from '../core/planner'
-import { Sheet, Top, Trust, toast } from '../ui/kit'
+import { Call, Sheet, Top, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { setOps, useTrip } from './store'
 
@@ -39,11 +40,7 @@ export function Ways({
   const list = waysOn(t.pack, leg, m.date, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number })
   const day = istDate(t.now)
   const take = async (w: Way) => {
-    try {
-      await setOps(setOption(t.ops, leg.id, w.option, w.later))
-    } catch {
-      return toast('The phone is full, so the change was not saved. Free some space and tap again.')
-    }
+    if (!(await setOps(setOption(t.ops, leg.id, w.option, w.later)))) return
     const line = moments(t.pack, buildPlan(t.pack, setOption(t.ops, leg.id, w.option, w.later)))
     const stuck = line.find((x) => x.cannot && x.start > t.now && x.start < t.now + 3 * 86_400_000)
     toast(
@@ -72,10 +69,16 @@ export function Ways({
               {w.leaves !== null && on === day && w.leaves > t.now && `, in ${duration(w.leaves - t.now)}`}
               {w.arrives !== null && `. ${w.o.onward ? 'There about' : 'There at'} ${istTime(w.arrives)}`}
               {w.arrives !== null && istDate(w.arrives) !== on && ` on ${prettyDate(istDate(w.arrives))}`}
-              {w.o.fare?.lowInr ? `. About ₹${w.o.fare.lowInr}${w.o.fare.highInr ? `–${w.o.fare.highInr}` : ''}` : ''}
+              {w.o.fare?.lowInr
+                ? `. About ₹${w.o.fare.lowInr}${w.o.fare.highInr && w.o.fare.highInr !== w.o.fare.lowInr ? `–${w.o.fare.highInr}` : ''}`
+                : ''}
             </span>
             <span className="dim">{w.o.book.where}</span>
-            {w.o.warnings?.[0] && <span className="warn">{w.o.warnings[0]}</span>}
+            {notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000)).map((x) => (
+              <span key={x} className="warn">
+                {x}
+              </span>
+            ))}
             <span className="row wrap">
               <Trust claim={w.o} sources={t.pack.sources} what={optionName(w.o)} />
               <button type="button" className="btn" onClick={() => take(w)}>
@@ -111,7 +114,7 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
   const set = async (mins: number) => {
     if (!m.leg) return
     const ops = setDelay(t.ops, m.leg.id, mins, from)
-    await setOps(ops)
+    if (!(await setOps(ops))) return
     const line = moments(t.pack, buildPlan(t.pack, ops))
     const me = line.find((x) => x.leg?.id === m.leg?.id)
     const next = me && line.find((x) => x.leg && x.start > m.start && x.leg.id !== m.leg?.id)
@@ -220,6 +223,7 @@ export function Fix() {
   const why = (['late', 'rest', 'ill'].includes(q.get('why') ?? '') ? q.get('why') : 'late') as Why
   const missed = t.pack.legs.find((l) => l.id === q.get('leg'))
   const [days, setDays] = useState(1)
+  const [more, setMore] = useState(false)
   // Worked out once per question, so the list does not reshuffle while he reads it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not reorder the choices
   const list = useMemo(
@@ -236,6 +240,31 @@ export function Fix() {
   return (
     <main className="page">
       <Top title={LINE[why]} up="/go" />
+      {why === 'ill' && (
+        <section className="block">
+          <h3>First you, then the plan</h3>
+          <ol className="steps">
+            <li>Sit or lie down. Keep this room or take one now: you do not travel today.</li>
+            <li>Drink a little every few minutes. Water with ORS, if you have it.</li>
+            <li>Send one message to your person at home.</li>
+          </ol>
+          <div className="row wrap">
+            {[
+              ['bad-stomach', 'Bad stomach'],
+              ['fever', 'Fever'],
+              ['altitude', 'Sick from the height'],
+              ['exhausted', 'Worn out'],
+            ].map(([id, say]) => (
+              <a key={id} {...link(`/help/${id}`)} className="btn">
+                {say}
+              </a>
+            ))}
+          </div>
+          <p>Worse than that, or it does not get better? Call. They come to you.</p>
+          <Call number="108">Ambulance. If it does not connect, 112</Call>
+        </section>
+      )}
+      {why === 'ill' && <h2>When you can think again: how many days?</h2>}
       <fieldset className="seg" aria-label="Days lost">
         {[1, 2, 3].map((n) => (
           <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)}>
@@ -244,7 +273,7 @@ export function Fix() {
         ))}
       </fieldset>
       {list.length === 0 && <p className="lead">There is nothing left to move. You are at the end of the road.</p>}
-      {list.map((r, i) => (
+      {list.slice(0, more ? list.length : 3).map((r, i) => (
         <article key={r.id} className={i === 0 ? 'block repair best' : 'block repair'}>
           {i === 0 && !r.soon && <p className="kicker">What I would do</p>}
           <h2>{r.title}</h2>
@@ -257,7 +286,7 @@ export function Fix() {
           <div className="trade">
             <div>
               <b>{r.plan.states.length}</b>
-              <small>states</small>
+              <small>{r.plan.states.length === 1 ? 'state' : 'states'}</small>
             </div>
             <div>
               <b>{r.daysLate ? `+${r.daysLate}` : 'On time'}</b>
@@ -265,7 +294,7 @@ export function Fix() {
             </div>
             <div>
               <b>{r.problems.length}</b>
-              <small>things to fix</small>
+              <small>{r.problems.length === 1 ? 'thing to fix' : 'things to fix'}</small>
             </div>
           </div>
           {r.loses.length > 0 && <p className="warn">You would miss {r.loses.map((s) => STATES[s].name).join(', ')}.</p>}
@@ -290,7 +319,7 @@ export function Fix() {
             type="button"
             className={i === 0 ? 'btn wide main' : 'btn wide'}
             onClick={async () => {
-              await setOps(r.ops)
+              if (!(await setOps(r.ops))) return
               toast('Plan changed. You can undo it on the plan page.')
               go('/plan', true)
             }}
@@ -299,6 +328,11 @@ export function Fix() {
           </button>
         </article>
       ))}
+      {list.length > 3 && !more && (
+        <button type="button" className="btn wide" onClick={() => setMore(true)}>
+          {list.length - 3} more ways to do it
+        </button>
+      )}
       <p className="dim">
         {missed && `You still have to travel ${missed.from} to ${missed.to}. Every choice above includes that. `}
         Nothing is booked or cancelled for you.

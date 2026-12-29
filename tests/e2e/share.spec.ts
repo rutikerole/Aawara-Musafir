@@ -27,7 +27,7 @@ test('strangers cannot read or write the sealed copy', async ({ request }) => {
 
 test('phone to laptop and back, then one page to the public road, and only the right one', async ({ browser }) => {
   const fs = await import('node:fs')
-  fs.rmSync('.cache/test-store', { recursive: true, force: true })
+  fs.rmSync(`.cache/test-store-${PORT}`, { recursive: true, force: true })
   const device = async () => {
     const c = await browser.newContext({ baseURL: ON })
     const p = await c.newPage()
