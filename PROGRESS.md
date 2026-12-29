@@ -24,19 +24,19 @@ See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go
 
 1. Fresh critics, two rounds in a row at 9 or more.
 
-   | Round 1, 29 December | Score                                   |
-   | -------------------- | --------------------------------------- |
-   | First ten seconds    | 7.5 (world), 7 (companion)              |
-   | Originality          | 8                                       |
-   | 3D and motion        | 7                                       |
-   | Photography          | 7                                       |
-   | Map                  | 6.5 (world critic), 6 (tired traveller) |
-   | Useful when tired    | 6 (tired traveller), 7 (beginner)       |
-   | Truth of the trip    | 8                                       |
-   | Reliability          | 5                                       |
-   | Speed                | 9                                       |
+   | 29 December       | Round 1                                 | Round 2                             |
+   | ----------------- | --------------------------------------- | ----------------------------------- |
+   | First ten seconds | 7.5 (world), 7 (companion)              | 8.5 (world), 8 (companion)          |
+   | Originality       | 8                                       | 9                                   |
+   | 3D and motion     | 7                                       | 7.5                                 |
+   | Photography       | 7                                       | 8.5                                 |
+   | Map               | 6.5 (world critic), 6 (tired traveller) | 8 (world critic), 7 (up close)      |
+   | Useful when tired | 6 (tired traveller), 7 (beginner)       | 5 (tired traveller), 6.5 (beginner) |
+   | Truth of the trip | 8                                       | 8.5                                 |
+   | Reliability       | 5                                       | 9                                   |
+   | Speed             | 9                                       | 9                                   |
 
-   All serious findings were fixed the same night, each with a test. **Round 2 is next, with new critics.**
+   Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. The planner now follows where he really is (`whereAt`, `nightAt` in `src/core/planner.ts`), and `tests/unit/anywhere.test.ts` breaks every journey in every way. **Still open from round 2, world side:** `/credits` contrast, the red button over the credits in the light version, more camera moves and own events, more photos in the 3D walk, captions over the art, sky leaks between neighbours. **Then round 3, with new critics.**
 2. Fix the weakest thing after each round, write the lesson down.
 3. Final `START-HERE.md`.
 

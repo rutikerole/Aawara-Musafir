@@ -16,11 +16,11 @@ const vite = await createServer({
   logLevel: 'error',
   optimizeDeps: { noDiscovery: true },
 })
-const { runsOn, fogHit, buildPlan, problemsIn, repairs, leaves, departure, arrival, legsOn, moments } =
+const { runsOn, fogHit, buildPlan, problemsIn, repairs, leaves, departure, arrival, legsOn, moments, landing, apart } =
   await vite.ssrLoadModule('/src/core/planner.ts')
 const { STATES } = await vite.ssrLoadModule('/src/atlas/states.ts')
 const { bookings } = await vite.ssrLoadModule('/src/core/bookings.ts')
-const { istToMs } = await vite.ssrLoadModule('/src/core/clock.ts')
+const { istToMs, dowOf } = await vite.ssrLoadModule('/src/core/clock.ts')
 const { checkPack, readPackFile } = await vite.ssrLoadModule('/src/core/pack.ts')
 const C = await vite.ssrLoadModule('/src/core/crypto.ts')
 
@@ -148,6 +148,9 @@ const mark = (d) => {
     for (const t of with_) t.legId = null
     if (!l || l.day !== d.day) continue
     const dep = l.primary.dep
+    // The day was written with last month's minute. The ticket page wins.
+    const near = dep && with_.find((t) => t.kind === 'move' && Math.abs(mins(t.at) - mins(dep)) <= 20)
+    if (near) near.at = dep
     const exact = dep ? with_.find((t) => t.at === dep) : (with_.find((t) => t.kind === 'move') ?? with_[0])
     if (exact) {
       Object.assign(exact, { legId: id, kind: 'move' })
@@ -182,6 +185,46 @@ const mark = (d) => {
 }
 days = days.map(mark)
 cuts = cuts.map((c) => ({ ...c, swap: c.swap?.map(mark) }))
+{
+  // What the planner must know about each step once the plan has moved: is it on board, in which town, does it speak of getting out?
+  const ride = (d, t) => {
+    const l = legById.get(t.legId)
+    const go = departure(l.primary, l.date) ?? istToMs(d.date, t.at)
+    return { id: l.id, go, end: arrival(l.primary, l.date) ?? go + (l.primary.durationMin ?? t.mins ?? 60) * 6e4 }
+  }
+  const main = days.flatMap((d) => d.timeline.flatMap((t) => (t.legId ? [ride(d, t)] : [])))
+  const WEEK = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
+  const says = new Map(sources.map((s) => [s.id, s.says ?? '']))
+  const learn = (d, own) => {
+    const rides = own ? main : d.timeline.flatMap((t) => (t.legId ? [ride(d, t)] : []))
+    const located = d.timeline.map((t) => (t.lat != null ? [t.lat, t.lng] : null))
+    d.timeline.forEach((t, i) => {
+      if (t.legId) return
+      const at = istToMs(d.date, t.at)
+      const on = rides.find((r) => at > r.go && at < r.end)
+      if (on && !t.anywhere) t.ride = true
+      else if (t.lat == null) {
+        const from = d.timeline.findLastIndex((x, j) => j < i && x.legId)
+        const town = located.findLast((x, j) => x && j < i && j > from) ?? located.find((x, j) => x && j > i)
+        if (town) t.town = town
+      }
+      if (own && /^(Reach|Arrive|Get down)\b/.test(t.text)) {
+        const by = main
+          .filter((r) => r.go < at)
+          .sort((a, b) => a.go - b.go)
+          .at(-1)
+        if (by && at > by.end - 36e5 && at < by.end + 2 * 36e5) t.arrives = by.id
+      }
+      if (t.kind === 'see' && !/from outside/.test(t.text)) {
+        const m = (t.sourceIds ?? []).map((id) => says.get(id).match(/closed (?:on )?(mon|tue|wed|thu|fri|sat|sun)/i)).find(Boolean)
+        if (m && !/\bPark and\b/.test(t.text)) t.shut = [WEEK[m[1].toLowerCase()]]
+        if (t.shut?.includes(dowOf(d.date))) notes.push(`day ${d.day} ${t.at}: closed that day? ${t.text}`)
+      }
+    })
+  }
+  for (const d of days) learn(d, true)
+  for (const c of cuts) for (const d of c.swap ?? []) learn(d, false)
+}
 
 // ---------- checks
 const known = new Set(sources.map((s) => s.id))
@@ -295,7 +338,25 @@ if (days.length) {
         refs(t, `cut ${c.id} day ${d.day} ${t.at}`)
         if (t.legId && !legById.has(t.legId)) bad(`cut ${c.id} day ${d.day}: leg ${t.legId} is missing`)
       }
-      if (d.date !== days.find((x) => x.day === d.day)?.date) bad(`cut ${c.id} day ${d.day} has another date`)
+    }
+    // Every journey of the shortened plan starts in the town where the one before it ended, and nobody "arrives" long after arriving.
+    const line = moments(pack, p)
+    let was
+    for (const m of line) {
+      if (m.cannot) bad(`cut ${c.id}: ${m.leg.id} cannot be made (${m.cannot.why})`)
+      if (m.leg) {
+        if (was && apart(landing(was.leg, was.option), m.option.from))
+          bad(`cut ${c.id}: ${m.leg.id} starts far from where ${was.leg.id} ended`)
+        was = m
+      } else if (
+        was &&
+        /^(Reach|Arrive|Get down)\b/.test(m.item.text) &&
+        !/check in/i.test(m.item.text) &&
+        Math.abs(m.start - was.end) > 4 * 36e5
+      )
+        bad(`cut ${c.id}: "${m.item.text.slice(0, 40)}" on ${m.date}, but ${was.leg.id} arrived long before`)
+      else if (was && !m.item.anywhere && m.item.lat != null && m.start > was.end && apart(landing(was.leg, was.option), m.item))
+        bad(`cut ${c.id}: "${m.item.text.slice(0, 40)}" is not where ${was.leg.id} ended`)
     }
     const used = p.days
       .flatMap((d) => (d.type === 'trip' ? legsOn(pack, d.src) : []))
@@ -317,7 +378,7 @@ if (days.length) {
   const look = (x, at) => {
     if (typeof x === 'string') shop.test(x) && bad(`${at} talks shop: "${x.match(shop)[0]}" in "${x.slice(0, 80)}"`)
     else if (x && typeof x === 'object')
-      for (const [k, v] of Object.entries(x)) if (!/^(id|legId|sourceIds|url|cutId|covers)$/.test(k)) look(v, `${at}.${k}`)
+      for (const [k, v] of Object.entries(x)) if (!/^(id|legId|sourceIds|url|cutId|covers|arrives)$/.test(k)) look(v, `${at}.${k}`)
   }
   for (const k of ['days', 'legs', 'cuts', 'permits', 'advisories', 'calendar', 'problems', 'couldNotVerify', 'todo', 'verdict'])
     look(pack[k], k)

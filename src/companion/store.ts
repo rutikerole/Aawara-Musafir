@@ -154,7 +154,13 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
       body: readBody(bodyRows, at),
       bodyRows,
       money,
-      phase: today < pack.startDate ? 'before' : today > plan.finish ? 'after' : 'during',
+      // The last night train may still be rolling when the calendar says the trip is over.
+      phase:
+        today < pack.startDate
+          ? 'before'
+          : today > plan.finish && at >= (line.filter((m) => m.leg && !m.cannot).at(-1)?.end ?? 0)
+            ? 'after'
+            : 'during',
     } satisfies Trip
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks])
 }

@@ -27,3 +27,7 @@ Read this before every round of work.
 - **Names carry facts.** Four options called "next morning" were filed on the wrong day. A test now compares the words with the date.
 - **Do not take the hero away.** Full-screen photographs hid the walker for half of his own walk. Now the real place opens behind him and he walks on in front of it. The words moved from the picture to his road.
 - **Follow the money.** A ticket for a dropped day vanished with the day. What costs money stays on screen until he says it is settled.
+- **Ask one question everywhere: where is he really?** The headline, the bed, the map and the paper each worked it out alone, and after one missed train they disagreed. Now one function answers, and every screen asks it.
+- **Try every combination, not the ones you think of.** A simulator misses each journey, takes each way out, adds illness and skips, and checks every step against where he stands. It found dozens of wrong steps after two careful critics had finished.
+- **Say "I do not know yet".** A guessed time looks exactly like a real one at 4 am. If a time is not known, the app asks for it and shows nothing that depends on it.
+- **When an edit script fails, nothing was applied.** Read its output before believing the test run below it.

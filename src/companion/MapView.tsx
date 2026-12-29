@@ -2,7 +2,7 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { INDIA, ISLANDS, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
 import { istToMs, prettyDate } from '../core/clock'
-import { arrival, departure, legsOn, optionOf, sits } from '../core/planner'
+import { arrival, departure, legsOn, nightAt, optionOf, sits } from '../core/planner'
 import type { StateCode, Streets, TripDay } from '../core/types'
 import { toast } from '../ui/kit'
 import { link } from '../ui/router'
@@ -557,9 +557,9 @@ export function MapView() {
     const next = t.focus.next ?? t.focus.current
     if (next?.item.lat != null && next.item.lng != null)
       out.push({ what: 'Next', name: next.item.place || next.item.text, at: [next.item.lat, next.item.lng] })
-    const bed = t.day?.type === 'trip' ? t.day.src.stay : undefined
-    if (bed?.lat != null && bed.lng != null && !/^(your )?berth/i.test(bed.area))
-      out.push({ what: 'Tonight', name: bed.area, at: [bed.lat, bed.lng] })
+    const night = nightAt(t.pack, t.plan, t.line, t.now, t.done)
+    const bed = night?.kind === 'bed' ? night.day?.stay : undefined
+    if (bed?.lat != null && bed.lng != null) out.push({ what: 'Tonight', name: bed.area, at: [bed.lat, bed.lng] })
     let best: { d: number; name: string; at: [number, number] } | undefined
     for (const s of Object.values(t.pack.streets ?? {}) as Streets[]) {
       if (kmBetween(me.at, s.at as [number, number]) > 30) continue
@@ -574,7 +574,7 @@ export function MapView() {
     }
     if (best) out.push({ what: 'Hospital', name: best.name, at: best.at })
     return out
-  }, [me, t.focus, t.day, t.pack.streets])
+  }, [me, t.focus, t.pack, t.plan, t.line, t.now, t.done])
   const away = (at: [number, number]) => {
     const d = me ? kmBetween(me.at, at) : 0
     return d < 1 ? `${Math.round(d * 100) * 10} m` : `${d.toFixed(d < 20 ? 1 : 0)} km`

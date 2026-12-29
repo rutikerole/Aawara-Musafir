@@ -78,8 +78,20 @@ export interface LegOption extends Claim {
   book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null; openNow?: boolean }
   fog?: { status: 'not-listed' | 'cancelled' | 'partly-cancelled' | 'unknown' | 'n/a'; note?: string | null } | null
   seatsSeen?: string | null
-  /** `to` is only where he changes. This is where and about when the whole journey ends. */
-  onward?: { to?: { name: string; lat: number; lng: number }; arr?: string; arrDayOffset?: number }
+  /**
+   * `to` is only where he changes. This is where and about when the whole journey ends.
+   * `dep` is when the second part leaves (a night in between means a bed there), `say` is what to do on the platform.
+   */
+  onward?: {
+    to?: { name: string; lat: number; lng: number }
+    arr?: string
+    arrDayOffset?: number
+    dep?: string
+    depDayOffset?: number
+    say?: string
+  }
+  /** Be there by this time, when the usual margin is not enough. */
+  there?: string
   /** This one still saves the day after the first choice is lost, even if the clock says it leaves earlier. */
   rescue?: boolean
   /** Legs that need no travelling once this option is taken, because it already goes there. */
@@ -120,6 +132,14 @@ export interface TimelineItem extends Claim {
   state?: StateCode
   /** Done on the phone, so it does not matter where he is. */
   anywhere?: boolean
+  /** Has no address of its own, but it is in this town. */
+  town?: [number, number]
+  /** Happens on board of the journey as it was planned. */
+  ride?: boolean
+  /** Speaks of stepping out of this leg. Without that journey it is not true. */
+  arrives?: string
+  /** Closed on these days of the week. */
+  shut?: string[]
   /** A suggestion of ours (sleep, eat, wash), not a fact about the world. It carries no trust mark. */
   choice?: boolean
 }
@@ -165,6 +185,8 @@ export interface Cut extends Claim {
   losesStates: StateCode[]
   /** Last trip day on which this cut can still be chosen. */
   decideByDay: number
+  /** It can still be chosen on this day until this hour, as long as nothing it rewrites has been travelled. */
+  until?: { day: number; at: string }
   reconnect: string
   /** The neighbouring days as they look once this cut is made, so the plan never shows a place you no longer reach. */
   swap?: TripDay[]

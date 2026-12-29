@@ -1,14 +1,26 @@
 import { useState } from 'react'
 import { STATES } from '../atlas/states'
-import { duration, istDate, istTime, prettyDate } from '../core/clock'
+import { daysBetween, duration, istDate, istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { beThereBy, type Moment, optionName, plainName, stateAt } from '../core/planner'
+import {
+  apart,
+  beThereBy,
+  isBerth,
+  landing,
+  type Moment,
+  type Night,
+  nightAt,
+  optionName,
+  plainName,
+  setTimes,
+  stateAt,
+} from '../core/planner'
 import type { Stay, TripDay } from '../core/types'
 import { Call, Check, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Ways } from './Fix'
-import { toggleCheck, useChecks, useLive, useTrip } from './store'
+import { setOps, toggleCheck, useChecks, useLive, useTrip } from './store'
 
 /** On Android the maps app opens by itself, with whatever map is saved for no signal. */
 export const mapsUrl = (lat: number, lng: number, q?: string) =>
@@ -143,10 +155,76 @@ function TicketStrip({ legId }: { legId?: string }) {
   )
 }
 
+/** Where this journey ends for him, which is not always where the plan's own train goes. */
+const goalOf = (m: Moment) => (m.leg && m.option ? landing(m.leg, m.option).name : (m.leg?.to ?? ''))
+const dayWord = (date: string, today: string) => {
+  const n = daysBetween(today, date)
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : prettyDate(date)
+}
+const RIDE = {
+  train: 'train',
+  bus: 'bus',
+  flight: 'flight',
+  'shared-taxi': 'shared taxi',
+  cab: 'cab',
+  ferry: 'ferry',
+  local: 'ride',
+} as const
+
+/** Nobody publishes this time. He looks it up once, and from then on the plan counts with it. */
+function AskTime({ m }: { m: Moment }) {
+  const t = useTrip()
+  if (!m.leg || !m.option) return null
+  const o = m.option
+  const leg = m.leg
+  return (
+    <section className="block stuck">
+      <h2>When does it leave?</h2>
+      <p className="big">{plainName(o)}</p>
+      <p>
+        I do not know the time of this {RIDE[o.mode]}
+        {`, ${dayWord(istDate(m.start), t.today)}`}. Look it up, book it, then type in what the ticket says.
+      </p>
+      {o.howToCheck && <p>{o.howToCheck}</p>}
+      <form
+        className="bed-form"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const f = new FormData(e.currentTarget)
+          await setOps(setTimes(t.ops, t.plan, leg.id, String(f.get('dep')), String(f.get('arr')) || undefined))
+          toast('Saved. The rest of the plan counts with it now.')
+        }}
+      >
+        <label>
+          Leaves <input name="dep" type="time" required />
+        </label>
+        <label>
+          Arrives <input name="arr" type="time" required />
+        </label>
+        <button type="submit" className="btn main">
+          Save the times
+        </button>
+      </form>
+      <TicketStrip legId={leg.id} />
+      {o.book.url && (
+        <a className="btn wide" href={o.book.url} target="_blank" rel="noreferrer">
+          {o.book.where}
+        </a>
+      )}
+      {o.warnings?.map((w) => (
+        <p key={w} className="warn">
+          {w}
+        </p>
+      ))}
+    </section>
+  )
+}
+
 function Departure({ m }: { m: Moment }) {
-  const { now, pack, line } = useTrip()
+  const { now, pack, line, today } = useTrip()
   const o = m.option
   const early = beThereBy(m)
+  if (m.guess) return <AskTime m={m} />
   if (!o || early === null) return null
   // He cannot be there before the train that brings him.
   const before = line.filter((x) => x.leg && !x.cannot && x.start < m.start).at(-1)
@@ -155,6 +233,9 @@ function Departure({ m }: { m: Moment }) {
   const late = m.delay ? `${duration(m.delay * 60_000)} late` : null
   return (
     <section className="block dep" data-hurry={left < 45 * 60_000}>
+      <h3>
+        Next {RIDE[o.mode]}, {dayWord(istDate(m.start), today)}
+      </h3>
       <Matchstick left={left / (6 * 3600_000)} label={left > 0 ? `${duration(left)} until you must be there` : 'Be on the platform now'} />
       <div className="dep-times">
         <div>
@@ -173,15 +254,13 @@ function Departure({ m }: { m: Moment }) {
           </b>
         </div>
       </div>
-      <p className="big">
-        {optionName(o)}
-        {istDate(m.start) !== istDate(now) && `, ${prettyDate(istDate(m.start))}`}
-      </p>
+      <p className="big">{optionName(o)}</p>
       {late && <p className="warn">{late}, as you told me. Check again before you leave.</p>}
       <p>
         {o.from.name}
         {o.from.code ? ` (${o.from.code})` : ''} to {o.to.name}
         {o.to.code ? ` (${o.to.code})` : ''}
+        {o.to.name !== goalOf(m) && `, then on to ${goalOf(m)}`}
       </p>
       <TicketStrip legId={m.leg?.id} />
       {m.leg?.firstMile && o === m.leg.primary && <p>{m.leg.firstMile}</p>}
@@ -199,27 +278,50 @@ function Departure({ m }: { m: Moment }) {
 
 /** The next train is out of reach. Until he settles that, the app must not pretend the rest of the day is true. */
 function Stuck({ m }: { m: Moment }) {
+  const { now } = useTrip()
   if (!m.cannot || !m.leg || !m.option) return null
-  const { arrives, from, at, why } = m.cannot
+  const { arrives, from, at, why, say, option } = m.cannot
+  if (why === 'unsure')
+    return (
+      <section className="block stuck">
+        <h2>
+          {m.leg.from} to {m.leg.to}: I cannot say yet
+        </h2>
+        <p>
+          {optionName(m.option)} leaves at <b>{istTime(m.start)}</b>, {dayWord(istDate(m.start), istDate(now))}. First type in the times of{' '}
+          {plainName(option)}. Then I can tell you if you still catch it.
+        </p>
+      </section>
+    )
   return (
     <section className="block stuck">
       <h2>
         {why === 'dark'
           ? `Do not start for ${m.leg.to} today`
-          : why === 'place'
-            ? `You will be in ${at.name}, not ${m.leg.from}`
-            : `You cannot catch the ${istTime(m.start)}`}
+          : why === 'dead'
+            ? say
+            : why === 'place'
+              ? `You will be in ${at.name}, not ${m.leg.from}`
+              : `You cannot catch the ${istTime(m.start)}`}
       </h2>
       <p>
-        You reach {why === 'place' ? at.name : from.to} at <b>{istTime(arrives)}</b>.{' '}
-        {why === 'dark'
-          ? `After ${m.leg.latest} that road gets dark before you arrive. Sleep in ${m.leg.from} and go in the morning.`
-          : why === 'place'
-            ? `${optionName(m.option)} leaves from ${m.option.from.name}. Choose one that leaves from where you are.`
-            : `${optionName(m.option)} to ${m.leg.to} leaves at ${istTime(m.start)}${istDate(arrives) !== istDate(m.start) ? ` on ${prettyDate(istDate(m.start))}` : ''}.`}
+        {why === 'dead' ? (
+          `It was planned for ${dayWord(m.date, istDate(now))}, ${m.leg.from} to ${m.leg.to}. Take another one, or lose a day.`
+        ) : (
+          <>
+            You reach {why === 'place' ? at.name : from.to} at <b>{istTime(arrives)}</b>.{' '}
+          </>
+        )}
+        {why === 'dead'
+          ? ''
+          : why === 'dark'
+            ? `After ${m.leg.latest} that road gets dark before you arrive. Sleep in ${m.leg.from} and go in the morning.`
+            : why === 'place'
+              ? `${optionName(m.option)} leaves from ${m.option.from.name}. Choose one that leaves from where you are.`
+              : `${optionName(m.option)} to ${m.leg.to} leaves at ${istTime(m.start)}${istDate(arrives) !== istDate(m.start) ? ` on ${prettyDate(istDate(m.start))}` : ''}.${m.option.mode === 'flight' ? ' You must be at the airport two hours before, and the road there takes time.' : ''}`}
       </p>
       <h3>What still goes</h3>
-      <Ways m={m} after={arrives + 30 * 60_000} />
+      <Ways m={m} after={Math.max(arrives + 30 * 60_000, now)} />
       <a {...link(`/fix?why=late&leg=${m.leg.id}`)} className="btn wide">
         I will be a day late
       </a>
@@ -234,8 +336,17 @@ function Stuck({ m }: { m: Moment }) {
 function BackupNudge() {
   const t = useTrip()
   const row = useLive(async () => (await db.kv.get('backupAt')) ?? null)
-  if (row === undefined || t.phase !== 'during' || t.dayNo < 2) return null
   const at = Number(row?.v ?? 0)
+  // A ticket that exists once is the one thing he cannot replace at a counter.
+  const alone = t.tickets.filter((x) => x.files.length > 0 && x.updatedAt > at).length
+  if (row !== undefined && alone > 0 && !(t.focus.current?.leg && t.phase === 'during'))
+    return (
+      <a {...link('/keep')} className="nudge">
+        <b>{alone === 1 ? 'One ticket is only on this phone' : `${alone} tickets are only on this phone`}</b>{' '}
+        <span>One tap puts everything in a file you can send to yourself.</span>
+      </a>
+    )
+  if (row === undefined || t.phase !== 'during' || t.dayNo < 2) return null
   const days = Math.floor((t.now - at) / 86_400_000)
   const hour = Number(istTime(t.now).slice(0, 2))
   if (hour < 19 || days < 2) return null
@@ -357,30 +468,83 @@ function After() {
   )
 }
 
+/** Where he sleeps next, worked out from where he will be. Never from the page of a day that has moved on without him. */
+export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page?: TripDay; title?: string }) {
+  const t = useTrip()
+  if (night.kind === 'home')
+    return (
+      <section className="block">
+        <h3>{title}</h3>
+        <p className="big">Your own bed</p>
+        <p>Your own bed tonight. The bag can wait.</p>
+      </section>
+    )
+  if (night.kind === 'ride') {
+    const { m } = night
+    const off = m.change && m.change.at > t.now ? m.change : null
+    const until = off ? off.at : m.end
+    const place = off ? off.spot.name : goalOf(m)
+    return (
+      <section className="block">
+        <h3>{title}</h3>
+        <p className="big">
+          {m.start <= t.now ? 'You sleep on the way' : `You sleep on board: ${m.option ? plainName(m.option) : m.leg?.to}`}
+        </p>
+        <p>
+          {m.start > t.now && !m.guess && `It leaves at ${istTime(m.start)}. `}
+          {m.guess
+            ? 'I do not know its times yet. Look them up before dark.'
+            : `${place} at about ${istTime(until)}. Set an alarm for ${istTime(until - 45 * 60_000)}.`}
+        </p>
+      </section>
+    )
+  }
+  // A room he may have booked in the town the plan meant for tonight.
+  const booked = page?.stay && !isBerth(page) && apart(night.spot, page.stay) ? page.stay : null
+  return (
+    <>
+      {booked && (
+        <p className="warn block">
+          You do not reach {booked.area} tonight. If you have a room there, ring them now: many move it to another night if you call.
+        </p>
+      )}
+      {night.day?.stay ? (
+        <StayCard stay={night.day.stay} day={night.day} title={title} />
+      ) : (
+        <section className="block">
+          <h3>{title}</h3>
+          <p className="big">Find a room near {night.spot.name}</p>
+          <p>No bed was planned here. Look close to the station first, and take a room before dark.</p>
+          <a {...link('/help/no-room-midnight')} className="btn wide">
+            How to find a room
+          </a>
+        </section>
+      )}
+    </>
+  )
+}
+
 export function Now() {
   const t = useTrip()
   const [broke, setBroke] = useState(false)
   if (t.phase === 'before') return <Before />
   if (t.phase === 'after') return <After />
   const { current, next, later, stuck } = t.focus
-  const main = current ?? next
+  // What comes tomorrow is not something to do now.
+  const rest = !current && next && istDate(next.start) !== t.today && next.start - t.now > 8 * 3600_000
+  const main = current ?? (rest ? undefined : next)
   const nextLeg = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && !t.done.has(m.key) && (!stuck || m.start < stuck.start))
-  const day = t.day?.type === 'trip' ? t.day.src : main?.day
-  const free = t.day?.type === 'free' ? t.day : null
-  /** On a day of rest he sleeps where he already is, not where the plan goes next. */
-  const slept = free && t.plan.days.find((d) => d.type === 'trip' && d.src.day === free.afterDay)
-  const bed = free ? (slept && slept.type === 'trip' ? slept.src : undefined) : day
-  const lastLeg = t.line.filter((m) => m.leg && !m.cannot && m.end <= t.now).at(-1)
-  const berth = Boolean(bed?.stay && /^(your )?berth/i.test(bed.stay.area))
-  // The plan's night train, as it stands now. None means he needs a room he did not count on.
-  const night =
-    berth && !free
-      ? t.line.find((m) => m.day.day === bed?.day && m.leg && !m.cannot && istDate(m.end) !== istDate(m.start) && m.end > t.now)
-      : undefined
-  const overnight = current?.leg && istDate(current.end) !== istDate(current.start) ? current : null
+  const day = t.day?.type === 'trip' ? t.day.src : (current ?? next)?.day
+  const night = nightAt(t.pack, t.plan, t.line, t.now, t.done)
   const soon = nextLeg && nextLeg.start - t.now < 6 * 3600_000
   const moving = Boolean(current?.leg)
   const code = stateAt(t.line, t.now) ?? day?.states[0]
+  // A trouble days ahead is worth a line, not the whole screen.
+  const near = stuck && stuck.start - t.now < 48 * 3600_000
+  const change = moving && current?.change ? current.change : null
+  const before = change && t.now < change.at
+  const between = change && !before && t.now < (change.leaves ?? change.at + 3 * 3600_000)
+  const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
   return (
     <main className="page now">
       <p className="kicker">
@@ -391,33 +555,51 @@ export function Now() {
           </span>
         )}
       </p>
-      {!main && stuck ? (
+      {!main && !rest && stuck ? (
         <h1 className="huge">Stop here for a moment</h1>
-      ) : t.day?.type === 'free' && !current && !(next?.leg && istDate(next.start) === t.today) ? (
+      ) : !current && (t.day?.type === 'free' || rest) && !(next && istDate(next.start) === t.today) ? (
         <>
-          <h1 className="huge">Rest day</h1>
-          <p className="lead">Nothing to catch today. Sleep, wash your clothes, call home.</p>
+          <h1 className="huge">{t.day?.type === 'free' || quiet ? 'Rest day' : 'That was the last thing today'}</h1>
+          <p className="lead">
+            {t.day?.type === 'free' || quiet
+              ? 'Nothing to catch today. Sleep, wash your clothes, call home.'
+              : 'Eat, wash, charge everything.'}
+          </p>
         </>
       ) : main ? (
         <>
           <p className="when">{current ? 'Now' : `In ${duration(main.start - t.now)}, at ${istTime(main.start)}`}</p>
           <h1 className="huge">
-            {moving && current && t.now > current.start + 10 * 60_000 ? `On the way to ${current.leg?.to}` : main.item.text}
+            {between
+              ? `Change in ${change.spot.name}`
+              : moving && current && t.now > current.start + 10 * 60_000
+                ? `On the way to ${before ? change.spot.name : goalOf(current)}`
+                : main.item.text}
           </h1>
-          {main.item.place && <p className="lead">{main.item.place}</p>}
-          {moving && current && (
+          {main.item.place && !between && <p className="lead">{main.item.place}</p>}
+          {moving && current && !current.guess && !between && (
             <div className="riding">
               <Walker walking size={54} />
               <p>
-                There in <b>{duration(current.end - t.now)}</b>, around {istTime(current.end)}
+                There in <b>{duration((before ? change.at : current.end) - t.now)}</b>, around {istTime(before ? change.at : current.end)}
                 {current.delay ? `, ${duration(current.delay * 60_000)} late` : ''}
               </p>
             </div>
           )}
+          {change && (before || between) && current && (
+            <section className="block stuck">
+              <h2>{before ? `Get off in ${change.spot.name}, ${istTime(change.at)}` : `On to ${goalOf(current)}`}</h2>
+              {change.say && <p>{change.say}</p>}
+              <p>
+                {goalOf(current)} at about {istTime(current.end)}
+                {istDate(current.end) !== t.today && `, ${dayWord(istDate(current.end), t.today)}`}.
+              </p>
+            </section>
+          )}
           {moving && <TicketStrip legId={current?.leg?.id} />}
           <p className="row wrap">
             {!main.item.choice && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
-            {main.item.lat != null && main.item.lng != null && (
+            {main.item.lat != null && main.item.lng != null && !moving && (
               <a className="chip" href={mapsUrl(main.item.lat, main.item.lng)} target="_blank" rel="noreferrer">
                 Open in Maps
               </a>
@@ -428,10 +610,18 @@ export function Now() {
         <h1 className="huge">That was the last thing today</h1>
       )}
 
-      {stuck && <Stuck m={stuck} />}
+      {stuck && near && <Stuck m={stuck} />}
       {soon && <Departure m={nextLeg} />}
       <DueToday />
       {nextLeg && !soon && <Departure m={nextLeg} />}
+      {stuck && !near && (
+        <a {...link('/plan')} className="nudge">
+          <b>
+            {stuck.leg?.from} to {stuck.leg?.to}, {prettyDate(stuck.date)}, does not work any more
+          </b>{' '}
+          <span>Tap to choose another way while there are still seats.</span>
+        </a>
+      )}
 
       {(t.body.pace === 'stop' || t.body.pace === 'easy') && (
         <a {...link('/body')} className={`block nudge p-${t.body.pace}`}>
@@ -440,43 +630,7 @@ export function Now() {
         </a>
       )}
 
-      {day?.stay && stuck && stuck.day.day <= day.day ? (
-        <section className="block">
-          <h3>Tonight</h3>
-          <p className="big">You may not reach {day.stay.area}</p>
-          <p>If you have a room there, ring them now: many keep it if you call. Then look for a bed near {stuck.leg?.from}.</p>
-        </section>
-      ) : overnight ? (
-        <section className="block">
-          <h3>Tonight</h3>
-          <p className="big">You sleep on the way</p>
-          <p>
-            {overnight.leg?.to} at about {istTime(overnight.end)}. Set an alarm for {istTime(overnight.end - 45 * 60_000)}.
-          </p>
-        </section>
-      ) : bed?.stay && !berth ? (
-        <StayCard stay={bed.stay} day={bed} title="Tonight" />
-      ) : night?.option ? (
-        <section className="block">
-          <h3>Tonight</h3>
-          <p className="big">Your berth on {plainName(night.option)}</p>
-          <p>
-            It leaves at {istTime(night.start)} and reaches {night.leg?.to} at about {istTime(night.end)}.
-          </p>
-        </section>
-      ) : (
-        berth &&
-        lastLeg && (
-          <section className="block">
-            <h3>Tonight</h3>
-            <p className="big">Stay near {lastLeg.leg?.to}</p>
-            <p>No bed was planned here. Look close to the station first, and take a room before dark.</p>
-            <a {...link('/help/no-room-midnight')} className="btn wide">
-              How to find a room
-            </a>
-          </section>
-        )
-      )}
+      {night && <Tonight night={night} page={t.day?.type === 'trip' ? t.day.src : undefined} />}
 
       {later.length > 0 && (
         <section className="block">

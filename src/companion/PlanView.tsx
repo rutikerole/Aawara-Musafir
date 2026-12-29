@@ -1,11 +1,11 @@
 import { STATES } from '../atlas/states'
 import { addDays, istDate, istTime, istToMs, prettyDate } from '../core/clock'
-import { fogHit, isEarlier, leaves, legsOn, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
+import { fogHit, isEarlier, leaves, legsOn, nightAt, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
 import type { Advisory, Leg, LegOption, StateCode } from '../core/types'
 import { Top, Trust, toast } from '../ui/kit'
 import { link } from '../ui/router'
 import { Ways } from './Fix'
-import { StayCard } from './Now'
+import { StayCard, Tonight } from './Now'
 import { setOps, undoOps, useTrip } from './store'
 
 export function PlanView() {
@@ -180,6 +180,8 @@ export function DayView({ n }: { n: number }) {
     )
   const date = pd?.date ?? day.date
   const legs = legsOn(t.pack, day, t.plan)
+  // Once the plan has changed, the bed is where the road really ends that evening.
+  const night = pd && t.ops.length > 0 ? nightAt(t.pack, t.plan, t.line, istToMs(pd.date, '20:00'), t.done) : null
   // What this day really looks like now, after late trains and changed ones.
   const real = new Map(t.line.filter((m) => m.day.day === day.day).map((m) => [m.key, m]))
   // Only what touches the ground he crosses today. A festival in Kerala is no use to someone in Arunachal.
@@ -224,7 +226,7 @@ export function DayView({ n }: { n: number }) {
       <ol className="line full">
         {day.timeline.map((x, i) => {
           const leg = legs.find((l) => l.id === x.legId)
-          const m = real.get(`${day.day}.${i}`)
+          const m = real.get(`${day.day}${t.pack.days.includes(day) ? '' : 'c'}.${i}`)
           const off = Boolean(pd) && !m
           const past = (m ? m.end : istToMs(date, x.at) + (x.mins ?? 30) * 60_000) < t.now
           return (
@@ -259,7 +261,7 @@ export function DayView({ n }: { n: number }) {
           </ul>
         </section>
       )}
-      {day.stay && <StayCard stay={day.stay} day={day} title="Sleep" />}
+      {night ? <Tonight night={night} page={day} title="Sleep" /> : day.stay && <StayCard stay={day.stay} day={day} title="Sleep" />}
       <section className="block planb">
         <h3>If the day breaks</h3>
         <p>{day.planB}</p>

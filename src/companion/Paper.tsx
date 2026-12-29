@@ -1,7 +1,7 @@
 import { STATES } from '../atlas/states'
-import { istTime, prettyDate } from '../core/clock'
+import { istTime, istToMs, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { beThereBy, departure, legsOn, optionName, optionOf, sits } from '../core/planner'
+import { beThereBy, departure, legsOn, nightAt, optionName, optionOf, sits, sleepsIn } from '../core/planner'
 import type { Leg, LegOption } from '../core/types'
 import { Top } from '../ui/kit'
 import { HELP } from './Help'
@@ -112,7 +112,7 @@ export function Paper() {
                     })}
                   </td>
                   <td>
-                    {d.src.stay?.area}
+                    {sleepsIn(nightAt(t.pack, t.plan, t.line, istToMs(d.date, '20:00'), t.done))}
                     {d.src.showDriver && (
                       <div lang={d.src.showDriver.lang} className="local">
                         {d.src.showDriver.local}

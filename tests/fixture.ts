@@ -62,6 +62,39 @@ export function fixture(): TripPack {
           durationMin: 480,
           book: { where: 'Counter', rule: 'anytime' },
         }),
+        // The two kinds of rescue that once lied: a flight nobody has a time for, and a train with a night and a change in the middle.
+        ...(day === 8
+          ? [
+              opt(200 + day, date, {
+                mode: 'flight',
+                number: null,
+                name: 'Morning flight',
+                dep: null,
+                arr: null,
+                depDayOffset: 1,
+                durationMin: null,
+              }),
+            ]
+          : []),
+        ...(day === 14
+          ? [
+              opt(200 + day, date, {
+                name: 'Slow train by Halfway',
+                number: '95014',
+                dep: '16:00',
+                arr: '19:00',
+                to: { name: 'Halfway', lat: town(day).lat + 0.45, lng: 78 },
+                onward: {
+                  to: town(day + 1),
+                  dep: '07:00',
+                  depDayOffset: 1,
+                  arr: '09:00',
+                  arrDayOffset: 1,
+                  say: 'Buy a second ticket here.',
+                },
+              }),
+            ]
+          : []),
       ],
     })
     days.push({

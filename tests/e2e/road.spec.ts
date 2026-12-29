@@ -548,3 +548,60 @@ test('a waitlisted ticket says so on the first screen, even with the file attach
   await page.goto('/go')
   await expect(page.locator('.strip').first()).toContainText(/wait/i)
 })
+
+/** Miss the 14:00 of this day and take another way there. */
+async function missed(page: Page, name: string) {
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I missed it' }).click()
+  const more = page.getByRole('button', { name: /^\d+ more/ })
+  if (await more.count()) await more.click()
+  await page.locator('dialog .option', { hasText: name }).first().getByRole('button', { name: 'Take this' }).click()
+  await expect(page.locator('.toast')).toContainText('Changed to')
+}
+const clockTo = async (page: Page, at: string) => {
+  await page.clock.setSystemTime(new Date(`${at}:00+05:30`))
+  await page.goto('/go')
+}
+
+test('a flight nobody has a time for: it asks, never invents, and then counts with the answer', async ({ page }) => {
+  await open(page, '2027-01-07T14:10')
+  await missed(page, 'Morning flight')
+  const main = page.locator('main')
+  await expect(main).toContainText('When does it leave?')
+  await expect(main).not.toContainText('On the way')
+  await expect(main).toContainText('Station road 7')
+  await page.getByLabel('Leaves').fill('10:15')
+  await page.getByLabel('Arrives').fill('12:05')
+  await page.getByRole('button', { name: 'Save the times' }).click()
+  await expect(main).toContainText('08:15')
+  await expect(main).not.toContainText('When does it leave?')
+  await clockTo(page, '2027-01-08T11:00')
+  await expect(page.locator('h1')).toContainText('On the way to Town 9')
+})
+
+test('a rescue with a change: it says where to get off, and finds a bed there and not at the end', async ({ page }) => {
+  await open(page, '2027-01-13T14:10')
+  await missed(page, 'Slow train by Halfway')
+  await clockTo(page, '2027-01-13T17:00')
+  const main = page.locator('main')
+  await expect(page.locator('h1')).toContainText('On the way to Halfway')
+  await expect(main).toContainText('Get off in Halfway, 19:00')
+  await expect(main).toContainText('Buy a second ticket here.')
+  await clockTo(page, '2027-01-13T20:00')
+  await expect(page.locator('h1')).toContainText('Change in Halfway')
+  await expect(main).toContainText('Find a room near Halfway')
+  // The planned room is named once, to say that he will not get there.
+  await expect(main).toContainText('You do not reach Station road 14 tonight')
+  await expect(page.locator('.big', { hasText: 'Station road 14' })).toHaveCount(0)
+})
+
+test('a train that does not run on its new day is stopped before he walks to the station', async ({ page }) => {
+  // Day 6 goes on Mondays and Tuesdays only. One day lost makes it a Wednesday.
+  await open(page, '2027-01-04T08:00')
+  await page.goto('/fix?why=rest')
+  await page.locator('.repair', { hasText: 'Move everything by 1 day' }).getByRole('button', { name: 'Change the plan to this' }).click()
+  await expect(page.locator('.toast')).toContainText('Plan changed')
+  await clockTo(page, '2027-01-05T19:00')
+  await expect(page.locator('.stuck')).toContainText('does not run on Wed')
+  await expect(page.locator('.stuck').getByRole('button', { name: 'Take this' }).first()).toBeVisible()
+})
