@@ -41,7 +41,7 @@ function offline(): Plugin {
       const sw = fs
         .readFileSync('src/sw.js', 'utf8')
         .replace('__VERSION__', h.digest('hex').slice(0, 12))
-        .replace('__CORE__', JSON.stringify(core))
+        .replace('__CORE__', JSON.stringify(core.map((f) => [f, mark(f === '/' ? 'index.html' : f)])))
         .replace('__WORLD__', JSON.stringify(far.map((f) => [f, mark(f)])))
       fs.writeFileSync(path.join(out, 'sw.js'), sw)
       const kb = (l: string[]) =>

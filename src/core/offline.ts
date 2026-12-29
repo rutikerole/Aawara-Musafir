@@ -34,7 +34,17 @@ export async function startOffline() {
     const reg = await navigator.serviceWorker.register('/sw.js')
     const look = () => set({ fresh: Boolean(reg.waiting && navigator.serviceWorker.controller) })
     look()
-    reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', look))
+    const watch = () => reg.installing?.addEventListener('statechange', look)
+    watch()
+    reg.addEventListener('updatefound', watch)
+    // A first copy or an update that broke off goes on as soon as there is signal again, not only when he opens the app anew.
+    addEventListener('online', () => {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((r) => r.active && r.update())
+        .catch(() => {})
+      if (reg.active) reg.active.postMessage({ type: 'status' })
+    })
     await tell({ type: 'status' })
   } catch (e) {
     console.warn('offline mode could not start', e)
@@ -43,8 +53,10 @@ export async function startOffline() {
 /** Lets the newer version in and opens it. */
 export async function letNewIn() {
   const reg = await navigator.serviceWorker.getRegistration()
+  // Another window may have let it in already. Then opening the page anew is all there is to do.
+  if (!reg?.waiting) return location.reload()
   navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
-  reg?.waiting?.postMessage({ type: 'use-new' })
+  reg.waiting.postMessage({ type: 'use-new' })
 }
 /** Scenery is big, so it is only fetched ahead when asked, or on a connection that can bear it. */
 export const packWorld = () => tell({ type: 'pack-world' })
