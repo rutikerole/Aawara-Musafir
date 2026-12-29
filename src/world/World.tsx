@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
 import type { StateCode } from '../core/types'
 import { shareOrSave } from '../ui/kit'
@@ -82,6 +82,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const cv = useRef<HTMLCanvasElement>(null)
   const eng = useRef<Engine | null>(null)
   const words = useRef<HTMLDivElement>(null)
+  const name = useRef<HTMLHeadingElement>(null)
   const cap = useRef<HTMLElement>(null)
   const sound = useRef<Sound | null>(null)
   const [ready, setReady] = useState(false)
@@ -98,6 +99,34 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const p = PLACES[code]
   const pics = photosOf(code)
   const pic = shot >= 0 ? pics[shot] : undefined
+
+  // The name is as big as the screen allows, whatever the script, and never runs off the edge.
+  useLayoutEffect(() => {
+    const el = name.current
+    if (!el) return
+    const fit = () => {
+      el.style.fontSize = ''
+      const w = el.scrollWidth
+      if (w > el.clientWidth) el.style.fontSize = `${(Number.parseFloat(getComputedStyle(el).fontSize) * el.clientWidth) / w - 1}px`
+      // A slip is cut to its words. A wrapped line would otherwise leave it as wide as the screen.
+      const says = el.nextElementSibling?.querySelector<HTMLElement>('.says')
+      if (says) {
+        says.style.width = ''
+        const r = document.createRange()
+        r.selectNodeContents(says)
+        says.style.width = `${Math.ceil(Math.max(...[...r.getClientRects()].map((q) => q.width))) + 3}px`
+      }
+    }
+    fit()
+    el.dataset.of = code
+    document.fonts.ready.then(fit)
+    document.fonts.addEventListener('loadingdone', fit)
+    window.addEventListener('resize', fit)
+    return () => {
+      document.fonts.removeEventListener('loadingdone', fit)
+      window.removeEventListener('resize', fit)
+    }
+  }, [code])
 
   const photos = useMemo(() => {
     const size = Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) > 1700 ? 'l' : 's'
@@ -153,7 +182,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       if (words.current) {
         const show = Math.min(1, Math.max(0, (u - 0.03) / 0.06)) * Math.min(1, Math.max(0, (PHOTO_FROM - 0.02 - u) / 0.06))
         words.current.style.opacity = String(show)
-        words.current.style.transform = `translate3d(${(-u * 46).toFixed(1)}px,0,0)`
+        words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
         words.current.style.visibility = show > 0.01 ? 'visible' : 'hidden'
       }
       if (cap.current) cap.current.style.opacity = String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
@@ -241,18 +270,20 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
               Traveller
             </span>
           </button>
-          <button type="button" className="chip" aria-pressed={loud} onClick={toggleSound}>
+          <button type="button" className="pill" aria-pressed={loud} onClick={toggleSound}>
             {loud ? 'Sound on' : 'Sound'}
           </button>
         </header>
 
-        <div ref={words} className="words">
-          <h1 lang={s.lang} className={s.own.length > 9 ? 'own long' : 'own'}>
+        <div ref={words} className="arrive">
+          <h1 ref={name} lang={s.lang} className="own">
             {s.own}
           </h1>
-          {!latin && <p className="eng">{s.name}</p>}
-          <p className="says">{p.line}</p>
-          <p className="spot">{p.spot}</p>
+          <div className="slip">
+            {!latin && <p className="eng">{s.name}</p>}
+            <p className="says">{p.line}</p>
+            <p className="spot">{p.spot}</p>
+          </div>
         </div>
 
         <figcaption ref={cap} className="cap" aria-live="off" style={{ opacity: 0 }}>
@@ -277,7 +308,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </p>
         )}
         <nav className="world-foot" aria-label="Walk">
-          <button type="button" className="chip" aria-pressed={auto} onClick={() => setAuto(!auto)}>
+          <button type="button" className="pill" aria-pressed={auto} onClick={() => setAuto(!auto)}>
             {auto ? 'Wait' : 'Let him walk'}
           </button>
           <button type="button" className="matchbox" onClick={() => setBox(true)}>

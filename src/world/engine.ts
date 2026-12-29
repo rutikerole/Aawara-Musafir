@@ -1,4 +1,5 @@
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -150,6 +151,24 @@ export class Engine {
   }
   get at() {
     return this.pos
+  }
+  /** Where he is on the screen, in pixels. The tests use it to prove that no word ever covers him. */
+  get him() {
+    const b = new Box3().setFromObject(this.walker.group)
+    // The line his stick leaves runs far behind him. It is not him.
+    b.min.x = Math.max(b.min.x, b.max.x - 2.4)
+    const v = new Vector3()
+    const r = { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 }
+    for (let k = 0; k < 8; k++) {
+      v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(this.cam)
+      const x = (v.x * 0.5 + 0.5) * innerWidth
+      const y = (0.5 - v.y * 0.5) * innerHeight
+      r.left = Math.min(r.left, x)
+      r.right = Math.max(r.right, x)
+      r.top = Math.min(r.top, y)
+      r.bottom = Math.max(r.bottom, y)
+    }
+    return r
   }
 
   private lost = (e: Event) => {
@@ -445,7 +464,8 @@ export class Engine {
     const breathe = reduced ? 0 : Math.sin(time * 0.23) * 0.25
     const shot = this.shotAt(i, walk(u))
     this.cam.fov = tall ? 50 : 34
-    const back = (tall ? 14.6 : 15.6) * shot.far
+    // On a wide screen the words sit over the left of the picture, so he never comes close enough to wear them.
+    const back = tall ? 14.6 * shot.far : 15.6 * Math.max(0.98, shot.far)
     // Solved from where he should stand in the frame, so he is never cut off on a narrow phone or lost on a wide screen.
     const across = (back - heart * 1.1) * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
     const cx = x - clamp(shot.at + heart * 0.05, -0.66, 0.66) * across + this.tilt.x * 1.4
@@ -455,7 +475,9 @@ export class Engine {
     const half = (this.cam.fov * Math.PI) / 360
     const eye = this.cam.position
     const steep = Math.atan(0.8 * Math.tan(half)) - Math.atan(eye.y / eye.z)
-    this.cam.lookAt(cx + breathe, Math.min(shot.aim - (tall ? 0 : 0.8), eye.y + Math.tan(steep) * (eye.z + 14)), -14)
+    // Wide pictures shot from low down look a little higher, which sets him in the lower half, clear of the words.
+    const aim = tall ? shot.aim : Math.max(shot.aim - 0.8, mix(6.4, -9, smooth(2.5, 6, shot.up)))
+    this.cam.lookAt(cx + breathe, Math.min(aim, eye.y + Math.tan(steep) * (eye.z + 14)), -14)
     this.cam.updateProjectionMatrix()
     shared.uCam.value.copy(this.cam.position)
     const seam = new Vector3(shared.uBorder.value, 2, -60).project(this.cam)

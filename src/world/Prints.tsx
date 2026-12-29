@@ -41,7 +41,7 @@ export function Prints({ onMove }: { onMove?: () => void }) {
           </span>
         </a>
         {onMove && (
-          <button type="button" className="chip" onClick={onMove}>
+          <button type="button" className="pill" onClick={onMove}>
             Let it move
           </button>
         )}

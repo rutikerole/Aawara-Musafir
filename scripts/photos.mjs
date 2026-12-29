@@ -1,4 +1,5 @@
 // Turns the photo editors' picks into web files and the credits list.
+//   node scripts/photos.mjs fetch                 brings the originals home, one at a time
 //   node scripts/photos.mjs sheet out.jpg [A|B]   every pick on one contact sheet, to be looked at before anything is used
 //   node scripts/photos.mjs build                 writes public/photos and src/data/photos/photos.json
 // Picks: src/data/photos/raw-a.json and raw-b.json. Originals are kept in .cache/photos/full, outside git.
@@ -17,30 +18,37 @@ fs.mkdirSync(FULL, { recursive: true })
 
 // Free licences that allow resizing and cropping. Anything else stops the build.
 const FREE = /^(cc0|public domain|pd|cc[- ]by(-sa)?[- ][1-4]\.\d|cc[- ]by(-sa)?\b)/i
+/** Commons asks tools to take its ready-made 3840 px copies and leave the huge originals alone. */
+function address(p) {
+  const m = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/(\w\/\w\w\/([^/?]+))/.exec(p.original)
+  return m && p.width > 3840 ? `${m[1]}/thumb/${m[2]}/3840px-${m[3]}` : p.original
+}
+const sleep = (ms) => new Promise((s) => setTimeout(s, ms))
 async function original(p) {
   const f = path.join(FULL, `${p.id}${path.extname(new URL(p.original).pathname).toLowerCase() || '.jpg'}`)
   if (fs.existsSync(f) && fs.statSync(f).size > 20_000) return f
-  for (let k = 0; k < 4; k++) {
-    const r = await fetch(p.original, { headers: { 'user-agent': 'photo-credits-tool/1.0 (personal, non-commercial)' } })
+  let said = ''
+  for (let k = 0; k < 7; k++) {
+    const r = await fetch(address(p), { headers: { 'user-agent': 'photo-credits-tool/1.0 (personal, non-commercial)' } }).catch((e) => e)
     if (r.ok && r.headers.get('content-type')?.startsWith('image/')) {
       fs.writeFileSync(f, Buffer.from(await r.arrayBuffer()))
+      await sleep(700)
       return f
     }
-    await new Promise((s) => setTimeout(s, 1500 * 2 ** k))
+    said = r.status ?? r.message
+    await sleep(Math.min(60_000, Math.max(2500 * 2 ** k, 1000 * (Number(r.headers?.get('retry-after')) || 0))))
   }
-  throw new Error(`could not fetch ${p.id}`)
+  throw new Error(`could not fetch ${p.id}: ${said}`)
 }
-/** Two at a time: kind to the source, and to a laptop with little memory. */
-async function each(list, f) {
-  const q = [...list]
-  await Promise.all(
-    [0, 1].map(async () => {
-      while (q.length) await f(q.shift())
-    }),
-  )
+const each = async (list, f) => {
+  for (const x of list) await f(x)
 }
 
-if (mode === 'sheet') {
+if (mode === 'fetch') {
+  const missed = []
+  await each(picks, (p) => original(p).catch((e) => missed.push(e.message)))
+  console.log(`${picks.length - missed.length} of ${picks.length} here`, missed.join('\n'))
+} else if (mode === 'sheet') {
   const W = 300
   const cells = []
   await each(picks, async (p) => {
@@ -120,4 +128,4 @@ if (mode === 'sheet') {
     ).toFixed(1)
   const per = Object.groupBy(good, (g) => g.state)
   console.log(`${good.length} photos, ${Object.keys(per).length} states, small ${size('s')} MB, large ${size('l')} MB`)
-} else console.log('sheet or build?')
+} else console.log('fetch, sheet or build?')

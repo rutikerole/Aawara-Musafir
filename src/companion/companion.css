@@ -1170,7 +1170,7 @@ input.title:not([type="checkbox"]) {
   min-width: 0;
   height: 48px;
 }
-.tray {
+.burnt-box {
   --wood: #e9c98f;
   --ash: #6d625a;
   margin: 18px 0 22px;
@@ -1179,43 +1179,43 @@ input.title:not([type="checkbox"]) {
   border: 4px solid #0b1026;
   border-bottom: 18px solid #5a2417;
 }
-.app .tray p {
+.app .burnt-box p {
   margin: 0;
   padding: 12px 14px 0;
 }
-.tray p b {
+.burnt-box p b {
   font: 400 1.9rem / 1 var(--show);
   margin-right: 0.12em;
 }
-.tray-in {
+.burnt-box-in {
   display: grid;
   grid-template-columns: repeat(14, 1fr);
   padding: 8px 8px 4px;
 }
-.tray-in > * {
+.burnt-box-in > * {
   display: grid;
   justify-items: center;
   min-width: 0;
 }
-.tray-in svg {
+.burnt-box-in svg {
   width: 100%;
   max-width: 30px;
   height: 92px;
 }
-.tray-in span {
+.burnt-box-in span {
   opacity: 0.8;
 }
-.tray-fire {
+.match-fire {
   transform-origin: 12px 20px;
-  animation: tray-fire 0.9s ease-in-out infinite alternate;
+  animation: match-fire 0.9s ease-in-out infinite alternate;
 }
-@keyframes tray-fire {
+@keyframes match-fire {
   to {
     transform: scale(0.88, 1.08);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tray-fire {
+  .match-fire {
     animation: none;
   }
 }

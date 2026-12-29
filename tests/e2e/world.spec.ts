@@ -2,14 +2,14 @@ import { expect, test } from './kit'
 
 test('the match lights by itself and he walks', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.words .own')).toBeVisible({ timeout: 12_000 })
+  await expect(page.locator('.arrive .own')).toBeVisible({ timeout: 12_000 })
   await expect(page.locator('.strike')).toHaveCount(0, { timeout: 8000 })
   const a = await page.evaluate(() => (window as never as { __world: { at: number } }).__world.at)
   await page.evaluate(() => window.scrollBy(0, innerHeight * 4))
   await page.waitForTimeout(1500)
   const b = await page.evaluate(() => (window as never as { __world: { at: number } }).__world.at)
   expect(b).toBeGreaterThan(a + 0.8)
-  await expect(page.locator('.words .own')).toHaveText('ગુજરાત')
+  await expect(page.locator('.arrive .own')).toHaveText('ગુજરાત')
   await expect(page).toHaveURL(/\/walk\/gujarat/)
 })
 
@@ -43,7 +43,7 @@ test('someone finds their state, goes there, and can send its label', async ({ p
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Send this label' }).click()])
   expect(dl.suggestedFilename()).toBe('aawara-punjab.jpg')
   await page.getByRole('button', { name: 'Walk there' }).click()
-  await expect(page.locator('.words .own')).toHaveText('ਪੰਜਾਬ')
+  await expect(page.locator('.arrive .own')).toHaveText('ਪੰਜਾਬ')
 })
 
 test('without 3D the walk is a stack of prints', async ({ page }) => {
@@ -63,3 +63,55 @@ test.describe('people who prefer stillness', () => {
     await expect(page.locator('.world-canvas')).toHaveCount(0)
   })
 })
+
+// Four real shapes of screen. In every state the name fits, the slip fits, and no word covers the walker.
+for (const [w, h] of [
+  [390, 844],
+  [360, 640],
+  [1440, 860],
+  [1024, 600],
+] as const) {
+  test.describe(`words on a ${w} by ${h} screen`, () => {
+    test.use({ viewport: { width: w, height: h } })
+    test('fit in all 28 states and never cover him', async ({ page }) => {
+      await page.goto('/')
+      await page.waitForFunction(() => ((window as never as { __world?: { at: number } }).__world?.at ?? 0) > 0, null, { timeout: 15_000 })
+      await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+      await page.evaluate(() => document.fonts.ready)
+      const wrong: string[] = []
+      const seen = new Set<string>()
+      for (let i = 0; i < 28; i++) {
+        const got = await page.evaluate(async (n) => {
+          type W = { __world: { to(p: number, j: boolean): void; him: { left: number; right: number; top: number; bottom: number } } }
+          const world = (window as never as W).__world
+          window.scrollTo(0, (n + 0.2) * innerHeight * 3.6)
+          world.to(n + 0.2, true)
+          // two drawn frames after the new name is on the page
+          const old = (document.querySelector('.arrive .own') as HTMLElement).dataset.of
+          for (let k = 0; k < 40 && n > 0 && (document.querySelector('.arrive .own') as HTMLElement).dataset.of === old; k++)
+            await new Promise((r) => setTimeout(r, 16))
+          for (let k = 0; k < 3; k++) await new Promise((r) => requestAnimationFrame(r))
+          const name = document.querySelector('.arrive .own') as HTMLElement
+          const range = document.createRange()
+          range.selectNodeContents(name)
+          const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })
+          return {
+            of: name.dataset.of ?? '',
+            name: box(range.getBoundingClientRect()),
+            slip: box((document.querySelector('.slip') as HTMLElement).getBoundingClientRect()),
+            him: world.him,
+          }
+        }, i)
+        seen.add(got.of)
+        const { name, slip, him } = got
+        if (name.left < 0 || name.right > w) wrong.push(`${got.of}: name runs from ${name.left | 0} to ${name.right | 0}`)
+        if (slip.left < 0 || slip.right > w) wrong.push(`${got.of}: slip runs from ${slip.left | 0} to ${slip.right | 0}`)
+        if (him.left < slip.right && him.right > slip.left && him.top < slip.bottom)
+          wrong.push(`${got.of}: slip ends at ${slip.bottom | 0}, his hat is at ${him.top | 0}`)
+        if (him.bottom > h) wrong.push(`${got.of}: his feet are at ${him.bottom | 0}`)
+      }
+      expect(wrong).toEqual([])
+      expect(seen.size).toBe(28)
+    })
+  })
+}

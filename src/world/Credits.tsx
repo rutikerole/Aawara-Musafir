@@ -7,7 +7,7 @@ import { STROLL } from './places'
 export function Credits() {
   return (
     <main className="credits">
-      <button type="button" className="chip" onClick={() => back('/')}>
+      <button type="button" className="pill" onClick={() => back('/')}>
         Back to the road
       </button>
       <Walker size={120} />

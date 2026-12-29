@@ -47,7 +47,7 @@ export function Box({
         </button>
       </header>
       {mine ? (
-        <div className="mine">
+        <div className="yours">
           <img src={`/prints/${mine}.webp`} alt={`Matchbox label for ${STATES[mine].name}`} width={600} height={800} />
           <div>
             <button type="button" className="go" onClick={() => onPick(mine)}>

@@ -43,7 +43,7 @@ function Match({ done, now, hot }: { done: boolean; now: boolean; hot: string })
         <>
           <path d="M10.4 90V18h3.4v72z" fill="var(--wood)" />
           <ellipse cx="12.1" cy="16" rx="4.3" ry="6.2" fill="#f0432a" />
-          {now && <path className="tray-fire" d="M12 0c5 7 7 10 7 15a7 7 0 0 1-14 0c0-4 3-6 7-15z" fill="#ffb21a" />}
+          {now && <path className="match-fire" d="M12 0c5 7 7 10 7 15a7 7 0 0 1-14 0c0-4 3-6 7-15z" fill="#ffb21a" />}
           {now && <path d="M12 8c2 3 3 5 3 7.5a3 3 0 0 1-6 0c0-2 1.5-4 3-7.5z" fill="#fff6df" />}
         </>
       )}
@@ -57,11 +57,11 @@ function Tray({ written }: { written: Set<string> }) {
   const days = t.plan.days.slice(0, 28)
   const burnt = days.filter((d) => written.has(d.date)).length
   return (
-    <section className="tray" aria-label={`${burnt} of 28 matches burnt`}>
+    <section className="burnt-box" aria-label={`${burnt} of 28 matches burnt`}>
       <p>
         <b>{burnt}</b> {burnt === 1 ? 'match' : 'matches'} burnt, {28 - burnt} still whole
       </p>
-      <div className="tray-in">
+      <div className="burnt-box-in">
         {days.map((d, i) => {
           const done = written.has(d.date)
           const now = d.date === t.today

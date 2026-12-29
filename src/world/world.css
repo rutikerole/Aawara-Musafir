@@ -47,46 +47,62 @@
 .brand svg {
   transform: scaleX(-1);
 }
-.chip {
+.pill {
   min-height: 48px;
   padding: 0 16px;
   font: 700 0.95rem / 1 var(--body);
   border: 2.5px solid currentColor;
   border-radius: 999px;
 }
-.chip[aria-pressed="true"] {
+.pill[aria-pressed="true"] {
   background: var(--w-hot, var(--red));
   border-color: var(--w-hot, var(--red));
   color: #fff;
 }
-.words {
+.arrive {
   position: absolute;
-  top: calc(84px + env(safe-area-inset-top));
-  left: max(16px, env(safe-area-inset-left));
-  right: 16px;
+  top: calc(80px + env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  right: 20px;
   will-change: transform, opacity;
 }
-.words .own {
-  font: 800 clamp(3.6rem, 21vw, 10.5rem) / 1.02 var(--own);
+.arrive .own {
+  font: 800 clamp(3.6rem, min(21vw, 19vh), 9.5rem) / 1.04 var(--own);
   letter-spacing: -0.015em;
   margin: 0;
+  white-space: nowrap;
+  /* A rim of the state's own sky: unseen against the sky, a clean cut against trees and hills. */
+  -webkit-text-stroke: 0.09em var(--w-sky, transparent);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
 }
-.words .own.long {
-  font-size: clamp(2.9rem, 14.4vw, 8.6rem);
+/* At night the name is paper on a dark sky, so its rim is dark too. */
+.is-night .arrive .own {
+  -webkit-text-stroke-color: var(--w-deep);
 }
-.words .eng {
-  font: 400 clamp(1.5rem, 6vw, 2.6rem) / 1.1 var(--show);
-  margin-top: 0.42em;
+/* The small words are printed on a slip of paper, so they can be read over sun, snow or trees. */
+.slip {
+  display: inline-block;
+  max-width: min(100%, 25rem);
+  margin-top: 10px;
+  padding: 9px 14px 10px;
+  background: #fff6df;
+  color: #1a1020;
+  transform: rotate(-1.1deg);
+  transform-origin: 0 0;
 }
-.words .says {
-  font: 600 clamp(1.1rem, 4.6vw, 1.6rem) / 1.3 var(--body);
-  margin-top: 0.7em;
-  max-width: 19em;
+.slip .eng {
+  font: 400 clamp(1.35rem, 5.4vw, 1.9rem) / 1.1 var(--show);
+  margin: 0 0 5px;
+}
+.slip .says {
+  font: 600 clamp(1.05rem, 4.3vw, 1.25rem) / 1.28 var(--body);
+  margin: 0;
   text-wrap: balance;
 }
-.words .spot {
+.slip .spot {
   font-size: 0.95rem;
-  margin-top: 0.3em;
+  margin: 4px 0 0;
 }
 .cap {
   position: absolute;
@@ -143,13 +159,13 @@
   gap: 12px;
   padding: 0 16px calc(16px + env(safe-area-inset-bottom));
 }
-.world-foot .chip {
+.world-foot .pill {
   background: var(--paper);
   color: #1f1230;
   border-color: #1f1230;
   min-height: 56px;
 }
-.world-foot .chip[aria-pressed="true"] {
+.world-foot .pill[aria-pressed="true"] {
   background: #1f1230;
   color: var(--paper);
 }
@@ -398,18 +414,18 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.mine {
+.yours {
   display: grid;
   justify-items: center;
   gap: 18px;
 }
-.mine img {
+.yours img {
   height: min(64dvh, 700px);
   width: auto;
   border: 12px solid #fff6df;
   border-bottom-width: 26px;
 }
-.mine div {
+.yours div {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -502,17 +518,22 @@
   .world-foot {
     left: auto;
   }
-  .words {
+  /* Name and slip stay in the top of the picture, so nothing ever covers the walker. */
+  .arrive {
     left: 40px;
-    top: 104px;
+    top: 84px;
+  }
+  .arrive .own {
+    font-size: clamp(3.6rem, 14vh, 9rem);
   }
   .world-top {
     padding-left: 40px;
     padding-right: 40px;
   }
   .hint {
-    left: 40px;
-    bottom: 40px;
+    left: auto;
+    right: 40px;
+    bottom: 112px;
   }
   .labels {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
