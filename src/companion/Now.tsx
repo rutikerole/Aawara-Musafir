@@ -635,6 +635,7 @@ export function Now() {
   const night = nightAt(t.pack, t.plan, t.line, t.now, t.done)
   const g = glance({ ...t, night, dues })
   const nextLeg = g.leg
+  const ready = (id: string) => ['booked', 'waitlisted'].includes(t.bookings.find((b) => b.leg.id === id)?.status ?? '')
   const soon = nextLeg && nextLeg.start - t.now < 6 * 3600_000
   const moving = Boolean(current?.leg)
   const ends = current && throughTo(current)
@@ -841,7 +842,7 @@ export function Now() {
         {main?.leg && main.start - t.now > 15 * 60_000 ? (
           // A train that has not left yet cannot be done. One tired tap must never hide it.
           <a {...link(`/tickets/${main.leg.id}`)} className="btn main">
-            Show my ticket
+            {main.leg && ready(main.leg.id) ? 'Show my ticket' : 'Get the ticket'}
           </a>
         ) : main ? (
           <button
@@ -857,7 +858,7 @@ export function Now() {
           </button>
         ) : nextLeg && !lost && istDate(nextLeg.start) === t.today ? (
           <a {...link(`/tickets/${nextLeg.leg?.id}`)} className="btn main">
-            Show my ticket
+            {nextLeg.leg && ready(nextLeg.leg.id) ? 'Show my ticket' : 'Get the ticket'}
           </a>
         ) : day && !lost ? (
           <a {...link(`/plan/${day.day}`)} className="btn main">

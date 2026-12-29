@@ -438,6 +438,7 @@ export function MapView() {
         seat: seat ?? (from ? project(...from) : here ? [here.x, here.y] : null),
         here,
         ...(standing && scene.start ? { to: scene.start.name } : {}),
+        ...(!standing && scene.town && t.phase === 'during' ? { town: scene.town } : {}),
         me,
         scale: free().scale,
       })
@@ -470,7 +471,7 @@ export function MapView() {
     g.fillRect(x0, y0 - 3, km * unit, 3)
     g.fillRect(x0, y0 - 6, 2, 6)
     g.fillRect(x0 + km * unit - 2, y0 - 6, 2, 6)
-  }, [stops, segs, spots, walked, me, mine, here, all, scene, standing, stopping, goal, line, from, free])
+  }, [stops, segs, spots, walked, me, mine, here, all, scene, standing, stopping, goal, line, from, free, t.phase])
 
   const paint = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(draw)
@@ -885,6 +886,12 @@ export function MapView() {
               On the way to {shortName(scene.start.name)}, {scene.riding.till}
             </small>
           )}
+          {!scene.riding && scene.town && t.phase === 'during' && (
+            <small>
+              In {scene.town}
+              {scene.next && `. ${scene.next}`}
+            </small>
+          )}
         </p>
       )}
       <div className="map-dock" ref={dock}>
@@ -1267,6 +1274,8 @@ function far(
     here?: Stop
     /** On the way: the place where he gets down. */
     to?: string
+    /** Standing still: the town he is in. */
+    town?: string
     me: { at: At; acc: number } | null
     scale: At
   },
@@ -1276,6 +1285,7 @@ function far(
   // The count in the corner is there first.
   const taken: Box[] = [
     [0, 0, 130, 74],
+    ...(o.to || o.town ? [[0, 66, Math.min(W, 330), 24] as Box] : []),
     [o.scale[0] - 14, o.scale[1] - 26, 124, 36],
   ]
   const free = (x: number, y: number, w: number, h: number) => {
@@ -1283,6 +1293,7 @@ function far(
     taken.push([x, y, w, h])
     return true
   }
+  const said: [string, number, number][] = []
   const word = (
     s: string,
     x: number,
@@ -1296,8 +1307,23 @@ function far(
   ) => {
     g.font = `${weight} ${size}px Anek, system-ui, sans-serif`
     const w = g.measureText(s).width
-    if (mark && x + w > W - 4 && x - mark < W) x -= w + mark
-    if (!free(x - 2, y - size, w + 4, size + 5)) return
+    if (mark) {
+      // Its mark is off the screen, or the same name already stands beside the same place.
+      const m = x - mark / 2
+      if (m < 0 || m > W || y < 0 || y > H || said.some((q) => q[0] === s && Math.hypot(q[1] - m, q[2] - y) < 60)) return
+      said.push([s, m, y])
+      // Right of its mark, left of it, under it, above it: the first place where the whole word is on the screen and on nothing else.
+      const mid = Math.max(4, Math.min(W - 4 - w, x - mark / 2 - w / 2))
+      const spot = [
+        [x, y],
+        [x - w - mark, y],
+        [mid, y + mark / 2 + 6],
+        [mid, y - (mark > 34 ? 56 : mark / 2 + 10)],
+      ].find(([a, b]) => (a as number) >= 3 && (a as number) + w <= W - 3 && free((a as number) - 2, (b as number) - size, w + 4, size + 5))
+      if (!spot) return
+      x = spot[0] as number
+      y = spot[1] as number
+    } else if (!free(x - 2, y - size, w + 4, size + 5)) return
     g.lineWidth = 4
     g.strokeStyle = halo
     g.lineJoin = 'round'
@@ -1372,9 +1398,11 @@ function far(
     walker(g, w0[0], w0[1], night ? '#fdf0d0' : key, mark)
     const name = o.to
       ? `To ${shortName(o.to)}`
-      : here && Math.hypot((here.x - (seat as At)[0]) * v.k, (here.y - (seat as At)[1]) * v.k) < 30
-        ? here.name
-        : ''
+      : o.town
+        ? o.town
+        : here && Math.hypot((here.x - (seat as At)[0]) * v.k, (here.y - (seat as At)[1]) * v.k) < 30
+          ? here.name
+          : ''
     if (name) word(name, w0[0] + 20, w0[1] + 5, 16, 800, undefined, undefined, 40)
   }
   for (const s of order) {

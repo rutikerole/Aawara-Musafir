@@ -316,7 +316,7 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
           !item.anywhere &&
           written >= last.end &&
           written < last.end + 3 * HOUR &&
-          /^(rest|sleep)$/.test(item.kind) &&
+          item.kind === 'rest' &&
           // Not on the platform, an hour before the next train.
           !d.src.timeline.some((x, j) => j > i && x.legId && !plan.covered.has(x.legId) && istToMs(d.date, x.at) - written < 3 * HOUR)
         if (fresh && out.at(-1)?.item.text === LANDED.text) continue

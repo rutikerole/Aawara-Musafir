@@ -309,6 +309,16 @@ cuts = cuts.map((c) => ({ ...c, swap: c.swap?.map(mark) }))
   const says = new Map(sources.map((s) => [s.id, s.says ?? '']))
   const learn = (d, own) => {
     const rides = own ? main : d.timeline.flatMap((t) => (t.legId ? [ride(d, t)] : []))
+    // Asleep he is in his bed, not at the station the town is named after.
+    const bed = d.stay?.lat != null && !/^berth/i.test(d.stay.area) ? d.stay : null
+    for (const t of d.timeline)
+      if (
+        bed &&
+        t.lat != null &&
+        (t.kind === 'sleep' || /\bbed\b|^check in\b/i.test(t.text)) &&
+        Math.hypot(t.lat - bed.lat, t.lng - bed.lng) < 0.25
+      )
+        Object.assign(t, { lat: bed.lat, lng: bed.lng })
     const located = d.timeline.map((t) => (t.lat != null ? [t.lat, t.lng] : null))
     d.timeline.forEach((t, i) => {
       if (t.legId) return

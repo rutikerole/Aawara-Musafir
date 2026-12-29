@@ -439,7 +439,8 @@ test('a train that has not left cannot be ticked away, and a wrong Done comes ba
     await page.waitForTimeout(150)
   }
   await expect(page.locator('main')).toContainText('14:00')
-  await expect(page.getByRole('link', { name: 'Show my ticket' }).last()).toBeVisible()
+  // Nothing is saved for it yet, so the button does not promise a ticket.
+  await expect(page.getByRole('link', { name: 'Get the ticket' }).last()).toBeVisible()
 })
 
 test('a ticket file taken off by mistake comes back, now or later', async ({ page }) => {
@@ -591,7 +592,21 @@ test('a rescue with a change: it says where to get off, and finds a bed there an
   await expect(main).toContainText('Get off in Halfway, 19:00')
   await expect(main).toContainText('Buy a second ticket here.')
   await clockTo(page, '2027-01-13T20:00')
-  await expect(page.locator('h1')).toContainText('Change in Halfway')
+  await expect(page.locator('h1')).toContainText('Take a room in Halfway')
+  await expect(page.locator('#ride, .glance').first()).toContainText('Tomorrow, 07:00, on to')
+  await expect(main).toContainText('Alarm at 06:00')
+  // He missed that one too: only what leaves from there, and what he types in counts.
+  await clockTo(page, '2027-01-14T07:10')
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await expect(page.locator('dialog, .sheet').last()).toContainText('Halfway to')
+  await page.getByRole('button', { name: 'I missed it' }).click()
+  await page.getByLabel('Leaves').fill('11:20')
+  await page.getByLabel('Arrives').fill('13:05')
+  await page.getByRole('button', { name: 'Save the times' }).click()
+  await expect(page.locator('.glance')).toContainText('11:20, on to')
+  await clockTo(page, '2027-01-14T12:00')
+  await expect(main).toContainText('13:05')
+  await clockTo(page, '2027-01-13T20:00')
   await expect(main).toContainText('Find a room near Halfway')
   // The planned room is named once, to say that he will not get there.
   await expect(main).toContainText('You do not reach Station road 14 tonight')

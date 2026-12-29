@@ -36,6 +36,13 @@
   const boot = document.getElementById('boot')
   const [, page, state] = location.pathname.split('/')
   const slug = page ? state : 'rajasthan'
+  if (boot && page && page !== 'walk') {
+    // The companion on a thin line, the very first time. Later it is there before anyone could read this.
+    const p = document.createElement('p')
+    p.className = 'b-go'
+    p.textContent = page === 'go' ? 'Your trip is coming to this phone. After this one time it opens without a signal.' : 'One moment.'
+    boot.append(p)
+  }
   if (!boot || (page && page !== 'walk') || !S[slug]) return
   const [code, own, x, ink, rim] = S[slug].split('|')
   const name = slug.replace(/(^|-)([a-z])/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase())

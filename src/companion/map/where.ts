@@ -10,6 +10,7 @@ import {
   optionOf,
   plainName,
   type Spot,
+  secondPart,
   sleepsIn,
   throughTo,
   whereAt,
@@ -65,6 +66,9 @@ export interface Scene {
   boards: Board[]
   /** Tonight in words, when it is not in this town. */
   night?: string
+  /** Standing still: the town, and what leaves next, wherever that is. */
+  town?: string
+  next?: string
   /** The next journey is out of reach. Nothing after it is true. */
   stuck?: Moment
 }
@@ -174,6 +178,18 @@ export function sceneAt(t: Told): Scene {
 
   // ---------- what leaves next ----------
   const ride = line.find((m) => m.leg && m.option && m.n > since && open(m) && m.start > now)
+  const part = secondPart(line, now)
+  if (!out.riding) {
+    out.town = w.spot && townName(w.spot.name)
+    // For the map of the whole day: one line that says what comes, even if it leaves from another town.
+    if (part) out.next = `${clock(part.leaves, now)} on to ${townName(part.to)}`
+    else if (ride?.option && !ride.guess) {
+      const end = throughTo(ride)
+      const goal =
+        end.leg && end.option === end.leg.primary ? end.leg.to : landing((end.leg ?? ride.leg) as never, end.option ?? ride.option).name
+      out.next = `${ride.option.dep ? '' : 'About '}${clock(ride.start, now)} ${WORD[ride.option.mode]} to ${townName(goal)}`
+    }
+  }
   if (ride?.option && near(at(ride.option.from))) {
     const by = byWhen(line, ride)
     const fixed = !ride.guess && ride.option.dep
@@ -231,7 +247,10 @@ export function sceneAt(t: Told): Scene {
         head: 'Tonight',
         name: areaOf(pack, sleepsIn(night)),
         soft: stay ? 220 : 380,
-        ...(stay ? { walk: stay.walkMinFromArrival } : {}),
+        // Those minutes are written for somebody who stands where the train came in.
+        ...(stay && came?.option && !(far(here, p) < 0.3) && !(far(here, at(landing(came.leg as never, came.option)) ?? here) > 0.4)
+          ? { walk: stay.walkMinFromArrival }
+          : {}),
         glyph: 'bed',
         ...(stay ? {} : { say: 'No bed was planned here. Take a room before dark.' }),
       })
