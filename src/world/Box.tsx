@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react'
+import { STATES } from '../atlas/states'
+import { STATE_CODES, type StateCode } from '../core/types'
+import { link } from '../ui/router'
+import type { Trail } from './trail'
+
+/** The matchbox: 28 labels. Find yours, go there, send it to someone. */
+export function Box({
+  here,
+  trail,
+  onPick,
+  onShare,
+  onClose,
+  onStill,
+}: {
+  here: StateCode
+  trail: Trail | null
+  onPick: (c: StateCode) => void
+  onShare: (c: StateCode) => Promise<void>
+  onClose: () => void
+  onStill?: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [mine, setMine] = useState<StateCode | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+    return () => d?.close()
+  }, [])
+  const list = [...STATE_CODES].sort((a, b) => STATES[a].name.localeCompare(STATES[b].name))
+  const left = new Set(trail?.walked ?? [])
+  return (
+    <dialog
+      ref={ref}
+      className="tray"
+      aria-label="All 28 states"
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+    >
+      <header>
+        <h2>{mine ? STATES[mine].name : 'Which state is yours?'}</h2>
+        <button type="button" onClick={mine ? () => setMine(null) : onClose}>
+          {mine ? 'All 28' : 'Close'}
+        </button>
+      </header>
+      {mine ? (
+        <div className="mine">
+          <img src={`/prints/${mine}.webp`} alt={`Matchbox label for ${STATES[mine].name}`} width={600} height={800} />
+          <div>
+            <button type="button" className="go" onClick={() => onPick(mine)}>
+              Walk there
+            </button>
+            <button
+              type="button"
+              className="go alt"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true)
+                await onShare(mine).catch(() => {})
+                setBusy(false)
+              }}
+            >
+              {busy ? 'Printing' : 'Send this label'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ul className="labels">
+            {list.map((c) => (
+              <li key={c}>
+                <button
+                  type="button"
+                  onClick={() => setMine(c)}
+                  aria-current={c === here ? 'true' : undefined}
+                  className={left.has(c) ? 'burnt' : ''}
+                >
+                  <img src={`/prints/${c}-s.webp`} alt="" width={240} height={320} loading="lazy" decoding="async" />
+                  <span lang={STATES[c].lang}>{STATES[c].own}</span>
+                  {STATES[c].own !== STATES[c].name && <small>{STATES[c].name}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <footer>
+            {trail && trail.walked.length > 0 && <p>Burnt matches are states already walked. You see a place only after he has left it.</p>}
+            <a {...link('/go')}>The musafir's own box</a>
+            <a {...link('/credits')}>Pictures and thanks</a>
+            {onStill && (
+              <button type="button" onClick={onStill}>
+                Hold still, no motion
+              </button>
+            )}
+          </footer>
+        </>
+      )}
+    </dialog>
+  )
+}

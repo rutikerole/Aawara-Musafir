@@ -1,4 +1,4 @@
-import { addDays, istToMs } from './clock'
+import { addDays, istToMs, prettyDate } from './clock'
 import type { Plan } from './planner'
 import type { TripPack } from './types'
 
@@ -88,7 +88,7 @@ export function listsFor(pack: TripPack | null, plan: Plan | null, at: number, t
           text: p.name,
           why: [p.processing, p.ifRefusedOrLate].filter(Boolean).join(' '),
           url: p.portal,
-          deadline: p.applyBy,
+          deadline: p.applyBy ? prettyDate(p.applyBy) : null,
         })),
       })
   }

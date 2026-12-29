@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { bookings, calendarFile, opensAt } from '../../src/core/bookings'
 import { addDays, daysBetween, dowOf, duration, istDate, istTime, istToMs, tripDay } from '../../src/core/clock'
-import { beThereBy, buildPlan, dayAt, focusAt, fogHit, moments, type PlanOp, problemsIn, repairs, runsOn } from '../../src/core/planner'
+import {
+  arrival,
+  beThereBy,
+  buildPlan,
+  dayAt,
+  departure,
+  focusAt,
+  fogHit,
+  legsOn,
+  moments,
+  type PlanOp,
+  problemsIn,
+  repairs,
+  runsOn,
+} from '../../src/core/planner'
 import { STATE_CODES } from '../../src/core/types'
 import { fixture } from '../fixture'
 
@@ -92,6 +106,13 @@ describe('Tatkal', () => {
     expect(b[1]!.urgency).toBe('soon')
     expect(b[9]!.urgency).toBe('later')
   })
+  it('says to try a normal seat first when seats are already on sale', () => {
+    const p = fixture()
+    p.legs[9]!.primary.book.openNow = true
+    const b = bookings(p, buildPlan(p, []), [], istToMs('2026-12-30', '10:05'))
+    expect(b[9]!.urgency).toBe('soon')
+    expect(b[9]!.say).toBe('Try for a normal seat now. If none is left, Tatkal opens Fri 8 Jan, 10:00')
+  })
   it('writes a calendar file phones accept', () => {
     const ics = calendarFile(pack, plan, [], istToMs('2026-12-29'))
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
@@ -176,4 +197,71 @@ describe('when it goes wrong', () => {
   it('has nothing to repair after the last day', () => {
     expect(repairs(pack, [], { lostDays: 1, reason: 'late', at: istToMs('2027-01-28') })).toEqual([])
   })
+})
+
+describe('a cut rewrites the days beside it', () => {
+  const p = fixture()
+  const own = p.days.find((d) => d.day === 13)!
+  const leg = { ...p.legs.find((l) => l.day === 13)!, id: 'C1', cutId: 'c12' }
+  p.legs.push(leg)
+  const c = p.cuts.find((x) => x.id === 'c12')!
+  c.swap = [{ ...own, title: 'Rewritten', timeline: [{ at: '12:40', kind: 'move', text: 'New train', legId: 'C1', confidence: 'single' }] }]
+
+  it('shows the new day and its new leg, and never the old ones', () => {
+    const plan = buildPlan(p, [{ kind: 'cut', id: 'x', cutId: 'c12' }])
+    const d = plan.days.find((x) => x.type === 'trip' && x.src.day === 13)!
+    expect(d.type === 'trip' && d.src.title).toBe('Rewritten')
+    expect(d.type === 'trip' && legsOn(p, d.src).map((l) => l.id)).toEqual(['C1'])
+    const ids = moments(p, plan).flatMap((m) => m.leg?.id ?? [])
+    expect(ids).toContain('C1')
+    expect(ids).not.toContain('T13')
+    expect(ids).not.toContain('T12')
+  })
+  it('without the cut, the extra leg is nowhere', () => {
+    const plan = buildPlan(p, [])
+    expect(moments(p, plan).some((m) => m.leg?.id === 'C1')).toBe(false)
+    for (const d of plan.days) if (d.type === 'trip') expect(legsOn(p, d.src).some((l) => l.cutId)).toBe(false)
+  })
+})
+
+describe('an option that leaves on another day', () => {
+  const o = { ...pack.legs[0]!.primary, dep: '00:05', arr: '09:15', depDayOffset: 1, arrDayOffset: 0 }
+  it('leaves tonight after midnight, not last night', () => {
+    expect(departure(o, '2027-01-14')).toBe(istToMs('2027-01-15', '00:05'))
+    expect(arrival(o, '2027-01-14')).toBe(istToMs('2027-01-15', '09:15'))
+  })
+  it('is what the plan and the "be there by" clock use once it is chosen', () => {
+    const p = fixture()
+    p.legs[4]!.planB = [o]
+    const plan = buildPlan(p, [{ kind: 'option', id: 'o', legId: 'T5', option: 1 }])
+    const m = moments(p, plan).find((x) => x.leg?.id === 'T5')!
+    expect(m.start).toBe(istToMs('2027-01-05', '00:05'))
+    expect(beThereBy(m)).toBe(istToMs('2027-01-04', '23:25'))
+  })
+})
+
+describe('running days are read exactly', () => {
+  const [mon, tue, wed, thu, sat, sun] = ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-09', '2027-01-10']
+  it.each([
+    ['daily', tue, true],
+    ['not Tue', tue, false],
+    ['not Tue', thu, true],
+    ['daily except Tue', tue, false],
+    ['daily except Tue', wed, true],
+    ['daily except Tue and Thu', thu, false],
+    ['daily except Tue, Thu', sat, true],
+    ['Mon-Sat', tue, true],
+    ['Mon-Sat', sun, false],
+    ['Sat-Mon', sun, true],
+    ['Sat-Mon', wed, false],
+    ['Mon,Thu,Sun', thu, true],
+    ['Mon,Thu,Sun', wed, false],
+    ['Tuesday', tue, true],
+    ['Mon-Wed, Sat', sat, true],
+    ['seen on 15,16,17 Jan', tue, null],
+    ['listed for 3 Jan', mon, null],
+    ['not confirmed', mon, null],
+    ['nightly', mon, null],
+    ['', mon, null],
+  ])('%s on %s', (runs, date, want) => expect(runsOn(runs, date)).toBe(want))
 })

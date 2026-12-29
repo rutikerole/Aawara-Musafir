@@ -1,7 +1,7 @@
 import { STATES } from '../atlas/states'
 import { istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { beThereBy, optionOf } from '../core/planner'
+import { beThereBy, legsOn, optionOf } from '../core/planner'
 import { Top } from '../ui/kit'
 import { HELP } from './Help'
 import { optionName } from './Now'
@@ -53,7 +53,7 @@ export function Paper() {
                     <td colSpan={4}>Rest</td>
                   </tr>
                 )
-              const legs = t.pack.legs.filter((l) => l.day === d.src.day)
+              const legs = legsOn(t.pack, d.src)
               return (
                 <tr key={d.date}>
                   <td>
@@ -102,12 +102,14 @@ export function Paper() {
         </table>
         <h2>Numbers</h2>
         <p className="nums">
-          {HELP.emergency.map((e) => (
-            <span key={e.scope + e.number + e.label}>
-              {e.scope !== 'national' ? `${STATES[e.scope as 'MH']?.name ?? e.scope}: ` : ''}
-              {e.label} <b>{e.number}</b>
-            </span>
-          ))}
+          {HELP.emergency
+            .filter((e) => e.number)
+            .map((e) => (
+              <span key={e.scope + e.number + e.label}>
+                {e.scope !== 'national' ? `${STATES[e.scope as 'MH']?.name ?? e.scope}: ` : ''}
+                {e.label} <b>{e.number}</b>
+              </span>
+            ))}
         </p>
         <h2>If you are stuck</h2>
         <ul>

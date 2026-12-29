@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istTime, prettyDate } from '../core/clock'
-import { beThereBy, type Moment } from '../core/planner'
+import { beThereBy, departure, type Moment } from '../core/planner'
 import type { LegOption, Stay, TripDay } from '../core/types'
 import { Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -75,7 +75,7 @@ function Departure({ m }: { m: Moment }) {
   if (!o || by === null) return null
   const b = bookings.find((x) => x.leg.id === m.leg?.id)
   const left = by - now
-  const gone = now > m.start
+  const gone = now > (departure(o, m.date) ?? m.start)
   return (
     <section className="block dep" data-hurry={left < 45 * 60_000 && !gone}>
       <Matchstick left={gone ? 0 : left / (6 * 3600_000)} label={gone ? 'It has left' : `${duration(left)} until you must be there`} />
@@ -128,8 +128,8 @@ function Before() {
       <p className="kicker">Before the first match</p>
       <h1 className="huge">{first ? duration(first.start - t.now) : ''}</h1>
       <p className="lead">
-        until{' '}
-        {t.day?.type === 'trip' ? '' : first ? `${first.item.text.toLowerCase()}, ${prettyDate(first.date)} ${istTime(first.start)}` : ''}
+        {first && `until ${prettyDate(first.date)}, ${istTime(first.start)}. It starts with this:`}
+        {first && <b className="first">{first.item.text}</b>}
       </p>
       <section className="block">
         <h3>Do today, in this order</h3>
@@ -251,7 +251,7 @@ export function Now() {
             </div>
           )}
           <p className="row wrap">
-            <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />
+            {!main.item.choice && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
             {main.item.lat != null && main.item.lng != null && (
               <a className="chip" href={mapsUrl(main.item.lat, main.item.lng)} target="_blank" rel="noreferrer">
                 Open in Maps

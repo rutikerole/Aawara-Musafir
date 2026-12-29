@@ -13,7 +13,10 @@
     "fix": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run types && npm run lint && npm run test && npm run build && npm run e2e"
+    "check": "npm run types && npm run lint && npm run test && npm run build && npm run e2e",
+    "serve": "node scripts/serve.mjs",
+    "golive": "node scripts/golive.mjs",
+    "pack": "node scripts/pack-build.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -137,6 +137,11 @@ export class Engine {
   printNow() {
     this.printing = true
   }
+  /** A short re-inking when he turns up somewhere else at once. */
+  printAgain() {
+    this.print = 0.12
+    this.printing = true
+  }
   /** pos = state index + how far through that state (0..1). */
   to(pos: number, jump = false) {
     this.goal = clamp(pos, 0, this.input.order.length - 0.0001)
@@ -356,7 +361,11 @@ export class Engine {
     const night = smooth(2, -7, s.alt)
     // The disc keeps its true side of the sky and its true height, folded into the frame.
     const moon = Boolean(p.moon) || s.alt < -4
-    screen.set(clamp(0.5 + rel * 0.95, 0.2, 0.8), moon ? 0.8 : clamp(0.42 + s.alt * 0.0125, 0.43, 0.84), this.cam.aspect < 1 ? 0.115 : 0.1)
+    screen.set(
+      clamp(0.5 + rel * 0.95, 0.2, 0.8),
+      moon ? (this.cam.aspect < 1 ? 0.63 : 0.8) : clamp(0.42 + s.alt * 0.0125, 0.43, 0.84),
+      this.cam.aspect < 1 ? 0.115 : 0.1,
+    )
     if (moon) screen.x = 0.7
     return { night, moon }
   }

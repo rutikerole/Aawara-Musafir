@@ -19,3 +19,6 @@ START-HERE.md
 
 # raw downloads, rebuilt by scripts
 .cache/
+
+# the sealed trip pack: encrypted, but still never committed
+public/pack/

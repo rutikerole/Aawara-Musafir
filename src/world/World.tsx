@@ -1,29 +1,327 @@
-import { useEffect, useRef, useState } from 'react'
-import { Engine } from './engine'
-import { STROLL } from './places'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { STATES } from '../atlas/states'
+import type { StateCode } from '../core/types'
+import { shareOrSave } from '../ui/kit'
+import { link, usePath } from '../ui/router'
+import { Walker } from '../ui/Walker'
+import { Box } from './Box'
+import { Credits } from './Credits'
+import { Engine, PHOTO_FROM, PHOTO_TO, type PhotoRef } from './engine'
+import { makeLabel } from './label'
+import { Prints } from './Prints'
+import { PHOTOS, photosOf, photoUrl } from './photos'
+import { PLACES, STROLL } from './places'
+import { Strike } from './Strike'
+import { Sound } from './sound'
+import { loadTrail, type Trail } from './trail'
+import './world.css'
 
 declare global {
   interface Window {
     __world?: Engine
   }
 }
+/** Screens of scrolling that one state is worth. */
+const SEG = 3.6
+const screens = () => innerHeight * SEG
+export const slug = (c: StateCode) => STATES[c].name.toLowerCase().replace(/[^a-z]+/g, '-')
+const bySlug = new Map(STROLL.map((c, i) => [slug(c), i]))
+const dark = (c: StateCode) => {
+  const h = PLACES[c].hour
+  return Boolean(PLACES[c].moon) || h > 17.9 || h < 5.6
+}
+
+function canMove(): boolean {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return false
+  try {
+    const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
+    if (!g) return false
+    g.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
+  } catch {
+    return false
+  }
+}
+const saved = (k: string) => {
+  try {
+    return localStorage.getItem(k)
+  } catch {
+    return null
+  }
+}
+const save = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v)
+  } catch {}
+}
 
 export default function World() {
-  const cv = useRef<HTMLCanvasElement>(null)
-  const [fail, setFail] = useState(false)
+  const path = usePath()
+  const [still, setStill] = useState(() => saved('aw.still') === '1' || !canMove())
   useEffect(() => {
-    if (!cv.current) return
-    let e: Engine | null = null
-    try {
-      e = new Engine(cv.current, { order: STROLL, photos: {}, reduced: false, onFail: () => setFail(true) })
-      window.__world = e
-      const at = Number(new URLSearchParams(location.search).get('at') ?? 0.3)
-      void e.start(at, false)
-    } catch (x) {
-      console.error(x)
-      setFail(true)
-    }
-    return () => e?.dispose()
+    // A phone about to die should not be spent on scenery.
+    const b = (navigator as { getBattery?: () => Promise<{ level: number; charging: boolean }> }).getBattery
+    b?.call(navigator)
+      .then((x) => x.level < 0.15 && !x.charging && setStill(true))
+      .catch(() => {})
   }, [])
-  return <canvas ref={cv} data-fail={fail} style={{ position: 'fixed', inset: 0, width: '100%', height: '100%' }} />
+  const choose = (v: boolean) => {
+    save('aw.still', v ? '1' : '0')
+    setStill(v)
+  }
+  if (path.startsWith('/credits')) return <Credits />
+  return still ? (
+    <Prints onMove={canMove() ? () => choose(false) : undefined} />
+  ) : (
+    <Walk onStill={() => choose(true)} onFail={() => setStill(true)} />
+  )
+}
+
+function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  const eng = useRef<Engine | null>(null)
+  const words = useRef<HTMLDivElement>(null)
+  const cap = useRef<HTMLElement>(null)
+  const sound = useRef<Sound | null>(null)
+  const [ready, setReady] = useState(false)
+  const [struck, setStruck] = useState(false)
+  const [i, setI] = useState(() => bySlug.get(location.pathname.split('/')[2] ?? '') ?? 0)
+  const [shot, setShot] = useState(-1)
+  const [box, setBox] = useState(false)
+  const [loud, setLoud] = useState(false)
+  const [auto, setAuto] = useState(false)
+  const [moved, setMoved] = useState(false)
+  const [trail, setTrail] = useState<Trail | null>(null)
+  const code = STROLL[i] as StateCode
+  const s = STATES[code]
+  const p = PLACES[code]
+  const pics = photosOf(code)
+  const pic = shot >= 0 ? pics[shot] : undefined
+
+  const photos = useMemo(() => {
+    const size = Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) > 1700 ? 'l' : 's'
+    const out: Partial<Record<StateCode, PhotoRef[]>> = {}
+    for (const x of PHOTOS) {
+      out[x.state] ??= []
+      out[x.state]?.push({ url: photoUrl(x, size), w: x.w, h: x.h, focal: x.focal })
+    }
+    return out
+  }, [])
+
+  const jump = useCallback((n: number, u = 0.12) => {
+    window.scrollTo(0, (n + u) * innerHeight * SEG)
+    eng.current?.to(n + u, true)
+    eng.current?.printAgain()
+  }, [])
+
+  useEffect(() => {
+    loadTrail().then(setTrail)
+    if (!cv.current) return
+    history.scrollRestoration = 'manual'
+    const first = bySlug.get(location.pathname.split('/')[2] ?? '')
+    let e: Engine
+    try {
+      e = new Engine(cv.current, { order: STROLL, photos, reduced: false, onFail })
+    } catch {
+      onFail()
+      return
+    }
+    eng.current = e
+    window.__world = e
+    let last = -1
+    let lastShot = -2
+    let url = 0
+    e.onFrame = (pos, on, n) => {
+      const at = Math.floor(pos)
+      const u = pos - at
+      if (at !== last) {
+        last = at
+        setI(at)
+        sound.current?.at(STROLL[at] as StateCode)
+        clearTimeout(url)
+        url = window.setTimeout(() => {
+          if (location.pathname === '/' || location.pathname.startsWith('/walk'))
+            history.replaceState(history.state, '', at || u > 0.2 ? `/walk/${slug(STROLL[at] as StateCode)}` : '/')
+        }, 500)
+      }
+      const live = on > 0.55 ? n : -1
+      if (live !== lastShot) {
+        lastShot = live
+        setShot(live)
+      }
+      if (words.current) {
+        const show = Math.min(1, Math.max(0, (u - 0.03) / 0.06)) * Math.min(1, Math.max(0, (PHOTO_FROM - 0.02 - u) / 0.06))
+        words.current.style.opacity = String(show)
+        words.current.style.transform = `translate3d(${(-u * 46).toFixed(1)}px,0,0)`
+        words.current.style.visibility = show > 0.01 ? 'visible' : 'hidden'
+      }
+      if (cap.current) cap.current.style.opacity = String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
+    }
+    const start = (first ?? 0) + 0.14
+    window.scrollTo(0, start * screens())
+    e.start(start, true).then(() => setReady(true), onFail)
+    const scroll = () => {
+      const y = window.scrollY / screens()
+      e.to(y)
+      if (Math.abs(y - start) > 0.05) setMoved(true)
+    }
+    window.addEventListener('scroll', scroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', scroll)
+      history.scrollRestoration = 'auto'
+      clearTimeout(url)
+      e.dispose()
+      eng.current = null
+    }
+  }, [photos, onFail])
+
+  // Let him walk: the page scrolls itself, slows for photographs, and stops the moment a hand touches it.
+  useEffect(() => {
+    if (!auto) return
+    let id = 0
+    let t0 = performance.now()
+    let y = window.scrollY
+    const step = (t: number) => {
+      const dt = Math.min(0.05, (t - t0) / 1000)
+      t0 = t
+      const u = (y / screens()) % 1
+      y += dt * innerHeight * (u > PHOTO_FROM && u < PHOTO_TO ? 0.13 : 0.23)
+      window.scrollTo(0, y)
+      if (y >= document.documentElement.scrollHeight - innerHeight - 2) setAuto(false)
+      else id = requestAnimationFrame(step)
+    }
+    id = requestAnimationFrame(step)
+    const stop = () => setAuto(false)
+    window.addEventListener('wheel', stop, { passive: true })
+    window.addEventListener('touchmove', stop, { passive: true })
+    window.addEventListener('keydown', stop)
+    return () => {
+      cancelAnimationFrame(id)
+      window.removeEventListener('wheel', stop)
+      window.removeEventListener('touchmove', stop)
+      window.removeEventListener('keydown', stop)
+    }
+  }, [auto])
+
+  useEffect(() => () => sound.current?.close(), [])
+  const toggleSound = () => {
+    if (loud) sound.current?.off()
+    else {
+      sound.current ??= new Sound()
+      sound.current.at(code)
+      sound.current.on()
+    }
+    setLoud(!loud)
+  }
+
+  const night = dark(code)
+  const latin = s.own === s.name
+  return (
+    <main
+      className={`world ${night && !pic ? 'is-night' : ''} ${pic ? 'on-photo' : ''}`}
+      style={
+        {
+          '--w-key': s.inks.key,
+          '--w-hot': s.inks.hot,
+          '--w-sky': s.inks.sky,
+          '--w-deep': s.inks.deep,
+          height: `calc(${STROLL.length * SEG} * 100lvh + 100lvh)`,
+        } as CSSProperties
+      }
+    >
+      <canvas ref={cv} className="world-canvas" />
+      <div className="world-ui" inert={!struck}>
+        <header className="world-top">
+          <button type="button" className="brand" onClick={() => jump(0)}>
+            <Walker size={44} walking={auto} />
+            <span>
+              Aawara
+              <br />
+              Traveller
+            </span>
+          </button>
+          <button type="button" className="chip" aria-pressed={loud} onClick={toggleSound}>
+            {loud ? 'Sound on' : 'Sound'}
+          </button>
+        </header>
+
+        <div ref={words} className="words">
+          <h1 lang={s.lang} className={s.own.length > 9 ? 'own long' : 'own'}>
+            {s.own}
+          </h1>
+          {!latin && <p className="eng">{s.name}</p>}
+          <p className="says">{p.line}</p>
+          <p className="spot">{p.spot}</p>
+        </div>
+
+        <figcaption ref={cap} className="cap" aria-live="off" style={{ opacity: 0 }}>
+          {pic && (
+            <>
+              <b>{pic.title}</b>
+              <span>{pic.place}</span>
+              <small>
+                <a href={pic.page} target="_blank" rel="noreferrer">
+                  {pic.author}, {pic.licence}
+                </a>
+              </small>
+            </>
+          )}
+        </figcaption>
+
+        {!moved && (
+          <p className="hint">
+            28 states. One person walking.
+            <br />
+            <b>Scroll, and he walks.</b>
+          </p>
+        )}
+        <nav className="world-foot" aria-label="Walk">
+          <button type="button" className="chip" aria-pressed={auto} onClick={() => setAuto(!auto)}>
+            {auto ? 'Wait' : 'Let him walk'}
+          </button>
+          <button type="button" className="matchbox" onClick={() => setBox(true)}>
+            <span>
+              <i>{STROLL.length - 1 - i}</i> left
+            </span>
+            <b>Which state is yours?</b>
+          </button>
+        </nav>
+      </div>
+      {i === STROLL.length - 1 && <End />}
+      <Strike
+        ready={ready}
+        onLight={() => eng.current?.printNow()}
+        onDone={() => setStruck(true)}
+        short={Boolean(sessionStorage.getItem('aw.struck')) || i > 0}
+      />
+      {box && (
+        <Box
+          here={code}
+          trail={trail}
+          onClose={() => setBox(false)}
+          onPick={(c) => {
+            setBox(false)
+            setAuto(false)
+            jump(STROLL.indexOf(c))
+          }}
+          onShare={async (c) => {
+            const f = await makeLabel(c)
+            await shareOrSave(f, f.name, `${STATES[c].name}. Mine. ${location.origin}/walk/${slug(c)}`)
+          }}
+          onStill={onStill}
+        />
+      )}
+    </main>
+  )
+}
+
+function End() {
+  return (
+    <section className="end">
+      <p>That was twenty-eight. He is still walking.</p>
+      <a {...link('/go')}>Open the musafir's box</a>
+      <a {...link('/credits')}>Who made these pictures</a>
+    </section>
+  )
 }

@@ -1,0 +1,370 @@
+// Joins the research blocks into one trip, checks it hard, seals it, and writes the public help text.
+// node scripts/pack-build.mjs [--draft]   (--draft allows missing days, for looking at a half-researched trip)
+import fs from 'node:fs'
+import { createServer } from 'vite'
+
+const draft = process.argv.includes('--draft')
+const R = 'private/research'
+const read = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null)
+const errors = []
+const notes = []
+const bad = (m) => errors.push(m)
+
+const vite = await createServer({
+  server: { middlewareMode: true, hmr: false, ws: false },
+  appType: 'custom',
+  logLevel: 'error',
+  optimizeDeps: { noDiscovery: true },
+})
+const { runsOn, fogHit, buildPlan, problemsIn, repairs, leaves, departure, arrival, legsOn, moments } =
+  await vite.ssrLoadModule('/src/core/planner.ts')
+const { bookings } = await vite.ssrLoadModule('/src/core/bookings.ts')
+const { istToMs } = await vite.ssrLoadModule('/src/core/clock.ts')
+const { checkPack, readPackFile } = await vite.ssrLoadModule('/src/core/pack.ts')
+const C = await vite.ssrLoadModule('/src/core/crypto.ts')
+
+const blocks = ['south', 'east', 'northeast', 'northwest'].map((n) => [n, read(`${R}/${n}.json`)])
+for (const [n, b] of blocks) if (!b) draft ? notes.push(`${n} is missing`) : bad(`${n}.json is missing`)
+const rules = read(`${R}/rules.json`)
+const mine = read('private/plan/authored.json') ?? {}
+if (!mine.verdict) draft ? notes.push('authored.json is missing') : bad('authored.json is missing')
+
+let days = blocks.flatMap(([, b]) => b?.days ?? [])
+let legs = blocks.flatMap(([, b]) => b?.legs ?? [])
+const sources = [...blocks.flatMap(([, b]) => b?.sources ?? []), ...(rules?.sources ?? []), ...(mine.sources ?? [])]
+
+// Joins and corrections decided after reading all blocks together.
+for (const id of mine.dropLegs ?? []) legs = legs.filter((l) => l.id !== id)
+for (const l of mine.legs ?? []) legs = [...legs.filter((x) => x.id !== l.id), l]
+for (const d of mine.days ?? []) {
+  const old = days.find((x) => x.day === d.day)
+  days = [...days.filter((x) => x.day !== d.day), old ? { ...old, ...d } : d]
+}
+for (const d of mine.dayNotes ?? []) {
+  const t = days.find((x) => x.day === d.day)
+  if (!t) continue
+  if (d.showDriver) t.showDriver = d.showDriver
+  if (d.slack) t.slack = true
+  if (d.risks) t.risks = [...d.risks, ...(t.risks ?? [])]
+}
+days.sort((a, b) => a.day - b.day)
+legs.sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))
+
+// Words written for the researcher, not the traveller, are replaced everywhere.
+const unused = new Set((mine.fixText ?? []).map(([a]) => a))
+const words = (x) => {
+  if (typeof x === 'string') {
+    let s = x
+    for (const [a, b] of mine.fixText ?? [])
+      if (s.includes(a)) {
+        s = s.replaceAll(a, b)
+        unused.delete(a)
+      }
+    return s
+  }
+  if (Array.isArray(x)) return x.map(words)
+  return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, words(v)])) : x
+}
+days = words(days)
+legs = words(legs)
+let cuts = words(mine.cuts ?? [])
+if (rules) for (const k of ['advisories', 'calendar']) rules[k] = words(rules[k])
+
+for (const f of mine.addPlanB ?? []) legs.find((l) => l.id === f.leg).planB.push(f.option)
+for (const f of mine.optionFixes ?? []) {
+  const o = [legs.find((l) => l.id === f.leg)]
+    .flatMap((l) => (l ? [l.primary, ...l.planB] : []))
+    .find((x) => (f.number ? x.number === f.number : x.name === f.name))
+  if (o) Object.assign(o, f.set)
+  else bad(`fix for ${f.leg} ${f.name ?? f.number} matches nothing`)
+}
+// Trains open for booking 60 days ahead, so every train here is already on sale.
+for (const l of legs) for (const o of [l.primary, ...l.planB]) if (o.mode === 'train' && /IRCTC/.test(o.book.where)) o.book.openNow = true
+for (const p of rules?.permits ?? []) {
+  const { fix = [], ...set } = mine.permits?.[p.state] ?? {}
+  let s = JSON.stringify(p)
+  for (const [a, b] of fix) {
+    const [x, y] = [a, b].map((t) => JSON.stringify(t).slice(1, -1))
+    if (s.includes(x)) s = s.replaceAll(x, y)
+    else bad(`permit ${p.state}: "${a.slice(0, 50)}" is not in the text`)
+  }
+  Object.assign(p, JSON.parse(s), set)
+  // The page numbers the steps itself.
+  p.steps = p.steps?.map((t) => t.replace(/^\d+\.\s*/, ''))
+}
+
+// One step per leg carries the leg: the moment it leaves. "Get down at Gaya" must not say "be there by".
+const legById = new Map(legs.map((l) => [l.id, l]))
+const mark = (d) => {
+  const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3)
+  const line = d.timeline.map((t) => {
+    const c = { ...t }
+    if (/^(A plan choice|Your own timing)/.test(c.howToCheck ?? '')) {
+      c.choice = true
+      delete c.howToCheck
+    }
+    return c
+  })
+  const own = days.includes(d) ? legs.filter((l) => l.day === d.day && !l.cutId).map((l) => l.id) : []
+  for (const id of new Set([...line.flatMap((t) => t.legId ?? []), ...own])) {
+    const l = legById.get(id)
+    const with_ = line.filter((t) => t.legId === id)
+    for (const t of with_) t.legId = null
+    if (!l || l.day !== d.day) continue
+    const dep = l.primary.dep
+    const exact = dep ? with_.find((t) => t.at === dep) : (with_.find((t) => t.kind === 'move') ?? with_[0])
+    if (exact) {
+      Object.assign(exact, { legId: id, kind: 'move' })
+      continue
+    }
+    {
+      const o = l.primary
+      for (const t of line) if (mins(t.at) < mins(dep) && mins(t.at) + (t.mins ?? 0) > mins(dep)) t.mins = mins(dep) - mins(t.at)
+      line.push({
+        at: dep,
+        kind: 'move',
+        text: `${o.number && o.mode === 'train' ? `${o.number} ` : ''}${o.name} leaves for ${l.to}.`,
+        place: o.from.name,
+        lat: o.from.lat,
+        lng: o.from.lng,
+        mins: o.durationMin ?? 60,
+        legId: id,
+        confidence: o.confidence,
+        sourceIds: o.sourceIds,
+        howToCheck: o.howToCheck,
+      })
+    }
+  }
+  return {
+    ...d,
+    timeline: line
+      .map((t, i) => [t, i])
+      .sort((a, b) => mins(a[0].at) - mins(b[0].at) || a[1] - b[1])
+      .map((x) => x[0]),
+  }
+}
+days = days.map(mark)
+cuts = cuts.map((c) => ({ ...c, swap: c.swap?.map(mark) }))
+
+// ---------- checks
+const known = new Set(sources.map((s) => s.id))
+if (known.size !== sources.length) bad(`${sources.length - known.size} source ids are used twice`)
+const have = days.map((d) => d.day)
+for (let n = 1; n <= 29; n++) {
+  const c = have.filter((x) => x === n).length
+  if (c > 1) bad(`day ${n} appears ${c} times`)
+  if (!c) draft ? notes.push(`day ${n} is missing`) : bad(`day ${n} is missing`)
+}
+const legIds = new Set()
+for (const l of legs) {
+  if (legIds.has(l.id)) bad(`leg ${l.id} appears twice`)
+  legIds.add(l.id)
+}
+const refs = (o, at) => {
+  for (const i of o?.sourceIds ?? []) if (!known.has(i)) bad(`${at}: source ${i} does not exist`)
+  if (o?.confidence === 'unverified' && !o.howToCheck && !o.choice) bad(`${at}: unverified without a way to check`)
+}
+for (const d of days) {
+  for (const t of d.timeline) {
+    refs(t, `day ${d.day} ${t.at}`)
+    if (t.legId && !legIds.has(t.legId)) bad(`day ${d.day} ${t.at}: leg ${t.legId} is missing`)
+  }
+  refs(d.stay, `day ${d.day} stay`)
+}
+const fog = (rules?.fogCancellations ?? []).map((f) => ({ ...f, dateRange: f.dateRange ?? null }))
+for (const l of legs)
+  for (const [i, o] of [l.primary, ...(l.planB ?? [])].entries()) {
+    const at = `${l.id} ${i ? `plan B${i}` : 'primary'} ${o.name ?? ''} ${o.number ?? ''}`.trim()
+    refs(o, at)
+    const r = runsOn(o.runs, leaves(o, l.date))
+    if (r === false && i) {
+      notes.push(`dropped ${at}: does not run on ${leaves(o, l.date)} (${o.runs})`)
+      o.drop = true
+      continue
+    }
+    if (r === false) bad(`${at}: does not run on ${l.date} (${o.runs})`)
+    const f = fogHit(fog, o, leaves(o, l.date), leaves(o, l.date))
+    if (f) (i ? notes : errors).push(`${at}: ${f}`)
+    if (o.mode === 'train' && o.number && r === null) notes.push(`${at}: running days not understood (${o.runs})`)
+  }
+for (const l of legs) l.planB = l.planB.filter((o) => !o.drop)
+// A traveller must be where the next day starts.
+const main = legs
+  .filter((l) => !l.cutId)
+  .sort((a, b) => (departure(a.primary, a.date) ?? istToMs(a.date, '12:00')) - (departure(b.primary, b.date) ?? istToMs(b.date, '12:00')))
+for (let i = 1; i < main.length; i++) {
+  const [a, b] = [main[i - 1], main[i]]
+  if (a.primary.arr && b.primary.dep) {
+    const end = istToMs(a.date, a.primary.arr) + (a.primary.arrDayOffset ?? 0) * 864e5
+    const go = istToMs(b.date, b.primary.dep)
+    if (go < end) bad(`${b.id} leaves before ${a.id} arrives`)
+    else if (go - end < 40 * 6e4) notes.push(`${a.id} to ${b.id}: only ${Math.round((go - end) / 6e4)} minutes to change`)
+  }
+}
+
+const pack = {
+  format: 'aawara-pack',
+  version: mine.version ?? 1,
+  builtAt: new Date().toISOString(),
+  researchedOn: '2026-12-29',
+  startDate: '2026-12-31',
+  days,
+  legs,
+  cuts,
+  permits: rules?.permits ?? [],
+  fog,
+  advisories: rules?.advisories ?? [],
+  calendar: rules?.calendar ?? [],
+  sources,
+  verdict: mine.verdict ?? { headline: 'Draft', body: [], full28: [] },
+  problems: mine.problems ?? blocks.flatMap(([, b]) => b?.problems ?? []),
+  couldNotVerify: mine.couldNotVerify ?? [...blocks.flatMap(([, b]) => b?.couldNotVerify ?? []), ...(rules?.couldNotVerify ?? [])],
+  budget: mine.budget ?? { totalInr: 0, perDayInr: 0, note: '' },
+  todo: mine.todo ?? [],
+}
+const streets = read('private/plan/streets.json')
+if (streets) pack.streets = streets
+const table = []
+const detail = []
+if (days.length) {
+  checkPack(pack)
+  for (const a of unused) bad(`text to fix was not found: "${a.slice(0, 60)}"`)
+  // Permits: the date in the form must not be later than the first arrival.
+  for (const p of pack.permits.filter((x) => x.needed)) {
+    const first = legs
+      .filter((l) => !l.cutId && l.states.at(-1) === p.state)
+      .map((l) => new Date((arrival(l.primary, l.date) ?? istToMs(l.date, '12:00')) + 198e5).toISOString().slice(0, 10))
+      .sort()[0]
+    if (!first) notes.push(`permit ${p.state}: no leg arrives there`)
+    else if (!p.entryOn) bad(`permit ${p.state}: no entry date given`)
+    else if (p.entryOn > first) bad(`permit ${p.state}: entry ${p.entryOn}, but you arrive ${first}`)
+    if (p.applyBy && first && p.applyBy >= first) bad(`permit ${p.state}: apply by ${p.applyBy} is too late for ${first}`)
+  }
+  // Every cut, made alone, must give a plan whose steps, legs and sources all exist.
+  for (const c of cuts) {
+    refs(c, `cut ${c.id}`)
+    const p = buildPlan(pack, [{ kind: 'cut', id: 'x', cutId: c.id }])
+    if (c.losesStates.some((s) => p.states.includes(s))) bad(`cut ${c.id} says it loses a state that is still there`)
+    for (const d of c.swap ?? []) {
+      for (const t of d.timeline) {
+        refs(t, `cut ${c.id} day ${d.day} ${t.at}`)
+        if (t.legId && !legById.has(t.legId)) bad(`cut ${c.id} day ${d.day}: leg ${t.legId} is missing`)
+      }
+      if (d.date !== days.find((x) => x.day === d.day)?.date) bad(`cut ${c.id} day ${d.day} has another date`)
+    }
+    const used = p.days
+      .flatMap((d) => (d.type === 'trip' ? legsOn(pack, d.src) : []))
+      .sort(
+        (a, b) => (departure(a.primary, a.date) ?? istToMs(a.date, '12:00')) - (departure(b.primary, b.date) ?? istToMs(b.date, '12:00')),
+      )
+    for (const l of legs.filter((x) => x.cutId === c.id)) if (!used.includes(l)) bad(`cut ${c.id}: its leg ${l.id} is never travelled`)
+    for (let i = 1; i < used.length; i++) {
+      const [end, go] = [arrival(used[i - 1].primary, used[i - 1].date), departure(used[i].primary, used[i].date)]
+      if (end && go && go < end) bad(`cut ${c.id}: ${used[i].id} leaves before ${used[i - 1].id} arrives`)
+    }
+  }
+  // Each leg shows up once, at the minute it leaves.
+  const seen = new Map()
+  for (const m of moments(pack, buildPlan(pack, []))) if (m.leg) seen.set(m.leg.id, (seen.get(m.leg.id) ?? 0) + 1)
+  for (const l of legs.filter((x) => !x.cutId))
+    if (seen.get(l.id) !== 1) bad(`${l.id} is shown ${seen.get(l.id) ?? 0} times in the timeline`)
+  const shop = /\bL\d\d\b|\b(this|next|the) block\b|skeleton|hand-over|north-east file|\bplan B\d/i
+  const look = (x, at) => {
+    if (typeof x === 'string') shop.test(x) && bad(`${at} talks shop: "${x.match(shop)[0]}" in "${x.slice(0, 80)}"`)
+    else if (x && typeof x === 'object')
+      for (const [k, v] of Object.entries(x)) if (!/^(id|legId|sourceIds|url|cutId)$/.test(k)) look(v, `${at}.${k}`)
+  }
+  for (const k of ['days', 'legs', 'cuts', 'permits', 'advisories', 'calendar', 'problems', 'couldNotVerify', 'todo', 'verdict'])
+    look(pack[k], k)
+  const plan = buildPlan(pack, [])
+  for (const p of problemsIn(pack, plan)) notes.push(`planner: day ${p.day}: ${p.text ?? p.what ?? JSON.stringify(p)}`)
+  for (const c of pack.cuts) for (const n of c.removesDays) if (!have.includes(n)) bad(`cut ${c.id} removes day ${n}, which is not there`)
+  if (!draft)
+    for (let n = 1; n <= 27; n++) {
+      const at = istToMs(days.find((d) => d.day === n).date, '12:00')
+      const all = repairs(pack, [], { at, lostDays: 1, reason: 'late' })
+      const best = all[0]
+      const keeps = all.find((r) => !r.daysLate)
+      if (!keeps) bad(`losing day ${n} leaves no way to be home on time`)
+      for (const r of all.filter((r) => !r.daysLate).slice(0, 1))
+        for (const p of r.problems) detail.push(`  day ${n} lost, ${r.id}: ${p.text}${p.fix ? ` -> ${p.fix.label}` : ' -> NO ANSWER'}`)
+      table.push(
+        `  day ${String(n).padStart(2)}: ${best?.title}. Loses ${best?.loses.join(' ') || 'nothing'}, ${best?.daysLate} days late, ${best?.problems.length} to fix (${best?.problems.filter((p) => !p.fix).length} without an answer). On time: ${keeps?.title ?? 'none'}`,
+      )
+    }
+  const at = Date.now()
+  const b = bookings(pack, plan, [], at)
+  console.log(
+    `states ${plan.states.length}: ${plan.states.join(' ')}\nbookings ${b.length}: ${b.filter((x) => x.urgency === 'now').length} to do now`,
+  )
+}
+
+// ---------- public help: general truths only. Anything that hints at where or when goes nowhere near it.
+if (rules) {
+  const fix = (s) =>
+    s.replace(
+      'Drop one stop from the plan. A state seen from a station still counts.',
+      'Drop one stop from the plan. The road will still be there.',
+    )
+  const deep = (x) =>
+    typeof x === 'string'
+      ? fix(x)
+      : Array.isArray(x)
+        ? x.map(deep)
+        : x && typeof x === 'object'
+          ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v)]))
+          : x
+  const ok = new Set(['railRules', 'flightRules', 'emergency', 'troubles'])
+  const tells = [
+    /\bJan(uary)?\b/i,
+    /2027/,
+    /\bday \d+\b/i,
+    /\byour (route|plan|visit|trip|train)\b/i,
+    /\b31 Dec/i,
+    ...legs.flatMap((l) => (l.primary.number && /^\d{5}$/.test(l.primary.number) ? [new RegExp(`\\b${l.primary.number}\\b`)] : [])),
+  ]
+  const help = {}
+  const dropped = []
+  pack.rules = []
+  for (const k of ok)
+    help[k] = deep(rules[k]).filter((x) => {
+      const s = JSON.stringify({ ...x, sourceIds: undefined })
+      const hit = tells.find((t) => t.test(s))
+      if (hit && k !== 'troubles') {
+        dropped.push(`${k}: ${x.id ?? x.label} (${s.match(hit)[0]})`)
+        if (k !== 'emergency') pack.rules.push(x)
+        return false
+      }
+      if (hit) bad(`help text gives the trip away: ${x.id}: ${s.match(hit)[0]}`)
+      return true
+    })
+  const used = new Set([...ok].flatMap((k) => help[k].flatMap((x) => x.sourceIds ?? [])))
+  help.sources = rules.sources
+    .filter((s) => used.has(s.id))
+    .map(({ id, title, url, checkedOn, official }) => ({ id, title, url, checkedOn, official }))
+  fs.writeFileSync('src/data/help.json', `${JSON.stringify(help)}\n`)
+  if (dropped.length) notes.push(`kept out of the public help text: ${dropped.join('; ')}`)
+}
+
+fs.writeFileSync('private/trip.json', JSON.stringify(pack))
+let sealed = null
+if (!errors.length || draft) {
+  const kf = 'private/pack-key.json'
+  const k = read(kf) ?? { id: C.toB64u(C.randomBytes(9)), key: C.toB64u(C.randomBytes(32)) }
+  fs.writeFileSync(kf, JSON.stringify(k))
+  const box = await C.seal(C.fromB64u(k.key), await C.gzip(C.utf8(JSON.stringify(pack))))
+  fs.mkdirSync('public/pack', { recursive: true })
+  for (const f of fs.readdirSync('public/pack')) if (f.endsWith('.bin')) fs.unlinkSync(`public/pack/${f}`)
+  fs.writeFileSync(`public/pack/${k.id}.bin`, box)
+  const file = Buffer.concat([Buffer.from(`${k.key}\n`), Buffer.from(box)])
+  fs.writeFileSync('private/aawara.musafir', file)
+  const back = await readPackFile(new Blob([file]))
+  if (JSON.stringify(back) !== JSON.stringify(pack)) bad('the sealed pack does not open to the same plan')
+  sealed = `${(box.length / 1024).toFixed(0)} KB sealed`
+}
+console.log(`days ${days.length}, legs ${legs.length}, sources ${sources.length}${sealed ? `, ${sealed}` : ''}`)
+if (table.length) console.log(`\nIF A DAY IS LOST\n${table.join('\n')}\n${detail.join('\n')}`)
+console.log(`\nNOTES ${notes.length}\n${notes.map((n) => `  ${n}`).join('\n')}`)
+console.log(`\nERRORS ${errors.length}\n${errors.map((n) => `  ${n}`).join('\n')}`)
+await vite.close()
+process.exit(errors.length && !draft ? 1 : 0)

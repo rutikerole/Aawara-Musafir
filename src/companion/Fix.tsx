@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { istToMs, prettyDate } from '../core/clock'
-import { type Moment, optionOf, type PlanOp, repairs, runsOn } from '../core/planner'
+import { leaves, type Moment, optionOf, type PlanOp, repairs, runsOn } from '../core/planner'
 import type { LegOption } from '../core/types'
 import { Sheet, Top, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -41,12 +41,14 @@ export function Broke({ moment, onClose, onDay }: { moment?: Moment; onClose: ()
             <div key={optionName(o) + i} className="option">
               <b>{optionName(o)}</b>
               <span>
-                {o.dep ? `Leaves ${o.dep}` : 'Time not known'}
+                {o.dep ? `Leaves ${o.dep}${moment && o.depDayOffset ? ` on ${prettyDate(leaves(o, moment.date))}` : ''}` : 'Time not known'}
                 {o.arr ? `, arrives ${o.arr}${o.arrDayOffset ? ' next day' : ''}` : ''}
                 {o.fare?.lowInr ? `, about ₹${o.fare.lowInr}${o.fare.highInr ? `–${o.fare.highInr}` : ''}` : ''}
               </span>
               <span className="dim">{o.book.where}</span>
-              {moment && runsOn(o.runs, moment.date) === false && <span className="warn">Does not run on {prettyDate(moment.date)}.</span>}
+              {moment && runsOn(o.runs, leaves(o, moment.date)) === false && (
+                <span className="warn">Does not run on {prettyDate(leaves(o, moment.date))}.</span>
+              )}
               <span className="row wrap">
                 <Trust claim={o} sources={t.pack.sources} what={optionName(o)} />
                 <button type="button" className="btn" onClick={() => pick(i, o)}>

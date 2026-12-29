@@ -1,4 +1,6 @@
+import { Fragment, useContext } from 'react'
 import { STATES } from '../atlas/states'
+import { prettyDate } from '../core/clock'
 import { db, newId } from '../core/db'
 import { addFile } from '../core/journal'
 import type { EmergencyNumber, Rule, Source, Trouble } from '../core/types'
@@ -6,7 +8,7 @@ import data from '../data/help.json'
 import { FileCard } from '../ui/FileView'
 import { Call, Top, Trust, toast } from '../ui/kit'
 import { link } from '../ui/router'
-import { useLive, useTrip } from './store'
+import { TripContext, useLive, useTrip } from './store'
 
 export const HELP = data as unknown as {
   troubles: Trouble[]
@@ -23,13 +25,15 @@ export function Help({ code }: { code?: string }) {
   return (
     <main className="page help">
       <Top title="Help" up="/go" />
-      <Call number="112">Police, ambulance, fire. Works on any network.</Call>
+      <Call number="112">Police, ambulance, fire. Say where you are first.</Call>
       <div className="calls">
-        {[...here, ...national.filter((e) => e.number !== '112')].map((e) => (
-          <Call key={e.scope + e.number + e.label} number={e.number}>
-            {e.label}
-          </Call>
-        ))}
+        {[...here, ...national.filter((e) => e.number !== '112')]
+          .filter((e) => e.number)
+          .map((e) => (
+            <Call key={e.scope + e.number + e.label} number={e.number as string}>
+              {e.label}
+            </Call>
+          ))}
       </div>
       <a {...link('/papers')} className="btn wide">
         My papers and people
@@ -42,6 +46,19 @@ export function Help({ code }: { code?: string }) {
           </li>
         ))}
       </ul>
+      <h2>No single number</h2>
+      <dl className="facts">
+        {national
+          .filter((e) => !e.number)
+          .map((e) => (
+            <Fragment key={e.label}>
+              <dt>{e.label}</dt>
+              <dd>
+                {e.worksFor} {e.howToCheck}
+              </dd>
+            </Fragment>
+          ))}
+      </dl>
       <a {...link('/rules')} className="btn wide">
         Rail and flight rules
       </a>
@@ -88,15 +105,18 @@ export function TroubleView({ id }: { id: string }) {
 }
 
 export function Rules() {
+  const trip = useContext(TripContext)
+  const mine = (trip?.pack.rules ?? []).map((r) => ({ r, from: trip?.pack.sources ?? [] }))
+  const all = [...mine, ...[...HELP.railRules, ...HELP.flightRules].map((r) => ({ r, from: HELP.sources }))]
   return (
     <main className="page">
       <Top title="The rules" up="/help" />
-      {[...HELP.railRules, ...HELP.flightRules].map((r) => (
+      {all.map(({ r, from }) => (
         <section key={r.id} className="block">
           <p className="big">{r.value || r.rule}</p>
           {r.value && <p>{r.rule}</p>}
           {r.appliesTo && <p className="dim">{r.appliesTo}</p>}
-          <Trust claim={r} sources={HELP.sources} what={r.rule} />
+          <Trust claim={r} sources={from} what={r.rule} />
         </section>
       ))}
     </main>
@@ -114,7 +134,7 @@ export function Permits() {
           <p className="big">{p.name}</p>
           <p className="row wrap">
             {p.feeInr != null && <span className="chip">{typeof p.feeInr === 'number' ? `₹${p.feeInr}` : p.feeInr}</span>}
-            {p.applyBy && <span className="chip">Apply by {p.applyBy}</span>}
+            {p.applyBy && <span className="chip">Apply by {prettyDate(p.applyBy)}</span>}
             <Trust claim={p} sources={pack.sources} what={p.name} />
           </p>
           {p.processing && <p>{p.processing}</p>}

@@ -1,11 +1,11 @@
 import { STATES } from '../atlas/states'
 import { istToMs, prettyDate } from '../core/clock'
-import { fogHit, optionOf, problemsIn } from '../core/planner'
-import type { Leg, LegOption } from '../core/types'
+import { fogHit, leaves, legsOn, optionOf, problemsIn } from '../core/planner'
+import type { Advisory, Leg, LegOption, StateCode } from '../core/types'
 import { Top, Trust, toast } from '../ui/kit'
 import { link } from '../ui/router'
 import { optionName, StayCard } from './Now'
-import { setOps, useTrip } from './store'
+import { setOps, undoOps, useTrip } from './store'
 
 export function PlanView() {
   const t = useTrip()
@@ -20,7 +20,7 @@ export function PlanView() {
             {t.plan.lost.length > 0 && ` Without ${t.plan.lost.map((s) => STATES[s].name).join(', ')}.`}
           </p>
           <div className="row">
-            <button type="button" className="btn" onClick={() => setOps(t.ops.slice(0, -1)).then(() => toast('Last change undone'))}>
+            <button type="button" className="btn" onClick={() => undoOps().then(() => toast('Last change undone'))}>
               Undo last
             </button>
             <button type="button" className="btn" onClick={() => setOps([]).then(() => toast('Back to the first plan'))}>
@@ -87,11 +87,13 @@ export function PlanView() {
 
 export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; date: string; first?: boolean }) {
   const { pack } = useTrip()
-  const fog = fogHit(pack.fog, o, date, leg.date)
+  const goes = leaves(o, date)
+  const fog = fogHit(pack.fog, o, goes, leaves(o, leg.date))
   return (
     <div className={first ? 'option first' : 'option'}>
       <b>{optionName(o)}</b>
       <span>
+        {goes !== date && `${prettyDate(goes)}, `}
         {o.dep ?? 'time ?'} {o.from.name} → {o.arr ?? 'time ?'}
         {o.arrDayOffset ? ' next day' : ''} {o.to.name}
       </span>
@@ -114,10 +116,22 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
   )
 }
 
+function AdvisoryCard({ a }: { a: Advisory }) {
+  const { pack } = useTrip()
+  const name = STATES[a.state as StateCode]?.name
+  return (
+    <div className={`block advisory a-${a.level}`}>
+      <b>{a.level === 'avoid' ? `${name}: think again` : name}</b>
+      <p>{a.text}</p>
+      {a.confidence && <Trust claim={{ ...a, confidence: a.confidence }} sources={pack.sources} what={`Advisory, ${a.asOf ?? ''}`} />}
+    </div>
+  )
+}
+
 export function DayView({ n }: { n: number }) {
   const t = useTrip()
   const pd = t.plan.days.find((d) => d.type === 'trip' && d.src.day === n)
-  const day = t.pack.days.find((d) => d.day === n)
+  const day = pd?.type === 'trip' ? pd.src : t.pack.days.find((d) => d.day === n)
   if (!day)
     return (
       <main className="page">
@@ -126,9 +140,12 @@ export function DayView({ n }: { n: number }) {
       </main>
     )
   const date = pd?.date ?? day.date
-  const legs = t.pack.legs.filter((l) => l.day === n)
-  const notes = t.pack.calendar.filter((c) => c.date === date)
-  const adv = t.pack.advisories.filter((a) => a.level !== 'ok' && day.states.includes(a.state as never))
+  const legs = legsOn(t.pack, day)
+  // Only what touches the ground he crosses today. A festival in Kerala is no use to someone in Arunachal.
+  const crossed = new Set<string>([...day.states, ...legs.flatMap((l) => l.states)])
+  const notes = t.pack.calendar.filter((c) => c.date === date && (!c.states?.length || c.states.some((s) => crossed.has(s))))
+  const adv = t.pack.advisories.filter((a) => a.level !== 'ok' && crossed.has(a.state))
+  const careful = adv.filter((a) => a.level !== 'avoid')
   return (
     <main className="page">
       <Top title={day.title} up="/plan" />
@@ -143,22 +160,26 @@ export function DayView({ n }: { n: number }) {
           </span>
         ))}
       </p>
-      {adv.map((a) => (
-        <div key={a.state + a.text} className={`block advisory a-${a.level}`}>
-          <b>
-            {a.level === 'avoid'
-              ? `${STATES[a.state as never as 'MN']?.name}: think again`
-              : `${STATES[a.state as never as 'MN']?.name}: take care`}
-          </b>
-          <p>{a.text}</p>
-          {a.confidence && <Trust claim={{ ...a, confidence: a.confidence }} sources={t.pack.sources} what={`Advisory, ${a.asOf ?? ''}`} />}
-        </div>
-      ))}
-      {notes.map((c) => (
-        <p key={c.what} className="warn">
-          {c.what}. {c.effect}
-        </p>
-      ))}
+      {adv
+        .filter((a) => a.level === 'avoid')
+        .map((a) => (
+          <AdvisoryCard key={a.state + a.text} a={a} />
+        ))}
+      {careful.length + notes.length > 0 && (
+        <details className="care">
+          <summary>
+            Take care today <b>{careful.length + notes.length}</b>
+          </summary>
+          {careful.map((a) => (
+            <AdvisoryCard key={a.state + a.text} a={a} />
+          ))}
+          {notes.map((c) => (
+            <p key={c.what} className="warn">
+              {c.what}. {c.effect}
+            </p>
+          ))}
+        </details>
+      )}
       <ol className="line full">
         {day.timeline.map((x, i) => {
           const leg = legs.find((l) => l.id === x.legId)
@@ -170,7 +191,9 @@ export function DayView({ n }: { n: number }) {
               <div>
                 <span>{x.text}</span>
                 {x.place && <small>{x.place}</small>}
-                {x.confidence !== 'verified' || x.sourceIds?.length ? <Trust claim={x} sources={t.pack.sources} what={x.text} /> : null}
+                {!x.choice && (x.confidence !== 'verified' || x.sourceIds?.length) ? (
+                  <Trust claim={x} sources={t.pack.sources} what={x.text} />
+                ) : null}
                 {leg && <OptionCard o={optionOf(leg, t.plan)} leg={leg} date={date} first />}
               </div>
             </li>

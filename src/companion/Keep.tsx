@@ -5,6 +5,7 @@ import { newRecoveryCode } from '../core/crypto'
 import { askToPersist, db, kvGet, kvSet, storageRoom } from '../core/db'
 import { offlineState, onOffline, packWorld } from '../core/offline'
 import { readPackFile, savePack } from '../core/pack'
+import { type Server, serverStatus } from '../core/sync'
 import { Check, shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { useLive } from './store'
@@ -149,15 +150,12 @@ export function Keep() {
   const [busy, setBusy] = useState(false)
   const [room, setRoom] = useState<{ usedMB: number; freeMB: number } | null>(null)
   const [kept, setKept] = useState<boolean | null>(null)
-  const [server, setServer] = useState<{ sync: boolean; publish: boolean } | null>(null)
+  const [server, setServer] = useState<Server | null>(null)
   const [when, setWhen] = useState('2027-01-02T04:10')
   useEffect(() => {
     storageRoom().then(setRoom)
     askToPersist().then(setKept)
-    fetch('/api/status')
-      .then((r) => (r.headers.get('content-type')?.includes('json') ? r.json() : null))
-      .then(setServer)
-      .catch(() => setServer(null))
+    serverStatus().then(setServer)
   }, [])
   return (
     <main className="page">

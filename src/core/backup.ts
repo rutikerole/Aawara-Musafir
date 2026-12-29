@@ -9,7 +9,8 @@ import { type AawaraDB, db, type FileRow, type JournalRow } from './db'
 const MAGIC = 'AAWARA1\n'
 const TABLES = ['journal', 'journalRevs', 'tickets', 'body', 'money', 'papers', 'checks', 'kv'] as const
 type TableName = (typeof TABLES)[number]
-const SKIP_KV = new Set(['ballast'])
+/** Things that belong to one phone, or that must never sit in a file someone else might open. */
+const SKIP_KV = new Set(['ballast', 'syncPhrase', 'syncSeen', 'syncAt'])
 
 interface Section {
   sha: string
@@ -191,6 +192,7 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
           pages++
           continue
         }
+        if (e.updatedAt === mine.updatedAt && e.text === mine.text && e.photos.length === mine.photos.length) continue
         const newer = e.updatedAt > mine.updatedAt ? e : mine
         const older = newer === e ? mine : e
         if (older.text !== newer.text && older.text.trim())
@@ -220,7 +222,12 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
         if (!dupe.some((x) => x.text === r.text))
           await d.journalRevs.add({ entryId: r.entryId, rev: r.rev, at: r.at, text: r.text, title: r.title })
       }
-      for (const r of (o.rows.kv ?? []) as { k: string; v: unknown }[]) if (!(await d.kv.get(r.k))) await d.kv.put(r)
+      const kv = (o.rows.kv ?? []) as { k: string; v: unknown }[]
+      // Changes to the plan travel together with the moment they were made; the later ones win.
+      const theirs = Number(kv.find((r) => r.k === 'opsAt')?.v ?? 0)
+      const ours = Number((await d.kv.get('opsAt'))?.v ?? 0)
+      for (const r of kv)
+        if (!(await d.kv.get(r.k)) || (theirs > ours && (r.k === 'ops' || r.k === 'opsAt' || r.k === 'opsPast'))) await d.kv.put(r)
     },
   )
   return { pages, files, keptNewer }

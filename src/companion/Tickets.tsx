@@ -30,7 +30,7 @@ export async function saveTicket(b: BookingView, patch: Partial<TicketRow>) {
 
 const GROUPS: [string, (b: BookingView) => boolean][] = [
   ['Book now', (b) => b.urgency === 'now'],
-  ['Opens within a day', (b) => b.urgency === 'soon'],
+  ['Book next', (b) => b.urgency === 'soon'],
   ['Later', (b) => b.urgency === 'later'],
   ['Buy there', (b) => b.urgency === 'on-the-spot'],
   ['Have it', (b) => b.urgency === 'done'],

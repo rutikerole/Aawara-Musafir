@@ -1,6 +1,6 @@
 import { addDays, daysBetween, istToMs, prettyDate } from './clock'
 import type { TicketRow, TicketStatus } from './db'
-import { legOf, moments, optionOf, originOffset, type Plan, type PlanDay } from './planner'
+import { departure, leaves, legOf, legsOn, moments, optionOf, originOffset, type Plan, type PlanDay } from './planner'
 import type { Leg, LegOption, TripPack } from './types'
 
 /**
@@ -32,13 +32,15 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
   const out: BookingView[] = []
   for (const d of plan.days as PlanDay[]) {
     if (d.type !== 'trip') continue
-    for (const leg of pack.legs.filter((l) => l.day === d.src.day)) {
+    for (const leg of legsOn(pack, d.src)) {
       const ticket = tickets.find((t) => t.legId === leg.id)
       const optionIndex = ticket && ticket.status !== 'to-book' ? ticket.option : (plan.options[leg.id] ?? 0)
       const option = optionIndex === 0 ? leg.primary : (leg.planB[optionIndex - 1] ?? optionOf(leg, plan))
-      const date = addDays(d.date, daysBetween(d.src.date, leg.date))
-      const departs = istToMs(date, option.dep ?? '09:00')
-      const opens = opensAt(option, date, leg.date)
+      const sits = addDays(d.date, daysBetween(d.src.date, leg.date))
+      const date = leaves(option, sits)
+      const planned = leaves(option, leg.date)
+      const departs = departure(option, sits) ?? istToMs(date, '09:00')
+      const opens = opensAt(option, date, planned)
       const status = ticket?.status ?? 'to-book'
       let urgency: Urgency
       let say: string
@@ -46,10 +48,15 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       else if (departs < at) [urgency, say] = ['missed', 'This one has left']
       else if (status === 'waitlisted') [urgency, say] = ['now', 'Waitlisted. Line up plan B before the chart is made.']
       else if (option.book.rule === 'on-the-spot') [urgency, say] = ['on-the-spot', 'Buy it there']
+      else if (opens !== null && opens > at && option.book.openNow)
+        [urgency, say] = [
+          departs - at < 4 * DAY ? 'now' : 'soon',
+          `Try for a normal seat now. If none is left, Tatkal opens ${prettyDate(addDays(date, -originOffset(option, planned) - 1))}, ${option.book.rule === 'tatkal-ac' ? '10:00' : '11:00'}`,
+        ]
       else if (opens !== null && opens > at)
         [urgency, say] = [
           opens - at < DAY ? 'soon' : 'later',
-          `Tatkal opens ${prettyDate(addDays(date, -originOffset(option, leg.date) - 1))}, ${option.book.rule === 'tatkal-ac' ? '10:00' : '11:00'}`,
+          `Tatkal opens ${prettyDate(addDays(date, -originOffset(option, planned) - 1))}, ${option.book.rule === 'tatkal-ac' ? '10:00' : '11:00'}`,
         ]
       else
         [urgency, say] = [

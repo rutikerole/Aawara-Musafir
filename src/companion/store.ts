@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { type BodyReading, readBody } from '../core/body'
 import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, tripDay } from '../core/clock'
-import { type BodyRow, db, kvSet, type MoneyRow, type TicketRow } from '../core/db'
+import { type BodyRow, db, kvGet, kvSet, type MoneyRow, type TicketRow } from '../core/db'
 import { buildPlan, dayAt, type Focus, focusAt, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
 import type { TripPack } from '../core/types'
 
@@ -106,7 +106,20 @@ export function useTripValue(): Trip | null | undefined {
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks])
 }
 
-export const setOps = (ops: PlanOp[]) => kvSet('ops', ops)
+/** One decision can be several changes (a lost day and a dropped state), so each decision is remembered whole. */
+export async function setOps(ops: PlanOp[]) {
+  const before = (await kvGet<PlanOp[]>('ops')) ?? []
+  const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
+  await kvSet('opsPast', [...past, before].slice(-20))
+  await kvSet('ops', ops)
+  await kvSet('opsAt', Date.now())
+}
+export async function undoOps() {
+  const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
+  await kvSet('ops', past.at(-1) ?? [])
+  await kvSet('opsPast', past.slice(0, -1))
+  await kvSet('opsAt', Date.now())
+}
 export async function toggleCheck(id: string, on: boolean) {
   if (on) await db.checks.put({ id, at: now() })
   else await db.checks.delete(id)

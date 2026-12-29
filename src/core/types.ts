@@ -65,13 +65,17 @@ export interface LegOption extends Claim {
   to: Point
   dep?: string | null
   arr?: string | null
+  /** Days after the departure date. */
   arrDayOffset?: number
+  /** Days between the leg's own date and the departure: 1 for "the same train tomorrow", -1 for "the night before". */
+  depDayOffset?: number
   /** Running days at the boarding station: "daily" or "Mon,Thu,Sat". Anything else is treated as unknown. */
   runs?: string | null
   durationMin?: number | null
   km?: number | null
   fare?: { lowInr?: number | null; highInr?: number | null; cls?: string | null; note?: string | null; seenOn?: string | null } | null
-  book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null }
+  /** openNow: normal seats are already on sale, so Tatkal is only the backup. */
+  book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null; openNow?: boolean }
   fog?: { status: 'not-listed' | 'cancelled' | 'partly-cancelled' | 'unknown' | 'n/a'; note?: string | null } | null
   seatsSeen?: string | null
   warnings?: string[]
@@ -79,6 +83,8 @@ export interface LegOption extends Claim {
 
 export interface Leg {
   id: string
+  /** Only travelled when this cut was chosen. */
+  cutId?: string
   day: number
   date: string
   from: string
@@ -102,6 +108,8 @@ export interface TimelineItem extends Claim {
   lng?: number | null
   mins?: number | null
   legId?: string | null
+  /** A suggestion of ours (sleep, eat, wash), not a fact about the world. It carries no trust mark. */
+  choice?: boolean
 }
 
 export interface Stay extends Claim {
@@ -146,6 +154,8 @@ export interface Cut extends Claim {
   /** Last trip day on which this cut can still be chosen. */
   decideByDay: number
   reconnect: string
+  /** The neighbouring days as they look once this cut is made, so the plan never shows a place you no longer reach. */
+  swap?: TripDay[]
   costNote?: string
   risk: 1 | 2 | 3
 }
@@ -162,6 +172,10 @@ export interface Permit extends Claim {
   photoSpec?: string
   steps?: string[]
   applyBy?: string | null
+  /** The entry date to write in the form. Never later than the first arrival. */
+  entryOn?: string | null
+  /** How many days the permit is good for, counted from entryOn. */
+  coversDays?: number | null
   entryPointsOnArrival?: string
   gotchas?: string[]
   ifRefusedOrLate?: string
@@ -180,7 +194,8 @@ export interface FogCancellation {
 export interface EmergencyNumber extends Claim {
   scope: string
   label: string
-  number: string
+  /** null when no number could be confirmed: then only `worksFor` and `howToCheck` are shown. */
+  number: string | null
   worksFor?: string
 }
 
@@ -216,6 +231,16 @@ export interface Advisory extends Partial<Claim> {
   asOf?: string
 }
 
+/** Streets around one night's stay. Points are metres east and north of `at`. */
+export interface Streets {
+  at: [number, number]
+  /** 0 rail, 1 trunk .. 5 path */
+  roads: [number, number[]][]
+  water: number[][]
+  /** kind: h hospital, p pharmacy, a ATM, s station, b bus, w water, c police */
+  pois: [string, number, number, string][]
+}
+
 export interface TripPack {
   format: 'aawara-pack'
   version: number
@@ -233,6 +258,9 @@ export interface TripPack {
   verdict: { headline: string; body: string[]; full28: string[] }
   problems: string[]
   couldNotVerify: string[]
+  /** General rules that would give the dates away if they sat in the public help text. */
+  rules?: Rule[]
+  streets?: Record<number, Streets>
   budget: { totalInr: number; perDayInr: number; note: string }
   todo: { id: string; title: string; why: string; deadline?: string | null; url?: string | null; minutes?: number }[]
 }
