@@ -74,7 +74,9 @@ export function Strike({
       }
     }
   }, [step, ready, short, flat])
-  if (step === 'gone' || flat) return null
+  if (step === 'gone') return null
+  // The flat print does the showing. This stays, unseen, until he really walks, so nobody takes the opening for finished.
+  if (flat) return <div className="strike" style={{ display: 'none' }} />
   return (
     <button type="button" className={`strike s-${step}`} onClick={() => step === 'wait' && setStep('strike')} aria-label="Strike the match">
       <svg viewBox="0 0 200 300" aria-hidden="true">

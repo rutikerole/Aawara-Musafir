@@ -161,6 +161,22 @@
   left: 14px;
   right: 40%;
 }
+/* The strip beside a photograph is his. The caption hangs at its top, against the picture, and he walks below it. */
+.world-ui .cap[data-at="left"],
+.world-ui .cap[data-at="right"] {
+  top: calc(84px + env(safe-area-inset-top));
+  bottom: auto;
+}
+.world-ui .cap[data-at="left"] {
+  left: auto;
+  right: calc(100vw - var(--x0) + 12px);
+  max-width: calc(var(--x0) - 28px);
+}
+.world-ui .cap[data-at="right"] {
+  left: calc(100vw - var(--x1) + 12px);
+  right: auto;
+  max-width: calc(var(--x1) - 28px);
+}
 .cap.late {
   display: block;
   animation: late 0.4s 0.7s both;
@@ -564,12 +580,13 @@
   padding: 14px 14px 18px;
   color: #1a1020;
 }
+/* Whole, whatever its shape. */
 .pr-photo img {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
   max-height: 86svh;
-  object-fit: cover;
 }
 .pr-photo .cap {
   position: static;
@@ -636,8 +653,24 @@
     left: 40px;
     right: auto;
   }
+  .world-ui .cap[data-at="left"],
+  .world-ui .cap[data-at="right"] {
+    top: 96px;
+  }
+  .world-ui .cap[data-at="left"] {
+    max-width: min(22rem, calc(var(--x0) - 36px));
+  }
+  .world-ui .cap[data-at="right"] {
+    max-width: min(22rem, calc(var(--x1) - 36px));
+  }
+  .world-ui .cap:not([data-at="road"]) b {
+    font-size: 1.6rem;
+  }
   .world-foot {
     left: auto;
+  }
+  .prints .world-foot {
+    right: calc(50% + 8px);
   }
   /* Name and slip stay in the top of the picture, so nothing ever covers the walker. */
   .arrive {
@@ -659,14 +692,6 @@
   .labels {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
-  .prints .pr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .pr-print {
-    position: sticky;
-    top: 0;
-  }
   .pr-photo {
     padding: 28px 36px;
   }
@@ -681,6 +706,58 @@
   .tray {
     padding-left: 40px;
     padding-right: 40px;
+  }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  .prints .pr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .pr-print {
+    position: sticky;
+    top: 0;
+  }
+}
+/* A small phone: smaller words, so the place itself still has room, and buttons that keep to one line. */
+@media (max-width: 380px) {
+  .world-foot {
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .world-foot .pill {
+    padding: 0 12px;
+  }
+  .world-foot .matchbox {
+    padding: 7px 10px 8px;
+    border-right-width: 10px;
+    font-size: 0.95rem;
+  }
+}
+.world-foot button {
+  white-space: nowrap;
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .arrive {
+    top: calc(66px + env(safe-area-inset-top));
+  }
+  .arrive .own {
+    font-size: clamp(2.8rem, 16.5vw, 4.4rem);
+  }
+  .slip {
+    margin-top: 4px;
+    padding: 7px 12px 8px;
+  }
+  .slip .eng {
+    font-size: 1.2rem;
+    margin-bottom: 2px;
+  }
+  .slip .says {
+    font-size: 1rem;
+  }
+  .slip .spot {
+    font-size: 0.875rem;
+    margin-top: 2px;
   }
 }
 /* A phone on its side: the small words go beside each other, clear of him. */
@@ -719,17 +796,54 @@
     display: none;
   }
   .cap {
+    padding: 6px 10px 5px;
+    max-width: 21rem;
     bottom: 12px;
-    left: 40%;
-    right: 240px;
-    max-width: none;
-  }
-  .cap.flip {
-    left: 160px;
-    right: 40%;
   }
   .cap b {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
+  }
+  .cap span {
+    font-size: 0.875rem;
+  }
+  .world-ui .cap[data-at="left"],
+  .world-ui .cap[data-at="right"] {
+    top: 66px;
+  }
+  /* The buttons join the bar at the top, so the bottom is all land. They step aside while he looks at a photograph. */
+  .world:not(.prints) .world-foot {
+    inset: 0 auto auto auto;
+    right: calc(max(16px, env(safe-area-inset-right)) + 116px);
+    padding: calc(14px + env(safe-area-inset-top)) 0 0;
+    z-index: 4;
+    transition:
+      opacity 0.25s,
+      visibility 0.25s;
+  }
+  .world:not(.prints) .world-foot button {
+    min-height: 48px;
+  }
+  .world:not(.prints) .matchbox {
+    padding: 3px 12px 4px;
+  }
+  .on-photo .world-foot:not(:focus-within):not(:has([aria-pressed="true"])) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* Picture and words side by side, both seen at once. */
+  .pr-photo {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 20px;
+    align-items: end;
+    padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
+  }
+  .pr-photo img {
+    max-width: 66vw;
+    max-height: calc(100svh - 28px);
+  }
+  .pr-photo .cap {
+    padding: 0;
   }
   .end {
     grid-template-columns: auto minmax(0, 1fr);

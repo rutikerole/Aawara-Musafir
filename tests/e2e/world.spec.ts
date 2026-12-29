@@ -295,6 +295,9 @@ test('on a slow line there are words within two seconds, then the flat print, th
   await expect(page.locator('.b-own')).toHaveText('കേരളം')
   await expect(page.locator('.b-slip')).toContainText('Kerala')
   await expect(page.locator('.b-wait')).toContainText('slow')
+  // The match is not struck, but the opening is not over either.
+  await expect(page.locator('canvas')).toBeAttached({ timeout: 15_000 })
+  expect(await page.locator('.strike').count()).toBe(1)
   const seen = () => page.evaluate(() => (window as never as { seen: { words: number; print: number } }).seen)
   await expect.poll(async () => (await seen()).print ?? 0, { timeout: 10_000 }).toBeGreaterThan(0)
   const { words, print } = await seen()
@@ -331,4 +334,82 @@ test('on a quick line the match is struck, and the flat print never shows, even 
   await page.goto('/')
   await expect(page.locator('#boot')).toHaveCount(0, { timeout: 20_000 })
   expect(await page.evaluate(() => (window as never as { seen: object }).seen)).toEqual({ flat: false, struck: true })
+})
+
+// The words belong beside the picture, he belongs in his own strip, and nothing lies on a photograph.
+for (const [w, h] of [
+  [844, 390],
+  [1440, 860],
+] as const) {
+  test.describe(`a photograph on a ${w} by ${h} screen`, () => {
+    test.use({ viewport: { width: w, height: h } })
+    test('has its caption and the walker beside it, not on it', async ({ page }) => {
+      await page.goto('/walk/rajasthan')
+      await expect(page.locator('canvas')).toBeVisible()
+      await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+      for (const pos of [0.6, 8.6, 8.8, 25.6]) {
+        await page.evaluate((p) => {
+          window.scrollTo(0, p * innerHeight * 4)
+          ;(window as never as { __world: { to(p: number, j: boolean): void } }).__world.to(p, true)
+        }, pos)
+        // Two whole frames at the new place, or the old one is measured.
+        await page.waitForFunction((p) => Math.abs((window as never as { __world: { at: number } }).__world.at - p) < 0.01, pos)
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+        await expect(page.locator('.open-pic')).toBeVisible()
+        await expect.poll(() => page.locator('.cap').evaluate((e) => Number(getComputedStyle(e).opacity))).toBeGreaterThan(0.5)
+        const r = await page.evaluate(() => {
+          const world = (window as never as { __world: { box: [number, number, number]; him: { left: number; right: number } } }).__world
+          const c = document.querySelector('.cap')?.getBoundingClientRect() as DOMRect
+          return {
+            pic: world.box.map((x) => x * innerWidth),
+            cap: [c.left, c.right],
+            him: [world.him.left, world.him.right],
+            bottom: c.bottom,
+            h: innerHeight,
+          }
+        })
+        const [x0, x1] = r.pic as [number, number]
+        for (const [what, [a, b]] of [
+          ['caption', r.cap],
+          ['walker', r.him],
+        ] as [string, [number, number]][])
+          expect(Math.min(b, x1) - Math.max(a, x0), `${what} on the picture at ${pos}`).toBeLessThanOrEqual(1)
+      }
+    })
+  })
+}
+
+test.describe('the buttons on a small phone', () => {
+  test.use({ viewport: { width: 360, height: 640 } })
+  test('keep to one line each, side by side', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.world-foot .matchbox')).toBeVisible()
+    await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+    const lines = await page.locator('.world-foot button').evaluateAll((l) =>
+      l.flatMap((e) =>
+        [e, ...e.querySelectorAll('span, b')].map((q) => {
+          const r = document.createRange()
+          r.selectNodeContents(q)
+          const tops = [...r.getClientRects()].map((x) => Math.round(x.top))
+          return q.children.length ? 1 : new Set(tops).size
+        }),
+      ),
+    )
+    expect(new Set(lines)).toEqual(new Set([1]))
+    const [a, b] = await page.locator('.world-foot button').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON()))
+    expect(a.right).toBeLessThan(b.left)
+    expect(b.right).toBeLessThanOrEqual(360)
+  })
+})
+
+test('in the light version the button never lies on a photograph, its title or its maker', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const button = page.locator('.prints > .world-foot')
+  await expect(button).toBeVisible()
+  await page.locator('.pr-photo').first().scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.querySelector('.pr-photos')?.scrollIntoView())
+  await expect(button).toBeHidden()
+  await page.evaluate(() => document.querySelectorAll('.pr')[1]?.scrollIntoView())
+  await expect(button).toBeVisible()
 })

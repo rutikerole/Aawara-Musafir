@@ -609,7 +609,9 @@ export class Engine {
     const s = SHOTS[this.wrap(i)]
     const o = SHOTS[this.wrap(w < 0.5 ? i - 1 : i + 1)]
     const t = w < 0.5 ? smooth(-0.42, 0.42, w) : 1 - smooth(0.58, 1.42, w)
-    const m = (k: 'far' | 'up' | 'aim' | 'at' | 'lean') => mix(o[k] ?? 0, s[k] ?? 0, t)
+    const low = this.cam.aspect < 1 ? smooth(0.47, 0.55, this.cam.aspect) : 1 - smooth(420, 520, this.high)
+    const f = (q: Shot, k: 'far' | 'up' | 'aim' | 'at' | 'lean') => (q[k] ?? 0) + (k === 'lean' ? 0 : (q.short?.[k] ?? 0) * low)
+    const m = (k: 'far' | 'up' | 'aim' | 'at' | 'lean') => mix(f(o, k), f(s, k), t)
     // Every place has a move of its own: it starts once he has arrived and is undone behind the photographs.
     const go = smooth(0.12, 0.6, w) * (1 - smooth(0.62, 0.95, w))
     const d = s.move ?? {}

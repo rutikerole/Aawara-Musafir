@@ -27,6 +27,8 @@ export interface Shot {
   photos?: [number, number]
   /** The moment that says most about the place: its flat print is taken here. 0.445 if not given. */
   best?: number
+  /** Added on a screen with little height, where the words would lie on the one thing to see. */
+  short?: Partial<Record<'far' | 'up' | 'aim' | 'at', number>>
   /** Where his road leaves the straight line: along (0..1), height, depth. Flat and straight before the first and after the last. */
   way?: [number, number, number][]
 }
@@ -89,9 +91,19 @@ export const SHOTS: Record<StateCode, Shot> = {
     ],
   },
   KL: { at: -0.4, far: 0.86, up: 1.5, aim: 4.2, move: { up: -0.8, turn: 14 } },
-  TN: { at: -0.6, far: 1.2, up: 1, aim: 9.4, disc: 0.75, stay: [0.24, 0.45, 0.47], does: 'look', move: { aim: 6, far: 0.35 } },
+  TN: {
+    at: -0.6,
+    far: 1.2,
+    up: 1,
+    aim: 9.4,
+    short: { far: 0.35, aim: 2 },
+    disc: 0.75,
+    stay: [0.24, 0.45, 0.47],
+    does: 'look',
+    move: { aim: 6, far: 0.35 },
+  },
   AP: { best: 0.4, at: -0.5, far: 1.35, up: 11, aim: 0.4, stay: [0.22, 0.44, 0.48], does: 'sneeze', move: { up: -9, aim: 4, far: -0.35 } },
-  OD: { at: -0.62, far: 0.86, up: 2, aim: 5, move: { turn: -20, far: 0.3 } },
+  OD: { at: -0.62, far: 0.86, up: 2, aim: 5, short: { far: 0.75, aim: 3 }, move: { turn: -20, far: 0.3 } },
   WB: { at: -0.5, far: 1.4, up: 2.2, aim: 6, move: { at: 0.7, far: -0.25 } },
   JH: { best: 0.4, at: -0.6, far: 1, up: 2.6, aim: 5, move: { turn: 16 } },
   BR: {

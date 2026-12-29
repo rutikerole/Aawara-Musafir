@@ -218,6 +218,14 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
         words.current.style.visibility = show > 0.01 ? 'visible' : 'hidden'
       }
+      if (cap.current && live >= 0) {
+        // Where the photograph leaves a strip of his world, its caption stands in the strip, against the picture's edge.
+        const [x0, x1] = e.box
+        const c = cap.current
+        c.dataset.at = x1 - x0 > 0.98 || innerWidth < innerHeight ? 'road' : x0 > 1 - x1 ? 'left' : 'right'
+        c.style.setProperty('--x0', `${(x0 * 100).toFixed(2)}vw`)
+        c.style.setProperty('--x1', `${((1 - x1) * 100).toFixed(2)}vw`)
+      }
       if (cap.current) cap.current.style.opacity = n === -2 ? '' : String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
     }
     let start = first ? first + 0.14 : 0.085
