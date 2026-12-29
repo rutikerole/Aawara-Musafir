@@ -1,3 +1,6 @@
+import { createCipheriv, randomBytes } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
+import { fixture } from '../fixture'
 import { airplane, expect, ist, open, PACK, readyOffline, test } from './kit'
 
 const ROUTES = [
@@ -172,6 +175,41 @@ test('stranger opens the companion: no plan, no names, but help works', async ({
   await expect(page.locator('main')).toContainText('belongs to one traveller')
   await page.goto('/help')
   await expect(page.locator('a[href="tel:112"]').first()).toBeVisible()
+})
+
+test('scanning the code opens the trip, hides the key, and a newer code replaces an older plan', async ({ page }) => {
+  const make = async (title: string) => {
+    const p = fixture()
+    p.days[0]!.title = title
+    const k = randomBytes(32)
+    const iv = randomBytes(12)
+    const c = createCipheriv('aes-256-gcm', k, iv)
+    const box = Buffer.concat([iv, c.update(gzipSync(JSON.stringify(p))), c.final(), c.getAuthTag()])
+    return { key: k.toString('base64url'), box }
+  }
+  const [one, two] = [await make('First plan'), await make('Second plan')]
+  await page.route('**/pack/firstpack1.bin', (r) => r.fulfill({ body: one.box, contentType: 'application/octet-stream' }))
+  await page.route('**/pack/secondpack.bin', (r) => r.fulfill({ body: two.box, contentType: 'application/octet-stream' }))
+  await page.clock.setSystemTime(ist('2026-12-29T19:00'))
+  await page.goto(`/go#pack=firstpack1.${one.key}`)
+  await expect(page.locator('.tabs')).toBeVisible()
+  expect(page.url()).not.toContain('pack')
+  await page.goto('/plan')
+  await expect(page.locator('main')).toContainText('First plan')
+  await page.goto('/journal/2026-12-29')
+  await page.getByLabel('Your thoughts').fill('Written under the first plan.')
+  await page.waitForTimeout(700)
+  await page.goto(`/go#pack=secondpack.${two.key}`)
+  await expect(page.locator('body')).toContainText('The trip is on this phone now')
+  expect(page.url()).not.toContain('pack')
+  await page.goto('/plan')
+  await expect(page.locator('main')).toContainText('Second plan')
+  await page.goto('/journal/2026-12-29')
+  await expect(page.locator('main')).toContainText('Written under the first plan.')
+  // a wrong key opens nothing and breaks nothing
+  await page.goto(`/go#pack=firstpack1.${two.key}`)
+  await expect(page.locator('body')).toContainText('Your old plan is still here.')
+  expect(page.url()).not.toContain('pack')
 })
 
 test('a trip file from something else is refused kindly', async ({ page }) => {

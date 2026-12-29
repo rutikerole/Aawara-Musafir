@@ -21,21 +21,48 @@ import { TripContext, useOnline, useTripValue } from './store'
 import { Ticket, Tickets } from './Tickets'
 import './companion.css'
 
-function Welcome() {
+/** A scanned code brings a trip in, whether the phone is empty or already holds an older plan. */
+function useScannedTrip() {
   const [state, set] = useState<'idle' | 'opening' | string>('idle')
   useEffect(() => {
-    const l = packLink(location.hash)
-    if (!l) return
-    set('opening')
-    fetchPack(l.id, l.key)
-      .then(savePack)
-      .then(() => {
-        // The key must not stay in the address bar or the history.
-        go('/go', true)
-        toast('The trip is on this phone now. It works without signal.')
-      })
-      .catch((e: Error) => set(e.message))
+    let waiting: ReturnType<typeof packLink> = null
+    const open = () => {
+      if (!waiting) return
+      const l = waiting
+      set('opening')
+      fetchPack(l.id, l.key)
+        .then(savePack)
+        .then(() => {
+          waiting = null
+          set('idle')
+          go('/go', true)
+          toast('The trip is on this phone now. It works without signal.')
+        })
+        .catch((e: Error) => {
+          if (!(e instanceof TypeError)) waiting = null
+          set(e instanceof TypeError ? 'No signal. This opens by itself when there is some.' : e.message)
+        })
+    }
+    const look = () => {
+      const l = packLink(location.hash)
+      if (!l) return
+      waiting = l
+      // The key opens the whole plan. It leaves the address bar and the history before anything else happens.
+      history.replaceState(history.state, '', location.pathname + location.search)
+      open()
+    }
+    look()
+    addEventListener('hashchange', look)
+    addEventListener('online', open)
+    return () => {
+      removeEventListener('hashchange', look)
+      removeEventListener('online', open)
+    }
   }, [])
+  return state
+}
+
+function Welcome({ state }: { state: string }) {
   return (
     <main className="page welcome">
       <Label size={150} />
@@ -125,6 +152,7 @@ export default function Companion() {
   const trip = useTripValue()
   const online = useOnline()
   const [quick, setQuick] = useState(false)
+  const scan = useScannedTrip()
   const at = trip?.now ?? now()
   const night = isNight(at)
   const a = path.split('/')[1] ?? ''
@@ -156,21 +184,25 @@ export default function Companion() {
   return (
     <div className="app">
       <RehearsalBar />
+      {trip && scan === 'opening' && <div className="offline">Opening the new plan.</div>}
+      {trip && scan !== 'opening' && scan !== 'idle' && <div className="offline">{scan} Your old plan is still here.</div>}
       {!online && <div className="offline">No signal. Everything here still works.</div>}
       {trip === undefined ? (
         <main className="page" aria-busy="true" />
       ) : open ? (
-        a === 'papers' ? (
-          <Papers />
-        ) : a === 'rules' ? (
-          <Rules />
-        ) : path.split('/')[2] ? (
-          <TroubleView id={path.split('/')[2] ?? ''} />
-        ) : (
-          <Help code={day?.states.at(-1)} />
-        )
+        <TripContext.Provider value={trip}>
+          {a === 'papers' ? (
+            <Papers />
+          ) : a === 'rules' ? (
+            <Rules />
+          ) : path.split('/')[2] ? (
+            <TroubleView id={path.split('/')[2] ?? ''} />
+          ) : (
+            <Help code={day?.states.at(-1)} />
+          )}
+        </TripContext.Provider>
       ) : trip === null ? (
-        <Welcome />
+        <Welcome state={scan} />
       ) : (
         <TripContext.Provider value={trip}>
           {a === 'go' && <Install />}

@@ -7,7 +7,7 @@ const ping = () => {
 if (typeof window !== 'undefined') window.addEventListener('popstate', ping)
 
 export function go(to: string, replace = false) {
-  if (to === location.pathname + location.search) return
+  if (to === location.pathname + location.search + location.hash) return
   history[replace ? 'replaceState' : 'pushState']({ in: true }, '', to)
   ping()
   window.scrollTo(0, 0)
