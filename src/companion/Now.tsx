@@ -4,7 +4,7 @@ import { daysBetween, duration, istDate, istTime, prettyDate } from '../core/clo
 import { db } from '../core/db'
 import {
   apart,
-  beThereBy,
+  byWhen,
   isBerth,
   landing,
   type Moment,
@@ -265,12 +265,9 @@ function Waitlisted({ m }: { m: Moment }) {
 function Departure({ m }: { m: Moment }) {
   const { now, pack, line, today } = useTrip()
   const o = m.option
-  const early = beThereBy(m)
+  const by = byWhen(line, m)
   if (m.guess) return <AskTime m={m} />
-  if (!o || early === null) return null
-  // He cannot be there before the train that brings him.
-  const before = line.filter((x) => x.leg && !x.cannot && x.start < m.start).at(-1)
-  const by = before && before.end > early && before.end < m.start ? before.end : early
+  if (!o || by === null) return null
   const left = by - now
   const late = m.delay ? `${duration(m.delay * 60_000)} late` : null
   return (

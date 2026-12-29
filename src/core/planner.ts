@@ -584,6 +584,14 @@ export function beThereBy(m: Moment): number | null {
   return go - lead * 60_000
 }
 
+/** The same, but never before the journey that brings him there has arrived. */
+export function byWhen(line: Moment[], m: Moment): number | null {
+  const early = beThereBy(m)
+  if (early === null) return null
+  const before = line.filter((x) => x.leg && !x.cannot && x.n < m.n).at(-1)
+  return before && before.end > early && before.end < m.start ? before.end : early
+}
+
 // ---------- does it still run? ----------
 
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']

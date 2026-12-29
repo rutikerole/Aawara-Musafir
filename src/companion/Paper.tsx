@@ -1,7 +1,7 @@
 import { STATES } from '../atlas/states'
 import { istTime, istToMs, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { beThereBy, departure, legsOn, nightAt, optionName, optionOf, sits, sleepsIn } from '../core/planner'
+import { byWhen, departure, legsOn, nightAt, optionName, optionOf, sits, sleepsIn } from '../core/planner'
 import type { Leg, LegOption } from '../core/types'
 import { Top } from '../ui/kit'
 import { HELP } from './Help'
@@ -90,7 +90,7 @@ export function Paper() {
                     {legs.map((l) => {
                       const o = optionOf(l, t.plan)
                       const m = t.line.find((x) => x.leg?.id === l.id)
-                      const by = m ? beThereBy(m) : null
+                      const by = m ? byWhen(t.line, m) : null
                       return (
                         <div key={l.id}>
                           {optionName(o)}{' '}

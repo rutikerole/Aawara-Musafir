@@ -4,6 +4,7 @@ import { istDate, istTime, istToMs } from '../../src/core/clock'
 import {
   apart,
   buildPlan,
+  byWhen,
   focusAt,
   isBerth,
   type Moment,
@@ -77,6 +78,15 @@ for (const [name, pack] of packs)
             bad.push(`${m.leg.id}, ${w.o.name}${w.later ? ' next day' : ''}: ${x}`)
       }
       expect([...new Set(bad)].join('\n')).toBe('')
+    })
+    it('never tells him to be somewhere before the journey that brings him there', () => {
+      const legs = base.filter((m) => m.leg)
+      const bad = legs.flatMap((m, i) => {
+        const by = byWhen(base, m)
+        const was = legs[i - 1]
+        return by !== null && was && by < was.end ? [`${m.option?.name}: be there ${when(by)}, but he arrives ${when(was.end)}`] : []
+      })
+      expect(bad.join('\n')).toBe('')
     })
     it('never says a hotel is out of reach while nothing has gone wrong', () => {
       const plan = buildPlan(pack, [])
