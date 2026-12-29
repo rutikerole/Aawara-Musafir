@@ -179,9 +179,15 @@ for (let n = from; n <= to; n++) {
         }
         // These two empty the phone. They have their own tests.
         if (/erase|delete everything|empty this phone/i.test(name)) continue
-        await one
-          .click({ timeout: 2000, noWaitAfter: true })
-          .catch((e) => fault([`cannot be pressed: ${e.message.split('\n')[0].slice(0, 90)}`], `/${p} "${name}"`))
+        const hit = () => one.click({ timeout: 3000, noWaitAfter: true })
+        await hit().catch(async () => {
+          // The page may still have been moving after the last press. He would tap again, so this does too, on a fresh page.
+          await go(`/${p}`)
+          await hit().catch((e) => {
+            const why = e.message.match(/[^\n]*intercepts pointer events/)?.[0].trim() ?? e.message.split('\n')[0]
+            fault([`cannot be pressed: ${why.slice(0, 140)}`], `/${p} "${name}"`)
+          })
+        })
         await page.waitForTimeout(50)
         // Some doors lead out of the app, into the world, or start it anew. Give those a moment.
         await page.waitForFunction(() => document.body.innerText.trim().length > 30, null, { timeout: 6000 }).catch(() => {})

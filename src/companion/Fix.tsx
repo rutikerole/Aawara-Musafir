@@ -321,7 +321,8 @@ export function Fix() {
             onClick={async () => {
               if (!(await setOps(r.ops))) return
               toast('Plan changed. You can undo it on the plan page.')
-              go('/plan', true)
+              // He may have walked on while it was written. Then he stays where he is.
+              if (location.pathname === '/fix') go('/plan', true)
             }}
           >
             Change the plan to this
