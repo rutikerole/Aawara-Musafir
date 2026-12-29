@@ -110,6 +110,10 @@ test.describe('the smallest phone', () => {
     for (const n of [3, 4, 5, 7, 8, 9, 11, 24, 25]) {
       for (const u of [0.62, 0.76]) {
         await page.evaluate((x) => scrollTo(0, x * innerHeight * 4), n + u)
+        // He has arrived, and is not only running past another picture.
+        await expect
+          .poll(() => page.evaluate((x) => Math.abs((window as never as { __world: World }).__world.at - x), n + u))
+          .toBeLessThan(0.004)
         const title = () =>
           page.evaluate(() => (document.querySelector('.open-pic') && document.querySelector('.cap b')?.textContent) || '')
         await expect.poll(async () => Boolean(await title()) && !seen.includes(await title()), { timeout: 8000 }).toBe(true)
@@ -188,4 +192,28 @@ test('the companion on a slow line shows the two numbers that cannot wait', asyn
   await expect.poll(() => page.locator('.b-call').evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
   free()
   await expect(page.locator('#boot')).toHaveCount(0, { timeout: 20_000 })
+})
+
+test.describe('on a laptop', () => {
+  test.use({ viewport: { width: 1440, height: 860 } })
+  test('no button lies over a photograph, on either side', async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.goto('/')
+    await started(page)
+    const sides = new Set<string>()
+    for (const n of [0, 1, 5, 11, 18, 23]) {
+      await page.evaluate((x) => scrollTo(0, x * innerHeight * 4), n + 0.62)
+      const over = () =>
+        page.evaluate(() => {
+          if (!document.querySelector('.open-pic')) return 999
+          const [x0, x1] = (window as never as { __world: World }).__world.box
+          const l = [...document.querySelectorAll('.world-foot button')].map((b) => b.getBoundingClientRect())
+          return Math.round(Math.max(...l.map((r) => Math.min(r.right, x1 * innerWidth) - Math.max(r.left, x0 * innerWidth))))
+        })
+      // The picture runs out in dots at its edge: a few pixels of that are his.
+      await expect.poll(over, { message: `state ${n}`, timeout: 8000 }).toBeLessThanOrEqual(0)
+      sides.add((await page.locator('.world-foot').getAttribute('data-at')) ?? '')
+    }
+    expect([...sides].sort()).toEqual(['left', 'right'])
+  })
 })

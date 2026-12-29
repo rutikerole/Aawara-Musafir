@@ -118,6 +118,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const words = useRef<HTMLDivElement>(null)
   const name = useRef<HTMLHeadingElement>(null)
   const cap = useRef<HTMLElement>(null)
+  const foot = useRef<HTMLElement>(null)
   const ahead = useRef<HTMLSpanElement>(null)
   const sound = useRef<Sound | null>(null)
   const began = useRef<() => void>(() => {})
@@ -272,6 +273,10 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         const c = cap.current
         c.dataset.at = x1 - x0 > 0.98 || innerWidth < innerHeight ? 'road' : x0 > 1 - x1 ? 'left' : 'right'
         c.style.setProperty('--x0', `${(x0 * 100).toFixed(2)}vw`)
+        // The buttons go into the strip with him, off the picture.
+        foot.current?.setAttribute('data-at', c.dataset.at)
+        foot.current?.style.setProperty('--x0', `${(x0 * 100).toFixed(2)}vw`)
+        foot.current?.style.setProperty('--x1', `${((1 - x1) * 100).toFixed(2)}vw`)
         c.style.setProperty('--x1', `${((1 - x1) * 100).toFixed(2)}vw`)
       }
       if (cap.current) cap.current.style.opacity = n === -2 ? '' : String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
@@ -475,7 +480,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
             <b>Scroll, and he walks.</b>
           </p>
         )}
-        <nav className="world-foot" aria-label="Walk">
+        <nav ref={foot} className="world-foot" aria-label="Walk">
           <button type="button" className="pill" aria-pressed={auto} onClick={() => setAuto(!auto)}>
             {auto ? 'Wait' : 'Let him walk'}
           </button>
