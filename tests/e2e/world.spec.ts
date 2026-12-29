@@ -195,7 +195,7 @@ test('a phone about to die gets the light version, and a charging one does not',
   await page.goto('/')
   await expect(page.locator('.pr')).toHaveCount(28)
   await expect(page.locator('canvas')).toHaveCount(0)
-  await expect(page.locator('.low')).toBeVisible()
+  await expect(page.getByText('Your battery is low')).toBeVisible()
 })
 
 test('on a slow line the small photographs come first, and a tap shows one uncut', async ({ page, context }) => {
@@ -344,6 +344,28 @@ test('the first paint knows every state by the name and script the app uses', as
     await page.goto(`/walk/${slug}`)
     await expect(page.locator('.arrive .own'), slug).toHaveText(own as string)
   }
+})
+
+test('the match is drawn along the striker with sparks behind it, it does not jump to the end and wait', async ({ page }) => {
+  await page.addInitScript(() => {
+    const stroke: { x: number; sparks: number }[] = []
+    Object.assign(window, { stroke })
+    const look = () => {
+      const m = document.querySelector('.strike.s-strike .m')
+      if (m)
+        stroke.push({
+          x: new DOMMatrix(getComputedStyle(m).transform).e,
+          sparks: [...document.querySelectorAll('.fx i')].filter((e) => Number(getComputedStyle(e).opacity) > 0).length,
+        })
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  await page.goto('/')
+  await expect(page.locator('#boot')).toHaveCount(0, { timeout: 20_000 })
+  const stroke = await page.evaluate(() => (window as never as { stroke: { x: number; sparks: number }[] }).stroke)
+  expect(stroke[0]?.x).toBeLessThan(0)
+  expect(Math.max(...stroke.map((s) => s.sparks))).toBeGreaterThan(2)
 })
 
 test('on a quick line the match is struck, and the flat print never shows, even on a busy phone', async ({ page, context }) => {
