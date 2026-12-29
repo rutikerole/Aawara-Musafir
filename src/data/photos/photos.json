@@ -1351,21 +1351,21 @@
   {
     "id": "mz-1",
     "state": "MZ",
-    "place": "Zion Street, Aizawl",
-    "title": "Aizawl goes shopping",
-    "alt": "Shoppers walk down a broad market street between stalls of clothes, some under umbrellas; a woman in a cream shawl sits in front.",
+    "place": "Hmuifang, Aizawl district",
+    "title": "The church got the best view",
+    "alt": "A church with a green roof and a white cross stands on a steep green ridge above a road, tin-roofed houses and blue hills.",
     "w": 2200,
     "h": 1650,
     "focal": [
-      0.72,
-      0.5
+      0.77,
+      0.6
     ],
-    "author": "Coolcolney",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Coolcolney",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Aizawl_Bazar.JPG",
-    "taken": "2009-05"
+    "author": "Suaktawta",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Suaktawta",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hmuifang_tlang.jpg",
+    "taken": "2020-08"
   },
   {
     "id": "mz-2",
