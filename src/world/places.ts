@@ -21,7 +21,7 @@ export interface Place {
   /** 0 clear .. 1 thick */
   haze: number
   wind: number
-  weather?: 'snow' | 'rain' | 'dust' | 'sparks' | 'fog' | 'petals'
+  weather?: 'snow' | 'rain' | 'dust' | 'sparks' | 'fog' | 'petals' | 'spray'
   snowline?: number
   moon?: boolean
   /** The hour it has become by the time he leaves: a sunrise or a sunset that happens while he walks. */
@@ -91,6 +91,7 @@ export const PLACES: Record<StateCode, Place> = {
     haze: 0.98,
     lifts: 0.35,
     wind: 0.7,
+    weather: 'spray',
     line: 'You hear it an hour before you see it.',
   },
   TG: {
@@ -350,7 +351,7 @@ export const PLACES: Record<StateCode, Place> = {
     wide: 40,
     lift: 2.6,
     hour: 13.5,
-    ground: GROUND.plain,
+    ground: GROUND.water,
     haze: 0.75,
     wind: 0.8,
     weather: 'rain',

@@ -77,7 +77,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   GJ: { best: 0.31, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
   MP: { at: -0.6, far: 1.15, up: 1.5, aim: 6, move: { turn: 12, far: 0.25 } },
   // The roar first, then the falls, and only then the name.
-  CG: { words: [0.2, 0.43], disc: 0, at: -0.62, far: 1.05, up: 1.1, aim: 7.6, move: { aim: 4.5, up: -0.4 } },
+  CG: { words: [0.2, 0.43], disc: 0, at: -0.62, far: 1.05, up: 2.4, aim: 7.6, move: { aim: 3.5 } },
   TG: {
     best: 0.41,
     at: -0.5,
@@ -234,7 +234,8 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.85, 0, 0],
     ],
   },
-  AS: { best: 0.25, at: -0.5, far: 1.3, up: 9, aim: 1.2, slow: 0.47, move: { up: -7, far: -0.3, aim: 3 } },
+  // He stops for the beast. It has the right of way.
+  AS: { best: 0.31, at: -0.6, far: 1.35, up: 9, aim: 1.2, slow: 0.47, stay: [0.2, 0.455, 0.5], move: { up: -7.2, aim: 3.4 } },
   AR: { best: 0.42, at: -0.55, far: 1, up: 5, aim: 2.8, lean: 1.5, slow: 0.47, move: { turn: -22 } },
   NL: {
     best: 0.38,

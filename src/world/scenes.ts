@@ -1,6 +1,6 @@
 import type { Object3D } from 'three'
 import type { StateCode } from '../core/types'
-import type { Kit, P2 } from './kit'
+import type { Kit, P2, P3 } from './kit'
 import type { Ink } from './print'
 import {
   acacia,
@@ -131,6 +131,96 @@ const steps = (k: Kit, code: StateCode, from: number, to: number, depth = 0) => 
 }
 const front = (c: SceneCtx, n: number, ink: Ink = key, h = 1, y = 0) =>
   c.inst((k) => tufts(k, c.rnd, ink, h), spread(n, c.rnd, -32, 32, 3.2, 6.5, y, 0.7, 1.5))
+/** The same outline with its corners rounded off, for skin and stone. */
+const soft = (pts: P2[], n = 4): P2[] =>
+  pts.flatMap((b, i) => {
+    const [a, c, d] = [-1, 1, 2].map((o) => pts[(i + o + pts.length) % pts.length]) as [P2, P2, P2]
+    return Array.from({ length: n }, (_, k): P2 => {
+      const t = k / n
+      const f = (q: 0 | 1) =>
+        0.5 *
+        (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3)
+      return [f(0), f(1)]
+    })
+  })
+/** One long run of falling water, thin where it lets go and torn where it lands. One wide and one high. */
+const DROP: P2[] = [
+  [0.04, 1],
+  [0.24, 0.74],
+  [0.46, 0.42],
+  [0.5, 0.24],
+  [0.3, 0.1],
+  [0.22, 0],
+  [0.02, 0.13],
+  [-0.16, 0.04],
+  [-0.34, 0.16],
+  [-0.5, 0.34],
+  [-0.36, 0.56],
+  [-0.12, 0.8],
+]
+/**
+ * Water that falls: drops let go at the rim, get faster and longer, and are cut off by the pool. It is never still.
+ * lane: where drop i comes down, x and z, turned by, height of the rim and of the pool, and how wide it is.
+ */
+const falls = (
+  c: SceneCtx,
+  n: number,
+  ink: Ink,
+  lane: (i: number) => [number, number, number, number, number, number],
+  secs = 1.5,
+  long = 0.6,
+) =>
+  c.swarm(
+    n,
+    (q) => q.bright(ink === paper).cut(ink, 0, 0, 0, DROP, 0.06),
+    (i, t) => {
+      const [x, z, ry, rim, pool, w] = lane(i)
+      const h = rim - pool
+      const len = h * long * (0.7 + ((i * 7) % 10) / 14)
+      const f = (t / (secs * (0.85 + ((i * 3) % 7) / 20)) + i * 0.618) % 1
+      const d = (h + len) * f * (0.5 + 0.5 * f)
+      const head = Math.min(d, h)
+      const tall = head - Math.max(0, d - len)
+      return tall < 0.02 ? [x, pool - 9, z, ry, 0.001] : [x, rim - head, z, ry, w, tall / w]
+    },
+  )
+/** The outline of a cloud cut from paper, `n` bumps wide, flat at the bottom. */
+const cloud = (r: () => number, n: number, w: number, h: number): P2[] => {
+  const bumps = Array.from({ length: n }, (_, i) => {
+    const u = n > 1 ? i / (n - 1) : 0.5
+    return [(u - 0.5) * w * 0.78, h * (0.25 + 0.42 * Math.sin(Math.PI * u) * (0.75 + r() * 0.5)), (w / n) * (0.62 + r() * 0.24)] as const
+  })
+  const out: P2[] = [[w / 2, 0]]
+  for (let k = 0; k <= 44; k++) {
+    const x = w / 2 - (w * k) / 44
+    let y = 0
+    for (const [cx, cy, q] of bumps) if (Math.abs(x - cx) < q) y = Math.max(y, cy + Math.sqrt(q * q - (x - cx) ** 2) * 0.9)
+    out.push([x, y * Math.min(1, (w / 2 - Math.abs(x)) / (w * 0.09))])
+  }
+  out.push([-w / 2, 0])
+  return out
+}
+/** Where falling water lands it boils: paper clouds that swell up and sink back. */
+const foam = (c: SceneCtx, n: number, at: (i: number) => P3, size: number, back: Ink = sky) => {
+  const [a, b] = [cloud(c.rnd, 5, 3.2, 1.1), cloud(c.rnd, 4, 2.7, 0.8)]
+  c.swarm(
+    n,
+    (q) => q.bright().cut(back, 0.25, 0, -0.1, a, 0.05).cut(paper, 0, 0, 0.1, b, 0.05),
+    (i, t) => {
+      const [x, y, z] = at(i)
+      const f = (t * (0.55 + (i % 4) * 0.07) + i * 0.618) % 1
+      const up = Math.sin(f * Math.PI)
+      return [
+        x + Math.sin(i * 5 + t * 0.5) * 0.25,
+        y - 0.5 + up * 0.55,
+        z,
+        i % 2 ? Math.PI : 0,
+        size * (0.55 + up * 0.55 + (i % 3) * 0.12),
+        0.7 + up * 0.7,
+      ]
+    },
+  )
+}
 const not =
   (x0: number, x1: number, z0 = -26, z1 = 2) =>
   (x: number, z: number) =>
@@ -363,74 +453,111 @@ export const SCENES: Record<StateCode, Scene> = {
       1.6,
     )
   },
-  // A horseshoe of falling water.
+  // A horseshoe of falling water, a third of a kilometre wide, and one small boat that goes to look.
   CG(k, c) {
     c.ground(-0.9, deep)
     bank(k, land, 0.9)
     path(k)
-    const n = 15
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI * (0.06 + (0.88 * i) / (n - 1))
-      const x = 5 - Math.cos(a) * 15
-      const z = -17 - Math.sin(a) * 9
-      const falls = i > 2 && i < 12
-      k.box(i % 2 ? land : deep, x, -0.9, z - 1.2, 3.6, 7.4 + (i % 3) * 0.35, 3, -a + Math.PI / 2)
-      if (falls)
-        k.cut(
-          paper,
-          x,
-          -0.9,
-          z + 0.6,
-          [
-            [-1.25, 0],
-            [1.25, 0],
-            [1.05, 7.3],
-            [0.3, 7.5],
-            [-0.9, 7.35],
-          ],
-          0.3,
-          0,
-          1,
-          0.05,
-        ).cut(
-          sky,
-          x + 0.2,
-          -0.9,
-          z + 0.85,
-          [
-            [-0.5, 0],
-            [-0.1, 0],
-            [-0.15, 6.8],
-            [-0.35, 6.9],
-          ],
-          0.2,
-        )
+    const H = 10.6
+    // Along the horseshoe: 0 is its left end, 3.14 its right end. `out` steps away from the rock towards him.
+    const at3 = (a: number, y: number, out = 0): P3 => [5 - Math.cos(a) * (20 - out), y, -14 - Math.sin(a) * (13 - out)]
+    const arc = (a: number, b: number, y: (a: number) => number, out = 0) => {
+      const n = Math.max(1, Math.round((b - a) / 0.1))
+      return Array.from({ length: n + 1 }, (_, i) => at3(a + ((b - a) * i) / n, y(a + ((b - a) * i) / n), out))
     }
-    for (let i = 0; i < 9; i++)
-      c.move(
-        (q) => q.ball(paper, 0, 0, 0, 1.5, 0.55),
-        (m, t) => {
-          const f = (t * 0.22 + i / 9) % 1
-          m.position.set(-3 + i * 1.9 + Math.sin(i * 4) * 0.8, -0.8 + f * 2.2, -19 + Math.sin(i * 7) * 2)
-          m.scale.setScalar(0.5 + Math.sin(f * Math.PI) * 0.7)
-        },
+    const lip = (a: number) => H + Math.sin(a * 5.2) * 0.22
+    k.strip(
+      deep,
+      arc(0, Math.PI, () => -1, 0.5),
+      arc(0, Math.PI, (a) => lip(a) + 0.1),
+    )
+    for (const s of [-1, 1]) {
+      const end = s < 0 ? 0 : Math.PI
+      const wing = (y: number, out: number): P3[] => [
+        at3(end, y, out),
+        [5 + s * 26, y + (y > 0 ? 0.7 : 0), -13 + out],
+        [5 + s * 34, y + (y > 0 ? 0.2 : 0), -15 + out],
+        [5 + s * 62, y + (y > 0 ? 1 : 0), -13 + out],
+      ]
+      k.strip(deep, wing(-1, 0.5), wing(H + 0.1, 0)).strip(land, wing(H - 0.5, 0.12), wing(H + 0.35, 0.05))
+      k.box(land, 5 + s * 45, -1, -9.5, 44, 0.7, 9)
+    }
+    // The bed of the rock lies in level layers.
+    for (let i = 0; i < 40; i++) {
+      const a = 0.05 + c.rnd() * 3.0
+      const y = 1.4 + (i % 5) * 1.9 + c.rnd() * 0.3
+      const b = a + 0.08 + c.rnd() * 0.16
+      k.strip(
+        i % 4 ? key : land,
+        arc(a, b, () => y, 0.42),
+        arc(a, b, () => y + 0.16, 0.42),
       )
+    }
+    const water = [
+      [0.2, 0.44, 0.1],
+      [0.56, 1.78, 0.56],
+      [1.87, 2.32, 0.2],
+      [2.5, 2.88, 0.14],
+    ] as const
+    k.bright()
+    for (const [a, b] of water)
+      k.strip(
+        sky,
+        arc(a, b, () => -0.9, 1),
+        arc(a, b, (q) => lip(q) - 0.5, 0.7),
+      ).strip(
+        paper,
+        arc(a, b, (q) => lip(q) - 0.5, 0.7),
+        arc(a, b, (q) => lip(q) + 0.12, 0),
+      )
+    k.bright(false)
+    // Low-discrepancy steps, so the drops share the width evenly without standing in rows.
+    const lane = (i: number, out: number, w: number): [number, number, number, number, number, number] => {
+      let u = (i * 0.7548777 + 0.31) % 1
+      let s = 0
+      while (s < 3 && u > (water[s]?.[2] ?? 1)) u -= water[s++]?.[2] ?? 0
+      const [a, b, share] = water[s] as (typeof water)[number]
+      const q = a + (b - a) * (u / share)
+      const [x, , z] = at3(q, 0, out)
+      return [x, z, Math.atan2(Math.cos(q), Math.sin(q)), lip(q) + 0.05, -0.9, w * (0.7 + ((i * 11) % 9) / 13)]
+    }
+    falls(c, 110, paper, (i) => lane(i, 1.15, 0.62), 1.7, 0.8)
+    falls(c, 90, land, (i) => lane(i * 3 + 1, 1.12, 0.26), 1.6, 0.55)
+    falls(c, 40, deep, (i) => lane(i * 5 + 2, 1.1, 0.3), 1.8, 0.4)
+    foam(
+      c,
+      46,
+      (i) => {
+        const [x, z] = lane(i, 1.7 + (i % 3) * 0.7, 1)
+        return [x, -0.95, z]
+      },
+      0.72,
+    )
     c.inst(
-      (q) => tree(q, 0, 0, 0, 1.25, deep, c.rnd),
+      (q) => tree(q, 0, 0, 0, 1.2, deep, c.rnd),
       [
-        ...spread(16, c.rnd, -32, -11, -10, -26, 0, 0.9, 1.5),
-        ...spread(10, c.rnd, 21, 32, -10, -26, 0, 0.9, 1.5),
-        ...spread(16, c.rnd, -12, 24, -29, -33, 6, 0.8, 1.2),
+        ...Array.from({ length: 30 }, (_, i): [number, number, number, number, number] => {
+          const [x, , z] = at3(0.05 + i * 0.105, 0, -2.5 - (i % 3))
+          return [x, H - 1.4, z, i, 0.8 + ((i * 7) % 5) * 0.16]
+        }),
+        ...spread(16, c.rnd, -58, -20, -16, -20, H, 0.8, 1.3),
+        ...spread(14, c.rnd, 30, 62, -16, -20, H, 0.8, 1.3),
+        ...spread(12, c.rnd, -46, -17, -7, -11, -0.4, 0.8, 1.4),
+        ...spread(13, c.rnd, 27, 56, -7, -11, -0.4, 0.8, 1.4),
       ],
     )
+    c.inst((q) => q.ball(key, 0, 0, 0, 0.8, 0.55), spread(16, c.rnd, -20, 30, -4, -10, -0.95, 0.5, 1.6))
     c.move(
       (q) => {
-        boat(q, 0, 0, 0, key, 0.75, land)
-        person(q, 0.6, 0.35, 0, hot, null, 0.8)
+        boat(q, 0, 0, 0, key, 0.8, hot)
+        for (let j = 0; j < 3; j++) person(q, -0.9 + j * 0.8, 0.35, 0, ([hot, paper, hot] as const)[j], null, 0.8)
       },
-      (m, t) => m.position.set(-2 + Math.sin(t * 0.15) * 4, -0.95 + Math.sin(t) * 0.04, -9),
+      (m, t) => {
+        m.position.set(5 + Math.sin(t * 0.12) * 5, -0.92 + Math.sin(t * 1.4) * 0.07, -10.5)
+        m.rotation.z = Math.sin(t * 1.1) * 0.05
+      },
     )
-    front(c, 20, deep, 1.1)
+    front(c, 9, deep, 0.8)
   },
   // Four minarets, boulders balanced since before anyone counted, and tea poured from as high as an arm goes.
   TG(k, c) {
@@ -2426,7 +2553,9 @@ export const SCENES: Record<StateCode, Scene> = {
       -1.7,
       -14,
       [
-        [-18, 0],
+        [-44, 0],
+        [-44, 8.4],
+        [-30, 10],
         [-18, 9],
         [-8, 7.4],
         [-1, 5.2],
@@ -2446,46 +2575,117 @@ export const SCENES: Record<StateCode, Scene> = {
         [-10, 2.6],
         [-6, 4.4],
         [0, 6],
-        [7, 9],
-        [8, 0],
+        [7, 8.4],
+        [15, 9.4],
+        [36, 8],
+        [36, 0],
       ],
       6,
     )
-    for (const [x, w, h] of [
-      [-0.5, 0.9, 12],
-      [6.4, 1.5, 14.5],
-      [12, 0.7, 11],
-    ] as const)
+    // The plateau breaks off. Every stream that reaches the edge has only one way to go.
+    const crest: P2[] = [
+      [-62, 15],
+      [-46, 17],
+      [-30, 14.6],
+      [-21, 16.2],
+      [-12, 15.4],
+      [-6, 13.2],
+      [0, 14.4],
+      [3.4, 17.4],
+      [9.6, 17.8],
+      [13, 14.8],
+      [19, 13.6],
+      [26, 16.4],
+      [40, 14.6],
+      [62, 17],
+    ]
+    const edge = (x: number) => {
+      const n = Math.max(
+        1,
+        crest.findIndex(([q]) => q > x),
+      )
+      const [x0, y0] = crest[n - 1] as P2
+      const [x1, y1] = crest[n] as P2
+      return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0)
+    }
+    k.cut(deep, 0, -1.9, -29.4, [[-62, 0], ...crest, [62, 0]], 2)
+    // The rock lies in level beds, and something green holds on to every one of them.
+    for (let i = 0; i < 26; i++) {
+      const x = -58 + i * 4.6 + r() * 2
+      const y = [1.4, 5, 8.6][i % 3] as number
+      const w = 3 + r() * 4
+      if ([6.5, -3.2, 13.6, -17, 24].some((q) => Math.abs(x - q) < w / 2 + 2)) continue
+      k.box(key, x, y, -28.35, w, 0.22, 0.3).cut(
+        i % 2 ? land : deep,
+        x + (r() - 0.5) * w * 0.4,
+        y + 0.16,
+        -28.1,
+        cloud(r, 3, w * 0.6, 0.8),
+        0.2,
+      )
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = -60 + i * 3.1 + r() * 1.4
+      if ([6.5, -3.2, 13.6].some((q) => Math.abs(x - q) < 2.6)) continue
+      k.cut(i % 3 ? land : deep, x, Math.min(edge(x - 2), edge(x + 2)) - 2.6, -28.2 - (i % 2) * 0.2, cloud(r, 4, 4 + r() * 2, 1.7), 0.2)
+    }
+    const drops = [
+      [6.5, 3.1, 5],
+      [-3.2, 1.3, 2],
+      [13.6, 1.5, 2],
+      [-17, 0.9, 1],
+      [24, 1.1, 1],
+    ] as const
+    for (const [x, w] of drops)
+      for (const m of [-1, 1])
+        k.cut(m > 0 ? land : deep, x + m * (w * 0.5 + 1.5), edge(x + m * (w * 0.5 + 2.6)) - 2.9, -27.9, cloud(r, 4, 3.4, 1.1), 0.2)
+    k.bright()
+    for (const [x, w] of drops) {
+      const top = edge(x) - 0.3
       k.cut(
+        sky,
+        x,
+        -1.9,
+        -27.6,
+        [
+          [-w * 0.68, 0],
+          [w * 0.68, 0],
+          [w * 0.5, top * 0.5],
+          [w * 0.46, top],
+          [-w * 0.46, top],
+          [-w * 0.52, top * 0.5],
+        ],
+        0.1,
+      ).cut(
         paper,
         x,
-        -1.6,
-        -27,
+        top - 2.45,
+        -27.5,
         [
-          [-w, 0],
-          [w, 0],
-          [w * 0.6, h],
-          [-w * 0.5, h],
+          [-w * 0.44, 0],
+          [w * 0.44, 0],
+          [w * 0.52, 0.62],
+          [-w * 0.52, 0.62],
         ],
-        0.4,
+        0.3,
       )
-    k.cut(
-      deep,
-      5,
-      -1.7,
-      -28.4,
-      [
-        [-37, 0],
-        [-37, 11],
-        [-20, 13],
-        [-6, 11.6],
-        [2, 14.6],
-        [12, 12],
-        [24, 13.4],
-        [37, 10],
-        [37, 0],
-      ],
-      2,
+    }
+    k.bright(false)
+    const lane = (i: number, wide: number): [number, number, number, number, number, number] => {
+      const [x, w] = drops[[0, 1, 0, 2, 0, 3, 0, 1, 0, 2, 4][i % 11] as number] as (typeof drops)[number]
+      const off = (((i * 0.7548777) % 1) - 0.5) * w * 0.96
+      return [x + off, -27.35, 0, edge(x) - 2.15, -1.9, wide * (0.75 + ((i * 7) % 6) / 9)]
+    }
+    falls(c, 66, paper, (i) => lane(i, 0.5), 1.8, 0.7)
+    falls(c, 72, deep, (i) => lane(i * 3 + 1, 0.27), 1.7, 0.42)
+    foam(
+      c,
+      32,
+      (i) => {
+        const [x] = lane(i, 1)
+        return [x + ((i % 5) - 2) * 0.7, -1.8, -26.6 + (i % 3) * 0.5]
+      },
+      0.75,
     )
     const X0 = -5
     const W = 19.5
@@ -2627,52 +2827,438 @@ export const SCENES: Record<StateCode, Scene> = {
         )
         .home()
     }
-    // One horn, two tonnes, and an egret that rides for free. It crosses the garden as if he were not there.
+    // One horn, two tonnes, and an egret that rides for free. It comes out of the tea, and the two of them look at each other.
+    const Z = -2.3
+    const S = 1.24
+    const beast = (p: number) => {
+      const come = ease(0.1, 0.27, p)
+      const go = clamp01((p - 0.465) / 0.1)
+      return {
+        x: 19 - come * 13.1 + go * 24,
+        turn: ease(0.452, 0.472, p) * Math.PI,
+        there: ease(0.25, 0.3, p) * (1 - ease(0.44, 0.455, p)),
+      }
+    }
+    const heave = (p: number, t: number) => Math.abs(Math.sin(beast(p).x * 1.9)) * 0.05 * (1 - beast(p).there) + Math.sin(t * 1.7) * 0.012
+    // A point of the beast, in its own measure, wherever it stands and whichever way it is turned.
+    const spot = (p: number, t: number, x: number, y: number, z = 0): P3 => {
+      const b = beast(p)
+      return [
+        b.x + (Math.cos(b.turn) * x + Math.sin(b.turn) * z) * S,
+        y * S + heave(p, t),
+        Z + (Math.cos(b.turn) * z - Math.sin(b.turn) * x) * S,
+      ]
+    }
+    const shown = (p: number) => p > 0.09 && p < 0.575
+    const shade: P3 = [0, -0.76, 0.65]
+    const plates: P2[][] = [
+      [
+        [-1.2, 1.5],
+        [-0.72, 1.86],
+        [-0.36, 1.82],
+        [-0.3, 1.3],
+        [-0.42, 0.78],
+        [-0.86, 0.62],
+        [-1.22, 0.84],
+        [-1.32, 1.2],
+      ],
+      [
+        [-0.26, 1.8],
+        [0.3, 1.74],
+        [0.76, 1.78],
+        [0.78, 1.2],
+        [0.66, 0.6],
+        [0.1, 0.5],
+        [-0.32, 0.62],
+        [-0.2, 1.25],
+      ],
+      [
+        [0.86, 1.8],
+        [1.22, 1.84],
+        [1.62, 1.66],
+        [1.82, 1.24],
+        [1.8, 0.86],
+        [1.5, 0.66],
+        [0.8, 0.62],
+        [0.9, 1.2],
+      ],
+    ]
     c.move(
       (q) => {
-        q.place(0, 0, 0, 0, 1.45)
+        const body: P2[] = [
+          [-1.36, 1.5],
+          [-0.72, 1.92],
+          [-0.1, 1.84],
+          [0.5, 1.8],
+          [1.2, 1.9],
+          [1.68, 1.7],
+          [1.9, 1.25],
+          [1.88, 0.8],
+          [1.6, 0.56],
+          [0.8, 0.46],
+          [0, 0.42],
+          [-0.8, 0.52],
+          [-1.34, 0.74],
+          [-1.56, 1.1],
+        ]
+        // The dark between the plates of its armour is the skin below.
+        q.cut(deep, 0, 0, 0, soft(body), 0.86)
+        for (const s of [1, -1]) {
+          for (const [n, pl] of plates.entries()) {
+            const o = soft(pl)
+            const low = Math.min(...pl.map(([, y]) => y))
+            q.cut(sky, 0, 0, s * 0.45, o, 0.06)
+            // The lower third of every plate lies in its own shadow.
+            q.light([0, shade[1], s * shade[2]])
+              .cut(
+                sky,
+                0,
+                0,
+                s * 0.49,
+                soft(
+                  pl.map(([x, y]): P2 => [x * 0.985 + (n - 1) * 0.016 + 0.004, Math.min(y, low + 0.42 + (x - (pl[0] as P2)[0]) * 0.12)]),
+                ),
+                0.02,
+              )
+              .light(null)
+          }
+          for (let i = 0; i < 15; i++)
+            q.ball(land, 1.02 + (i % 5) * 0.15, 1.5 - Math.floor(i / 5) * 0.2 - (i % 2) * 0.08, s * 0.485, 0.03, 1, 0).ball(
+              land,
+              -1.08 + (i % 5) * 0.15,
+              1.5 - Math.floor(i / 5) * 0.2 - (i % 2) * 0.08,
+              s * 0.485,
+              0.026,
+              1,
+              0,
+            )
+        }
+        q.beam(deep, [1.86, 1.35, 0], [2.06, 0.86, 0], 0.045).cut(
+          key,
+          2.06,
+          0.6,
+          0,
+          [
+            [-0.07, 0],
+            [0.09, 0.02],
+            [0.05, 0.3],
+            [-0.04, 0.3],
+          ],
+          0.06,
+        )
+      },
+      (m, t, p) => {
+        m.visible = shown(p)
+        m.position.set(...spot(p, t, 0, 0))
+        m.rotation.y = beast(p).turn
+        m.scale.setScalar(S)
+      },
+    )
+    c.move(
+      (q) => {
+        const head: P2[] = [
+          [0.3, 0.34],
+          [-0.1, 0.46],
+          [-0.42, 0.42],
+          [-0.72, 0.16],
+          [-1.02, 0.04],
+          [-1.3, -0.06],
+          [-1.47, -0.3],
+          [-1.36, -0.54],
+          [-1.02, -0.54],
+          [-0.6, -0.6],
+          [-0.1, -0.62],
+          [0.34, -0.34],
+        ]
+        q.cut(
+          deep,
+          0.02,
+          -0.03,
+          0,
+          soft(head).map(([x, y]): P2 => [x * 1.03, y * 1.06]),
+          0.5,
+        )
+        for (const s of [1, -1]) {
+          q.cut(sky, 0, 0, s * 0.26, soft(head), 0.05)
+            .light([0, shade[1], s * shade[2]])
+            .cut(
+              sky,
+              0,
+              0,
+              s * 0.29,
+              soft([
+                [0.3, -0.2],
+                [-0.3, -0.26],
+                [-0.8, -0.3],
+                [-1.3, -0.36],
+                [-1.34, -0.52],
+                [-1.0, -0.52],
+                [-0.6, -0.58],
+                [-0.1, -0.6],
+                [0.3, -0.36],
+              ]),
+              0.02,
+            )
+            .light(null)
+            // eye, the fold over it, nostril and mouth
+            .cut(
+              key,
+              -0.6,
+              -0.04,
+              s * 0.31,
+              soft([
+                [-0.12, 0.02],
+                [0, 0.09],
+                [0.12, 0.02],
+                [0, -0.06],
+              ]),
+              0.03,
+            )
+            .cut(
+              paper,
+              -0.63,
+              0.0,
+              s * 0.335,
+              [
+                [-0.025, 0],
+                [0, 0.028],
+                [0.025, 0],
+                [0, -0.028],
+              ],
+              0.02,
+            )
+            .cut(
+              deep,
+              -0.6,
+              0.08,
+              s * 0.3,
+              [
+                [-0.2, 0],
+                [0, 0.07],
+                [0.2, 0.01],
+                [0, 0.11],
+              ],
+              0.03,
+            )
+            .cut(
+              key,
+              -1.3,
+              -0.2,
+              s * 0.3,
+              soft([
+                [-0.06, 0],
+                [0.02, 0.05],
+                [0.07, -0.02],
+                [0, -0.05],
+              ]),
+              0.03,
+            )
+            .cut(
+              deep,
+              -1.12,
+              -0.42,
+              s * 0.3,
+              [
+                [-0.3, 0.02],
+                [0.3, 0.05],
+                [0.38, 0.12],
+                [0.26, 0.01],
+                [-0.28, -0.03],
+              ],
+              0.03,
+            )
+            .place(0.0, 0.36, s * 0.2, 0, 1, 0.12)
+            .cut(
+              sky,
+              0,
+              0,
+              0,
+              soft([
+                [-0.12, 0],
+                [0.12, 0],
+                [0.17, 0.26],
+                [0.02, 0.5],
+                [-0.15, 0.26],
+              ]),
+              0.07,
+            )
+            .cut(
+              land,
+              0,
+              0.06,
+              s * 0.05,
+              soft([
+                [-0.06, 0],
+                [0.06, 0],
+                [0.09, 0.18],
+                [0.01, 0.34],
+                [-0.08, 0.18],
+              ]),
+              0.02,
+            )
+            .home()
+        }
+        q.cut(
+          key,
+          -1.18,
+          -0.06,
+          0,
+          [
+            [-0.2, 0.0],
+            [-0.21, 0.24],
+            [-0.12, 0.5],
+            [0.06, 0.74],
+            [0.02, 0.44],
+            [0.08, 0.2],
+            [0.18, 0.06],
+          ],
+          0.2,
+        )
+      },
+      (m, t, p) => {
+        const b = beast(p)
+        m.visible = shown(p)
+        m.position.set(...spot(p, t, -1.28, 1.3))
+        m.rotation.set(0, b.turn, 0.1 + b.there * (0.12 + Math.sin(t * 0.9) * 0.07) + Math.sin(b.x * 1.9) * 0.05 * (1 - b.there))
+        m.scale.setScalar(S)
+      },
+    )
+    const leg: P2[] = soft([
+      [-0.27, 0.16],
+      [0.27, 0.16],
+      [0.24, -0.3],
+      [0.17, -0.62],
+      [0.25, -0.84],
+      [-0.23, -0.84],
+      [-0.17, -0.6],
+      [-0.26, -0.26],
+    ])
+    for (const near of [true, false])
+      c.swarm(
+        2,
+        (q) => {
+          q.cut(near ? sky : deep, 0, 0, 0, leg, 0.3)
+          if (near)
+            q.light(shade)
+              .cut(
+                sky,
+                0,
+                0,
+                0.16,
+                leg.map(([x, y]): P2 => [x * 0.96, Math.min(y, -0.16)]),
+                0.02,
+              )
+              .light(null)
+          for (const x of [-0.17, -0.02, 0.13])
+            q.cut(
+              near ? deep : key,
+              x,
+              -0.84,
+              near ? 0.18 : 0.16,
+              [
+                [-0.06, 0],
+                [0.06, 0],
+                [0.04, 0.1],
+                [-0.04, 0.1],
+              ],
+              0.02,
+            )
+        },
+        (i, t, p) => {
+          const b = beast(p)
+          const phase = b.x * 2.1 + i * Math.PI + (near ? 0 : Math.PI / 2)
+          const swing = Math.sin(phase) * 0.34 * (1 - b.there)
+          const [x, y, z] = spot(p, t, i ? 1.3 : -0.86, 0.82 + Math.max(0, Math.cos(phase)) * 0.09 * (1 - b.there), near ? 0.28 : -0.28)
+          return shown(p) ? [x, y, z, b.turn, S, 1, swing] : [x, -9, z]
+        },
+      )
+    // It sees a better place to sit, and changes its mind when he moves on.
+    c.move(
+      (q) =>
+        q
           .cut(
-            deep,
+            paper,
             0,
             0,
+            0,
+            soft([
+              [-0.34, 0.34],
+              [0.1, 0.42],
+              [0.42, 0.2],
+              [0.1, 0.08],
+              [-0.2, 0.12],
+            ]),
+            0.12,
+          )
+          .beam(paper, [-0.26, 0.3, 0], [-0.4, 0.56, 0], 0.045)
+          .beam(paper, [-0.4, 0.56, 0], [-0.34, 0.72, 0], 0.04)
+          .ball(paper, -0.37, 0.76, 0, 0.075)
+          .cut(
+            hot,
+            -0.42,
+            0.74,
             0,
             [
-              [-1.6, 0],
-              [-1.75, 0.95],
-              [-1.6, 1.5],
-              [-1.05, 1.78],
-              [-0.3, 1.66],
-              [0.45, 1.84],
-              [0.95, 1.62],
-              [1.12, 1.5],
-              [1.16, 1.82],
-              [1.34, 1.44],
-              [1.72, 1.12],
-              [2.02, 1.72],
-              [2.1, 0.98],
-              [2.2, 0.72],
-              [2.02, 0.5],
-              [1.5, 0.52],
-              [1.12, 0.62],
-              [1.05, 0],
-              [0.56, 0],
-              [0.5, 0.58],
-              [-0.82, 0.58],
-              [-1.0, 0],
+              [0, -0.03],
+              [0, 0.04],
+              [-0.22, -0.02],
             ],
-            0.9,
+            0.04,
           )
-          .beam(land, [0.52, 0.62, 0.47], [0.62, 1.7, 0.47], 0.05)
-          .beam(land, [-0.78, 0.62, 0.47], [-0.95, 1.7, 0.47], 0.05)
-          .ball(paper, -0.4, 1.86, 0, 0.2, 0.75)
-          .beam(paper, [-0.24, 1.9, 0], [-0.14, 2.2, 0], 0.06)
-          .ball(paper, -0.1, 2.24, 0, 0.08)
-          .home()
+          .beam(key, [0.02, 0.12, 0], [0.02, -0.02, 0], 0.018),
+      (m, t, p) => {
+        const over = ease(0.33, 0.37, p) * (1 - ease(0.445, 0.46, p))
+        const [x, y, z] = spot(p, t, 0.4, 1.82)
+        const fly = Math.sin(over * Math.PI)
+        m.visible = shown(p)
+        m.position.set(mix(x, -0.32, over), mix(y, 2.12, over) + fly * 1.1 + Math.abs(Math.sin(t * 2.3)) * 0.015, mix(z, 0, over))
+        m.rotation.set(0, over > 0.5 ? Math.PI : beast(p).turn, fly * 0.3)
+        m.scale.set(1, 1, 1)
       },
-      (m, _, p) => {
-        const d = clamp01((p - 0.14) / 0.34)
-        m.position.set(15 - d * 24, Math.abs(Math.sin(d * 34)) * 0.07, -2.9)
-        m.rotation.set(0, Math.PI, Math.sin(d * 34) * 0.012)
+    )
+    c.swarm(
+      2,
+      (q) =>
+        q.cut(
+          paper,
+          0,
+          0,
+          0,
+          soft([
+            [0, 0],
+            [0.24, 0.5],
+            [0.12, 1.15],
+            [-0.1, 0.6],
+          ]),
+          0.03,
+        ),
+      (i, t, p) => {
+        const over = ease(0.33, 0.37, p) * (1 - ease(0.445, 0.46, p))
+        const fly = Math.sin(over * Math.PI)
+        const [x, y, z] = spot(p, t, 0.44, 2.06)
+        if (fly < 0.05) return [x, -9, z]
+        return [
+          mix(x, -0.28, over),
+          mix(y, 2.42, over) + fly * 1.1,
+          mix(z, 0, over) + (i ? 0.1 : -0.1),
+          0,
+          0.9,
+          Math.sin(t * 16) * 0.9,
+          i ? 0.35 : -0.25,
+        ]
+      },
+    )
+    // Cold air, warm breath.
+    const puff = cloud(c.rnd, 3, 0.9, 0.42)
+    c.swarm(
+      4,
+      (q) => q.bright().cut(paper, 0, 0, 0, puff, 0.03),
+      (i, t, p) => {
+        const f = (t * 0.55 - i * 0.09) % 1
+        const [x, y, z] = spot(p, t, -2.75, 1.02, 0.3)
+        return beast(p).there < 0.9 || f > 0.5 || f < 0
+          ? [x, -9, z]
+          : [x - f * 1.5 - i * 0.1, y - f * 0.25 + i * 0.05, z, 0, Math.sin(f * T) * (0.5 + i * 0.12) + 0.01]
       },
     )
     c.move(

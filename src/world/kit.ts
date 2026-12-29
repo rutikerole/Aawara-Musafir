@@ -17,6 +17,7 @@ import {
 import type { Ink } from './print'
 
 export type P2 = [number, number]
+export type P3 = [number, number, number]
 /** Same numbers every visit: a place should not rearrange itself. */
 export function dice(seed: number) {
   let s = seed >>> 0
@@ -127,7 +128,19 @@ export class Kit {
   /** Everything added is moved by this first, so a whole hut can be built at the origin and placed. */
   private at = new Matrix4()
   private sheet: Sheet | null = null
+  /** When set, everything glued on faces this way for the light: the ink of a fold in the skin, or the white of a fall. */
+  private faces: P3 | null = null
 
+  light(to: P3 | null): this {
+    this.ops.push(() => {
+      this.faces = to
+    })
+    return this
+  }
+  /** Everything after this is printed clean, as if in full light: foam, spray, the white of a fall. */
+  bright(on = true): this {
+    return this.light(on ? [0, 1, 0] : null)
+  }
   place(x: number, y: number, z: number, ry = 0, s: number | [number, number, number] = 1, rz = 0): this {
     this.ops.push(() =>
       this.at.compose(
@@ -162,24 +175,26 @@ export class Kit {
       pos[o + 2] = d * x + h * y + k * z + z0
     }
     // Paper is flat: one normal for each triangle.
-    for (let q = s.n * 3; q < o; q += 9) {
-      const p = (m: number) => pos[q + m] as number
-      const ux = p(3) - p(0)
-      const uy = p(4) - p(1)
-      const uz = p(5) - p(2)
-      const vx = p(6) - p(0)
-      const vy = p(7) - p(1)
-      const vz = p(8) - p(2)
-      const nx = uy * vz - uz * vy
-      const ny = uz * vx - ux * vz
-      const nz = ux * vy - uy * vx
-      const l = Math.hypot(nx, ny, nz) || 1
-      for (let m = 0; m < 9; m += 3) {
-        nor[q + m] = nx / l
-        nor[q + m + 1] = ny / l
-        nor[q + m + 2] = nz / l
+    if (this.faces) for (let q = s.n * 3; q < o; q++) nor[q] = this.faces[q % 3] as number
+    else
+      for (let q = s.n * 3; q < o; q += 9) {
+        const p = (m: number) => pos[q + m] as number
+        const ux = p(3) - p(0)
+        const uy = p(4) - p(1)
+        const uz = p(5) - p(2)
+        const vx = p(6) - p(0)
+        const vy = p(7) - p(1)
+        const vz = p(8) - p(2)
+        const nx = uy * vz - uz * vy
+        const ny = uz * vx - ux * vz
+        const nz = ux * vy - uy * vx
+        const l = Math.hypot(nx, ny, nz) || 1
+        for (let m = 0; m < 9; m += 3) {
+          nor[q + m] = nx / l
+          nor[q + m + 1] = ny / l
+          nor[q + m + 2] = nz / l
+        }
       }
-    }
     s.ink.fill(ink, s.n, s.n + n)
     if (sway) for (let q = 0; q < n; q++) s.swy[s.n + q] = sway((pos[(s.n + q) * 3 + 1] as number) - base)
     else s.swy.fill(0, s.n, s.n + n)
@@ -249,6 +264,18 @@ export class Kit {
         sway ? (h) => Math.max(0, h) * sway : undefined,
       ),
     )
+    return this
+  }
+  /** A sheet bent between two lines of points, foot and rim: a cliff, a curtain of water. */
+  strip(ink: Ink, foot: P3[], rim: P3[]): this {
+    this.ops.push(() => {
+      const out: number[] = []
+      for (let i = 1; i < foot.length; i++) {
+        const [a, b, c, d] = [foot[i - 1], foot[i], rim[i], rim[i - 1]] as [P3, P3, P3, P3]
+        out.push(...a, ...b, ...c, ...a, ...c, ...d)
+      }
+      this.glue(out, ink)
+    })
     return this
   }
   /** Roof with a ridge along x. */
