@@ -356,7 +356,7 @@ details > :not(summary) {
 }
 .line li {
   display: grid;
-  grid-template-columns: 58px 1fr;
+  grid-template-columns: max(58px, 3em) 1fr;
   gap: 8px;
   padding: 8px 0;
   position: relative;
@@ -995,7 +995,7 @@ input:not([type="checkbox"]):not([type="file"]) {
   width: 100%;
   max-width: 620px;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   background: var(--bg);
   border-top: 3px solid var(--fg);
   padding-bottom: env(safe-area-inset-bottom);
@@ -1007,7 +1007,8 @@ input:not([type="checkbox"]):not([type="file"]) {
   gap: 1px;
   min-height: 66px;
   text-decoration: none;
-  font-size: 0.78rem;
+  /* Seven names have to fit side by side, however large the phone sets its letters. */
+  font-size: min(0.78rem, 3.5vw);
   font-weight: 700;
   color: var(--soft);
 }
@@ -1021,7 +1022,7 @@ input:not([type="checkbox"]):not([type="file"]) {
 }
 .tabs .plus {
   margin: 7px 3px;
-  font-size: 2rem;
+  font-size: min(2rem, 9vw);
   line-height: 1;
   font-weight: 800;
   background: var(--act);
@@ -1033,7 +1034,7 @@ input:not([type="checkbox"]):not([type="file"]) {
   color: #1a0503;
 }
 .tabs .sos b {
-  font-size: 1.35rem;
+  font-size: min(1.35rem, 6vw);
   line-height: 25px;
   font-weight: 800;
 }
@@ -1154,6 +1155,7 @@ input.title:not([type="checkbox"]) {
   width: 100%;
 }
 .tools {
+  flex-wrap: wrap;
   position: sticky;
   bottom: calc(66px + env(safe-area-inset-bottom));
   z-index: 2;

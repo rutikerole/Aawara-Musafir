@@ -20,14 +20,17 @@ export const ticketFor = (b: BookingView, option = b.optionIndex): TicketFor => 
   date: leaves([b.leg.primary, ...b.leg.planB][option] ?? b.option, b.sits),
 })
 const AFTER = 12 * 3600_000
+/** Late trains are normal, so for two hours after its time it still counts as the one he is on. */
+const RIDING = 2 * 3600_000
 
 const GROUPS: [string, (b: BookingView, now: number) => boolean][] = [
-  ['On this one now', (b, now) => b.departs <= now],
+  ['On this one now', (b, now) => b.departs <= now && now < b.arrives + RIDING],
   ['Book now', (b, now) => b.departs > now && b.urgency === 'now'],
   ['Book next', (b, now) => b.departs > now && b.urgency === 'soon'],
   ['Later', (b, now) => b.departs > now && b.urgency === 'later'],
   ['Buy there', (b, now) => b.departs > now && b.urgency === 'on-the-spot'],
   ['Have it', (b, now) => b.departs > now && b.urgency === 'done'],
+  ['Just behind you', (b, now) => now >= b.arrives + RIDING],
 ]
 
 function Line({ b, now }: { b: BookingView; now: number }) {
