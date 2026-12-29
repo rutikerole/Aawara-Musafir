@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dist-*/
+.vite/
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+.env
+.env.*
+!.env.example
+.vercel/
+
+# PRIVATE. The dated itinerary, stay areas, research notes, pack key and START-HERE
+# reveal where one person travelling alone will be. They never enter git.
+private/
+START-HERE.md
+*.musafir
+
+# raw downloads, rebuilt by scripts
+.cache/
