@@ -1,4 +1,5 @@
-import { type AawaraDB, db, newId, type TicketStatus } from './db'
+import { type AawaraDB, db, keep, newId, type TicketStatus } from './db'
+import { addFile } from './journal'
 import { saveTicket, type TicketFor } from './tickets'
 
 /**
@@ -10,13 +11,27 @@ type Typed = { at: number; value: string } & (
   | { kind: 'ticket'; of: TicketFor; field: 'pnr' | 'note' | 'status' }
   | { kind: 'paper'; label: string }
 )
-const keyOf = (t: Typed) => T + (t.kind === 'ticket' ? `t.${t.of.legId}.${t.of.option}.${t.field}` : `p.${t.label}`)
+type Where = { kind: 'ticket'; of: Pick<TicketFor, 'legId' | 'option'>; field: string } | { kind: 'paper'; label: string }
+const keyOf = (t: Where) => T + (t.kind === 'ticket' ? `t.${t.of.legId}.${t.of.option}.${t.field}` : `p.${t.label}`)
 const store = () => (typeof localStorage === 'undefined' ? null : localStorage)
 
-const write = (t: Typed, d: AawaraDB) =>
+/** `still`: asked inside the step itself. If another window has typed on since, this older text stays out. */
+const write = (t: Typed, d: AawaraDB, still = () => true) =>
   t.kind === 'ticket'
-    ? saveTicket(t.of, t.field === 'status' ? { status: t.value as TicketStatus, date: t.of.date } : { [t.field]: t.value }, d)
-    : savePaper(t.label, { number: t.value }, d)
+    ? saveTicket(
+        t.of,
+        () => (!still() ? {} : t.field === 'status' ? { status: t.value as TicketStatus, date: t.of.date } : { [t.field]: t.value }),
+        d,
+      )
+    : savePaper(t.label, (p) => (still() ? { number: t.value } : { number: p.number }), d)
+/** What he typed and the database would not take. It is shown as typed, and written as soon as there is room. */
+export function waiting(t: Where): string | undefined {
+  try {
+    return (JSON.parse(store()?.getItem(keyOf(t)) ?? 'null') as Typed | null)?.value
+  } catch {
+    return undefined
+  }
+}
 
 export async function saveTyped(t: Typed, d: AawaraDB = db) {
   const k = keyOf(t)
@@ -27,15 +42,21 @@ export async function saveTyped(t: Typed, d: AawaraDB = db) {
     /* the database is the first home anyway */
   }
   await write(t, d)
-  if (store()?.getItem(k) === s) store()?.removeItem(k)
+  try {
+    if (store()?.getItem(k) === s) store()?.removeItem(k)
+  } catch {
+    /* no second place on this phone */
+  }
 }
 export async function replayTyped(d: AawaraDB = db) {
-  const s = store()
+  const s = await Promise.resolve()
+    .then(store)
+    .catch(() => null)
   if (!s) return
   for (const k of Array.from({ length: s.length }, (_, i) => s.key(i) ?? '').filter((x) => x.startsWith(T))) {
     try {
       const raw = s.getItem(k) as string
-      await write(JSON.parse(raw) as Typed, d)
+      await write(JSON.parse(raw) as Typed, d, () => s.getItem(k) === raw)
       if (s.getItem(k) === raw) s.removeItem(k)
     } catch {
       /* stays there for the next time */
@@ -43,15 +64,15 @@ export async function replayTyped(d: AawaraDB = db) {
   }
 }
 
+type Paper = { number: string; fileIds: string[] }
 /** Reads what is there at that moment, so two quick changes can never undo each other. */
-export const savePaper = (label: string, patch: { number: string } | ((fileIds: string[]) => string[]), d: AawaraDB = db) =>
+export const savePaper = (label: string, patch: (p: Paper) => Partial<Paper>, d: AawaraDB = db) => keep(() => putPaper(label, patch, d), d)
+const putPaper = (label: string, patch: (p: Paper) => Partial<Paper>, d: AawaraDB) =>
   d.transaction('rw', d.papers, async () => {
     const old = (await d.papers.toArray()).find((r) => r.label === label)
-    await d.papers.put({
-      id: old?.id ?? newId(),
-      label,
-      number: typeof patch === 'function' ? (old?.number ?? '') : patch.number,
-      fileIds: typeof patch === 'function' ? patch(old?.fileIds ?? []) : (old?.fileIds ?? []),
-      updatedAt: Date.now(),
-    })
+    const was = { number: old?.number ?? '', fileIds: old?.fileIds ?? [] }
+    await d.papers.put({ id: old?.id ?? newId(), label, ...was, ...patch(was), updatedAt: Math.max(Date.now(), (old?.updatedAt ?? 0) + 1) })
   })
+/** The picture and the paper that points to it are one step. */
+export const attachPaper = (label: string, f: Blob, name: string, d: AawaraDB = db) =>
+  addFile(f, name, d, undefined, { in: [d.papers], do: (id) => putPaper(label, (p) => ({ fileIds: [...p.fileIds, id] }), d) })

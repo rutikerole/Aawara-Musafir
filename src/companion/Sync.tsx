@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { istDate, istTime, prettyDate } from '../core/clock'
 import { cleanCode } from '../core/crypto'
-import { kvGet, kvSet } from '../core/db'
+import { kvGet, kvSet, notKept, whyNot } from '../core/db'
 import { leftStates } from '../core/publish'
 import { publishNow, type Server, serverStatus, syncNow } from '../core/sync'
 import { Top, toast } from '../ui/kit'
@@ -31,7 +31,7 @@ export function SyncView() {
         toast(`${r.pages} ${r.pages === 1 ? 'page is' : 'pages are'} on the public road.${r.waiting ? ` ${r.waiting} still waiting.` : ''}`)
       }
     } catch (e) {
-      toast(e instanceof TypeError ? 'No signal. Nothing was lost; try again later.' : (e as Error).message)
+      toast(e instanceof TypeError ? 'No signal. Nothing was lost; try again later.' : notKept(e) ? whyNot(e) : (e as Error).message)
     }
     setBusy('')
   }
@@ -75,7 +75,7 @@ export function SyncView() {
             type="button"
             className="btn wide main"
             disabled={cleanCode(typed).length !== 20}
-            onClick={() => kvSet('syncPhrase', typed)}
+            onClick={() => kvSet('syncPhrase', typed).catch((e) => toast(whyNot(e)))}
           >
             Use this phrase
           </button>
@@ -98,7 +98,7 @@ export function SyncView() {
               {busy === 'publish' ? 'Pinning it up' : 'Update the public pages'}
             </button>
           </section>
-          <button type="button" className="quiet" onClick={() => kvSet('syncPhrase', undefined)}>
+          <button type="button" className="quiet" onClick={() => kvSet('syncPhrase', undefined).catch((e) => toast(whyNot(e)))}>
             Forget the phrase on this phone
           </button>
         </>

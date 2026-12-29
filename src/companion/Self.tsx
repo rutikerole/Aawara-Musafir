@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { listsFor } from '../core/checklists'
 import { istDate, istTime, now, prettyDate } from '../core/clock'
-import { type BodyKind, db, removeRow } from '../core/db'
+import { type BodyKind, db, keep, logSleep, removeRow, whyNot } from '../core/db'
 import { inr, readMoney, TAGS } from '../core/money'
 import { Check, Sheet, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -9,14 +9,23 @@ import { toggleCheck, useChecks, useTrip } from './store'
 import { TodoList } from './Todo'
 import './now.css'
 
-export const log = async (kind: BodyKind, value: number) => {
-  await db.body.add({ at: now(), kind, value })
-  navigator.vibrate?.(15)
+/** One tap, one line. The buzz means it is on the disk; if it could not be kept, he reads why. */
+const tap = async (write: () => PromiseLike<unknown>): Promise<boolean> => {
+  try {
+    await write()
+    navigator.vibrate?.(15)
+    return true
+  } catch (e) {
+    toast(whyNot(e))
+    return false
+  }
 }
-const undoLast = async (kind: BodyKind) => {
-  const last = await db.body.where('kind').equals(kind).last()
-  if (last?.key) await removeRow('body', last.key)
-}
+export const log = (kind: BodyKind, value: number) => tap(() => keep(() => db.body.add({ at: now(), kind, value })))
+const undoLast = (kind: BodyKind) =>
+  tap(async () => {
+    const last = await db.body.where('kind').equals(kind).last()
+    if (last?.key) await removeRow('body', last.key)
+  })
 
 function Glasses({ n }: { n: number }) {
   return (
@@ -57,11 +66,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
             key={h}
             type="button"
             aria-pressed={slept && t.body.lastSleep === h}
-            onClick={async () => {
-              const mine = t.bodyRows.filter((r) => r.kind === 'sleep' && istDate(r.at) === t.today).map((r) => r.key as number)
-              await Promise.all(mine.map((k) => removeRow('body', k)))
-              await log('sleep', h)
-            }}
+            onClick={() => tap(() => logSleep(h, now(), (r) => istDate(r.at) === t.today))}
           >
             {h}
             {h === 9 ? '+' : ''}
@@ -83,7 +88,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
           e.preventDefault()
           const n = Number(amount)
           if (!(n > 0)) return amount && toast('Write what you spent, without a minus.')
-          await db.money.add({ at: now(), amount: n, tag, note: '', cash: true })
+          if (!(await tap(() => keep(() => db.money.add({ at: now(), amount: n, tag, note: '', cash: true }))))) return
           setAmount('')
           toast(`${inr(n)} on ${tag.toLowerCase()}`)
         }}
@@ -234,7 +239,7 @@ export function Money() {
                   type="button"
                   className="quiet"
                   aria-label={`Remove ${inr(m.amount)}`}
-                  onClick={() => m.key && removeRow('money', m.key)}
+                  onClick={() => tap(() => removeRow('money', m.key as number))}
                 >
                   Remove
                 </button>

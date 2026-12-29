@@ -2,7 +2,7 @@ import { Component, type ReactNode, useEffect, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
 import { duration, isNight, now, prettyDate } from '../core/clock'
-import { askToPersist, db, layBallast } from '../core/db'
+import { askToPersist, db, layBallast, notKept, whyNot } from '../core/db'
 import { rescueAll } from '../core/journal'
 import { fetchPack, packLink, savePack } from '../core/pack'
 import { stateAt } from '../core/planner'
@@ -277,6 +277,32 @@ export default function Companion() {
   )
 }
 
+/** The last net. If any tap anywhere fails to save and nobody noticed, he still reads that it was not kept. */
+function useNoSilence() {
+  useEffect(() => {
+    const f = (e: PromiseRejectionEvent) => {
+      if (!notKept(e.reason)) return
+      e.preventDefault()
+      toast(whyNot(e.reason))
+    }
+    // An open sheet covers everything else on the page, and with it the words that say "this was not kept".
+    const lift = () => {
+      const t = document.querySelector<HTMLElement>('.toast')
+      if (!t?.showPopover) return
+      t.popover = 'manual'
+      Object.assign(t.style, { top: 'auto', right: 'auto', margin: 0, overflow: 'visible' })
+      if (t.matches(':popover-open')) t.hidePopover()
+      t.showPopover()
+    }
+    addEventListener('unhandledrejection', f)
+    addEventListener('toast', lift)
+    return () => {
+      removeEventListener('unhandledrejection', f)
+      removeEventListener('toast', lift)
+    }
+  }, [])
+}
+
 function Everything({ path }: { path: string }) {
   const trip = useTripValue(() =>
     toast('The phone had lost its memory. Plan, tickets and words are back. For photos, bring back a backup.'),
@@ -285,6 +311,7 @@ function Everything({ path }: { path: string }) {
   const [quick, setQuick] = useState(false)
   const scan = useScannedTrip()
   const wrong = useWrongClock(online)
+  useNoSilence()
   const at = trip?.now ?? now()
   const night = isNight(at)
   const a = path.split('/')[1] ?? ''
@@ -293,7 +320,9 @@ function Everything({ path }: { path: string }) {
     askToPersist()
     replayTyped()
     layBallast()
-    rescueAll().then((n) => n && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`))
+    rescueAll()
+      .then((n) => n && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`))
+      .catch(() => {})
   }, [])
 
   const day = trip?.day?.type === 'trip' ? trip.day.src : trip?.line.find((m) => m.start > at)?.day

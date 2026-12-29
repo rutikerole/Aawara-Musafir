@@ -118,18 +118,51 @@ export async function kvGet<T>(k: string): Promise<T | undefined> {
   return (await db.kv.get(k))?.v as T | undefined
 }
 export async function kvSet(k: string, v: unknown) {
-  await db.kv.put({ k, v })
+  await keep(() => db.kv.put({ k, v }))
 }
 /** An expense or a log he removed is remembered as removed, so an old backup cannot bring it back. */
 export const rowSign = (r: object) => JSON.stringify({ ...r, key: 0 })
 export function removeRow(table: 'body' | 'money', key: number, d: AawaraDB = db) {
-  return d.transaction('rw', d.table(table), d.kv, async () => {
-    const r = await d.table(table).get(key)
-    if (!r) return
-    const old = ((await d.kv.get('thrown'))?.v as string[] | undefined) ?? []
-    await d.kv.put({ k: 'thrown', v: [...old, rowSign(r)].slice(-500) })
-    await d.table(table).delete(key)
-  })
+  return keep(
+    () =>
+      d.transaction('rw', d.table(table), d.kv, async () => {
+        const r = await d.table(table).get(key)
+        if (!r) return
+        await remember(d, [r])
+        await d.table(table).delete(key)
+      }),
+    d,
+  )
+}
+async function remember(d: AawaraDB, rows: object[]) {
+  const old = ((await d.kv.get('thrown'))?.v as string[] | undefined) ?? []
+  await d.kv.put({ k: 'thrown', v: [...old, ...rows.map(rowSign)].slice(-500) })
+}
+/** One night is one number. The new one replaces what he said before, in one step, so neither a kill nor a double tap leaves two. */
+export function logSleep(hours: number, at: number, sameNight: (r: BodyRow) => boolean, d: AawaraDB = db) {
+  return keep(
+    () =>
+      d.transaction('rw', d.body, d.kv, async () => {
+        const old = (await d.body.where('kind').equals('sleep').toArray()).filter(sameNight)
+        await remember(d, old)
+        await d.body.bulkDelete(old.map((r) => r.key as number))
+        await d.body.add({ at, kind: 'sleep', value: hours })
+      }),
+    d,
+  )
+}
+/** What he took back is remembered too, so an old backup cannot tick it again. */
+export function tick(id: string, on: boolean, at = Date.now(), d: AawaraDB = db) {
+  return keep(
+    () =>
+      d.transaction('rw', d.checks, d.kv, async () => {
+        if (on) return void (await d.checks.put({ id, at }))
+        await d.checks.delete(id)
+        const off = ((await d.kv.get('unticked'))?.v as Record<string, number> | undefined) ?? {}
+        await d.kv.put({ k: 'unticked', v: { ...off, [id]: at } })
+      }),
+    d,
+  )
 }
 export const loadPack = () => kvGet<TripPack>('pack')
 export const newId = () => crypto.randomUUID()
@@ -142,6 +175,49 @@ export function isQuotaError(e: unknown): boolean {
   }
   return false
 }
+
+/** Nothing fits any more, not even after giving up all that can be given up. */
+export class NoRoom extends Error {
+  constructor() {
+    super('The phone is full. This was not kept. Delete a video or two, then tap again.')
+  }
+}
+/** The file itself is no good. Its message is written for him. */
+export class BadFile extends Error {}
+
+/**
+ * Every small thing he saves goes through here: a tick, a change of plan, a ticket number, a glass of water.
+ * If the phone refuses, the room set aside on day one is given back and it is written once more.
+ * So it is kept, or this throws, and then `whyNot` has the words for him.
+ */
+export async function keep<T>(write: () => PromiseLike<T>, d: AawaraDB = db): Promise<T> {
+  // Inside a larger step that step decides: half of it must never be written a second time.
+  if (Dexie.currentTransaction) return write()
+  try {
+    return await write()
+  } catch (first) {
+    const full = isQuotaError(first)
+    const more = await dropBallast(d).catch(() => false)
+    // Room that has just been given back is not seen at once: right after a large write was refused, a tiny one is refused too.
+    for (const ms of full ? [0, 400, 1200] : more ? [0] : []) {
+      if (ms) await new Promise((r) => setTimeout(r, ms))
+      try {
+        return await write()
+      } catch {
+        /* still no room */
+      }
+    }
+    throw full ? new NoRoom() : first
+  }
+}
+/** True for everything that means: the phone did not write this down. */
+export const notKept = (e: unknown): boolean => e instanceof NoRoom || e instanceof Dexie.DexieError || isQuotaError(e)
+export const whyNot = (e: unknown): string =>
+  e instanceof NoRoom || e instanceof BadFile
+    ? e.message
+    : isQuotaError(e)
+      ? new NoRoom().message
+      : 'This was not kept. Tap again. If it goes on, close the app and open it.'
 
 /**
  * A few megabytes set aside on day one. When the phone runs out of room, this is given back

@@ -1,4 +1,5 @@
-import { type AawaraDB, db, dropBallast, type JournalRow, layBallast, newId } from './db'
+import type { Table } from 'dexie'
+import { type AawaraDB, BadFile, db, dropBallast, type FileRow, type JournalRow, layBallast, NoRoom, newId } from './db'
 import { leaveBoat } from './lifeboat'
 import type { StateCode } from './types'
 
@@ -23,7 +24,7 @@ export interface WalNote {
   voice?: JournalRow['voice']
   gone?: JournalRow['gone']
 }
-export type SaveState = 'saved' | 'saving' | 'only-in-memory' | 'words-only' | 'elsewhere'
+export type SaveState = 'saved' | 'saving' | 'only-in-memory' | 'words-only' | 'slow' | 'elsewhere'
 export const noteOf = (e: JournalRow): WalNote => ({
   id: e.id,
   text: e.text,
@@ -110,6 +111,24 @@ export function lettersLost(a: string, b: string): number {
   return a.length - i - j
 }
 
+/** A database that is stuck neither works nor fails. After this long he gets the other copy instead of a blank screen. */
+const PATIENCE = 3000
+const DEAF = Symbol('no answer')
+const soon = <T, F>(p: PromiseLike<T>, otherwise: F): Promise<T | F> => {
+  let id: ReturnType<typeof setTimeout>
+  return Promise.race([p, new Promise<F>((r) => (id = setTimeout(r, PATIENCE, otherwise)))]).finally(() => clearTimeout(id))
+}
+const fromWal = (e: JournalRow, w: WalNote): JournalRow => ({
+  ...e,
+  text: w.text,
+  title: w.title,
+  photos: w.photos ?? e.photos,
+  voice: w.voice ?? e.voice,
+  gone: w.gone ?? e.gone,
+  rev: w.rev,
+  updatedAt: w.at,
+})
+
 /** Opens a page and folds in anything a killed tab left behind: words, and photos that were still being added. */
 export async function openEntry(
   id: string,
@@ -117,26 +136,29 @@ export async function openEntry(
   states: StateCode[],
   at: number,
   d = db,
-): Promise<{ entry: JournalRow; rescued: boolean }> {
-  // If the database will not open, the page still does, from the other copy.
-  const saved = await d.journal.get(id).catch(() => undefined)
+): Promise<{ entry: JournalRow; rescued: boolean; state: SaveState }> {
+  // If the database will not open, or does not answer, the page still does, from the other copy.
+  const saved = await soon(
+    d.journal.get(id).catch(() => undefined),
+    DEAF,
+  )
   const wal = readWal(id)
+  if (saved === DEAF)
+    return { entry: wal ? fromWal(blankEntry(id, day, states, at), wal) : blankEntry(id, day, states, at), rescued: false, state: 'slow' }
   let entry = saved ?? blankEntry(id, day, states, at)
   let rescued = false
+  let state: SaveState = 'saved'
   if (wal && wal.rev > entry.rev) {
     const differs = wal.text !== entry.text || wal.title !== entry.title
-    if (differs && saved) await keepRevision(d, saved, at)
-    entry = {
-      ...entry,
-      text: wal.text,
-      title: wal.title,
-      photos: wal.photos ?? entry.photos,
-      voice: wal.voice ?? entry.voice,
-      gone: wal.gone ?? entry.gone,
-      rev: wal.rev,
-      updatedAt: wal.at,
-    }
-    await saveEntry(entry, d)
+    // On a full phone the older words cannot be put aside. The page has to open all the same, and they stay in the database.
+    let aside = true
+    if (differs && saved)
+      aside = await keepRevision(d, saved, at).then(
+        () => true,
+        () => false,
+      )
+    entry = fromWal(entry, wal)
+    state = aside ? await saveEntry(entry, d) : 'words-only'
     rescued = differs
   }
   const known = new Set([...entry.photos, ...entry.voice, ...(entry.gone ?? [])].map((f) => f.fileId))
@@ -155,9 +177,9 @@ export async function openEntry(
       voice: [...entry.voice, ...strays.filter((f) => f.type.startsWith('audio/')).map((f) => ({ fileId: f.id, seconds: 0 }))],
       rev: entry.rev + 1,
     }
-    await saveEntry(entry, d)
+    state = await saveEntry(entry, d)
   }
-  return { entry, rescued }
+  return { entry, rescued, state }
 }
 
 /** Every page that only exists in the emergency copy gets a row, even if nobody opens that day again. */
@@ -174,7 +196,12 @@ export async function rescueAll(d = db): Promise<number> {
 /** The fullest text of each page since the last version was kept, so a slow deletion is noticed as well as a sudden one. */
 const fullest = new WeakMap<AawaraDB, Map<string, JournalRow>>()
 
+/** Says where the words are now. If the disk is stuck, the write goes on behind this and lands when it can. */
 export async function saveEntry(e: JournalRow, d = db): Promise<SaveState> {
+  const s = await soon(toDisk(e, d), DEAF)
+  return s !== DEAF ? s : readWal(e.id)?.rev === e.rev ? 'slow' : 'only-in-memory'
+}
+async function toDisk(e: JournalRow, d: AawaraDB): Promise<SaveState> {
   const peaks = fullest.get(d) ?? new Map<string, JournalRow>()
   fullest.set(d, peaks)
   const write = () =>
@@ -217,29 +244,83 @@ export async function saveEntry(e: JournalRow, d = db): Promise<SaveState> {
   }
 }
 
-export class NoRoom extends Error {
-  constructor() {
-    super('The phone is full.')
+export { NoRoom } from './db'
+
+/** What has to be written together with a file, so that the file can be found again: the ticket or the paper it belongs to. */
+export interface Along {
+  in: Table[]
+  do: (id: string) => Promise<unknown>
+}
+const nap = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** The scenery of the world can be fetched again any day. A ticket cannot. */
+const giveUpWorld = async () => {
+  try {
+    if (typeof caches === 'undefined' || !(await caches.has('world'))) return false
+    const w = await caches.open('world')
+    const all = await w.keys()
+    // One by one: a cache thrown away whole keeps its room for as long as anyone still holds it.
+    for (const r of all) await w.delete(r)
+    return all.length > 0
+  } catch {
+    return false
   }
 }
 /** A photo or a ticket only comes in while there is still room to spare for words. */
-export async function addFile(blob: Blob, name: string, d = db, page?: string): Promise<string> {
-  const id = newId()
-  if (!(await layBallast(d))) throw new NoRoom()
-  try {
-    await d.files.add({
-      id,
-      name,
-      type: blob.type || 'application/octet-stream',
-      size: blob.size,
-      addedAt: Date.now(),
-      ...(page ? { page } : {}),
-      blob,
-    })
-  } catch {
-    throw new NoRoom()
+export async function addFile(file: Blob, name: string, d = db, page?: string, along?: Along): Promise<string> {
+  // A file from Drive or a cloud gallery is only a promise until its bytes are here.
+  const bytes = await file.arrayBuffer().catch(() => null)
+  if (!bytes) throw new BadFile('This file could not be read. If it lives in Drive, download it first, then add it.')
+  if (!bytes.byteLength) throw new BadFile('This file is empty. Nothing was added.')
+  const type = file.type || 'application/octet-stream'
+  const row: FileRow = {
+    id: newId(),
+    name,
+    type,
+    size: bytes.byteLength,
+    addedAt: Date.now(),
+    ...(page ? { page } : {}),
+    blob: new Blob([bytes], { type }),
   }
-  return id
+  const put = async () => {
+    if (!(await layBallast(d))) return false
+    try {
+      await d.transaction('rw', [d.files, ...(along?.in ?? [])], async () => {
+        await d.files.add(row)
+        await along?.do(row.id)
+      })
+      return true
+    } catch {
+      return false
+    }
+  }
+  if (await put()) return row.id
+  // The browser takes about ten seconds to notice the room it just got back.
+  if (await giveUpWorld())
+    for (let i = 0; i < 8; i++) {
+      await nap(1500)
+      if (await put()) return row.id
+    }
+  throw new NoRoom()
+}
+/**
+ * What is odd about a file he wants to depend on. A booking site that has logged him out sends its login page under the name
+ * ticket.pdf, and some phones keep photos in a format the browser cannot show.
+ */
+export async function oddFile(f: Blob, name = ''): Promise<string | null> {
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(name)) {
+    const head = await f
+      .slice(0, 1024)
+      .text()
+      .catch(() => '')
+    return head.includes('%PDF') ? null : 'Kept, but this is not a real PDF. Open it here, and download the ticket again if it is wrong.'
+  }
+  if (!f.type.startsWith('image/') || typeof createImageBitmap === 'undefined') return null
+  try {
+    ;(await createImageBitmap(f, { resizeWidth: 32 })).close()
+    return null
+  } catch {
+    return 'Kept, but this phone cannot show this picture. Take a screenshot of it and add that too.'
+  }
 }
 
 export const revisions = (id: string, d = db) => d.journalRevs.where('entryId').equals(id).reverse().sortBy('rev')

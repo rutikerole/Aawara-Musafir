@@ -1,10 +1,10 @@
 import { Fragment, useContext } from 'react'
 import { STATES } from '../atlas/states'
 import { prettyDate } from '../core/clock'
-import { db, kvGet } from '../core/db'
-import { addFile } from '../core/journal'
+import { db, kvGet, whyNot } from '../core/db'
+import { oddFile } from '../core/journal'
 import { permitNow } from '../core/planner'
-import { savePaper, saveTyped } from '../core/typed'
+import { attachPaper, savePaper, saveTyped, waiting } from '../core/typed'
 import type { EmergencyNumber, Permit, Rule, Source, Trouble } from '../core/types'
 import data from '../data/help.json'
 import { FileCard } from '../ui/FileView'
@@ -224,7 +224,7 @@ const PAPERS = [
 ]
 
 function PaperNo({ label, saved, phone }: { label: string; saved: string; phone: boolean }) {
-  const [v, set] = useTyped(saved)
+  const [v, set] = useTyped(waiting({ kind: 'paper', label }) ?? saved)
   return (
     <input
       className="paper-no"
@@ -235,19 +235,23 @@ function PaperNo({ label, saved, phone }: { label: string; saved: string; phone:
       autoComplete="off"
       onChange={(e) => {
         set(e.target.value)
-        saveTyped({ kind: 'paper', label, value: e.target.value, at: Date.now() }).catch(() =>
-          toast('No room left on the phone. This was not kept.'),
-        )
+        saveTyped({ kind: 'paper', label, value: e.target.value, at: Date.now() }).catch((x) => toast(whyNot(x)))
       }}
     />
   )
 }
 
+/** One wrong tap must not cost him the picture of his ID. */
+const takeOff = (label: string, id: string) =>
+  savePaper(label, (p) => ({ fileIds: p.fileIds.filter((x) => x !== id) }))
+    .then(() =>
+      toast('Taken off.', () => savePaper(label, (p) => ({ fileIds: [...new Set([...p.fileIds, id])] })).catch((e) => toast(whyNot(e)))),
+    )
+    .catch((e) => toast(whyNot(e)))
+
 export function Papers() {
   const rows = useLive(() => db.papers.toArray()) ?? []
   const synced = Boolean(useLive(() => kvGet<string>('syncPhrase')))
-  const full = () => toast('No room left on the phone. This was not kept.')
-  const save = (label: string, patch: (fileIds: string[]) => string[]) => savePaper(label, patch).catch(full)
   return (
     <main className="page">
       <Top title="My papers" up="/help" />
@@ -265,7 +269,7 @@ export function Papers() {
             <PaperNo label={label} saved={r?.number ?? ''} phone={phone} />
             {phone && r?.number && <Call number={r.number}>Call</Call>}
             {r?.fileIds.map((id) => (
-              <FileCard key={id} id={id} onRemove={() => save(label, (ids) => ids.filter((x) => x !== id))} />
+              <FileCard key={id} id={id} onRemove={() => takeOff(label, id)} />
             ))}
             {!phone && (
               <label className="btn">
@@ -279,11 +283,10 @@ export function Papers() {
                     e.target.value = ''
                     if (!f) return
                     try {
-                      const id = await addFile(f, f.name)
-                      await save(label, (ids) => [...ids, id])
-                      toast('Kept on this phone.')
-                    } catch {
-                      toast('No room left on the phone.')
+                      await attachPaper(label, f, f.name)
+                      toast((await oddFile(f, f.name)) ?? 'Kept on this phone.')
+                    } catch (x) {
+                      toast(whyNot(x))
                     }
                   }}
                 />

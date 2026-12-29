@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
 import { duration, prettyDate } from '../core/clock'
-import type { TicketRow, TicketStatus } from '../core/db'
-import { addFile } from '../core/journal'
+import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
+import { oddFile } from '../core/journal'
 import { leaves, legOf, optionName, setOption, strays } from '../core/planner'
-import { moveTicket, saveTicket, type TicketFor } from '../core/tickets'
-import { saveTyped } from '../core/typed'
+import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
+import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
 import { shareOrSave, Top, toast, useTyped } from '../ui/kit'
 import { link } from '../ui/router'
@@ -63,6 +63,10 @@ function useStrays() {
   const inPlan = new Set(t.bookings.map((b) => b.leg.id))
   return strays(t.tickets, inPlan).filter((x) => x.date >= t.today)
 }
+const sayWhy = (e: unknown) => {
+  toast(whyNot(e))
+  return false
+}
 const strayFor = (x: TicketRow): TicketFor => ({ legId: x.legId ?? '', option: x.option, title: x.title, date: x.date })
 function Stray({ x }: { x: TicketRow }) {
   const { pack } = useTrip()
@@ -70,8 +74,8 @@ function Stray({ x }: { x: TicketRow }) {
   const o = leg && [leg.primary, ...leg.planB][x.option]
   const cancelled = () =>
     saveTicket(strayFor(x), { status: 'cancelled' })
-      .then(() => toast('Marked as cancelled.', () => saveTicket(strayFor(x), { status: x.status })))
-      .catch(() => toast('No room left on the phone. Free some space and try again.'))
+      .then(() => toast('Marked as cancelled.', () => saveTicket(strayFor(x), { status: x.status }).catch(sayWhy)))
+      .catch(sayWhy)
   return (
     <section className="block warn-block">
       <p>
@@ -224,11 +228,12 @@ export function Ticket({ legId }: { legId: string }) {
     )
   const all = [b.leg.primary, ...b.leg.planB]
   const me = ticketFor(b)
-  const full = () => toast('No room left on the phone. Free some space and try again.')
-  const save = (patch: Parameters<typeof saveTicket>[1]) => saveTicket(me, patch).catch(full)
+  const save = (patch: Parameters<typeof saveTicket>[1]) => saveTicket(me, patch).then(() => true, sayWhy)
   const putBack = (id: string) => save((x) => ({ files: [...new Set([...x.files, id])], gone: (x.gone ?? []).filter((f) => f !== id) }))
   const type = (field: 'pnr' | 'note' | 'status', value: string) =>
-    saveTyped({ kind: 'ticket', of: me, field, value, at: Date.now() }).catch(full)
+    saveTyped({ kind: 'ticket', of: me, field, value, at: Date.now() }).catch(sayWhy)
+  /** Typed, but the phone had no room for it yet. He sees what he typed, not what the database still says. */
+  const shown = (field: 'pnr' | 'note') => waiting({ kind: 'ticket', of: me, field }) ?? b.ticket?.[field] ?? ''
   /** One truth: the train he booked is the train the whole plan uses, and the paper goes with it. */
   const booked = async (i: number) => {
     const typedHere =
@@ -236,11 +241,11 @@ export function Ticket({ legId }: { legId: string }) {
     try {
       if (typedHere) await moveTicket(me, ticketFor(b, i))
       else await saveTicket(ticketFor(b, i), { status: 'booked', date: ticketFor(b, i).date })
-      await setOps(setOption(t.ops, b.leg.id, i, t.plan.later[b.leg.id] ?? 0))
+      if (!(await setOps(setOption(t.ops, b.leg.id, i, t.plan.later[b.leg.id] ?? 0)))) return
       toast('The whole plan now uses this one.')
       scrollTo({ top: 0 })
-    } catch {
-      full()
+    } catch (e) {
+      sayWhy(e)
     }
   }
   return (
@@ -268,10 +273,10 @@ export function Ticket({ legId }: { legId: string }) {
             <FileCard key={id} id={id} />
           ))}
           <div className="row wrap">
-            <button type="button" className="btn" onClick={() => saveTicket(ticketFor(b, o.option), { status: 'cancelled' }).catch(full)}>
+            <button type="button" className="btn" onClick={() => saveTicket(ticketFor(b, o.option), { status: 'cancelled' }).catch(sayWhy)}>
               I cancelled it
             </button>
-            <button type="button" className="btn" onClick={() => moveTicket(ticketFor(b, o.option), me).catch(full)}>
+            <button type="button" className="btn" onClick={() => moveTicket(ticketFor(b, o.option), me).catch(sayWhy)}>
               It is really for {b.option.number ?? 'this one'}
             </button>
           </div>
@@ -282,8 +287,8 @@ export function Ticket({ legId }: { legId: string }) {
           key={id}
           id={id}
           onRemove={async () => {
-            await save((x) => ({ files: x.files.filter((f) => f !== id), gone: [...new Set([...(x.gone ?? []), id])] }))
-            toast('Taken off this ticket.', () => putBack(id))
+            if (await save((x) => ({ files: x.files.filter((f) => f !== id), gone: [...new Set([...(x.gone ?? []), id])] })))
+              toast('Taken off this ticket.', () => putBack(id))
           }}
         />
       ))}
@@ -312,18 +317,15 @@ export function Ticket({ legId }: { legId: string }) {
             e.target.value = ''
             if (!files.length) return
             setBusy(true)
-            try {
-              for (const f of files) {
-                const id = await addFile(f, f.name)
-                await saveTicket(me, (x) => ({
-                  files: [...x.files, id],
-                  ...(x.status === 'to-book' || x.status === 'cancelled' ? { status: 'booked', date: b.date } : {}),
-                }))
+            let say = 'Saved on this phone. It opens without signal.'
+            for (const f of files)
+              try {
+                await attachTicket(me, f, f.name)
+                say = (await oddFile(f, f.name)) ?? say
+              } catch (x) {
+                say = `${f.name}: ${whyNot(x)}`
               }
-              toast('Saved on this phone. It opens without signal.')
-            } catch {
-              full()
-            }
+            toast(say)
             setBusy(false)
           }}
         />
@@ -335,8 +337,8 @@ export function Ticket({ legId }: { legId: string }) {
           </button>
         ))}
       </fieldset>
-      <Typed key={`p${me.option}`} label="PNR or booking number" caps value={b.ticket?.pnr ?? ''} onSave={(v) => type('pnr', v)} />
-      <Typed key={`n${me.option}`} label="Coach, seat, anything" value={b.ticket?.note ?? ''} onSave={(v) => type('note', v)} />
+      <Typed key={`p${me.option}`} label="PNR or booking number" caps value={shown('pnr')} onSave={(v) => type('pnr', v)} />
+      <Typed key={`n${me.option}`} label="Coach, seat, anything" value={shown('note')} onSave={(v) => type('note', v)} />
       {b.status === 'waitlisted' && (
         <p className="block warn">
           A waitlisted online ticket that does not clear is cancelled by itself and the money comes back. You may not board with it. Book

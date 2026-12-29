@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react
 import { type BackupCheck, backupName, makeBackup, openBackup, restore } from '../core/backup'
 import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
-import { askToPersist, db, kvGet, kvSet, storageRoom } from '../core/db'
+import { askToPersist, db, kvGet, kvSet, storageRoom, whyNot } from '../core/db'
 import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
 import { readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
@@ -175,8 +175,9 @@ export function Keep() {
           try {
             const r = await shareOrSave(await makeBackup(code || null), backupName(now()), 'Aawara backup')
             if (r !== 'cancelled') {
-              await kvSet('backupAt', now())
-              toast(r === 'shared' ? 'Sent. Now it lives in two places.' : 'Saved to Downloads.')
+              // The file is out. That the phone has no room to note the date does not change that.
+              await kvSet('backupAt', Date.now()).catch(() => {})
+              toast(r === 'shared' ? 'Sent. Now it lives in two places.' : 'Saved to Downloads. Now send it to someone, or to your Drive.')
             }
           } catch {
             toast('The backup could not be made. Free some space and try again.')
@@ -196,14 +197,14 @@ export function Keep() {
           <>
             <p className="code">{code}</p>
             <p>Copy this onto paper. Without it a locked backup cannot be opened by anyone, you included.</p>
-            <button type="button" className="quiet" onClick={() => db.kv.delete('recovery')}>
+            <button type="button" className="quiet" onClick={() => db.kv.delete('recovery').catch((e) => toast(whyNot(e)))}>
               Stop locking
             </button>
           </>
         ) : (
           <>
             <p>A backup holds your tickets, papers and drafts. Lock it if you send it through anyone else.</p>
-            <button type="button" className="btn wide" onClick={() => kvSet('recovery', newRecoveryCode())}>
+            <button type="button" className="btn wide" onClick={() => kvSet('recovery', newRecoveryCode()).catch((e) => toast(whyNot(e)))}>
               Make a recovery code
             </button>
           </>

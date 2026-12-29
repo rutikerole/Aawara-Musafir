@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { daysBetween, prettyDate } from '../core/clock'
-import { db, type JournalRow } from '../core/db'
-import { addFile, holdPage, keepRevision, noteOf, openEntry, revisions, type SaveState, saveEntry, writeWal } from '../core/journal'
+import { db, type JournalRow, keep, layBallast, NoRoom, whyNot } from '../core/db'
+import {
+  addFile,
+  holdPage,
+  keepRevision,
+  noteOf,
+  oddFile,
+  openEntry,
+  revisions,
+  type SaveState,
+  saveEntry,
+  writeWal,
+} from '../core/journal'
 import { mayPublish, privacyWarnings } from '../core/publish'
 import type { StateCode } from '../core/types'
 import { FileImg, useFileUrl } from '../ui/FileView'
@@ -155,50 +166,86 @@ function Voice({ id, seconds, onRemove }: { id: string; seconds: number; onRemov
   )
 }
 
-function Recorder({ page, onSaved }: { page: string; onSaved: (fileId: string, seconds: number) => void }) {
+const NO_MIC: Record<string, string> = {
+  NotFoundError: 'This phone has no microphone I can use.',
+  NotReadableError: 'Another app is using the microphone. End the call or close it, then tap Speak again.',
+  NoRoom: 'The phone is full, so nothing was recorded. Delete a video or two first.',
+}
+type WhatPage = { id: string; day: number; states: StateCode[] }
+function Recorder({ page }: { page: WhatPage }) {
   const rec = useRef<{ r: MediaRecorder; at: number } | null>(null)
+  const here = useRef(true)
   const [secs, setSecs] = useState<number | null>(null)
   useEffect(() => {
     if (secs === null) return
     const id = setInterval(() => rec.current && setSecs(Math.round((Date.now() - rec.current.at) / 1000)), 500)
     return () => clearInterval(id)
   }, [secs])
-  useEffect(() => () => rec.current?.r.stop(), [])
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+      if (rec.current?.r.state === 'recording') rec.current.r.stop()
+    }
+  }, [])
   if (typeof MediaRecorder === 'undefined') return null
   const start = async () => {
     try {
+      if (!(await layBallast())) throw new NoRoom()
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const hush = () => {
+        for (const tr of stream.getTracks()) tr.stop()
+      }
+      // He walked away while the phone was still asking. The microphone must not stay open behind his back.
+      if (!here.current) return hush()
       const r = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 })
       const at = Date.now()
       const id = crypto.randomUUID()
       const parts: Blob[] = []
-      let kept = false
+      let kept = 0
+      let full = false
       // Written to disk every few seconds, so a call or a dead battery costs seconds, not the story.
-      r.ondataavailable = async (e) => {
-        if (!e.data.size) return
-        parts.push(e.data)
-        const blob = new Blob(parts, { type: r.mimeType })
-        try {
-          await db.files.put({ id, name: 'voice', type: r.mimeType, size: blob.size, addedAt: at, page, blob })
-          if (parts.length === 1) onSaved(id, 0)
-          kept = true
-        } catch {
-          toast(kept ? 'No room for more recording. What you said so far is kept.' : 'No room for a recording.')
-          if (r.state === 'recording') r.stop()
+      // One write at a time: a slow phone writes less often, but never falls behind.
+      let writing: Promise<void> | null = null
+      const write = async () => {
+        while (kept < parts.length && !full) {
+          const n = parts.length
+          const blob = new Blob(parts, { type: r.mimeType })
+          try {
+            await db.files.put({ id, name: 'voice', type: r.mimeType, size: blob.size, addedAt: at, page: page.id, blob })
+            if (!kept) land(page, id, 0)
+            kept = n
+          } catch {
+            full = true
+            toast(kept ? 'No room for more recording. What you said so far is kept.' : 'No room for a recording. Nothing was kept.')
+            if (r.state === 'recording') r.stop()
+          }
         }
+        writing = null
       }
-      r.onstop = () => {
-        for (const tr of stream.getTracks()) tr.stop()
+      const save = () => {
+        writing ??= write()
+        return writing
+      }
+      r.ondataavailable = (e) => {
+        if (e.data.size) parts.push(e.data)
+        save()
+      }
+      r.onstop = async () => {
+        hush()
         const s = Math.max(1, Math.round((Date.now() - at) / 1000))
-        setTimeout(() => kept && onSaved(id, s), 80)
         rec.current = null
         setSecs(null)
+        await save()
+        if (kept) await land(page, id, s)
+        else if (!full) toast('Nothing was recorded. Tap Speak and try again.')
       }
       r.start(4000)
       rec.current = { r, at }
       setSecs(0)
-    } catch {
-      toast('The microphone is not allowed. Turn it on in the browser settings.')
+    } catch (e) {
+      const why = e instanceof NoRoom ? 'NoRoom' : (e as Error).name
+      toast(NO_MIC[why] ?? 'The microphone is not allowed. Tap the lock beside the address, then Permissions, and allow it.')
     }
   }
   return secs === null ? (
@@ -217,31 +264,70 @@ const SAID: Record<SaveState, string> = {
   saving: 'Saving',
   'words-only': 'The phone is full. Your words are safe, new photos are not.',
   'only-in-memory': 'NOT SAVED. The phone is full. Copy your words out now.',
+  slow: 'Your words are safe. The phone is slow right now, so wait with photos.',
   elsewhere: 'Saved. The other text is under Older versions.',
 }
 
 // ---------- photos on their way in ----------
 // Shrinking takes seconds on a phone. If he leaves the page meanwhile, the photos still have to land on it.
 const coming = new Map<string, number>()
-const openPages = new Map<string, (fileId: string) => void>()
+// The number is also kept outside this tab: if the phone closes the app halfway, he is told which page to look at.
+const openPages = new Map<string, (fileId: string, seconds?: number) => void>()
+const COMING = 'aawara.coming.'
 const tellComing = () => window.dispatchEvent(new Event('photos-coming'))
-async function bringPhotos(p: { id: string; day: number; states: StateCode[] }, files: File[]) {
+const note = (id: string, n: number) => {
+  try {
+    if (n > 0) localStorage.setItem(COMING + id, String(n))
+    else localStorage.removeItem(COMING + id)
+  } catch {
+    /* then he is not told, but nothing else depends on it */
+  }
+}
+/** A photo or a recording finds its page, whether the page is on the screen or not. */
+async function land(p: WhatPage, fileId: string, seconds?: number) {
+  const open = openPages.get(p.id)
+  if (open) return open(fileId, seconds)
+  const { entry } = await openEntry(p.id, p.day, p.states, Date.now())
+  if (!seconds || !entry.voice.some((v) => v.fileId === fileId && v.seconds !== seconds)) return
+  await saveEntry({ ...entry, voice: entry.voice.map((v) => (v.fileId === fileId ? { ...v, seconds } : v)), rev: entry.rev + 1 })
+}
+async function bringPhotos(p: WhatPage, files: File[]) {
   const count = (n: number) => {
-    coming.set(p.id, Math.max(0, (coming.get(p.id) ?? 0) + n))
+    const left = Math.max(0, (coming.get(p.id) ?? 0) + n)
+    coming.set(p.id, left)
+    note(p.id, left)
     tellComing()
   }
   count(files.length)
-  for (const f of files) {
+  for (const [i, f] of files.entries()) {
+    const which = files.length > 1 ? `Photo ${i + 1} of ${files.length}` : 'This photo'
     try {
-      const fileId = await addFile(await shrinkPhoto(f), 'photo.jpg', db, p.id)
-      const land = openPages.get(p.id)
-      if (land) land(fileId)
-      else await openEntry(p.id, p.day, p.states, Date.now())
-    } catch {
-      toast('The phone is full. This photo was not kept. Your words are safe.')
+      const small = await shrinkPhoto(f)
+      const id = await addFile(small, small === f ? f.name : 'photo.jpg', db, p.id)
+      await land(p, id)
+      const odd = small === f ? await oddFile(f, f.name) : null
+      if (odd) toast(odd)
+    } catch (e) {
+      toast(e instanceof NoRoom ? `The phone is full. ${which} was not kept. Your words are safe.` : `${which}: ${whyNot(e)}`)
     }
     count(-1)
   }
+}
+/** Photos that were on their way when the phone closed the app. Nobody is carrying them any more. */
+function useLostPhotos(id: string): [number, () => void] {
+  const [n, set] = useState(0)
+  useEffect(() => {
+    try {
+      if (!coming.get(id)) set(Number(localStorage.getItem(COMING + id) ?? 0))
+    } catch {
+      /* no second place on this phone */
+    }
+  }, [id])
+  const seen = () => {
+    if (!coming.get(id)) note(id, 0)
+    set(0)
+  }
+  return [n, seen]
 }
 function useComing(id: string) {
   const [n, set] = useState(coming.get(id) ?? 0)
@@ -267,6 +353,7 @@ export function Page({ date }: { date: string }) {
   const [away, setAway] = useState(false)
   const [turn, setTurn] = useState(0)
   const loading = useComing(date)
+  const [lost, seenLost] = useLostPhotos(date)
   const mine = useRef(false)
   const cur = useRef<JournalRow | null>(null)
   const timer = useRef(0)
@@ -283,12 +370,19 @@ export function Page({ date }: { date: string }) {
       openPages.delete(date)
       setAway(true)
     })
-    openEntry(date, daysBetween(t.pack.startDate, date) + 1, states, Date.now()).then(({ entry: e, rescued }) => {
+    openEntry(date, daysBetween(t.pack.startDate, date) + 1, states, Date.now()).then(({ entry: e, rescued, state }) => {
       if (!on) return
       cur.current = e
       setEntry(e)
+      setSave(state)
       setAway(false)
-      if (mine.current) openPages.set(date, (fileId) => change({ photos: [...(cur.current?.photos ?? []), { fileId, caption: '' }] }, true))
+      if (mine.current)
+        openPages.set(date, (fileId, seconds) => {
+          const { photos = [], voice = [] } = cur.current ?? {}
+          if (seconds === undefined) return change({ photos: [...photos, { fileId, caption: '' }] }, true)
+          const there = voice.some((x) => x.fileId === fileId)
+          change({ voice: there ? voice.map((x) => (x.fileId === fileId ? { ...x, seconds } : x)) : [...voice, { fileId, seconds }] }, true)
+        })
       if (rescued) toast('Brought back what you were writing.')
       if (e.text && date !== t.today) setReading(true)
     })
@@ -305,6 +399,7 @@ export function Page({ date }: { date: string }) {
     if (!e || !mine.current) return
     const s = await saveEntry(e)
     setSave(s)
+    if (s === 'slow') timer.current = window.setTimeout(flush, 3000)
     // Something newer was already there: show that, and keep writing on top of it.
     if (s === 'elsewhere') {
       const { entry: now } = await openEntry(e.id, e.day, e.states, Date.now())
@@ -321,7 +416,8 @@ export function Page({ date }: { date: string }) {
       cur.current = next
       setEntry(next)
       const held = writeWal(noteOf(next))
-      setSave((s) => (held ? (s === 'only-in-memory' ? 'saving' : s === 'words-only' ? s : 'saving') : s))
+      // Until the disk has answered, only the second copy may say that something is safe.
+      setSave((s) => (s === (held ? 'words-only' : 'only-in-memory') ? s : 'saving'))
       clearTimeout(timer.current)
       if (atOnce) return flush()
       timer.current = window.setTimeout(flush, 350)
@@ -492,6 +588,18 @@ export function Page({ date }: { date: string }) {
       {entry.voice.map((v) => (
         <Voice key={v.fileId} id={v.fileId} seconds={v.seconds} onRemove={() => takeOff(v.fileId)} />
       ))}
+      {lost > 0 && !loading && (
+        <section className="block">
+          <p>
+            <b>{lost === 1 ? 'One photo' : `${lost} photos`} did not arrive.</b> The app was closed while{' '}
+            {lost === 1 ? 'it was' : 'they were'} coming in. Look which ones are missing above and add them again. They are still in your
+            gallery.
+          </p>
+          <button type="button" className="btn" onClick={seenLost}>
+            I have looked
+          </button>
+        </section>
+      )}
       {loading > 0 && (
         <p className="save sv-saving" role="status">
           {loading === 1 ? 'One photo is coming in' : `${loading} photos are coming in`}. You can go on writing, or leave.
@@ -511,20 +619,7 @@ export function Page({ date }: { date: string }) {
             }}
           />
         </label>
-        <Recorder
-          page={date}
-          onSaved={(fileId, seconds) => {
-            const v = cur.current?.voice ?? []
-            change(
-              {
-                voice: v.some((x) => x.fileId === fileId)
-                  ? v.map((x) => (x.fileId === fileId ? { ...x, seconds } : x))
-                  : [...v, { fileId, seconds }],
-              },
-              true,
-            )
-          }}
-        />
+        <Recorder page={page} />
         <button type="button" className="btn" onClick={() => setOld(true)}>
           Older versions
         </button>
@@ -548,7 +643,11 @@ export function Page({ date }: { date: string }) {
                   className="quiet"
                   onClick={async () => {
                     if (!confirm('Delete this for good? It cannot come back.')) return
-                    await db.files.delete(g.fileId)
+                    try {
+                      await db.files.delete(g.fileId)
+                    } catch (e) {
+                      return toast(whyNot(e))
+                    }
                     change({ gone: (entry.gone ?? []).filter((x) => x.fileId !== g.fileId) }, true)
                   }}
                 >
@@ -564,8 +663,13 @@ export function Page({ date }: { date: string }) {
           id={entry.id}
           onClose={() => setOld(false)}
           onPick={async (text, title) => {
-            await keepRevision(db, entry, Date.now()).catch(() => {})
+            try {
+              await keep(() => keepRevision(db, entry, Date.now()))
+            } catch {
+              return toast('The phone is full, so nothing was changed. What is on the page now would have been lost.')
+            }
             change({ text, title }, true)
+            toast('Brought back. The other text is kept too.')
           }}
         />
       )}
@@ -588,7 +692,6 @@ function Versions({ id, onClose, onPick }: { id: string; onClose: () => void; on
             onClick={() => {
               onPick(r.text, r.title)
               onClose()
-              toast('Brought back. The other text is kept too.')
             }}
           >
             Bring this back
