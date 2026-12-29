@@ -990,21 +990,21 @@
   {
     "id": "wb-3",
     "state": "WB",
-    "place": "North Kolkata tram",
-    "title": "A tram, for once in a hurry",
-    "alt": "A yellow and maroon tram blurs past, and bright theatre posters show through the gap between its cars.",
+    "place": "Galiff Street tram, Kolkata",
+    "title": "Leaves when the driver is ready",
+    "alt": "A tram driver in a khaki shirt and glasses stands in the open door of a battered bright yellow tram.",
     "w": 2200,
-    "h": 1424,
+    "h": 1524,
     "focal": [
-      0.35,
-      0.43
+      0.66,
+      0.4
     ],
-    "author": "Dey.sandip",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Jatra_Posters_and_a_Tram.JPG",
-    "taken": "2013-02"
+    "author": "Paul Hamilton",
+    "authorUrl": "https://www.flickr.com/people/8306673@N02",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Tram_Driver_(14660251280)_(2).jpg",
+    "taken": "2014-02"
   },
   {
     "id": "sk-1",
