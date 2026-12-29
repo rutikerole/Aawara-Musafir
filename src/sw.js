@@ -180,7 +180,8 @@ self.addEventListener('fetch', (e) => {
       const hit = (await caches.match(u.pathname, { cacheName: C })) ?? (key && (await caches.match(key, { cacheName: W })))
       if (hit) return hit
       // Asked for by its marked name, so the browser's own week-old copy cannot answer.
-      const r = await fetch(key ?? e.request)
+      // If the page no longer wants it, the download stops too: on a slow line every byte belongs to what he looks at now.
+      const r = await fetch(key ?? e.request, { signal: e.request.signal })
       if (r.status === 200 && key) {
         const copy = r.clone()
         e.waitUntil(
