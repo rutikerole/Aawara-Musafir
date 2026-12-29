@@ -39,3 +39,5 @@ Read this before every round of work.
 - **Test the sentence, not only the plan.** The plan was right and the first screen was still silent. A second simulator now asks: would he be told?
 - **A new test that passes at once has proved nothing.** Run it against the old code first. This one failed there on almost every journey.
 - **When everything fails at once, look at the machine.** Eight tests broke because the laptop battery fell under 15% and the site rightly went into its light version.
+- **Do not crop a picture until its caption lies.** On wide screens a tall photograph now stands beside him in its own shape. That also looks better than filling the screen.
+- **A moment on a clock is a moment missed.** The taxi, the sneeze and the tide follow the thumb now.

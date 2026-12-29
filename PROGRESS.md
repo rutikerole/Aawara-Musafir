@@ -40,9 +40,9 @@ See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go
 
    Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. The planner now follows where he really is (`whereAt`, `nightAt` in `src/core/planner.ts`), and `tests/unit/anywhere.test.ts` breaks every journey in every way. **The world side of round 2 is answered:** every place has an event of its own, borders are one clean cut, up to three photographs a state, captions keep off him, credits and the light version are fixed, the map goes country, day, street.
 
-   **Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: report still open.
+   **Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: first ten seconds 8.5, originality 9, 3D and motion 8, photography 7.5 (9 on a phone, 6 on wide screens), speed 7.
 
-   **Fixed since, not yet scored again:** the nine serious faults of the tired traveller (`tests/unit/first-screen.test.ts` steps through every breakdown), all train times (read on the railway's own page, see below), START-HERE rewritten with stations and classes. **Next: read the world report, fix it, then round 4 with new critics.**
+   **Fixed since, not yet scored again:** the nine serious faults of the tired traveller (`tests/unit/first-screen.test.ts` steps through every breakdown), all train times (read on the railway's own page, see below), START-HERE rewritten with stations and classes. The world report is answered too: pictures keep their shape, small copies first on a slow line, no train leaves its state, new moments in Assam, Karnataka and Goa. Left open from it: every state keeps the same beat (title, scene, pictures); four places share a burst of birds; Manipur's lake edge on wide screens. **Next: round 4 with new critics.**
 2. Fix the weakest thing after each round, write the lesson down.
 3. Final `START-HERE.md`.
 

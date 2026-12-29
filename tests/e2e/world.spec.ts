@@ -174,9 +174,9 @@ test('a phone about to die gets the light version, and a charging one does not',
   await expect(page.locator('.low')).toBeVisible()
 })
 
-test('on a slow line the small photographs come first, and a tap shows one uncut', async ({ page }) => {
+test('on a slow line the small photographs come first, and a tap shows one uncut', async ({ page, context }) => {
   const asked: string[] = []
-  await page.route('**/photos/*.webp', async (r) => {
+  await context.route(/\/photos\/.*\.webp/, async (r) => {
     asked.push(new URL(r.request().url()).pathname)
     await new Promise((s) => setTimeout(s, 900))
     await r.continue().catch(() => {})

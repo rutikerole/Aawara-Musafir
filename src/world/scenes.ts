@@ -2328,7 +2328,7 @@ export const SCENES: Record<StateCode, Scene> = {
       (q) => {
         q.place(0, 0, 0, 0, 1.45)
           .cut(
-            key,
+            deep,
             0,
             0,
             0,
