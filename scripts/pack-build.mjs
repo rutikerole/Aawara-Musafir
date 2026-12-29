@@ -134,7 +134,7 @@ const lateWords = (x) => {
 days = lateWords(days)
 legs = lateWords(legs)
 cuts = lateWords(cuts)
-if (rules) rules.permits = lateWords(rules.permits)
+if (rules) for (const k of ['permits', 'advisories']) rules[k] = lateWords(rules[k])
 for (const k of ['problems', 'couldNotVerify']) if (mine[k]) mine[k] = lateWords(mine[k])
 // Two clock times beat a number of minutes that somebody wrote down beside them.
 const clock = (t) => +t.slice(0, 2) * 60 + +t.slice(3)

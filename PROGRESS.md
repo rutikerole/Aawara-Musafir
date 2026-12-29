@@ -55,17 +55,17 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 
 **World**
 
-- [ ] W1 Speed on a slowed mid-range phone and a thin line, and a lighter version that is still beautiful.
-- [ ] W2 Every photograph looked at in every crop; weak, wrong or repeated ones replaced.
-- [ ] W3 Every state keeps the same beat: title, scene, three pictures, exit.
-- [ ] W4 Four places share one burst of birds; two share a train on a viaduct; two share green rows and an orange sun.
-- [ ] W5 The lake that ends in a straight edge on wide screens.
-- [ ] W6 First ten seconds on a thin line: no words for sixteen seconds (round 4 gave 9 on a normal line, about 6 there).
-- [ ] W7 On wide and lying screens a famous dome is cut off, captions cover pictures, upright photographs fill only a part.
-- [ ] W8 Four states have a place but no event to retell; one more event is too small to see.
-- [ ] W9 The next pictures come in the wrong order after a far jump.
-- [ ] W10 On a very small phone the title hides the landmark, and the light version's button covers photo titles on a laptop.
-- [ ] W11 He stands on part of two photographs.
+- [x] W1 Speed on a slowed mid-range phone and a thin line, and a lighter version that is still beautiful.
+- [x] W2 Every photograph looked at in every crop; weak, wrong or repeated ones replaced.
+- [x] W3 Every state keeps the same beat: title, scene, three pictures, exit.
+- [x] W4 Four places share one burst of birds; two share a train on a viaduct; two share green rows and an orange sun.
+- [x] W5 The lake that ends in a straight edge on wide screens.
+- [x] W6 First ten seconds on a thin line: no words for sixteen seconds (round 4 gave 9 on a normal line, about 6 there).
+- [x] W7 On wide and lying screens a famous dome is cut off, captions cover pictures, upright photographs fill only a part.
+- [x] W8 Four states have a place but no event to retell; one more event is too small to see.
+- [x] W9 The next pictures come in the wrong order after a far jump.
+- [x] W10 On a very small phone the title hides the landmark, and the light version's button covers photo titles on a laptop.
+- [x] W11 He stands on part of two photographs.
 
 **Found by living the days in a browser (all fixed)**
 
@@ -82,6 +82,20 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] L11 Sentences that were true only on the evening they were written ("book tonight", "opened today").
 - [x] L12 The first screen waited a third of a second for nothing.
 - [x] L13 A photo this phone cannot draw showed as a broken picture. Now it says that the file is kept.
+
+**Round 5, tired traveller**
+
+- [x] C1 A journey of two trains with a night between: the second train was missing from "Next", without an alarm, and the state was the wrong one.
+- [x] C2 Missing that second train offered ways from the first town. Now only what leaves from where he is, or what he types in.
+- [x] C3 After dropping a state the night train's page told him to sleep past his new stop. No alarm can ring after the arrival any more, in any plan (tested on every repair of every day).
+- [x] C4 After a late landing the taxi step was gone, and "wash and eat" stood where "sleep" belongs.
+- [x] C5 A spare ticket stayed on the to-do list after the first train had left with him.
+- [x] C6 "Best way on" could be a train that was full. It says so now, and a ticket he holds comes first.
+- [x] C7 The day map did not name the town he stands in, cut a name at the edge, and had him asleep at the station.
+- [x] C8 No streets for the town of a change.
+- [x] C9 A headline of seven lines, "Book" without the place it leaves from, "Show my ticket" without a ticket, chores after coming home.
+- [x] C10 The very first visit on a thin line had no words for five seconds.
+- [x] C11 One spare train was called "your seat" although it was waitlisted too.
 
 **Only the traveller**
 
@@ -106,9 +120,13 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 
 Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. The planner now follows where he really is (`whereAt`, `nightAt` in `src/core/planner.ts`), and `tests/unit/anywhere.test.ts` breaks every journey in every way. **The world side of round 2 is answered:** every place has an event of its own, borders are one clean cut, up to three photographs a state, captions keep off him, credits and the light version are fixed, the map goes country, day, street.
 
+**Round 4 (30 December, three new critics; the world critic had seen earlier scores).** World: first ten seconds 9 (about 6 on a thin line), originality 9, 3D and motion 8.5, photography 7.5, speed 8. Tired traveller: as planned 8.5, after a breakdown 6.5, overall 7.5; map far 8, close 5; reliability 8.5; first ten seconds of `/go` 8.5; speed 9. Truth: trip data 8.5, honesty 8.5, START-HERE 6.5.
+
+**Round 5 (30 December, new critics who saw no earlier score).** Tired traveller: as planned 9, after a breakdown 6.5, overall 7.5; map far 8, close 8.5; reliability 9.5; first ten seconds of `/go` 8.5; speed 8.5. All its faults are C1 to C11 above. Truth and world: running.
+
 **Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: first ten seconds 8.5, originality 9, 3D and motion 8, photography 7.5 (9 on a phone, 6 on wide screens), speed 7.
 
-**Fixed since, not yet scored again:** the nine serious faults of the tired traveller (`tests/unit/first-screen.test.ts` steps through every breakdown), all train times (read on the railway's own page, see below), START-HERE rewritten with stations and classes. The world report is answered too: pictures keep their shape, small copies first on a slow line, no train leaves its state, new moments in Assam, Karnataka and Goa. Left open from it: every state keeps the same beat (title, scene, pictures); four places share a burst of birds; Manipur's lake edge on wide screens. **Next: round 4 with new critics.**
+**Fixed since, not yet scored again:** the nine serious faults of the tired traveller (`tests/unit/first-screen.test.ts` steps through every breakdown), all train times (read on the railway's own page, see below), START-HERE rewritten with stations and classes. The world report is answered too: pictures keep their shape, small copies first on a slow line, no train leaves its state, new moments in Assam, Karnataka and Goa. Left open from it: every state keeps the same beat (title, scene, pictures); four places share a burst of birds; Manipur's lake edge on wide screens.
 Photos: 91 in `public/photos`, made by `node scripts/photos.mjs build -` from `raw-a.json` and `raw-b.json`. Originals are in `.cache` (not in git); `fetch` gets them again.
 
 ## Tell the traveller at the end
