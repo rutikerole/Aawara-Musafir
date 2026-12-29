@@ -110,6 +110,30 @@ for (const [w, h] of [
           wrong.push(`${got.of}: slip ends at ${slip.bottom | 0}, his hat is at ${him.top | 0}`)
         if (him.bottom > h) wrong.push(`${got.of}: his feet are at ${him.bottom | 0}`)
       }
+      // Some names come later and some scenes move under them, so the whole time a name can be read is looked at too.
+      for (let i = 0; i < 28; i++) {
+        const more = await page.evaluate(async (n) => {
+          type W = { __world: { to(p: number, j: boolean): void; him: { left: number; right: number; top: number; bottom: number } } }
+          const world = (window as never as W).__world
+          const out: string[] = []
+          for (const u of [0.1, 0.27, 0.33, 0.39]) {
+            window.scrollTo(0, (n + u) * innerHeight * 4)
+            world.to(n + u, true)
+            for (let k = 0; k < 4; k++) await new Promise((r) => requestAnimationFrame(r))
+            if (Number(getComputedStyle(document.querySelector('.arrive') as Element).opacity) < 0.3) continue
+            const him = world.him
+            for (const q of ['.slip', '.arrive .own']) {
+              const r = document.createRange()
+              r.selectNodeContents(document.querySelector(q) as Element)
+              const b = q === '.slip' ? (document.querySelector(q) as Element).getBoundingClientRect() : r.getBoundingClientRect()
+              if (him.left < b.right && him.right > b.left && him.top < b.bottom && him.bottom > b.top)
+                out.push(`state ${n} at ${u}: ${q} ends at ${b.bottom | 0}, his hat is at ${him.top | 0}`)
+            }
+          }
+          return out
+        }, i)
+        wrong.push(...more)
+      }
       expect(wrong).toEqual([])
       expect(seen.size).toBe(28)
     })
@@ -268,7 +292,8 @@ test('after a far jump the picture he looks at loads first, and what he left is 
   await expect(page.locator('.arrive .own')).toHaveText('सिक्किम')
   await expect.poll(() => asked.length).toBeGreaterThan(1)
   expect(asked[1]).toMatch(/^sk-/)
-  expect(dropped[0]).toBe(asked[0])
+  // The browser reports a dropped request a moment later. One that was not dropped arrives whole, and is never in this list.
+  await expect.poll(() => dropped[0]).toBe(asked[0])
   await expect(page.locator('.open-pic')).toBeVisible({ timeout: 6000 })
   expect(asked.slice(1).filter((x) => !/^(sk|ml)-/.test(x))).toEqual([])
 })

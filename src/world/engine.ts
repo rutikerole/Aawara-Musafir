@@ -3,6 +3,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  Euler,
   Group,
   InstancedMesh,
   Matrix4,
@@ -41,10 +42,10 @@ const SEAM = 2.2
  * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
  * so its name lands together with the thing that makes it. `slow` is where he slows down.
  */
-const walk = (u: number, { slow = 0.42, stay }: Shot, [from, to]: [number, number]) => {
-  const end = stay ? Math.max(0.6, stay[2] + 0.012) : 0.6
+const walk = (u: number, { slow = 0.42, stay, road = [[0.1, slow]] }: Shot, [from, to]: [number, number]) => {
+  const end = Math.max(0.6, (stay?.[2] ?? 0) + 0.012, (road[road.length - 1]?.[1] ?? 0) + 0.012)
   const rest = stay ? [stay[0], stay[2], stay[1], stay[2]] : []
-  const line = [0, 0, 0.1, slow, ...rest, from, end, to, end + 0.05, 1, 1]
+  const line = [0, 0, ...road.flat(), ...rest, from, end, to, end + 0.05, 1, 1]
   let k = 2
   while (k < line.length - 2 && u > (line[k] as number)) k += 2
   const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
@@ -98,6 +99,7 @@ const POSE = new Matrix4()
 const AT = new Vector3()
 const BIG = new Vector3()
 const SPIN = new Quaternion()
+const TIP = new Euler()
 const UP = new Vector3(0, 1, 0)
 const uv = <T>(m: Mesh<PlaneGeometry, ShaderMaterial>, name: string) => (m.material.uniforms[name] as { value: T }).value
 
@@ -117,7 +119,7 @@ export class Engine {
   private pos = 0
   private goal = 0
   private stride = 0
-  private was = new Vector2(1e9, 0)
+  private was = new Vector3(1e9, 0, 0)
   private sneezeAt = 0
   /** The part of the screen the words lie on, 0..1 from the left and from the top. The sun keeps clear of it. */
   words = { right: 0, bottom: 0 }
@@ -605,7 +607,7 @@ export class Engine {
   }
 
   /** The framing where he stands now: each place has its own, and they melt into each other as he crosses the border. */
-  private shotAt(i: number, w: number) {
+  private shotAt(i: number, w: number, u: number) {
     const s = SHOTS[this.wrap(i)]
     const o = SHOTS[this.wrap(w < 0.5 ? i - 1 : i + 1)]
     const t = w < 0.5 ? smooth(-0.42, 0.42, w) : 1 - smooth(0.58, 1.42, w)
@@ -615,8 +617,18 @@ export class Engine {
     // Every place has a move of its own: it starts once he has arrived and is undone behind the photographs.
     const go = smooth(0.12, 0.6, w) * (1 - smooth(0.62, 0.95, w))
     const d = s.move ?? {}
-    const v = (k: 'far' | 'up' | 'aim' | 'at' | 'lean') => m(k) + (d[k] ?? 0) * go
-    return { far: v('far'), up: v('up'), aim: v('aim'), at: v('at'), lean: v('lean'), turn: (d.turn ?? 0) * go }
+    const [u0, u1, more] = s.thumb ?? [0, 1, {}]
+    const thumb = s.thumb ? smooth(u0, u1, u) * (1 - smooth(photosAt(this.wrap(i))[1], 1, u)) : 0
+    const v = (k: 'far' | 'up' | 'aim' | 'at' | 'lean') => m(k) + (d[k] ?? 0) * go + (k === 'lean' ? 0 : (more[k] ?? 0) * thumb)
+    return {
+      far: v('far'),
+      up: v('up'),
+      aim: v('aim'),
+      at: v('at'),
+      lean: v('lean'),
+      turn: (d.turn ?? 0) * go,
+      floor: mix(o.floor ?? 0.98, s.floor ?? 0.98, t),
+    }
   }
 
   /** gone: how much of his time in this place has passed, 0..1. Some places turn from night to day in it. */
@@ -637,7 +649,8 @@ export class Engine {
     screen.set(
       clamp(0.5 + rel * 0.95, 0.2, 0.8),
       moon ? clamp(horizon + 0.26, 0.6, 0.84) : low,
-      (this.cam.aspect < 1 ? 0.115 : 0.1) * (SHOTS[code].disc ?? 1),
+      // Nothing at all where the sky belongs to something else.
+      Math.max(0.0001, (this.cam.aspect < 1 ? 0.115 : 0.1) * (SHOTS[code].disc ?? 1)),
     )
     if (moon) {
       screen.x = 0.7
@@ -696,8 +709,8 @@ export class Engine {
     const x = (i + w) * L
     const [wy, wz] = wayAt(place.way, w)
     // His legs follow the ground he really covers, so his feet never slide. A jump on the map is not a stride.
-    const gone = Math.hypot(x - this.was.x, wz - this.was.y)
-    this.was.set(x, wz)
+    const gone = Math.hypot(x - this.was.x, wy - this.was.y, wz - this.was.z)
+    this.was.set(x, wy, wz)
     const v = gone > 12 || before === this.pos ? 0 : gone / Math.max(dt, 0.001)
     this.speed = mix(this.speed, v, 0.12)
     shared.uTime.value = reduced ? 3 : time
@@ -740,7 +753,7 @@ export class Engine {
     const tall = this.cam.aspect < 1
     const heart = 1 - Math.abs(clamp((w - 0.58) / 0.42, -1, 1))
     const breathe = reduced ? 0 : Math.sin(time * 0.23) * 0.25
-    const shot = this.shotAt(i, w)
+    const shot = this.shotAt(i, w, u)
     // In front of a photograph every camera comes down to him: he stands low on the left, the place fills the rest.
     const near = photos[this.wrap(i)]?.length ? smooth(from - 0.05, from + 0.02, u) * (1 - smooth(to - 0.02, to + 0.06, u)) : 0
     shot.far = mix(shot.far, tall ? 1.02 : 0.98, near)
@@ -750,7 +763,9 @@ export class Engine {
     shot.turn *= 1 - near
     this.cam.fov = tall ? 50 : 34
     // On a wide screen the words sit over the left of the picture, so he never comes close enough to wear them.
-    const back = tall ? 14.6 * shot.far : 15.6 * Math.max(0.98, shot.far)
+    // Between a phone on its side and a desk the slip hangs lowest, over half the height. There he keeps his distance everywhere.
+    const hangs = smooth(480, 540, this.high) * (1 - smooth(700, 800, this.high))
+    const back = tall ? 14.6 * shot.far : 15.6 * Math.max(mix(shot.floor, 0.98, hangs), shot.far)
     // Solved from where he should stand in the frame, so he is never cut off on a narrow phone or lost on a wide screen.
     const across = (back - heart * 1.1) * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
     const cx = x - clamp(shot.at + heart * 0.05 * (1 - near), -0.86, 0.86) * across + this.tilt.x * 1.4
@@ -808,6 +823,9 @@ export class Engine {
     // A quick thumb drives the sneeze itself. For someone who stands and waits, the pepper keeps coming.
     const thumb = ((u - 0.26) / 0.14) * 2.4
     const nose = time > this.sneezeAt ? (time - this.sneezeAt) % 6.5 : -1
+    const climb = place.climbs
+      ? smooth(place.climbs[0], place.climbs[0] + 0.03, u) * (1 - smooth(place.climbs[1] - 0.03, place.climbs[1], u))
+      : 0
     this.walker.pose({
       x,
       y: wy + (b?.ride ? 0.12 : 0),
@@ -820,6 +838,8 @@ export class Engine {
       time,
       sit: place.does === 'sit' ? still : 0,
       look: place.does === 'look' ? still : 0,
+      climb,
+      pay: place.does === 'pay' ? smooth(0.27, 0.31, u) * (1 - smooth(0.4, 0.44, u)) : 0,
       sneeze: place.does === 'sneeze' && u > 0.26 && u < 0.46 ? (thumb < 2.4 && Math.abs(this.goal - this.pos) > 0.004 ? thumb : nose) : -1,
     })
     const tm = reduced ? 4 : time
@@ -834,8 +854,8 @@ export class Engine {
       for (const m of q.movers) m.f(m.m, tm, g)
       for (const s of q.swarms) {
         for (let k = 0; k < s.n; k++) {
-          const [px, py, pz, ry = 0, size = 1, flap = 1] = s.f(k, tm, g)
-          s.m.setMatrixAt(k, POSE.compose(AT.set(px, py, pz), SPIN.setFromAxisAngle(UP, ry), BIG.set(size, size * flap, size)))
+          const [px, py, pz, ry = 0, size = 1, flap = 1, tip = 0] = s.f(k, tm, g)
+          s.m.setMatrixAt(k, POSE.compose(AT.set(px, py, pz), SPIN.setFromEuler(TIP.set(0, ry, tip)), BIG.set(size, size * flap, size)))
         }
         s.m.instanceMatrix.needsUpdate = true
       }
@@ -876,7 +896,12 @@ export class Engine {
       if (ph.uShow) ph.uShow.value = on
       if (ph.uUseB) ph.uUseB.value = nextSide ? 0 : 1
       const sun = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
-      uv<Vector2>(this.photo, 'uFrom').set(sun.x, sun.y)
+      // Out of the sun, or where there is none, out of his own hand.
+      if (sun.z > 0.01) uv<Vector2>(this.photo, 'uFrom').set(sun.x, sun.y)
+      else {
+        const hand = new Vector3(x, wy + 1.4, wz).project(this.cam)
+        uv<Vector2>(this.photo, 'uFrom').set(hand.x * 0.5 + 0.5, hand.y * 0.5 + 0.5)
+      }
       this.line = clamp(new Vector3(x, wy, wz).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
       this.box = this.boxOf(ref)
       uv<Vector3>(this.photo, 'uBox').set(...this.box)

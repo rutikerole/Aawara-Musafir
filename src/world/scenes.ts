@@ -12,7 +12,6 @@ import {
   hot,
   hut,
   key,
-  lamp,
   land,
   onion,
   palm,
@@ -32,8 +31,8 @@ export interface Mover {
   /** t: seconds. p: how far he is through this place, 0..1, so a thing can wait for him. */
   path: (m: Object3D, t: number, p: number) => void
 }
-/** Where each one of a crowd is: x, y, z, then turned by, size, and how far the wings are open. */
-export type SwarmPath = (i: number, t: number, p: number) => [number, number, number, number?, number?, number?]
+/** Where each one of a crowd is: x, y, z, then turned by, size, how far the wings are open, and how far it is tipped over. */
+export type SwarmPath = (i: number, t: number, p: number) => [number, number, number, number?, number?, number?, number?]
 export interface SceneCtx {
   L: number
   rnd: () => number
@@ -433,7 +432,7 @@ export const SCENES: Record<StateCode, Scene> = {
     )
     front(c, 20, deep, 1.1)
   },
-  // Four minarets, and boulders balanced since before anyone counted.
+  // Four minarets, boulders balanced since before anyone counted, and tea poured from as high as an arm goes.
   TG(k, c) {
     c.ground(0, land)
     path(k)
@@ -511,13 +510,168 @@ export const SCENES: Record<StateCode, Scene> = {
         .roof(i % 2 ? paper : hot, -6 + i * 3.9, 2, -9.5, 2.5, 0.5, 1.5)
         .beam(key, [-7 + i * 3.9, 0, -9], [-7 + i * 3.9, 2.1, -9], 0.04)
     for (let i = 0; i < 6; i++) person(k, -5 + i * 3.4 + c.rnd(), 0, -7.6 - c.rnd(), ([hot, key, paper, deep] as const)[i % 4])
-    front(c, 10, deep, 0.7)
-    startle(c, 34, key, 0.62, (i) => [-7 + ((i * 3.7) % 13), 0.12, -3 - ((i * 1.9) % 4.6)], { x: 4, y: 7.5, z: -14, r: 9 }, 0.2)
+    front(c, 8, deep, 0.7)
+    // The old city hangs its light on wires.
+    for (const [q0, q1, n, sag] of [
+      [[-22, 9.5, -6], [1, 12.4, -13.4], 22, 2],
+      [[9, 12.4, -13.4], [30, 8.4, -5], 20, 2.2],
+      [[-12, 7.4, -3.5], [16, 8.6, -8], 26, 1.6],
+    ] as [[number, number, number], [number, number, number], number, number][])
+      for (let i = 0; i < n; i++) {
+        const on = (t: number): [number, number, number] => [
+          mix(q0[0], q1[0], t),
+          mix(q0[1], q1[1], t) - Math.sin(Math.PI * t) * sag,
+          mix(q0[2], q1[2], t),
+        ]
+        k.beam(key, on(i / n), on((i + 1) / n), 0.035)
+        const [x, y, z] = on((i + 0.5) / n)
+        k.ball(i % 3 ? hot : paper, x, y - 0.2, z, 0.17, 1.2, 1)
+      }
+    // The tea stall, close by the road.
+    k.box(deep, 3.5, 0, -1.7, 3.6, 1.05, 1).box(paper, 3.5, 1.05, -1.7, 3.8, 0.09, 1.2)
+    for (let i = 0; i < 6; i++) k.box(i % 2 ? hot : paper, 1.98 + i * 0.6, 0.12, -1.18, 0.5, 0.8, 0.03)
+    k.turn(
+      hot,
+      4.7,
+      1.14,
+      -1.8,
+      [
+        [0.3, 0],
+        [0.42, 0.1],
+        [0.42, 0.75],
+        [0.3, 0.95],
+        [0.1, 1.02],
+        [0.05, 1.2],
+      ],
+      12,
+    )
+    for (let i = 0; i < 5; i++)
+      k.cyl(paper, 2.9 + i * 0.27, 1.14, -1.45, 0.1, 0.07, 0.2, 8).cyl(hot, 2.9 + i * 0.27, 1.17, -1.45, 0.085, 0.07, 0.12, 8)
+    // He who pours: one hand up, one hand down, and not a drop beside it.
+    k.place(2.75, 0, -0.75, 0, 1.18)
+      .cyl(paper, 0, 0, 0, 0.24, 0.36, 1.2, 9)
+      .cyl(hot, 0, 0.35, 0.05, 0.28, 0.36, 0.7, 9)
+      .cyl(paper, 0, 1.15, 0, 0.13, 0.26, 0.3, 9)
+      .ball(key, 0, 1.62, 0, 0.2)
+      .cyl(paper, 0, 1.72, 0, 0.2, 0.2, 0.12, 9)
+      .home()
+      .beam(paper, [2.68, 1.6, -0.5], [2.3, 1.12, -0.42], 0.09)
+      .beam(key, [2.3, 1.12, -0.42], [1.72, 1.04, -0.42], 0.07)
+      .cyl(sky, 1.55, 0.96, -0.42, 0.2, 0.14, 0.42, 10)
+    const pot = (t: number, p: number) => 1.86 + ease(0.16, 0.4, p) * 2.1 + Math.sin(t * 1.1) * 0.04
+    c.move(
+      (q) => q.beam(key, [0, 0, 0], [0, 1, 0], 0.075).beam(paper, [0, 0, 0], [0, 0.5, 0], 0.1),
+      (m, t, p) => {
+        const [dx, dy] = [1.98 - 2.78, pot(t, p) - 1.72]
+        m.position.set(2.78, 1.72, -0.5)
+        m.scale.y = Math.hypot(dx, dy)
+        m.rotation.z = Math.atan2(-dx, dy)
+      },
+    )
+    c.move(
+      (q) =>
+        q
+          .cyl(hot, 0, 0, 0, 0.36, 0.28, 0.42, 11)
+          .cyl(paper, 0, 0.42, 0, 0.39, 0.39, 0.05, 11)
+          .beam(key, [0.3, 0.2, 0], [0.75, 0.26, 0], 0.05),
+      (m, t, p) => {
+        m.position.set(1.62, pot(t, p), -0.42)
+        m.rotation.z = 0.75
+      },
+    )
+    c.move(
+      (q) => q.cyl(hot, 0, 0, 0, 0.085, 0.055, 1, 8).cyl(paper, 0.03, 0, 0.05, 0.03, 0.02, 1, 6),
+      (m, t, p) => {
+        const top = pot(t, p) + 0.12
+        m.position.set(1.5 + Math.sin(t * 5) * 0.008, 1.06, -0.42)
+        m.scale.set(1 + Math.sin(t * 13) * 0.08, top - 1.06, 1)
+      },
+    )
+    c.move(
+      (q) => q.cyl(hot, 0, 0, 0, 0.18, 0.14, 1, 10),
+      (m, _t, p) => {
+        m.position.set(1.55, 0.98, -0.41)
+        m.scale.set(1.04, 0.04 + ease(0.16, 0.42, p) * 0.36, 1.04)
+      },
+    )
+    c.swarm(
+      9,
+      (q) => q.ball(paper, 0, 0, 0, 0.16, 1.2, 1),
+      (i, t, p) => {
+        const f = (t * 0.32 + i / 9) % 1
+        return [1.5 + Math.sin(i * 3 + f * 3) * 0.2, 1.5 + f * 1.5, -0.7, 0, 0.001 + Math.sin(f * Math.PI) * (0.5 + f) * ease(0.2, 0.34, p)]
+      },
+    )
   },
-  // Flat-topped forts of the Sahyadri, and a train on a high viaduct.
+  // Sinhagad from the wrong side: a wall of old lava, a rope, and the lizard that is said to have carried it up.
   MH(k, c) {
     c.ground(0, land)
     path(k)
+    const top = 12
+    // Lava lay down here in layers, and the rain found every joint.
+    k.box(land, 0, 0, -20.5, 64, top - 0.3, 28)
+    for (let i = 0; i < 6; i++) k.box(i % 2 ? hot : deep, 0, 1.5 + i * 1.95, -6.42, 64, 0.26 + (i % 3) * 0.12, 0.4)
+    for (let i = 0; i < 46; i++) {
+      const x = -31.5 + i * 1.4 + c.rnd() * 0.6
+      const y = 0.4 + ((i * 5) % 6) * 1.95
+      if (x > -1.2 && x < 4 && i % 2) continue
+      k.box(i % 4 ? deep : hot, x, y, -6.4, 0.16 + c.rnd() * 0.2, 1 + c.rnd() * 0.9, 0.36)
+    }
+    for (let i = 0; i < 17; i++) k.ball(deep, -31 + i * 4 + c.rnd() * 2, 0.2, -6 + c.rnd() * 0.8, 0.8 + c.rnd() * 0.8, 0.7, 1)
+    c.inst(
+      (q) => {
+        for (let i = 0; i < 5; i++)
+          q.cut(
+            i % 2 ? key : deep,
+            (i - 2) * 0.12,
+            0,
+            0,
+            [
+              [-0.05, 0],
+              [0.05, 0],
+              [(i - 2) * 0.3, 0.9],
+            ],
+            0.03,
+            0,
+            1,
+            0.7,
+          )
+      },
+      spread(26, c.rnd, -32, 32, -6.05, -6.1, 0, 0.7, 1.1, not(-1, 4, -9)).map(([x, , z, , s], i) => [
+        x,
+        1.8 + ((i * 5) % 5) * 1.95,
+        z,
+        0,
+        s,
+      ]),
+    )
+    // The rampart, and the flag that says whose it is now.
+    k.box(sky, 0, top - 0.35, -20.5, 64, 0.35, 28)
+    for (let i = 0; i < 26; i++) {
+      const x = -31 + i * 2.5
+      if (x > -2 && x < 14) continue
+      k.box(deep, x, top, -7.1, 1.7, 1.1, 0.8).box(key, x, top + 1.1, -7.1, 1.2, 0.35, 0.8)
+    }
+    for (const x of [-8, 17]) k.cyl(deep, x, top - 3, -8, 2.5, 2.9, 5, 12).cyl(land, x, top + 2, -8, 2.7, 2.7, 0.3, 12)
+    k.beam(key, [17, top + 2, -8], [17, top + 7.5, -8], 0.08).cut(
+      hot,
+      17,
+      top + 5.2,
+      -8,
+      [
+        [0, 0],
+        [0, 2.2],
+        [-3.4, 1.7],
+        [-2.3, 1.1],
+        [-3.4, 0.5],
+      ],
+      0.04,
+      0,
+      1,
+      0.25,
+    )
+    hut(k, 9, top, -15, land, key, 1.2)
+    c.inst((q) => tree(q, 0, 0, 0, 1.1, deep, c.rnd), spread(12, c.rnd, -32, 32, -14, -30, top, 0.8, 1.3))
     const mesa: P2[] = [
       [-9, 0],
       [-6.6, 3],
@@ -528,105 +682,96 @@ export const SCENES: Record<StateCode, Scene> = {
       [6.8, 3],
       [10, 0],
     ]
-    k.place(-13, 0, -27, 0, 1.15)
-      .cut(deep, 0, 0, 0, mesa, 5)
-      .box(land, -0.2, 6.2, 0, 8.2, 0.5, 4)
-      .box(key, -3, 6.7, 1, 0.8, 1.3, 0.8)
-      .box(key, 2.4, 6.7, 1, 0.8, 1.3, 0.8)
-      .box(key, -0.3, 6.7, 1, 5, 0.6, 0.4)
-      .beam(key, [2.4, 8, 1], [2.4, 10.6, 1], 0.05)
-      .cut(
-        hot,
-        2.4,
-        9.2,
-        1,
-        [
-          [0, 0],
-          [0, 1.4],
-          [-2.1, 1.05],
-          [-1.5, 0.7],
-          [-2.1, 0.3],
-        ],
-        0.04,
-        0,
-        1,
-        0.25,
-      )
+    k.place(-15, top - 2, -34, 0, 1.2)
+      .cut(deep, 0, 0, 0, mesa, 2)
       .home()
-    k.place(20, 0, -29, 0, 0.95).cut(deep, 0, 0, 0, mesa, 5).home()
-    for (let i = -8; i <= 8; i++) k.box(land, i * 4, 0, -17, 0.9, 4.6, 1.3)
-    for (let i = -8; i < 8; i++)
-      k.cut(
-        land,
-        i * 4 + 2,
-        3,
-        -17,
-        [
-          [-2, 2],
-          [2, 2],
-          [2, 0],
-          [1.55, 0.05],
-          [1.1, 0.75],
-          [0, 1.15],
-          [-1.1, 0.75],
-          [-1.55, 0.05],
-          [-2, 0],
-        ],
-        1.2,
-      )
-    k.box(deep, 0, 4.9, -17, 64, 0.25, 1.9)
+    k.place(18, top - 2, -34, 0, 1)
+      .cut(deep, 0, 0, 0, mesa, 2)
+      .home()
+
+    // The rope runs just where he climbs.
+    const way = SHOTS.MH.way
+    const on = (y: number): [number, number, number] => {
+      let a = 0.48
+      let b = 0.56
+      for (let i = 0; i < 18; i++) {
+        const m = (a + b) / 2
+        if (wayAt(way, m)[0] < y) a = m
+        else b = m
+      }
+      return [(a - 0.5) * 64 + 0.42, y, wayAt(way, a)[1] + 0.12]
+    }
+    for (let i = 0; i < 24; i++) {
+      const p = on(0.35 + (i / 24) * (top - 0.4))
+      const q = on(0.35 + ((i + 1) / 24) * (top - 0.4))
+      k.beam(paper, [p[0], p[1] + 0.9, p[2]], [q[0], q[1] + 0.9, q[2]], 0.055)
+      if (i % 2) k.ball(hot, p[0], p[1] + 0.9, p[2], 0.1, 0.8, 1)
+    }
+    // Ghorpad: longer than he is tall, and always a length ahead of him. At the top it is simply gone along the wall.
+    const over = 0.33
+    const lizard = (m: Object3D, t: number, p: number, dx: number, dy: number) => {
+      const y = Math.min(top - 1.1, wayAt(way, 0.497 + clamp01((p - 0.15) / 0.29) * 0.048)[0] + 3)
+      const [x, , z] = on(Math.min(top - 0.8, y + 0.4))
+      const flat = ease(over, over + 0.035, p)
+      const lean = -0.12 + Math.sin(p * 210 + t * 0.7) * 0.15 * (1 - flat) - flat * 1.5
+      const run = ease(over + 0.015, 0.47, p) * 13
+      const [cs, sn] = [Math.cos(lean), Math.sin(lean)]
+      m.position.set(x - 0.42 + run + dx * cs - dy * sn, y + 0.9 + flat * 0.95 + dx * sn + dy * cs, z + 0.14 - flat * 1.6)
+      m.rotation.z = lean
+      m.scale.setScalar(1.3)
+    }
+    const back: P2[] = [
+      [-0.1, 1.5],
+      [0.1, 1.5],
+      [0.22, 1.18],
+      [0.15, 0.92],
+      [0.36, 0.5],
+      [0.38, -0.1],
+      [0.2, -0.6],
+      [0.12, -1.2],
+      [0.3, -1.8],
+      [0.16, -2.5],
+      [0.1, -1.9],
+      [-0.08, -1.2],
+      [-0.2, -0.6],
+      [-0.38, -0.1],
+      [-0.36, 0.5],
+      [-0.15, 0.92],
+      [-0.22, 1.18],
+    ]
     c.move(
-      (q) => train(q, 6, paper, hot, 0.72),
-      (m, t) => m.position.set(((t * 5.5) % 130) - 45, 5.1, -17),
-    )
-    for (const x of [-26, 13, 29])
-      c.move(
-        (q) => {
-          for (let b = 0; b < 3; b++)
-            q.place(0, 0, 0, 0, 1, (b / 3) * T).cut(
-              paper,
-              0,
-              0,
-              0,
-              [
-                [-0.12, 0],
-                [0.12, 0],
-                [0.05, 3],
-                [-0.03, 3],
-              ],
-              0.06,
-            )
-          q.home().ball(hot, 0, 0, 0, 0.22)
-        },
-        (m, t) => {
-          m.position.set(x, 9.2, -23)
-          m.rotation.z = -t * 0.9 - x
-        },
-      )
-    for (const x of [-26, 13, 29]) k.cyl(paper, x, 0, -23.3, 0.09, 0.2, 9.2, 6)
-    c.inst(
       (q) => {
-        for (let i = 0; i < 5; i++)
-          q.cut(
-            i % 2 ? deep : land,
-            (i - 2) * 0.22,
-            0,
-            0,
-            [
-              [-0.05, 0],
-              [0.05, 0],
-              [0.3 - i * 0.14, 1.7],
-            ],
-            0.03,
-            0,
-            1,
-            0.5,
-          )
+        q.cut(
+          paper,
+          0,
+          0,
+          0,
+          back.map(([a, b]): P2 => [a * 1.3 + (a > 0 ? 0.05 : -0.05), b * 1.05]),
+          0.16,
+        ).cut(key, 0, 0, 0.12, back, 0.2)
+        for (let i = 0; i < 6; i++) q.box(hot, 0, 0.72 - i * 0.27, 0.23, 0.5 - i * 0.055, 0.1, 0.04)
+        q.box(paper, 0, -0.56, 0.2, 0.56, 0.18, 0.2)
+        for (const m of [-1, 1]) q.ball(paper, m * 0.12, 1.26, 0.24, 0.06, 1, 1)
+        q.beam(hot, [0, 1.5, 0.12], [0.05, 1.78, 0.12], 0.03)
       },
-      spread(110, c.rnd, -32, 32, -4, -13, 0, 0.8, 1.3),
+      (m, t, p) => lizard(m, t, p, 0, 0),
     )
-    c.inst((q) => tree(q, 0, 0, 0, 1, deep, c.rnd), spread(9, c.rnd, -32, 32, -14, -22))
-    front(c, 20, deep, 1)
+    for (const [dy, side] of [
+      [0.5, 1],
+      [0.5, -1],
+      [-0.42, 1],
+      [-0.42, -1],
+    ] as const)
+      c.move(
+        (q) =>
+          q
+            .beam(key, [0, 0, 0], [side * 0.5, 0.1, 0], 0.085)
+            .beam(key, [side * 0.5, 0.1, 0], [side * 0.6, 0.42, 0], 0.07)
+            .beam(key, [side * 0.6, 0.42, 0], [side * 0.74, 0.54, 0], 0.045)
+            .beam(key, [side * 0.6, 0.42, 0], [side * 0.56, 0.6, 0], 0.045),
+        (m, t, p) => lizard(m, t, p, side * 0.3, (dy + Math.sin(p * 210 + t * 0.7 + (side * dy > 0 ? 0 : Math.PI)) * 0.17) * 1.3),
+      )
+    front(c, 18, deep, 1)
   },
   // A white church, coloured boats, palms leaning to the sea.
   GA(k, c) {
@@ -1032,17 +1177,15 @@ export const SCENES: Record<StateCode, Scene> = {
     cow(k, 14, 0, -9, paper, 1, 2.7)
     front(c, 8, deep, 0.7)
   },
-  // Red chillies drying to the horizon.
+  // Chilli yards outside Guntur. He sneezes, and half the harvest goes up with it.
   AP(k, c) {
     c.ground(0, land)
     path(k, sky)
-    // beds of red, with people-wide alleys between
     for (let i = 0; i < 9; i++)
       for (let j = 0; j < 5; j++) if ((i * 3 + j) % 7 !== 0) k.box(hot, -29 + i * 7.2 + (j % 2) * 1.4, 0, -4.6 - j * 3.7, 5.9, 0.22, 2.9)
     for (const [x, z, s] of [
-      [3.4, -9, 1.15],
       [9.4, -12, 1.45],
-      [-6, -12.6, 1.3],
+      [-7, -12.6, 1.3],
       [15.5, -9.6, 1.1],
       [-15, -14, 1.5],
       [24, -14, 1.5],
@@ -1055,49 +1198,82 @@ export const SCENES: Record<StateCode, Scene> = {
         k,
         -15 + i * 3.1 + c.rnd() * 1.6,
         0.1,
-        -6.4 - (i % 4) * 3.7,
+        -8.4 - (i % 4) * 3.4,
         ([paper, deep, land, paper] as const)[i % 4],
         i % 2 ? hot : null,
         1.12,
       )
     c.inst((q) => q.box(paper, 0, 0, 0, 1.1, 1.5, 0.8).ball(hot, 0, 1.5, 0, 0.5, 0.5), spread(12, c.rnd, -32, 32, -20, -24, 0, 0.9, 1.2))
-    // the temple gate on the hill, far off
-    k.cut(
-      deep,
-      9,
-      -0.2,
-      -34,
-      [
-        [-18, 0],
-        [-10, 2.4],
-        [-4, 4.4],
-        [5, 4.6],
-        [11, 2.2],
-        [18, 0],
-      ],
-      4,
+    c.inst((q) => palm(q, 0, 0, 0, 7.6, 0.15), spread(9, c.rnd, -32, 32, -20, -28, 0, 0.9, 1.25))
+    k.box(key, -9.6, 0.75, -6.9, 3.2, 0.3, 1.5).cone(hot, -9.6, 1, -6.9, 1.5, 1.3, 9)
+    k.add(wheel(0.72, 0.16), key, at(-9.6, 0.72, -6.05))
+    cow(k, -6.5, 0, -6.9, paper, 0.95)
+    // The heap he should not have walked so close to. It is a good deal lower afterwards.
+    const x0 = (0.48 - 0.5) * 64
+    k.cyl(paper, x0 + 3.6, 0.02, -2.5, 2.5, 2.5, 0.08, 16)
+    c.move(
+      (q) => q.cone(hot, 0, 0, 0, 2.2, 2, 14).cone(deep, 0.9, 0, -0.6, 1.5, 1.35, 11),
+      (m, t, p) => {
+        const up = ease(0.3, 0.36, p)
+        m.position.set(x0 + 3.6, 0.08, -2.5)
+        m.scale.set(1 + up * 0.12, 1 - up * 0.55 + (p > 0.24 && p < 0.3 ? Math.sin(t * 40) * 0.02 : 0), 1 + up * 0.12)
+      },
     )
-    k.place(9, 4.2, -33.5, 0, 1.15).box(paper, 0, 0, 0, 5, 1.6, 2)
-    for (let i = 0; i < 6; i++) k.box(i % 2 ? hot : paper, 0, 1.6 + i * 0.9, 0, 4.5 - i * 0.56, 0.9, 1.8 - i * 0.16)
-    k.turn(
-      hot,
-      0,
-      7,
-      0,
-      [
-        [0.9, 0],
-        [1, 0.3],
-        [0.4, 0.9],
-        [0.02, 1.3],
-      ],
-      8,
-    ).home()
-    c.inst((q) => palm(q, 0, 0, 0, 7.6, 0.15), spread(9, c.rnd, -32, 32, -20, -28, 0, 0.9, 1.25, not(-1, 19, -40)))
-    // an ox cart with the day's load
-    k.box(key, -1.6, 0.75, -6.9, 3.2, 0.3, 1.5).cone(hot, -1.6, 1, -6.9, 1.5, 1.3, 9)
-    k.add(wheel(0.72, 0.16), key, at(-1.6, 0.72, -6.05))
-    cow(k, 1.5, 0, -6.9, paper, 0.95)
-    birds(c, 11, -26)
+    // Each one as long as his arm, over the whole sky, and then down again on everyone. The thumb holds them in the air.
+    const chilli = (q: Kit) =>
+      q
+        .cut(
+          hot,
+          0,
+          0,
+          0,
+          [
+            [-0.14, 0.62],
+            [0.16, 0.62],
+            [0.2, 0.3],
+            [0.14, -0.1],
+            [0.0, -0.5],
+            [-0.24, -0.86],
+            [-0.16, -0.42],
+            [-0.14, 0],
+          ],
+          0.2,
+        )
+        .cut(
+          deep,
+          0.01,
+          0.58,
+          0,
+          [
+            [-0.2, 0],
+            [0.2, 0],
+            [0.08, 0.16],
+            [0.12, 0.42],
+            [0.02, 0.44],
+            [-0.06, 0.16],
+          ],
+          0.24,
+        )
+    c.swarm(84, chilli, (i, t, p) => {
+      const late = (i % 9) * 0.0022
+      const s = Math.min(1, Math.max(0, (p - 0.3 - late) / 0.165))
+      const h = ((i * 37) % 84) / 84
+      const a = (((i * 53) % 84) / 84 - 0.5) * 2
+      const out = 1 - (1 - s) ** 2.2
+      const near = i % 6 === 0
+      const x = x0 + 2.6 + a * (near ? 3 : 8.5) * out + 1.2 * out
+      const z = -2.4 + (near ? 4.6 : -((i * 29) % 11) * 0.8) * out
+      const y = 1.4 + (4 + h * 9) * 4 * s * (1 - s) * (near ? 0.75 : 1) - 1.4 * s
+      return [
+        x,
+        Math.max(0.12, y) + (s > 0 && s < 1 ? Math.sin(t * 1.3 + i) * 0.12 : 0),
+        z,
+        i * 1.3 + s * 5 + t * 0.12,
+        s <= 0 ? 0.001 : (0.72 + (i % 4) * 0.16) * Math.min(1, s * 14),
+        1,
+        i * 2.1 + s * (6 + (i % 5) * 2) * (i % 2 ? 1 : -1) + (s < 1 ? Math.sin(t * 0.9 + i) * 0.16 : 0),
+      ]
+    })
   },
   // The great wheel at Konark, first light off the sea.
   OD(k, c) {
@@ -1593,61 +1769,119 @@ export const SCENES: Record<StateCode, Scene> = {
       7,
     )
   },
-  // Water gushing from a tubewell, a tractor, white egrets.
+  // Winter fog, and a pump that coughs twice and then waters the whole field.
   HR(k, c) {
     c.ground(0, land)
-    path(k)
-    k.place(5, 0, -10.5, 0, 1.25)
-      .box(paper, 0, 0, 0, 3, 2.5, 2.4)
-      .box(hot, 0, 2.5, 0, 3.4, 0.22, 2.8)
-      .box(key, -0.4, 0, 1.22, 0.8, 1.6, 0.05)
-      .cyl(deep, 2.4, 0, 0.2, 0.2, 0.2, 1.7, 8)
-      .box(deep, 2.95, 1.55, 0.2, 1.2, 0.36, 0.36)
-    k.box(sky, 4.7, 0, 0.2, 2.6, 0.85, 2.2).box(deep, 4.7, 0.86, 0.2, 2.2, 0.03, 1.8).home()
+    path(k, paper)
+    const X = -2.3
+    k.place(5.6 + X, 0, -4.6)
+      .box(paper, -1.6, 0, -0.6, 3.6, 3, 2.8)
+      .box(hot, -1.6, 3, -0.6, 4.1, 0.24, 3.3)
+      .box(key, -2.3, 0, 0.82, 1, 1.9, 0.05)
+      .box(deep, -0.9, 1.4, 0.82, 0.8, 0.7, 0.05)
+      .home()
+    // the pipe, as thick as his chest
+    k.place(X, 0, 0)
+      .cyl(key, 6.6, 0, -3.4, 0.36, 0.36, 2.7, 10)
+      .add(wheel(0.36, 1.9).rotateY(Math.PI / 2), hot, at(7.3, 2.62, -3.4))
+      .add(wheel(0.47, 0.22).rotateY(Math.PI / 2), key, at(8.2, 2.62, -3.4))
+      .add(wheel(0.5, 0.22).rotateY(Math.PI / 2), key, at(6.62, 2.62, -3.4))
+    // the tank that everyone here has bathed in
+    k.box(key, 10.6, 0, -1.72, 5.16, 1.13, 0.2)
+      .box(paper, 10.6, 0, -1.6, 5, 1.05, 0.2)
+      .box(paper, 10.6, 0, -5.1, 5, 1.05, 0.26)
+      .box(paper, 8.2, 0, -3.4, 0.26, 1.05, 3.6)
+      .box(paper, 13, 0, -3.4, 0.26, 1.05, 3.6)
+      .box(hot, 10.6, 0.62, -1.48, 5, 0.18, 0.04)
+      .home()
+    const flow = (p: number, t: number) =>
+      p < 0.15
+        ? 0
+        : p < 0.18
+          ? Math.abs(Math.sin(((p - 0.15) / 0.03) * Math.PI)) * 0.55
+          : p < 0.215
+            ? 0.02
+            : p < 0.235
+              ? Math.sin(((p - 0.215) / 0.02) * Math.PI) * 0.7
+              : ease(0.245, 0.275, p) * (1 + Math.sin(t * 11) * 0.025)
+    // Water, thrown further the harder it comes.
+    for (const [ink, wide, z, lag] of [
+      [key, 1.34, -0.12, 0],
+      [sky, 1.08, 0.1, 0],
+      [paper, 0.6, 0.42, 0.7],
+      [deep, 0.16, 0.6, 1.9],
+    ] as const)
+      c.move(
+        (q) => {
+          const top: P2[] = []
+          const low: P2[] = []
+          for (let i = 0; i <= 12; i++) {
+            const s = i / 12
+            top.push([s * (3.1 + wide * 0.45), 0.42 * wide + 0.24 * Math.sin(s * 3) - s * s * 2.1])
+            low.unshift([s * (3 - wide * 0.5), -0.42 * wide - s * s * 1.6])
+          }
+          q.cut(ink, 0, 0, 0, [...top, ...low], 0.66 * wide)
+        },
+        (m, t, p) => {
+          const f = flow(p, t + lag)
+          m.position.set(8.25 + X, 2.62 + Math.sin(t * 17 + lag) * 0.025 * f, -3.4 + z)
+          m.scale.set(0.001 + f * (1 + Math.sin(t * 9 + lag) * 0.03), 0.001 + Math.min(1, f * 1.5), 0.001 + Math.min(1, f * 1.3))
+        },
+      )
     c.move(
       (q) =>
-        q.cut(
-          paper,
+        q.box(sky, 0, 0, 0, 4.7, 0.05, 3.3).box(paper, 0.6, 0.052, 0.4, 1.9, 0.01, 0.14).box(paper, -0.9, 0.052, -0.7, 1.3, 0.01, 0.12),
+      (m, t, p) => m.position.set(10.6 + X, 0.3 + ease(0.25, 0.36, p) * 0.7 + Math.sin(t * 3) * 0.02, -3.4),
+    )
+    // Splash, and steam: the water comes up from deep down and the morning is colder than it.
+    c.swarm(
+      44,
+      (q) => q.ball(paper, 0, 0, 0, 0.13, 1, 0),
+      (i, t, p) => {
+        const f = flow(p, t)
+        const s = (t * (0.9 + (i % 5) * 0.12) + i * 0.37) % 1
+        const a = i * 2.4
+        return [
+          11.4 + X + Math.cos(a) * s * 1.9,
+          1 + Math.sin(s * Math.PI) * (0.7 + (i % 6) * 0.24) * f,
+          -3.2 + Math.sin(a) * s * 1.3,
           0,
-          0,
-          0,
-          [
-            [0, 1.0],
-            [0, 1.4],
-            [0.7, 1.3],
-            [1.25, 0.8],
-            [1.5, 0],
-            [0.95, 0],
-            [0.7, 0.65],
-            [0.3, 0.95],
-          ],
-          0.36,
-        ),
-      (m, t, p) => {
-        // The power comes on as he passes: a cough, then the whole field's water.
-        const on = ease(0.12, 0.15, p) * (p < 0.2 ? 0.35 + 0.35 * Math.sin(t * 13) : 1)
-        m.position.set(9.4, 1.1, -10.2)
-        m.scale.set(on + 0.001 + Math.sin(t * 9) * 0.03 * on, on + 0.001 + Math.sin(t * 7) * 0.04 * on, 1)
+          0.001 + f * (1.3 - s),
+        ]
       },
     )
-    k.box(deep, 0, 0.03, -7.2, 64, 0.03, 0.8)
-    c.move(
-      (q) => {
-        q.box(hot, 0.4, 0.95, 0, 1.9, 0.75, 0.8)
-          .box(hot, -0.9, 0.9, 0, 1, 0.5, 1.2)
-          .box(key, 1.2, 1.7, 0, 0.12, 0.8, 0.12)
-          .box(key, 1.36, 1.0, 0, 0.1, 0.62, 0.7)
-        for (const zz of [-0.66, 0.66])
-          q.add(wheel(0.95, 0.36), key, at(-0.95, 0.95, zz))
-            .add(wheel(0.4, 0.42), land, at(-0.95, 0.95, zz))
-            .add(wheel(0.52, 0.26), key, at(1.1, 0.52, zz))
-        person(q, -0.7, 1.3, 0, paper, null, 0.85)
-        q.ball(hot, -0.7, 2.68, 0, 0.2)
-        q.box(deep, -3.4, 0.9, 0, 3, 1, 1.6).add(wheel(0.5, 1.7), key, at(-3.4, 0.5, 0))
-        for (let i = 0; i < 6; i++) q.ball(land, -4.3 + i * 0.36, 2.0 + (i % 2) * 0.2, 0, 0.55)
+    c.swarm(
+      26,
+      (q) => q.ball(paper, 0, 0, 0, 0.62, 0.72, 1),
+      (i, t, p) => {
+        const s = (t * 0.13 + i * 0.31) % 1
+        const f = ease(0.27, 0.4, p)
+        return [
+          9.2 + X + ((i * 1.7) % 4.4) + s * 1.8,
+          1.5 + s * 5.4,
+          -4.4 + (i % 4) * 0.6,
+          0,
+          0.001 + f * Math.sin(s * Math.PI) * (0.6 + (i % 3) * 0.3),
+        ]
       },
-      (m, t) => m.position.set(((t * 1.5 + 14) % 66) - 33, Math.abs(Math.sin(t * 6)) * 0.03, -15.5),
     )
+    // The field drinks: each furrow in turn, from the pump outwards, as far as he has come.
+    k.box(paper, 0, 0.02, -7.4, 64, 0.03, 0.7)
+    for (let i = 0; i < 9; i++) {
+      // Towards us first: that is where he, and everyone who looks, stands.
+      const z = i < 5 ? 1.75 + i * 1.62 : -6.3 - (i - 4) * 2.1
+      c.move(
+        (q) => {
+          q.box(sky, 0, 0, 0, 1, 0.05, 0.86)
+          for (let j = 0; j < 7; j++) q.box(paper, -0.45 + j * 0.145, 0.052, j % 2 ? 0.2 : -0.16, 0.05, 0.01, 0.1)
+        },
+        (m, t, p) => {
+          const s = ease(0.28 + i * 0.016, 0.44 + i * 0.012, p)
+          m.position.set(8.3 + (s * 30 - 8.3 * s) * (i % 2 ? 1 : -1) * 0.3, 0.06 + Math.sin(t * 2 + i) * 0.01, z)
+          m.scale.set(0.001 + s * 74, 1, s > 0.01 ? 1 : 0.001)
+        },
+      )
+    }
     c.inst(
       (q) => {
         for (let i = 0; i < 4; i++)
@@ -1659,7 +1893,7 @@ export const SCENES: Record<StateCode, Scene> = {
             [
               [-0.04, 0],
               [0.04, 0],
-              [0.12 - i * 0.07, 0.8],
+              [0.12 - i * 0.07, 0.62],
             ],
             0.03,
             0,
@@ -1667,7 +1901,7 @@ export const SCENES: Record<StateCode, Scene> = {
             0.7,
           )
       },
-      spread(190, c.rnd, -32, 32, -3, -6.2, 0, 0.8, 1.2),
+      spread(210, c.rnd, -32, 32, -7.9, -20, 0, 0.8, 1.2),
     )
     c.inst(
       (q) => {
@@ -1677,51 +1911,23 @@ export const SCENES: Record<StateCode, Scene> = {
           .box(hot, 0.5, 1.24, 0, 0.24, 0.05, 0.05)
           .beam(key, [0, 0, 0], [0, 0.6, 0], 0.025)
       },
-      spread(13, c.rnd, -26, 26, -7.6, -14, 0, 0.8, 1.2, not(1, 13)),
+      spread(8, c.rnd, -26, 0, -8, -14, 0, 0.9, 1.2),
     )
-    c.inst((q) => acacia(q, 0, 0, 0, 1.7), spread(9, c.rnd, -32, 32, -18, -27, 0, 0.9, 1.4))
-    c.inst((q) => tree(q, 0, 0, 0, 1.2, deep, c.rnd), spread(12, c.rnd, -32, 32, -22, -29))
-    for (const x of [-20, -17.6, 20, 23])
-      k.turn(
-        land,
-        x,
-        0,
-        -13,
-        [
-          [0.95, 0],
-          [1.05, 0.9],
-          [0.7, 1.8],
-          [0.06, 2.4],
-        ],
-        9,
-      )
-    front(c, 20, deep, 0.8)
-    startle(c, 15, paper, 0.72, (i) => [-9 + ((i * 4.1) % 17), 0.5, -7.4 - ((i * 1.7) % 4)], { x: 1, y: 5, z: -11, r: 9 }, 0.2, 6)
-    // Wheat close enough to lie down in.
-    c.inst(
-      (q) => {
-        for (let i = 0; i < 5; i++) {
-          const x = (i - 2) * 0.2
-          q.cut(
-            i % 2 ? deep : land,
-            x,
-            0,
-            (i % 3) * 0.14,
-            [
-              [-0.03, 0],
-              [0.03, 0],
-              [0.1 - i * 0.05, 1.15 + (i % 3) * 0.2],
-            ],
-            0.03,
-            0,
-            1,
-            0.55,
-          )
-          q.ball(hot, x + 0.08 - i * 0.05, 1.2 + (i % 3) * 0.2, (i % 3) * 0.14, 0.075, 2.2, 0, 0.6)
+    // The line that brings the pump its power hangs over the fog instead of a sun.
+    for (const x of [-29, -10, 9, 28]) {
+      k.beam(key, [x, 0, -13], [x, 9.4, -13], 0.13).beam(key, [x - 1.5, 8.6, -13], [x + 1.5, 8.6, -13], 0.09)
+      for (const a of [-1.3, 0, 1.3]) k.ball(hot, x + a, 8.85, -13, 0.16)
+    }
+    for (const a of [-1.3, 0, 1.3])
+      for (let j = 0; j < 3; j++)
+        for (let i = 0; i < 8; i++) {
+          const y = (s: number) => 8.95 - Math.sin(s * Math.PI) * 1.5
+          k.beam(key, [-29 + j * 19 + a + (i / 8) * 19, y(i / 8), -13], [-29 + j * 19 + a + ((i + 1) / 8) * 19, y((i + 1) / 8), -13], 0.03)
         }
-      },
-      spread(44, c.rnd, -32, 32, 2.4, 5.4, -0.2, 0.85, 1.35),
-    )
+    for (let i = 0; i < 5; i++) k.ball(key, -5.6 + i * 0.7 + (i % 2) * 0.2, 7.62 - i * 0.05, -13, 0.17, 1.3)
+    c.inst((q) => acacia(q, 0, 0, 0, 1.7), spread(7, c.rnd, -32, 32, -20, -27, 0, 0.9, 1.4))
+    c.inst((q) => tree(q, 0, 0, 0, 1.2, deep, c.rnd), spread(10, c.rnd, -32, 32, -23, -29))
+    front(c, 12, deep, 0.7)
   },
   // Mustard in flower, a painted truck, and a golden dome that seems to float.
   PB(k, c) {
@@ -1827,6 +2033,30 @@ export const SCENES: Record<StateCode, Scene> = {
       for (const x of [-1.6, -0.6, 2.9]) q.add(wheel(0.55, 2), key, at(x, 0.55, 0))
     }
     c.move(truck, (m, t) => m.position.set(36 - ((t * 2.1 + 12) % 72), Math.abs(Math.sin(t * 5)) * 0.03, -12.6))
+    // Turbans are five metres of cloth, and noon is when they dry.
+    for (const x of [-31, -22, -13, 13, 22, 31]) k.beam(key, [x, 0, -10], [x, 7.6, -10], 0.08)
+    for (const x0 of [-31, -22, 13, 22])
+      for (let i = 0; i < 6; i++) {
+        const x = x0 + 0.9 + i * 1.45
+        k.cut(
+          ([hot, paper, land, deep, sky, hot] as const)[(i + x0 + 40) % 6] as Ink,
+          x,
+          2.5 - (i % 2) * 0.5,
+          -10,
+          [
+            [-0.55, 0.2],
+            [0.1, 0],
+            [0.6, 0.25],
+            [0.55, 4.9],
+            [-0.55, 4.9],
+          ],
+          0.05,
+          0,
+          1,
+          0.16,
+        )
+      }
+    for (const x0 of [-31, -22, 13, 22]) k.beam(key, [x0, 7.4, -10], [x0 + 9, 7.4, -10], 0.04)
     // The other one is late. Horn OK please.
     c.move(truck, (m, t, p) => {
       m.position.set(1.5 + (p - 0.37) * 150, Math.abs(Math.sin(t * 9)) * 0.05, 3)
@@ -2012,7 +2242,7 @@ export const SCENES: Record<StateCode, Scene> = {
       },
     )
   },
-  // Prayer flags, a monastery, and the third highest mountain on earth.
+  // Everyone here looks for the mountain in the clouds. It stands above them.
   SK(k, c) {
     c.ground(0, deep)
     path(k, sky)
@@ -2032,6 +2262,72 @@ export const SCENES: Record<StateCode, Scene> = {
       ],
       8,
     )
+    // Kangchenjunga, all five summits, far above where a mountain has any right to be.
+    const ridge: P2[] = [
+      [-30, 13],
+      [-24, 17.5],
+      [-20, 16.4],
+      [-15.5, 21.5],
+      [-12.5, 20.4],
+      [-8.6, 25.6],
+      [-6.4, 24.6],
+      [-2.4, 31],
+      [-0.4, 29.4],
+      [1.6, 30.2],
+      [4.6, 26],
+      [7.6, 27],
+      [11.5, 21.8],
+      [15.4, 22.8],
+      [20, 17.4],
+      [25, 18.6],
+      [31, 13],
+    ]
+    k.place(0, -4, 0, 0, [1.05, 1.36, 1])
+    k.cut(hot, 2, 0, -46, [[-34, 0], ...ridge, [34, 0]], 0.4)
+    k.cut(
+      paper,
+      2,
+      0,
+      -45.6,
+      [
+        [-30, 12.4],
+        ...ridge.slice(1, 8),
+        [-3.4, 25],
+        [-5, 22.4],
+        [-4.2, 19],
+        [-7, 16],
+        [-9, 18],
+        [-11, 14.6],
+        [-15, 16.6],
+        [-18, 12.6],
+        [-23, 14],
+      ],
+      0.3,
+    )
+    k.cut(
+      paper,
+      2,
+      0,
+      -45.6,
+      [
+        [1.6, 30.2],
+        [4.6, 26],
+        [7.6, 27],
+        [11.5, 21.8],
+        [15.4, 22.8],
+        [20, 17.4],
+        [17, 17],
+        [14, 19],
+        [12, 15.6],
+        [9.4, 21],
+        [7, 18.4],
+        [5.4, 22.4],
+        [3.4, 20.6],
+        [3, 25],
+      ],
+      0.3,
+    )
+    k.home()
     k.place(8.5, 2, -18, -0.12, 0.95)
       .box(paper, 0, 0, 0, 9, 3.2, 5)
       .box(hot, 0, 3.0, 0, 9.3, 0.6, 5.3)
@@ -2073,9 +2369,7 @@ export const SCENES: Record<StateCode, Scene> = {
       .cone(hot, 0, 3.2, 0, 0.32, 1.6, 8)
       .home()
     const F: Ink[] = [deep, paper, hot, land, sky]
-    k.string(F, [-20, 7.6, -11], [-2, 5.8, -12.5], 26, 1.8, 0.5, key)
-      .string(F, [-20, 7.6, -11], [6, 9.4, -17], 34, 2.6, 0.46, key)
-      .string(F, [15, 9, -14], [28, 5, -9], 20, 1.7, 0.55, key)
+    k.string(F, [-20, 7.6, -11], [-2, 5.8, -12.5], 26, 1.8, 0.5, key).string(F, [15, 9, -14], [28, 5, -9], 20, 1.7, 0.55, key)
     k.beam(key, [-20, 0, -11], [-20, 7.8, -11], 0.09)
       .beam(key, [15, 1, -14], [15, 9.2, -14], 0.08)
       .beam(key, [28, 0, -9], [28, 5.2, -9], 0.08)
@@ -2100,12 +2394,22 @@ export const SCENES: Record<StateCode, Scene> = {
         )
         .home()
     c.inst((q) => pine(q, 0, 0, 0, 5.4), spread(46, c.rnd, -32, 32, -20, -31, -0.4, 0.8, 1.5, not(1, 17, -24)))
-    for (let i = 0; i < 3; i++)
+    // Cloud up to the top of the sky. That is where people look, and see nothing. Then it sinks, and the mountain is above it.
+    for (let i = 0; i < 14; i++)
       c.move(
         (q) => {
-          for (let j = 0; j < 5; j++) q.ball(paper, j * 1.9 - 4, Math.sin(j * 2) * 0.3, 0, 1.4, 0.42)
+          for (let j = 0; j < 7; j++) q.ball(paper, j * 3.8 - 11.4, Math.sin(j * 2 + i) * 0.8, 0, 3.3, 0.5)
         },
-        (m, t) => m.position.set(((t * 0.35 + i * 24) % 76) - 38, 3.4 + i * 0.7, -30 - i * 2),
+        (m, t, p) => {
+          const low = 6.6 + (i % 5) * 1.5
+          const high = 9 + i * 2.55
+          m.position.set(
+            ((t * (0.25 + (i % 3) * 0.1) + i * 17) % 82) - 41,
+            mix(high, low, ease(0.2 + (13 - i) * 0.006, 0.41, p)),
+            -34 - (i % 4) * 2.2,
+          )
+          m.scale.setScalar(1.25)
+        },
       )
     front(c, 14, key, 0.9)
   },
@@ -2752,100 +3056,268 @@ export const SCENES: Record<StateCode, Scene> = {
     )
     birds(c, 7, -18)
   },
-  // Neermahal: a palace standing in a lake.
+  // A hill in the forest, and he walks along it for a while before he sees that it has a face.
   TR(k, c) {
-    c.ground(-0.8, deep)
-    bank(k, land, 0.8)
+    c.ground(0, land)
     path(k)
-    k.box(key, 5, -0.79, -21, 29, 0.03, 8)
-    c.move(
-      (q) => {
-        q.box(hot, 5, -0.8, -21, 30, 1.6, 7)
-        for (const [x, w, h] of [
-          [-7, 5, 4],
-          [-1.5, 6, 3.2],
-          [5, 7, 5],
-          [11.5, 6, 3.2],
-          [17, 5, 4],
-        ] as const) {
-          q.box(paper, x, 0.8, -21, w, h, 5).box(hot, x, 0.8 + h, -21, w + 0.4, 0.3, 5.4)
-          const n = Math.round(w / 1.25)
-          for (let i = 0; i < n; i++)
-            q.cut(
-              deep,
-              x - w / 2 + (w * (i + 0.5)) / n,
-              1,
-              -18.45,
-              [
-                [-0.38, 0],
-                [0.38, 0],
-                [0.38, 1.3],
-                [0, 1.95],
-                [-0.38, 1.3],
-              ],
-              0.06,
-            )
-        }
-        onion(q, 5, 6.1, -21, 2, hot, land)
-        for (const x of [-7, 17]) {
-          q.cyl(paper, x, 5, -21, 1.35, 1.35, 1, 10)
-          onion(q, x, 6, -21, 1.35, hot, land)
-        }
-        for (const x of [-9.4, -4.6, 1.8, 8.2, 14.6, 19.4]) {
-          q.cyl(paper, x, 0.8, -18.6, 0.5, 0.6, 5, 9).cyl(hot, x, 5.8, -18.6, 0.75, 0.6, 0.25, 9)
-          onion(q, x, 6, -18.6, 0.6, paper, hot)
-        }
-      },
-      // It learnt to float. It has not forgotten.
-      (m, t, p) => m.position.set(0, ease(0.12, 0.46, p) * 1.5 + Math.sin(t * 0.7) * 0.08 * ease(0.12, 0.4, p), 0),
-    )
-    c.move(
-      (q) => {
-        boat(q, 0, 0, 0, key, 1.05, hot)
-        q.cut(
-          land,
-          -0.2,
-          0.9,
-          0,
+    const hill: P2[] = [[-34, -0.5]]
+    for (let i = 0; i <= 17; i++) hill.push([-34 + i * 4, 13 + Math.sin(i * 1.9) * 1.6 + (i > 6 && i < 12 ? 3.6 : 0)])
+    hill.push([34, -0.5])
+    k.cut(deep, 0, 0, -11.5, hill, 5)
+    // ledges and cracks in the stone
+    for (let i = 0; i < 26; i++) {
+      const x = -31 + i * 2.5
+      if (x > -4 && x < 9.5) continue
+      k.box(i % 3 ? key : land, x, 1.4 + c.rnd() * 10, -8.98, 1.4 + c.rnd() * 2.2, 0.12, 0.12)
+    }
+    // Shiva of Unakoti: broad face, three eyes, round earrings, and a crown as high again as the face.
+    k.place(2.7, 0.7, -8.95, 0, 1.06)
+      .cut(
+        land,
+        0,
+        0,
+        0.1,
+        [
+          [-1.7, 0],
+          [1.7, 0],
+          [3.1, 1.3],
+          [3.6, 3.4],
+          [3.5, 6.2],
+          [3, 7.3],
+          [-3, 7.3],
+          [-3.5, 6.2],
+          [-3.6, 3.4],
+          [-3.1, 1.3],
+        ],
+        0.8,
+      )
+      .cut(
+        land,
+        0,
+        7.5,
+        0.05,
+        [
+          [-3.9, 0],
+          [3.9, 0],
+          [3.7, 1.1],
+          [2.9, 5.2],
+          [0, 5.9],
+          [-2.9, 5.2],
+          [-3.7, 1.1],
+        ],
+        0.6,
+      )
+      .box(sky, 0, 7.3, 0.4, 7.7, 0.34, 0.5)
+      .box(sky, 0, 8.5, 0.36, 7.1, 0.22, 0.4)
+    for (let i = -4; i <= 4; i++) k.beam(key, [i * 0.78, 8.8, 0.42], [i * 0.58, 12.5 - Math.abs(i) * 0.16, 0.38], 0.1)
+    for (let i = -4; i <= 4; i++)
+      k.cut(
+        sky,
+        i * 0.8,
+        7.72,
+        0.44,
+        [
+          [-0.26, 0],
+          [0.26, 0],
+          [0, 0.62],
+        ],
+        0.16,
+      )
+    const eye: P2[] = [
+      [-1.12, 0],
+      [-0.5, 0.42],
+      [0.2, 0.5],
+      [1.12, 0.02],
+      [0.4, -0.36],
+      [-0.5, -0.34],
+    ]
+    for (const m of [-1, 1]) {
+      const flip = eye.map(([a, b]): P2 => [a * m, b])
+      k.cut(
+        key,
+        m * 1.62,
+        4.75,
+        0.5,
+        flip.map(([a, b]): P2 => [a * 1.18, b * 1.34]),
+        0.14,
+      )
+        .cut(sky, m * 1.62, 4.75, 0.6, flip, 0.14)
+        .ball(key, m * 1.58, 4.8, 0.68, 0.33, 1, 1)
+        .cut(
+          key,
+          m * 1.62,
+          5.62,
+          0.52,
           [
-            [-1.4, 0],
-            [1.2, 0],
-            [1.1, 0.6],
-            [-0.1, 0.95],
-            [-1.3, 0.6],
+            [-1.3 * m, 0],
+            [0, 0.52],
+            [1.4 * m, 0.1],
+            [1.3 * m, -0.06],
+            [0, 0.3],
           ],
-          1,
+          0.12,
         )
-        person(q, 1.9, 0.45, 0, paper, null, 0.8)
-      },
-      (m, t) => m.position.set(-8 + ((t * 0.5) % 28), -0.85 + Math.sin(t) * 0.05, -10),
-    )
-    c.inst(
-      (q) => q.cyl(land, 0, 0, 0, 0.6, 0.6, 0.04, 9).ball(hot, 0, 0.14, 0, 0.16),
-      spread(54, c.rnd, -32, 32, -2.4, -12, -0.78, 0.5, 1.3),
-    )
-    for (const [x, z] of [
-      [-17, -14],
-      [-24, -12],
-      [25, -13],
-    ] as const)
-      bamboo(k, x, -0.6, z, c.rnd, 8)
-    k.box(land, -25, -0.8, -14, 20, 0.6, 7).box(land, 29, -0.8, -14, 14, 0.6, 7)
-    for (const x of [-20, -28]) hut(k, x, -0.2, -15.5, land, deep, 1.05)
-    c.inst(
-      (q) => palm(q, 0, 0, 0, 5.5, 0.35),
+      // earlobes that carry a wheel each
+      k.cut(
+        land,
+        m * 4.05,
+        2.1,
+        0,
+        [
+          [-0.42, 0],
+          [0.42, 0],
+          [0.56, 3.4],
+          [-0.3, 3.7],
+        ],
+        0.5,
+      )
+        .add(ringG(1.02, 0.52, 0.4), sky, at(m * 4.25, 1.7, 0.3))
+        .ball(key, m * 4.25, 1.7, 0.2, 0.42, 1, 1)
+    }
+    k.cut(
+      sky,
+      0,
+      5.55,
+      0.6,
       [
-        [-15, -0.3, -16, 0.4, 1],
-        [28, -0.3, -15, 2, 1.1],
-        [31, -0.3, -12, 1, 0.95],
+        [0, -0.62],
+        [0.3, 0.1],
+        [0, 0.95],
+        [-0.3, 0.1],
       ],
+      0.16,
     )
-    birds(c, 9, -16)
+      .ball(key, 0, 5.62, 0.7, 0.14, 1.7, 1)
+      .cut(
+        key,
+        0,
+        2.55,
+        0.6,
+        [
+          [-1.02, 0],
+          [1.02, 0],
+          [0.62, 0.55],
+          [0.36, 2.3],
+          [-0.36, 2.3],
+          [-0.62, 0.55],
+        ],
+        0.1,
+      )
+      .cut(
+        land,
+        -0.06,
+        2.66,
+        0.78,
+        [
+          [-0.92, 0],
+          [0.86, 0],
+          [0.46, 0.52],
+          [0.24, 2.2],
+          [-0.3, 2.2],
+          [-0.54, 0.52],
+        ],
+        0.4,
+      )
+      .cut(
+        key,
+        0,
+        1.42,
+        0.55,
+        [
+          [-1.7, 0.42],
+          [-0.8, 0.62],
+          [0, 0.44],
+          [0.8, 0.62],
+          [1.7, 0.42],
+          [0.9, -0.24],
+          [0, -0.38],
+          [-0.9, -0.24],
+        ],
+        0.14,
+      )
+      .box(sky, 0, 1.52, 0.6, 2.2, 0.12, 0.16)
+      .home()
+    // Lesser ones of the crowd, half back in the hill.
+    for (const [x, y, s] of [
+      [-10.5, 1.2, 0.36],
+      [-15.5, 2.6, 0.42],
+      [-22, 1, 0.38],
+      [12.5, 1.4, 0.42],
+      [17.5, 3, 0.34],
+      [23.5, 1.2, 0.4],
+    ] as const) {
+      k.place(x, y, -8.95, 0, s)
+        .cut(
+          land,
+          0,
+          0,
+          0.1,
+          [
+            [-1.7, 0],
+            [1.7, 0],
+            [3.3, 1.6],
+            [3.4, 6],
+            [2.4, 9.6],
+            [0, 10.8],
+            [-2.4, 9.6],
+            [-3.4, 6],
+            [-3.3, 1.6],
+          ],
+          0.9,
+        )
+        .box(key, 0, 6.6, 0.6, 6.6, 0.3, 0.3)
+        .box(key, 0, 1.6, 0.6, 2.4, 0.4, 0.3)
+        .box(key, 0, 2.7, 0.6, 1.2, 1.7, 0.3)
+        .box(key, -1.6, 4.6, 0.6, 1.7, 0.6, 0.3)
+        .box(key, 1.6, 4.6, 0.6, 1.7, 0.6, 0.3)
+        .home()
+    }
+    // The forest holds the hill together: roots over the edge, ferns at its foot.
+    for (let i = 0; i < 9; i++) {
+      const x = -30 + i * 7.4
+      if (x > -3 && x < 8) continue
+      k.beam(key, [x, 14.4, -8.8], [x + 1.2, 9 - (i % 3) * 1.5, -8.85], 0.13).beam(key, [x, 14.2, -8.8], [x - 1, 11, -8.85], 0.09)
+    }
+    c.inst((q) => tree(q, 0, 0, 0, 1.7, key, c.rnd), spread(15, c.rnd, -32, 32, -11, -13, 13, 0.9, 1.4, not(-3, 8, -20)))
+    c.inst(
+      (q) => {
+        for (let i = 0; i < 6; i++)
+          q.cut(
+            i % 2 ? deep : key,
+            0,
+            0,
+            0,
+            [
+              [-0.07, 0],
+              [0.07, 0],
+              [(i - 2.5) * 0.42 + 0.12, 1.1 - Math.abs(i - 2.5) * 0.16],
+              [(i - 2.5) * 0.46, 1 - Math.abs(i - 2.5) * 0.2],
+            ],
+            0.04,
+            0,
+            1,
+            0.4,
+          )
+      },
+      spread(64, c.rnd, -32, 32, -4, -8.3, 0, 0.8, 1.6, not(-1.6, 7.2, -12, -5)),
+    )
+    // Someone has been here this morning already.
+    for (let i = 0; i < 7; i++)
+      k.cyl(hot, 0.4 + i * 0.78, 0, -7.4 + Math.abs(i - 3) * 0.12, 0.16, 0.1, 0.1, 7).ball(
+        sky,
+        0.4 + i * 0.78,
+        0.2,
+        -7.4 + Math.abs(i - 3) * 0.12,
+        0.09,
+        1.6,
+      )
+    person(k, 8, 0, -7.2, hot, null, 1)
+    person(k, 9, 0, -6.9, paper, null, 0.96)
     front(c, 16, deep, 1)
   },
-  // A town hung on a ridge, lights coming on.
+  // A shop with nobody in it. He takes an orange, and the coin goes into the box all the same.
   MZ(k, c) {
-    c.glow(6, 7, -19, 15)
+    c.glow(2.3, 2.2, -1.2, 6.5)
     c.ground(0, deep)
     path(k)
     const ridge = (x: number) => 6.6 - ((x - 6) / 15) ** 2 * 4.2
@@ -2865,33 +3337,127 @@ export const SCENES: Record<StateCode, Scene> = {
     const box = (q: Kit, wall: Ink, top: Ink) => {
       for (const a of [-0.85, 0.85]) q.beam(key, [a, -1.6, 0.8], [a, 0.1, 0.8], 0.06)
       q.box(wall, 0, 0, 0, 2.1, 1.5, 1.7).roof(top, 0, 1.5, 0, 2.1, 0.72, 1.7)
-      q.box(land, 0, 0, 0, 0.01, 0.01, 0.01)
       for (const a of [-0.55, 0.2, 0.75]) q.box(key, a, 0.55, 0.87, 0.34, 0.45, 0.05)
     }
     c.inst((q) => box(q, paper, hot), cells[0] ?? [])
     c.inst((q) => box(q, land, key), cells[1] ?? [])
     c.inst((q) => box(q, sky, land), cells[2] ?? [])
-    k.place(6, ridge(6) + 0.6, -23)
-      .box(paper, 0, 0, 0, 3.4, 2.7, 5)
-      .roof(hot, 0, 2.7, 0, 3.4, 1.5, 5)
-      .box(paper, 0, 0, 2.7, 1.6, 4.6, 1.6)
-      .cone(hot, 0, 4.6, 2.7, 1.25, 2.6, 4)
-      .box(key, 0, 7, 2.7, 0.1, 1, 0.1)
-      .box(key, 0, 7.5, 2.7, 0.55, 0.1, 0.1)
-      .home()
-    k.beam(key, [-5, ridge(-5) - 0.4, -26], [-5, 11.4, -26], 0.09)
-    for (let i = 0; i < 3; i++)
-      c.move(
-        (q) => {
-          for (let j = 0; j < 8; j++) q.ball(sky, j * 2.6 - 9, Math.sin(j * 1.7) * 0.4, 0, 2, 0.4)
-        },
-        (m, t) => m.position.set(((t * 0.3 + i * 26) % 84) - 42, 0.7 + i * 0.35, -13.6 - i * 0.9),
-      )
-    c.inst((q) => pine(q, 0, 0, 0, 4.6), spread(20, c.rnd, -32, 32, -10, -14, 0, 0.7, 1.3, not(-2, 14)))
+    c.inst((q) => pine(q, 0, 0, 0, 4.6), spread(20, c.rnd, -32, 32, -10, -14, 0, 0.7, 1.3, not(-3, 14)))
     for (const x of [-22, 25]) bamboo(k, x, 0, -9, c.rnd, 7)
-    for (let i = 0; i < 9; i++) lamp(k, -26 + i * 6.6, 2.7, -4.4, hot, 0.15)
-    for (let i = 0; i < 9; i++) k.home().beam(key, [-26 + i * 6.6, 0, -4.4], [-26 + i * 6.6, 2.6, -4.4], 0.045)
-    front(c, 18, key, 1.1)
+
+    // The stall: bamboo, thatch, three shelves of fruit, and a price on every heap.
+    for (const [x, z] of [
+      [0.95, -0.7],
+      [3.75, -0.7],
+      [0.95, -2.3],
+      [3.75, -2.3],
+    ] as const)
+      k.beam(land, [x, 0, z], [x, z < -1 ? 3.05 : 2.75, z], 0.07)
+    k.cut(
+      land,
+      2.35,
+      2.62,
+      -1.5,
+      [
+        [-1.95, 0],
+        [1.95, 0],
+        [1.6, 0.95],
+        [-1.6, 0.95],
+      ],
+      2.3,
+    )
+    for (let i = 0; i < 15; i++) k.beam(i % 2 ? paper : deep, [0.5 + i * 0.265, 2.6, -0.32], [0.72 + i * 0.235, 3.55, -0.36], 0.05)
+    for (const [y, z] of [
+      [0.62, -0.75],
+      [1.08, -1.25],
+      [1.54, -1.75],
+    ] as const) {
+      k.box(paper, 2.35, y - 0.08, z, 2.9, 0.08, 0.62)
+      for (let i = 0; i < 4; i++) k.box(key, 1.32 + i * 0.68, y - 0.34, z + 0.34, 0.36, 0.24, 0.02)
+    }
+    const heap = (x: number, y: number, z: number, ink: Ink, s: number) => {
+      for (const [a, b, q] of [
+        [-1, 0, 0],
+        [0, 0, 0.3],
+        [1, 0, 0],
+        [-0.5, 1, 0.1],
+        [0.5, 1, 0.1],
+        [0, 2, 0.1],
+      ] as const)
+        k.ball(ink, x + a * s * 1.75, y + s * 0.95 + b * s * 1.55, z + q * 0.3, s, 0.94, 1)
+    }
+    heap(1.42, 0.62, -0.75, hot, 0.13)
+    heap(2.35, 0.62, -0.75, hot, 0.15)
+    heap(3.28, 0.62, -0.75, land, 0.13)
+    heap(1.5, 1.08, -1.25, paper, 0.12)
+    heap(3.2, 1.08, -1.25, hot, 0.13)
+    for (let i = 0; i < 5; i++)
+      k.cyl(i % 2 ? hot : land, 1.5 + i * 0.42, 1.54, -1.75, 0.09, 0.11, 0.44, 7).cyl(
+        paper,
+        1.5 + i * 0.42,
+        1.98,
+        -1.75,
+        0.05,
+        0.05,
+        0.1,
+        6,
+      )
+    for (let i = 0; i < 3; i++) k.ball(land, 2.05 + i * 0.3, 1.26, -1.2, 0.14, 1.5).cone(deep, 2.05 + i * 0.3, 1.42, -1.2, 0.1, 0.26, 5)
+    k.beam(key, [2.9, 2.62, -0.5], [2.9, 2.3, -0.5], 0.02).ball(paper, 2.9, 2.2, -0.5, 0.13)
+    // Where he walks past and there is no stall: more road, and the lamps of the next bend.
+    for (const x of [-26, -19.4, 13.6, 20.2, 26.8]) k.beam(key, [x, 0, -4.4], [x, 2.6, -4.4], 0.045).ball(hot, x, 2.7, -4.4, 0.15)
+    front(c, 14, key, 1)
+
+    // The money box stands in front of it all. It jumps when it is paid.
+    k.beam(land, [1.2, 0, 0.1], [1.2, 0.98, 0.1], 0.06)
+    c.move(
+      (q) =>
+        q
+          .box(paper, 0, 0, 0, 0.62, 0.5, 0.46)
+          .box(hot, 0, 0.5, 0, 0.72, 0.09, 0.56)
+          .box(key, 0, 0.592, 0, 0.36, 0.01, 0.1)
+          .box(key, 0, 0.16, 0.235, 0.2, 0.16, 0.02),
+      (m, _t, p) => {
+        const hit = p < 0.4 ? 0 : Math.max(0, 1 - (p - 0.4) / 0.05)
+        m.position.set(1.2, 0.96 + Math.sin(hit * Math.PI) * 0.16, 0.1)
+        m.rotation.z = Math.sin(hit * 14) * 0.13 * hit
+      },
+    )
+    const arc = (m: Object3D, s: number, a: [number, number, number], b: [number, number, number], high: number) =>
+      m.position.set(mix(a[0], b[0], s), mix(a[1], b[1], s) + Math.sin(s * Math.PI) * high, mix(a[2], b[2], s))
+    c.move(
+      (q) => q.ball(hot, 0, 0, 0, 0.2, 0.94, 2).beam(deep, [0, 0.17, 0], [0.03, 0.27, 0], 0.025),
+      (m, _t, p) => {
+        const s = ease(0.19, 0.27, p)
+        arc(m, s, [2.35, 1.2, -0.7], [0.32, 1.12, 0.3], 0.9)
+        m.scale.setScalar(p < 0.28 ? 1 : Math.max(0.001, 1 - (p - 0.28) / 0.02))
+      },
+    )
+    // A coin as big as the thought behind it.
+    c.move(
+      (q) => {
+        q.add(wheel(0.37, 0.07), paper).add(wheel(0.27, 0.085), hot).box(paper, 0, -0.14, 0, 0.07, 0.28, 0.1)
+      },
+      (m, t, p) => {
+        const s = Math.min(1, Math.max(0, (p - 0.31) / 0.09))
+        arc(m, s, [0.42, 1.3, 0.3], [1.2, 1.5, 0.1], 1.75)
+        m.rotation.y = s * 15 + (s > 0 && s < 1 ? Math.sin(t * 1.4) * 0.5 : 0)
+        m.scale.setScalar(p < 0.3 || s >= 1 ? 0.001 : Math.min(1, (p - 0.3) / 0.012) * (s > 0.93 ? 0.6 : 1))
+      },
+    )
+    c.move(
+      (q) => {
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 8) * Math.PI
+          q.beam(hot, [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0], [Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0], 0.035)
+        }
+      },
+      (m, _t, p) => {
+        const s = p < 0.4 || p > 0.46 ? 0 : Math.sin(((p - 0.4) / 0.06) * Math.PI)
+        m.position.set(1.2, 1.62, 0.12)
+        m.scale.setScalar(0.001 + s * 1.15)
+      },
+    )
     const homes = cells.flat().filter(([, , z]) => z > -23.5)
     c.swarm(
       homes.length * 2,
@@ -2899,7 +3465,7 @@ export const SCENES: Record<StateCode, Scene> = {
       (i, t, p) => {
         const [x, y, z, ry, size] = homes[i >> 1] as [number, number, number, number, number]
         const a = (i % 2 ? 0.2 : -0.55) * size
-        const at0 = 0.1 + (((i * 37) % 100) / 100) * 0.36
+        const at0 = 0.02 + (((i * 37) % 100) / 100) * 0.4
         const blink = p > at0 && p < at0 + 0.015 ? Math.sin(t * 40) * 0.5 + 0.5 : 1
         return [
           x + a * Math.cos(ry) + 0.9 * size * Math.sin(ry),

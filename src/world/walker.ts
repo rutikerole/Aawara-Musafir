@@ -18,6 +18,10 @@ export interface Pose {
   look: number
   /** Seconds since the tickle in his nose began. Below 0: no tickle. */
   sneeze: number
+  /** 0 .. 1 hanging on a rope and pulling himself up. */
+  climb: number
+  /** 0 .. 1 holding out a hand. */
+  pay: number
 }
 /** The same cut-out figure as the logo, jointed at hip, knee and shoulder. Units: 1.9 tall. */
 export interface WalkerRig {
@@ -142,23 +146,34 @@ export function makeWalker(): WalkerRig {
     group,
     figure: root,
     line,
-    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze }) {
+    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay }) {
       const a = Math.sin(stride * Math.PI * 2)
-      const g = (riding ? 0 : going) * (1 - sit)
+      const g = (riding ? 0 : going) * (1 - sit) * (1 - climb)
       const rock = riding ? Math.sin(time * 0.9) * 0.05 : 0
       group.position.set(x, y + rock, z)
       group.rotation.y = turn
       const fold = (to: number, walk: number) => walk + (to - walk) * sit
-      front.rotation.z = fold(1.42, 0.02 + a * 0.46 * g)
-      back.rotation.z = fold(1.2, -0.02 - a * 0.46 * g)
-      shin.rotation.z = fold(-2.55, -Math.max(0, Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04)
-      backShin.rotation.z = fold(-2.3, -Math.max(0, -Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04)
+      const hang = (to: number, else_: number) => else_ + (to - else_) * climb
+      front.rotation.z = hang(1.0 + a * 0.5, fold(1.42, 0.02 + a * 0.46 * g))
+      back.rotation.z = hang(0.75 - a * 0.5, fold(1.2, -0.02 - a * 0.46 * g))
+      shin.rotation.z = hang(-1.35 - a * 0.35, fold(-2.55, -Math.max(0, Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04))
+      backShin.rotation.z = hang(-1.2 + a * 0.35, fold(-2.3, -Math.max(0, -Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04))
       root.position.y = Math.abs(a) * -0.045 * g + 0.02 - sit * 0.84
       // The breath in, the breath held, and then all of it at once.
       const draw = sneeze < 0 ? 0 : sneeze < 0.75 ? (sneeze / 0.75) ** 2 : Math.max(0, 1 - (sneeze - 0.75) / 0.07)
       const burst = sneeze < 0.75 ? 0 : Math.min(1, (sneeze - 0.75) / 0.07) * Math.max(0, 1 - Math.max(0, sneeze - 0.95) / 0.7)
-      body.rotation.z = -0.05 * g + (g < 0.1 ? Math.sin(time * 1.1) * 0.008 : 0) + look * 0.2 + draw * 0.17 - burst * 0.5
-      arm.rotation.z = Math.sin(stride * Math.PI * 2 + 0.6) * 0.16 * g - 0.02 - look * 0.2 - draw * 0.17 + burst * 0.5
+      body.rotation.z = -0.05 * g + (g < 0.1 ? Math.sin(time * 1.1) * 0.008 : 0) + look * 0.2 + draw * 0.17 - burst * 0.5 + climb * 0.1
+      arm.rotation.z =
+        Math.sin(stride * Math.PI * 2 + 0.6) * 0.16 * g -
+        0.02 -
+        look * 0.2 -
+        draw * 0.17 +
+        burst * 0.5 +
+        climb * (1.75 + a * 0.22) +
+        pay * 0.7
+      // Both hands belong to the rope, and an outstretched hand holds a coin, not a stick.
+      stick.visible = climb < 0.4
+      stick.rotation.z = -pay * 0.7
       stick.position.y = sit * 0.84
       const cloud = sneeze < 0.8 ? 0 : (sneeze - 0.8) / 1.5
       puff.visible = cloud > 0 && cloud < 1
@@ -166,7 +181,7 @@ export function makeWalker(): WalkerRig {
         puff.position.set(0.75 + cloud ** 0.5 * 1.7, 1.75 + cloud * 0.5, 0.1)
         puff.scale.setScalar(Math.sin(Math.min(1, cloud ** 0.45) * Math.PI) * 1.25 + 0.02)
       }
-      line.visible = !riding && y < 0.05 && Math.abs(turn) < 0.3
+      line.visible = !riding && climb < 0.05 && y < 0.05 && Math.abs(turn) < 0.3
       boat.visible = riding
     },
   }

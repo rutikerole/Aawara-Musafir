@@ -13,13 +13,21 @@ export interface Shot {
   lean?: number
   /** How far along his stretch of road he slows down, 0..1. Later where the camera stands close. 0.42 if not given. */
   slow?: number
+  /** How near the camera may come on a wide screen. 0.98 if not given, so he never wears the words. */
+  floor?: number
   /** The one thing this camera does and no other: added on top while he crosses the place. turn: degrees round him. */
   move?: Partial<Record<'far' | 'up' | 'aim' | 'at' | 'lean' | 'turn', number>>
   /** He stops for a while: from and to on the scroll (0..1), and where on his road (0..1). */
   stay?: [number, number, number]
   /** What he does while he stops. */
-  does?: 'sit' | 'look' | 'sneeze'
-  /** Size of the sun or the moon here. 1 if not given. */
+  does?: 'sit' | 'look' | 'sneeze' | 'pay'
+  /** His pace, where it is his own: on the scroll (0..1), and where on his road he then is (0..1). Up to the photographs. */
+  road?: [number, number][]
+  /** He climbs here instead of walking: from and to on the scroll. */
+  climbs?: [number, number]
+  /** What the camera does under his thumb: from and to on the scroll, and what is added by then. */
+  thumb?: [number, number, Partial<Record<'far' | 'up' | 'aim' | 'at', number>>]
+  /** Size of the sun or the moon here. 1 if not given, 0 for a sky without one. */
   disc?: number
   /** When his name lands and when it goes, on the scroll. Some places show themselves first and say who they are later. */
   words?: [number, number]
@@ -66,14 +74,54 @@ export function wayAt(way: Shot['way'], w: number): [number, number] {
 }
 export const SHOTS: Record<StateCode, Shot> = {
   RJ: { best: 0.27, at: -0.55, far: 1.45, up: 2.2, aim: 6.4, disc: 1.45, move: { far: 0.5, up: 3 } },
-  GJ: { best: 0.36, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
+  GJ: { best: 0.31, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
   MP: { at: -0.6, far: 1.15, up: 1.5, aim: 6, move: { turn: 12, far: 0.25 } },
-  CG: { at: -0.62, far: 1.05, up: 1.1, aim: 7.6, move: { aim: 4.5, up: -0.4 } },
-  TG: { at: -0.6, far: 1.2, up: 0.9, aim: 8.4, move: { turn: 24, up: 1.6 } },
-  MH: { at: -0.5, far: 1.3, up: 8.5, aim: 2.2, move: { up: -6.5, aim: 4 } },
+  // The roar first, then the falls, and only then the name.
+  CG: { words: [0.2, 0.43], disc: 0, at: -0.62, far: 1.05, up: 1.1, aim: 7.6, move: { aim: 4.5, up: -0.4 } },
+  TG: {
+    best: 0.41,
+    at: -0.5,
+    far: 0.72,
+    up: 1.3,
+    aim: 3.6,
+    disc: 0,
+    floor: 0.76,
+    stay: [0.16, 0.46, 0.5],
+    does: 'pay',
+    thumb: [0.2, 0.42, { aim: 1.6, far: 0.12 }],
+  },
+  MH: {
+    best: 0.33,
+    // The name is gone before he starts to climb.
+    words: [0.03, 0.2],
+    at: -0.1,
+    far: 0.95,
+    up: 1.7,
+    aim: 4.2,
+    disc: 0,
+    // To the foot of the wall, up the rope, and along the top.
+    road: [
+      [0.1, 0.45],
+      [0.15, 0.497],
+      [0.44, 0.545],
+    ],
+    climbs: [0.14, 0.45],
+    way: [
+      [0.4, 0, 0],
+      [0.47, 0, -5.7],
+      [0.505, 0, -5.7],
+      [0.535, 12, -5.7],
+      [0.56, 12, -8.4],
+      [0.7, 12, -8.4],
+      [0.76, 6, -4],
+      [0.86, 0, 0],
+    ],
+  },
   GA: { best: 0.24, at: -0.5, far: 0.95, up: 2.4, aim: 4.8, move: { at: 0.5, turn: -10 } },
   KA: {
     best: 0.33,
+    // Gone before he has climbed up to it.
+    words: [0.03, 0.34],
     at: -0.55,
     far: 1.25,
     up: 2.4,
@@ -97,17 +145,28 @@ export const SHOTS: Record<StateCode, Shot> = {
     up: 1,
     aim: 9.4,
     short: { far: 0.35, aim: 2 },
-    disc: 0.75,
+    disc: 0,
     stay: [0.24, 0.45, 0.47],
     does: 'look',
     move: { aim: 6, far: 0.35 },
   },
-  AP: { best: 0.4, at: -0.5, far: 1.35, up: 11, aim: 0.4, stay: [0.22, 0.44, 0.48], does: 'sneeze', move: { up: -9, aim: 4, far: -0.35 } },
+  AP: {
+    best: 0.375,
+    disc: 0,
+    at: -0.5,
+    far: 1.35,
+    up: 11,
+    aim: 0.4,
+    stay: [0.22, 0.44, 0.48],
+    does: 'sneeze',
+    move: { up: -9, aim: 4, far: -0.35 },
+  },
   OD: { at: -0.62, far: 0.86, up: 2, aim: 5, short: { far: 0.75, aim: 3 }, move: { turn: -20, far: 0.3 } },
   WB: { at: -0.5, far: 1.4, up: 2.2, aim: 6, move: { at: 0.7, far: -0.25 } },
-  JH: { best: 0.4, at: -0.6, far: 1, up: 2.6, aim: 5, move: { turn: 16 } },
+  JH: { best: 0.4, disc: 0, at: -0.6, far: 1, up: 2.6, aim: 5, move: { turn: 16 } },
   BR: {
     best: 0.36,
+    disc: 0,
     at: 0.1,
     far: 1.6,
     up: 3,
@@ -126,14 +185,36 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.56, 0, 0],
     ],
   },
-  UP: { at: -0.55, far: 1.4, up: 6.6, aim: 3.4, move: { up: -4.8, turn: -10 } },
-  HR: { best: 0.42, at: -0.5, far: 0.62, up: 0.15, aim: 6.4, slow: 0.53, disc: 1.3, move: { far: 0.75, up: 0.5, turn: 14 } },
-  PB: { best: 0.3, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
-  HP: { at: -0.62, far: 1.2, up: 7, aim: 3, move: { up: -4, turn: 12 } },
-  UK: { best: 0.43, at: -0.5, far: 1.3, up: 2.6, aim: 6, move: { aim: 5, up: -1.4 } },
-  SK: { best: 0.42, at: -0.5, far: 1.6, up: 1.8, aim: 9, move: { up: 7, far: 0.4 } },
+  UP: { disc: 0, at: -0.55, far: 1.4, up: 6.6, aim: 3.4, move: { up: -4.8, turn: -10 } },
+  HR: {
+    best: 0.42,
+    at: -0.66,
+    far: 1,
+    up: 1.7,
+    aim: 3.4,
+    disc: 0,
+    stay: [0.2, 0.46, 0.555],
+    does: 'look',
+    thumb: [0.27, 0.45, { far: 0.45, up: 2.6 }],
+  },
+  PB: { best: 0.3, disc: 0, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
+  HP: { disc: 0, at: -0.62, far: 1.2, up: 7, aim: 3, move: { up: -4, turn: 12 } },
+  UK: { best: 0.43, disc: 0, at: -0.5, far: 1.3, up: 2.6, aim: 6, move: { aim: 5, up: -1.4 } },
+  SK: {
+    best: 0.44,
+    words: [0.03, 0.23],
+    at: -0.5,
+    far: 1.4,
+    up: 1.8,
+    aim: 5.4,
+    disc: 0,
+    stay: [0.24, 0.47, 0.5],
+    does: 'look',
+    thumb: [0.2, 0.42, { aim: 16, far: 0.45 }],
+  },
   ML: {
     best: 0.36,
+    disc: 0,
     at: -0.45,
     far: 1.1,
     up: 1.6,
@@ -157,6 +238,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   AR: { best: 0.42, at: -0.55, far: 1, up: 5, aim: 2.8, lean: 1.5, slow: 0.47, move: { turn: -22 } },
   NL: {
     best: 0.38,
+    disc: 0,
     at: -0.5,
     far: 0.9,
     up: 1.4,
@@ -175,7 +257,32 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.82, 0, 0],
     ],
   },
-  MN: { at: -0.45, far: 1.4, up: 11, aim: 0.2, move: { up: 9, far: 0.5 } },
-  TR: { at: 0, far: 1.2, up: 1.7, aim: 4.6, move: { far: 0.8, up: 2.4 } },
-  MZ: { at: -0.5, far: 1.35, up: 1.3, aim: 10, move: { aim: -5, up: 3.4, far: 0.3 } },
+  MN: { disc: 0, at: -0.45, far: 1.4, up: 11, aim: 0.2, move: { up: 9, far: 0.5 } },
+  TR: {
+    // The words are gone before the hill looks at him.
+    words: [0.03, 0.25],
+    best: 0.44,
+    at: -0.5,
+    far: 0.68,
+    up: 1.3,
+    aim: 2.4,
+    disc: 0,
+    floor: 0.7,
+    stay: [0.3, 0.46, 0.5],
+    does: 'look',
+    // He walks along a stone wall. Only from further back is it somebody.
+    thumb: [0.2, 0.42, { far: 1.05, up: 1.6, aim: 4.2 }],
+  },
+  MZ: {
+    best: 0.355,
+    at: -0.56,
+    far: 0.66,
+    up: 1.7,
+    aim: 2.5,
+    disc: 0,
+    floor: 0.74,
+    stay: [0.17, 0.46, 0.5],
+    does: 'pay',
+    thumb: [0.27, 0.36, { aim: 0.5 }],
+  },
 }

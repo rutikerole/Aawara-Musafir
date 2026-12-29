@@ -16,7 +16,7 @@ const work = async (list, wide) => {
   const page = await (await b.newContext({ viewport, deviceScaleFactor: wide ? 1 : 1.5, serviceWorkers: 'block' })).newPage()
   // Never the light version, whatever this machine's battery says.
   await page.addInitScript(() => Object.assign(navigator, { getBattery: async () => ({ level: 1, charging: true }) }))
-  await page.goto('http://localhost:5199/')
+  await page.goto(`${process.env.AW_DEV ?? 'http://localhost:5199'}/`)
   await page.waitForFunction(() => window.__world?.at > 0 && !document.querySelector('.strike'), null, { timeout: 20000 })
   await page.addStyleTag({ content: '.world-ui{display:none!important}' })
   for (const c of list) {
