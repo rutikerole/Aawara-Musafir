@@ -27,13 +27,15 @@ import land from '../data/land.json'
 import { dice, Kit } from './kit'
 import { PLACES } from './places'
 import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
-import { type Mover, SCENES, type SceneCtx } from './scenes'
-import { SHOTS } from './shots'
+import { type Mover, SCENES, type SceneCtx, type SwarmPath } from './scenes'
+import { SHOTS, type Shot, wayAt } from './shots'
 import { sunAt } from './sun'
 import { makeWalker, type WalkerRig } from './walker'
 import { Weather } from './weather'
 
 export const L = 64
+/** Width of the dotted cut between two prints, in steps of his road. */
+const SEAM = 2.2
 /** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
 export const PHOTO_FROM = 0.5
 export const PHOTO_TO = 0.9
@@ -41,10 +43,12 @@ export const PHOTO_TO = 0.9
  * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
  * so its name lands together with the thing that makes it. `slow` is where he slows down.
  */
-const walk = (u: number, slow = 0.42) => {
-  const line = [0, 0, 0.1, slow, PHOTO_FROM, 0.6, PHOTO_TO, 0.65, 1, 1]
+const walk = (u: number, { slow = 0.42, stay }: Shot) => {
+  const end = stay ? Math.max(0.6, stay[2] + 0.012) : 0.6
+  const rest = stay ? [stay[0], stay[2], stay[1], stay[2]] : []
+  const line = [0, 0, 0.1, slow, ...rest, PHOTO_FROM, end, PHOTO_TO, end + 0.05, 1, 1]
   let k = 2
-  while (k < 8 && u > (line[k] as number)) k += 2
+  while (k < line.length - 2 && u > (line[k] as number)) k += 2
   const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
   return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0)
 }
@@ -56,6 +60,8 @@ export interface PhotoRef {
   w: number
   h: number
   focal: [number, number]
+  /** Where he stands in front of it: -1 left, 1 right, away from what the picture is about. */
+  side: number
 }
 export interface EngineInput {
   order: StateCode[]
@@ -67,16 +73,23 @@ interface Built {
   code: StateCode
   group: Group
   movers: { m: Object3D; f: Mover['path'] }[]
+  swarms: { m: InstancedMesh; n: number; f: SwarmPath }[]
   ride: boolean
   dispose: () => void
 }
 
+const MIDNIGHT = istToMs('2027-01-14', '00:00')
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const POSE = new Matrix4()
+const AT = new Vector3()
+const BIG = new Vector3()
+const SPIN = new Quaternion()
+const UP = new Vector3(0, 1, 0)
 const uv = <T>(m: Mesh<PlaneGeometry, ShaderMaterial>, name: string) => (m.material.uniforms[name] as { value: T }).value
 
 export class Engine {
@@ -94,6 +107,13 @@ export class Engine {
   private pos = 0
   private goal = 0
   private stride = 0
+  private was = new Vector2(1e9, 0)
+  private sneezeAt = 0
+  /** The part of the screen the words lie on, 0..1 from the left and from the top. The sun keeps clear of it. */
+  words = { right: 0, bottom: 0 }
+  private clear = { right: 0, bottom: 0 }
+  /** True while it is dark where he stands. */
+  night = false
   private speed = 0
   private print = 0
   private printing = false
@@ -164,9 +184,7 @@ export class Engine {
   }
   /** Where he is on the screen, in pixels. The tests use it to prove that no word ever covers him. */
   get him() {
-    const b = new Box3().setFromObject(this.walker.group)
-    // The line his stick leaves runs far behind him. It is not him.
-    b.min.x = Math.max(b.min.x, b.max.x - 2.4)
+    const b = new Box3().setFromObject(this.walker.figure)
     const v = new Vector3()
     const r = { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 }
     for (let k = 0; k < 8; k++) {
@@ -271,6 +289,7 @@ export class Engine {
     }
     const k = new Kit()
     const movers: Built['movers'] = []
+    const swarms: Built['swarms'] = []
     const rnd = dice(code.charCodeAt(0) * 971 + code.charCodeAt(1) * 31)
     let ride = false
     let glow: [number, number, number, number] | null = null
@@ -298,6 +317,16 @@ export class Engine {
         make(kk)
         movers.push({ m: mesh(kk.build(), solid), f: path })
       },
+      swarm: (n, make, path) => {
+        const kk = new Kit()
+        make(kk)
+        const g = kk.build()
+        geos.push(g)
+        const im = new InstancedMesh(g, solid, n)
+        im.frustumCulled = false
+        group.add(im)
+        swarms.push({ m: im, n, f: path })
+      },
       ground: (y, ink) => {
         groundY = y
         groundInk = ink
@@ -323,6 +352,7 @@ export class Engine {
       code,
       group,
       movers,
+      swarms,
       ride,
       dispose: () => {
         this.scene.remove(group)
@@ -339,6 +369,8 @@ export class Engine {
     const near = this.pos - i > 0.5 ? [i, i + 1, i - 1] : [i, i - 1, i + 1]
     for (const n of near) {
       if (n < 0 || n >= this.input.order.length || this.built.has(n)) continue
+      // The next place is built while he stands still or a photograph fills the screen, never in the middle of a step.
+      if (!all && n === i + 1 && this.pos - i < PHOTO_FROM + 0.05 && this.speed > 0.4) continue
       this.built.set(n, this.make(n))
       if (!all) break
     }
@@ -383,6 +415,16 @@ export class Engine {
     return null
   }
 
+  /** Left or right in front of a photograph. He changes sides while one picture closes and the next one opens. */
+  private side(list: PhotoRef[], u: number) {
+    const f = clamp((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM)) * list.length
+    const k = Math.min(list.length - 1, Math.floor(f))
+    const at = (n: number) => list[n]?.side ?? -1
+    if (f - k < 0.12 && k > 0) return mix(at(k - 1), at(k), smooth(-0.12, 0.12, f - k))
+    if (f - k > 0.88 && k < list.length - 1) return mix(at(k), at(k + 1), smooth(-0.12, 0.12, f - k - 1))
+    return at(k)
+  }
+
   /** The framing where he stands now: each place has its own, and they melt into each other as he crosses the border. */
   private shotAt(i: number, w: number) {
     const s = SHOTS[this.wrap(i)]
@@ -396,10 +438,12 @@ export class Engine {
     return { far: v('far'), up: v('up'), aim: v('aim'), at: v('at'), lean: v('lean'), turn: (d.turn ?? 0) * go }
   }
 
-  private sunFor(code: StateCode, horizon: number, out: Vector3, screen: Vector3): { night: number; moon: boolean } {
+  /** gone: how much of his time in this place has passed, 0..1. Some places turn from night to day in it. */
+  private sunFor(code: StateCode, horizon: number, gone: number, out: Vector3, screen: Vector3): { night: number; moon: boolean } {
     const p = PLACES[code]
-    const hh = `${String(Math.floor(p.hour)).padStart(2, '0')}:${String(Math.round((p.hour % 1) * 60)).padStart(2, '0')}`
-    const s = sunAt(istToMs('2027-01-14', hh), p.lat, p.lng)
+    const turns = p.till != null
+    const hour = mix(p.hour, p.till ?? p.hour, smooth(0.1, 0.47, gone))
+    const s = sunAt(MIDNIGHT + hour * 3_600_000, p.lat, p.lng)
     const rel = (((s.az - p.look + 540) % 360) - 180) / 180
     const a = rel * Math.PI
     const alt = (s.alt * Math.PI) / 180
@@ -407,13 +451,27 @@ export class Engine {
     out.set(Math.sin(a) * Math.cos(alt), Math.max(0.24, Math.sin(alt)) + 0.18, -Math.cos(a) * Math.cos(alt) * 0.55 + 0.42).normalize()
     const night = smooth(2, -7, s.alt)
     // The disc keeps its true side of the sky and its true height, folded into the frame.
-    const moon = Boolean(p.moon) || s.alt < -4
+    const moon = Boolean(p.moon) || (s.alt < -4 && !turns)
+    const low = turns && s.alt < 0 ? horizon + 0.02 + s.alt * 0.03 : clamp(horizon + 0.02 + s.alt * 0.0125, horizon + 0.02, 0.86)
     screen.set(
       clamp(0.5 + rel * 0.95, 0.2, 0.8),
-      moon ? clamp(horizon + 0.26, 0.6, 0.84) : clamp(horizon + 0.02 + s.alt * 0.0125, horizon + 0.03, 0.86),
-      this.cam.aspect < 1 ? 0.115 : 0.1,
+      moon ? clamp(horizon + 0.26, 0.6, 0.84) : low,
+      (this.cam.aspect < 1 ? 0.115 : 0.1) * (SHOTS[code].disc ?? 1),
     )
-    if (moon) screen.x = 0.7
+    if (moon) {
+      screen.x = 0.7
+      // The full moon comes up out of the salt while he crosses it.
+      if (code === 'GJ') screen.y = mix(horizon - 0.06, screen.y, smooth(0.08, 0.47, gone))
+    }
+    // It never hides behind the words: lower on a phone, further right on a desk.
+    const tall = this.cam.aspect < 1
+    const r = screen.z * Math.min(1, this.cam.aspect * 1.25)
+    const top = 1 - this.clear.bottom
+    if (tall) screen.y = Math.min(screen.y, top - r * 1.1)
+    else {
+      const under = smooth(-0.04, 0.02, screen.y + r - top)
+      screen.x = mix(screen.x, Math.min(0.88, Math.max(screen.x, this.clear.right + (r / this.cam.aspect) * 1.2)), under)
+    }
     return { night, moon }
   }
 
@@ -451,9 +509,14 @@ export class Engine {
     this.ensure()
     const i = Math.floor(this.pos)
     const u = this.pos - i
-    const w = walk(u, SHOTS[this.wrap(i)].slow)
+    const place = SHOTS[this.wrap(i)]
+    const w = walk(u, place)
     const x = (i + w) * L
-    const v = Math.abs(((this.pos - before) * L) / Math.max(dt, 0.001))
+    const [wy, wz] = wayAt(place.way, w)
+    // His legs follow the ground he really covers, so his feet never slide. A jump on the map is not a stride.
+    const gone = Math.hypot(x - this.was.x, wz - this.was.y)
+    this.was.set(x, wz)
+    const v = gone > 12 || before === this.pos ? 0 : gone / Math.max(dt, 0.001)
     this.speed = mix(this.speed, v, 0.12)
     shared.uTime.value = reduced ? 3 : time
 
@@ -468,9 +531,18 @@ export class Engine {
     const skyU = this.sky.material.uniforms as Record<string, { value: never }>
     const pa = PLACES[A]
     const pb = PLACES[B]
-    shared.uFogAmt.value.set(0.55 + pa.haze * 0.43, 0.55 + pb.haze * 0.43)
+    // 0 before he comes, 1 once he has left: some places change while he is there.
+    const ga = nextSide ? u : 1
+    const gb = nextSide ? 0 : u
+    const thick = (p: typeof pa, g: number) => mix(p.haze, p.lifts ?? p.haze, smooth(0.16, 0.46, g))
+    const ha = thick(pa, ga)
+    const hb = thick(pb, gb)
+    shared.uFogAmt.value.set(0.55 + ha * 0.43, 0.55 + hb * 0.43)
     const here = nextSide ? pa : pb
-    shared.uFog.value.set(mix(30, 10, here.haze), mix(190, 105, here.haze))
+    const hz = nextSide ? ha : hb
+    // The thickest haze is a wall: whatever stands behind it has to be walked into view.
+    const wall = smooth(0.86, 0.99, hz)
+    shared.uFog.value.set(mix(mix(30, 10, hz), 7, wall), mix(mix(190, 105, hz), 34, wall))
     shared.uWind.value = reduced ? 0 : here.wind
 
     // Printing in: paper, then the light inks, then the hot plate, then the shadows.
@@ -488,7 +560,7 @@ export class Engine {
       : 0
     shot.far = mix(shot.far, tall ? 1.02 : 0.98, near)
     shot.up = mix(shot.up, 1.5, near)
-    shot.at = mix(shot.at, tall ? -0.6 : -0.52, near)
+    shot.at = mix(shot.at, this.side(photos[this.wrap(i)] ?? [], u) * (tall ? 0.6 : 0.52), near)
     shot.lean *= 1 - near
     shot.turn *= 1 - near
     this.cam.fov = tall ? 50 : 34
@@ -497,7 +569,7 @@ export class Engine {
     // Solved from where he should stand in the frame, so he is never cut off on a narrow phone or lost on a wide screen.
     const across = (back - heart * 1.1) * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
     const cx = x - clamp(shot.at + heart * 0.05, -0.66, 0.66) * across + this.tilt.x * 1.4
-    this.cam.position.set(cx + breathe, Math.max(0.7, shot.up + heart * 0.3 - this.tilt.y * 1.2), back - heart * 1.1)
+    this.cam.position.set(cx + breathe, Math.max(0.42, shot.up + heart * 0.3 - this.tilt.y * 1.2), back - heart * 1.1)
     this.cam.up.set(Math.sin((shot.lean * Math.PI) / 180), 1, 0)
     // Look up as far as the place asks, but his feet always stay in the picture.
     const half = (this.cam.fov * Math.PI) / 360
@@ -506,35 +578,74 @@ export class Engine {
     // Wide pictures shot from low down look a little higher, which sets him in the lower half, clear of the words.
     const aim = tall ? shot.aim : Math.max(shot.aim - 0.8, mix(6.4, -9, smooth(2.5, 6, shot.up)))
     const see = new Vector3(cx + breathe, mix(Math.min(aim, lift(0.8)), lift(tall ? 0.46 : 0.6), near), -14)
+    // Where his road climbs or leads into the picture, the camera goes with him.
+    for (const q of [eye, see]) {
+      q.y += wy * 0.92
+      q.z += wz * 0.88
+    }
     if (shot.turn) {
       // Round him, not round the middle of the picture: he keeps his place while the land swings behind.
       const c = Math.cos((shot.turn * Math.PI) / 180)
       const sn = Math.sin((shot.turn * Math.PI) / 180)
       for (const q of [this.cam.position, see]) {
         const dx = q.x - x
-        const dz = q.z
+        const dz = q.z - wz
         q.x = x + dx * c + dz * sn
-        q.z = dz * c - dx * sn
+        q.z = wz + dz * c - dx * sn
       }
     }
     this.cam.lookAt(see)
     this.cam.updateProjectionMatrix()
+    this.cam.updateMatrixWorld()
     shared.uCam.value.copy(this.cam.position)
-    const seam = new Vector3(shared.uBorder.value, 2, -60).project(this.cam)
-    if (skyU.uSeam)
-      skyU.uSeam.value = (Math.abs(shared.uBorder.value) > 1e5 ? (shared.uBorder.value < 0 ? -9 : 9) : seam.x * 0.5 + 0.5) as never
+    // Two prints meet in one upright cut through the picture, the same for the ground, the hills and the sky.
+    const cut = new Vector3(eye.x + (shared.uBorder.value - eye.x) * 40, 0, eye.z - eye.z * 40).applyMatrix4(this.cam.matrixWorldInverse)
+    const wide = Math.tan(half) * this.cam.aspect
+    if (skyU.uSeam) skyU.uSeam.value = (cut.z > -1 ? (cut.x > 0 ? 9 : -9) : clamp((cut.x / -cut.z / wide) * 0.5 + 0.5, -9, 9)) as never
+    if (skyU.uBand) skyU.uBand.value = ((2 * across) / SEAM) as never
     const hor = new Vector3(cx, 0, -400).project(this.cam)
     const horizon = hor.y * 0.5 + 0.5
     if (skyU.uHorizon) skyU.uHorizon.value = horizon as never
-    const sa = this.sunFor(A, horizon, shared.uSun.value, uv<Vector3>(this.sky, 'uSunPos'))
-    const sb = this.sunFor(B, horizon, shared.uSunB.value, uv<Vector3>(this.sky, 'uSunPosB'))
+    for (const k of ['right', 'bottom'] as const) this.clear[k] += (this.words[k] - this.clear[k]) * Math.min(1, dt * 4)
+    const sa = this.sunFor(A, horizon, ga, shared.uSun.value, uv<Vector3>(this.sky, 'uSunPos'))
+    const sb = this.sunFor(B, horizon, gb, shared.uSunB.value, uv<Vector3>(this.sky, 'uSunPosB'))
     shared.uNight.value.set(sa.night, sb.night)
+    this.night = (nextSide ? sa.night : sb.night) > 0.5 || Boolean(here.moon)
     uv<Vector2>(this.sky, 'uMoon').set(sa.moon ? 1 : 0, sb.moon ? 1 : 0)
 
     const b = this.built.get(i)
-    this.stride += (reduced ? 0 : Math.min(this.speed, 9)) * dt * 0.62
-    this.walker.pose(x, b?.ride ? 0.12 : 0, this.stride, clamp(this.speed / 1.6), b?.ride ?? false, time)
-    for (const q of this.built.values()) for (const m of q.movers) m.f(m.m, reduced ? 4 : time)
+    this.stride += (reduced ? 0 : Math.min(this.speed, 14)) * dt * 0.56
+    const [, ahead] = wayAt(place.way, w + 0.006)
+    const still = place.stay
+      ? smooth(place.stay[0] - 0.02, place.stay[0] + 0.04, u) * (1 - smooth(place.stay[1] - 0.035, place.stay[1], u))
+      : 0
+    if (place.does !== 'sneeze' || still < 0.7) this.sneezeAt = time + 0.5
+    this.walker.pose({
+      x,
+      y: wy + (b?.ride ? 0.12 : 0),
+      z: wz,
+      // He turns into his road, and half towards a camera that walks round him, so his outline stays his own.
+      turn: Math.atan2(wz - ahead, 0.006 * L) * 0.85 * (1 - still) + ((shot.turn * Math.PI) / 180) * 0.6,
+      stride: this.stride,
+      going: clamp(this.speed / 1.6),
+      riding: b?.ride ?? false,
+      time,
+      sit: place.does === 'sit' ? still : 0,
+      look: place.does === 'look' ? still : 0,
+      sneeze: place.does === 'sneeze' && time > this.sneezeAt ? (time - this.sneezeAt) % 6.5 : -1,
+    })
+    const tm = reduced ? 4 : time
+    for (const [n, q] of this.built) {
+      const g = n < i ? 1 : n > i ? 0 : u
+      for (const m of q.movers) m.f(m.m, tm, g)
+      for (const s of q.swarms) {
+        for (let k = 0; k < s.n; k++) {
+          const [px, py, pz, ry = 0, size = 1, flap = 1] = s.f(k, tm, g)
+          s.m.setMatrixAt(k, POSE.compose(AT.set(px, py, pz), SPIN.setFromAxisAngle(UP, ry), BIG.set(size, size * flap, size)))
+        }
+        s.m.instanceMatrix.needsUpdate = true
+      }
+    }
     this.weather.update(here.weather, x, dt, time, reduced)
 
     // Photographs open out of the sun.
@@ -561,10 +672,12 @@ export class Engine {
       if (ph.uUseB) ph.uUseB.value = nextSide ? 0 : 1
       const from = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
       uv<Vector2>(this.photo, 'uFrom').set(from.x, from.y)
-      if (ph.uLine) ph.uLine.value = clamp(new Vector3(x, 0, 0).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
+      if (ph.uLine) ph.uLine.value = clamp(new Vector3(x, wy, wz).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
       if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09
     }
-    this.onFrame(this.pos, tex ? on : 0, Math.max(0, nth))
+    // On a slow line the picture may still be on its way. Then the words say so instead of nothing happening.
+    const late = n > 0 && !tex && u > PHOTO_FROM + 0.03 && u < PHOTO_TO - 0.02
+    this.onFrame(this.pos, tex ? on : 0, late ? -2 : Math.max(0, nth))
     this.r.clear()
     this.cam.layers.set(0)
     this.r.render(this.scene, this.cam)

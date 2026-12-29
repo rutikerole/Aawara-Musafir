@@ -4,6 +4,8 @@ import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
 const ORDER = 'RJ GJ MP CG TG MH GA KA KL TN AP OD WB JH BR UP HR PB HP UK SK ML AS AR NL MN TR MZ'.split(' ')
+// The moment that says most about each place. Most are best just before the photograph opens.
+const WHEN = { RJ: 0.27, GJ: 0.36, BR: 0.36, NL: 0.38, AP: 0.4, SK: 0.42, UK: 0.43, AR: 0.42, ML: 0.36, PB: 0.3, HR: 0.42, JH: 0.4 }
 const only = process.argv.slice(2)
 fs.mkdirSync('public/prints', { recursive: true })
 const work = async (list) => {
@@ -16,10 +18,13 @@ const work = async (list) => {
   await page.addStyleTag({ content: '.world-ui,.strike{display:none!important}' })
   await page.waitForTimeout(4500)
   for (const c of list) {
-    await page.evaluate((p) => {
-      window.scrollTo(0, p * innerHeight * 3.6)
-      window.__world.to(p, true)
-    }, ORDER.indexOf(c) + 0.445)
+    await page.evaluate(
+      (p) => {
+        window.scrollTo(0, p * innerHeight * 4)
+        window.__world.to(p, true)
+      },
+      ORDER.indexOf(c) + (WHEN[c] ?? 0.445),
+    )
     await page.waitForTimeout(1500)
     const raw = await page.screenshot({ type: 'png' })
     await sharp(raw).resize(900, 1200).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(`public/prints/${c}.webp`)

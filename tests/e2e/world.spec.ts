@@ -84,7 +84,7 @@ for (const [w, h] of [
         const got = await page.evaluate(async (n) => {
           type W = { __world: { to(p: number, j: boolean): void; him: { left: number; right: number; top: number; bottom: number } } }
           const world = (window as never as W).__world
-          window.scrollTo(0, (n + 0.2) * innerHeight * 3.6)
+          window.scrollTo(0, (n + 0.2) * innerHeight * 4)
           world.to(n + 0.2, true)
           // two drawn frames after the new name is on the page
           const old = (document.querySelector('.arrive .own') as HTMLElement).dataset.of
@@ -115,3 +115,41 @@ for (const [w, h] of [
     })
   })
 }
+
+test('Back returns to the state he came from, and every place has its own name in the tab', async ({ page }) => {
+  await page.goto('/walk/kerala')
+  await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+  await expect(page).toHaveTitle('Kerala · Aawara Traveller')
+  await page.getByRole('button', { name: /Which state is yours/ }).click()
+  await page.locator('.labels button', { hasText: 'Sikkim' }).click()
+  await page.getByRole('button', { name: 'Walk there' }).click()
+  await expect(page).toHaveURL(/\/walk\/sikkim/)
+  await expect(page).toHaveTitle('Sikkim · Aawara Traveller')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/walk\/kerala/)
+  await expect(page.locator('.arrive .own')).toHaveText('കേരളം')
+})
+
+test('in the light version nothing lies over the thanks, and the way back can be read', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.locator('.prints > .world-foot')).toBeHidden()
+  await page.getByRole('link', { name: 'Who made these pictures' }).click()
+  const pill = page.getByRole('button', { name: 'Back to the road' })
+  await expect(pill).toBeVisible()
+  // Contrast by the WCAG formula, measured on the colours the browser really uses.
+  const ratio = await pill.evaluate((el) => {
+    const lum = (c: string) => {
+      const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) ?? []).map(Number).map((v) => {
+        const x = v / 255
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const s = getComputedStyle(el)
+    const [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((x, y) => y - x) as [number, number]
+    return (a + 0.05) / (b + 0.05)
+  })
+  expect(ratio).toBeGreaterThan(7)
+})

@@ -1,10 +1,12 @@
 import { STATES } from '../atlas/states'
+import { useTitle } from '../ui/kit'
 import { back } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { PHOTOS } from './photos'
 import { STROLL } from './places'
 
 export function Credits() {
+  useTitle('Pictures and thanks')
   return (
     <main className="credits">
       <button type="button" className="pill" onClick={() => back('/')}>

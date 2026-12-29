@@ -8,7 +8,7 @@ import { fetchPack, packLink, savePack } from '../core/pack'
 import { stateAt } from '../core/planner'
 import { replayTyped } from '../core/typed'
 import { FileImg } from '../ui/FileView'
-import { shareOrSave, Toasts, toast } from '../ui/kit'
+import { shareOrSave, Toasts, toast, useTitle } from '../ui/kit'
 import { go, link, usePath } from '../ui/router'
 import { Label, Matchstick } from '../ui/Walker'
 import { Fix } from './Fix'
@@ -24,6 +24,9 @@ import { SyncView } from './Sync'
 import { TripContext, useLive, useOnline, useTripValue } from './store'
 import { Ticket, Tickets } from './Tickets'
 import './companion.css'
+
+/** Pages without a heading bar of their own. The others name themselves. */
+const TITLES: Record<string, string> = { go: 'Now', map: 'Map' }
 
 /** A scanned code brings a trip in, whether the phone is empty or already holds an older plan. */
 function useScannedTrip() {
@@ -301,6 +304,7 @@ function Everything({ path }: { path: string }) {
     </a>
   )
   const open = a === 'help' || a === 'papers' || a === 'rules'
+  useTitle(TITLES[a])
   return (
     <div className="app">
       <RehearsalBar />

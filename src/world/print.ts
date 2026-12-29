@@ -87,7 +87,9 @@ export function printMaterial(opt: { ground?: number; groundB?: number; sway?: b
       void main() {
         vec2 f = gl_FragCoord.xy;
         // the seam between two prints: a band of dots a few steps wide
-        float seam = (vW.x - uBorder) / 3.2 + 0.5;
+        // measured on the paper, not on the land: the same upright cut near and far, so no state leaks into the next
+        vec2 bo = vec2(uBorder - uCam.x, -uCam.z); vec2 pt = vW.xz - uCam.xz;
+        float seam = (bo.x * pt.y - bo.y * pt.x) / length(bo) * (uCam.z / max(0.5, -pt.y)) / 2.2 + 0.5;
         bool b = dots(f, seam, uPitch * 1.6, 0.35) > 0.5;
         vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
         float lit = dot(n, b ? uSunB : uSun);
@@ -154,6 +156,7 @@ export function skyMaterial() {
     uniforms: {
       ...shared,
       uSeam: { value: 9 },
+      uBand: { value: 9 },
       uSunPos: { value: new Vector3(0.5, 0.6, 0.16) },
       uSunPosB: { value: new Vector3(0.5, 0.6, 0.16) },
       uHorizon: { value: 0.4 },
@@ -162,10 +165,10 @@ export function skyMaterial() {
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }',
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform float uSeam; uniform vec3 uSunPos; uniform vec3 uSunPosB; uniform float uHorizon; uniform vec2 uNight; uniform vec2 uMoon;
+      uniform float uSeam; uniform float uBand; uniform vec3 uSunPos; uniform vec3 uSunPosB; uniform float uHorizon; uniform vec2 uNight; uniform vec2 uMoon;
       void main() {
         vec2 f = gl_FragCoord.xy; vec2 uv = f / uRes; float asp = uRes.x / uRes.y;
-        bool b = dots(f, (uv.x - uSeam) * 9.0 + 0.5, uPitch * 1.6, 0.35) > 0.5;
+        bool b = dots(f, (uv.x - uSeam) * uBand + 0.5, uPitch * 1.6, 0.35) > 0.5;
         vec3 sky = b ? uInksB[0] : uInksA[0]; vec3 hot = b ? uInksB[1] : uInksA[1]; vec3 deep = b ? uInksB[3] : uInksA[3]; vec3 key = b ? uInksB[4] : uInksA[4]; vec3 land = b ? uInksB[2] : uInksA[2];
         vec3 s = b ? uSunPosB : uSunPos; float night = b ? uNight.y : uNight.x; float moon = b ? uMoon.y : uMoon.x;
         float up = clamp((uv.y - uHorizon) / (1.0 - uHorizon), 0.0, 1.0);

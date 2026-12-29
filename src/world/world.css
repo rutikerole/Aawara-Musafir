@@ -152,6 +152,21 @@
   padding: 4px 0;
   font-size: 0.82rem;
 }
+.cap.flip {
+  left: 14px;
+  right: 40%;
+}
+.cap.late {
+  animation: late 0.4s 0.7s both;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .hint {
   position: absolute;
   right: 16px;
@@ -509,6 +524,9 @@
   z-index: 4;
   justify-content: flex-end;
 }
+.prints .world-foot[hidden] {
+  display: none;
+}
 .pr-print {
   position: relative;
   color: var(--w-key);
@@ -578,6 +596,11 @@
   padding: 24px 16px 80px;
   background: var(--bg);
 }
+.credits .pill {
+  background: #fff6df;
+  color: #1f1230;
+  border-color: #1f1230;
+}
 .credits > svg {
   margin: 32px 0 8px;
 }
@@ -603,6 +626,10 @@
     max-width: min(30rem, calc(62vw - 400px));
     padding: 12px 18px 10px;
   }
+  .cap.flip {
+    left: 40px;
+    right: auto;
+  }
   .world-foot {
     left: auto;
   }
@@ -624,7 +651,7 @@
     bottom: 112px;
   }
   .labels {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .prints .pr {
     display: grid;
@@ -671,6 +698,26 @@
   }
   .cap {
     bottom: 12px;
-    max-width: 38%;
+    left: 40%;
+    right: 240px;
+    max-width: none;
+  }
+  .cap.flip {
+    left: 160px;
+    right: 40%;
+  }
+  .cap b {
+    font-size: 1.15rem;
+  }
+  .end {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 16px 28px;
+  }
+  .end > svg {
+    width: auto;
+    height: 88lvh;
+  }
+  .end p {
+    font-size: 1.5rem;
   }
 }

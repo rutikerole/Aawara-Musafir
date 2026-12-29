@@ -2,10 +2,29 @@ import { BoxGeometry, ExtrudeGeometry, Group, Mesh, type Object3D, Shape, Vector
 import { Kit, type P2 } from './kit'
 import { INK, printMaterial } from './print'
 
+export interface Pose {
+  x: number
+  y: number
+  z: number
+  /** Which way he faces, in radians. 0 is along his road. */
+  turn: number
+  stride: number
+  going: number
+  riding: boolean
+  time: number
+  /** 0 standing .. 1 on the ground with his legs crossed. */
+  sit: number
+  /** 0 .. 1 leaning back to look all the way up. */
+  look: number
+  /** Seconds since the tickle in his nose began. Below 0: no tickle. */
+  sneeze: number
+}
 /** The same cut-out figure as the logo, jointed at hip, knee and shoulder. Units: 1.9 tall. */
 export interface WalkerRig {
   group: Group
-  pose: (x: number, y: number, stride: number, going: number, riding: boolean, time: number) => void
+  /** Only the figure, without his line on the ground, the boat or the red cloud. */
+  figure: Object3D
+  pose: (p: Pose) => void
 }
 const S = 2.5 / 132
 const pts = (s: string, ox: number, oy: number): P2[] =>
@@ -74,15 +93,21 @@ export function makeWalker(): WalkerRig {
     root,
   )
   place(body, 50, 80)
-  const arm = part(
-    [
-      ['43,41 50,41 51,47 42,65 25,64 25,56 36,56', K, 0.12],
-      ['22,33 26,33 17,134 13,134', INK.deep, 0.07],
-    ],
-    46,
-    44,
-    body,
-  )
+  const arm = part([['43,41 50,41 51,47 42,65 25,64 25,56 36,56', K, 0.12]], 46, 44, body)
+  // The stick is its own piece: when he sits down it stays upright and his hand slides down it.
+  const stick = part([['22,33 26,33 17,134 13,134', INK.deep, 0.07]], 46, 44, arm)
+  const puffK = new Kit()
+  for (const [px, py, pz, r] of [
+    [0, 0, 0, 0.3],
+    [0.45, 0.16, 0.1, 0.24],
+    [0.4, -0.2, -0.1, 0.2],
+    [0.85, 0.02, 0, 0.17],
+    [0.75, 0.36, 0.05, 0.12],
+    [1.15, -0.14, 0, 0.1],
+  ] as const)
+    puffK.ball(INK.hot, px, py, pz, r)
+  const puff = new Mesh(puffK.build(), mat)
+  group.add(puff)
   arm.position.set((50 - 46) * S, (80 - 44) * S, 0.24)
   // His shadow is the line: it stays on the ground behind the stick.
   const lineK = new Kit()
@@ -113,19 +138,32 @@ export function makeWalker(): WalkerRig {
   })
   return {
     group,
-    pose(x, y, stride, going, riding, time) {
+    figure: root,
+    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze }) {
       const a = Math.sin(stride * Math.PI * 2)
-      const g = riding ? 0 : going
+      const g = (riding ? 0 : going) * (1 - sit)
       const rock = riding ? Math.sin(time * 0.9) * 0.05 : 0
-      group.position.set(x, y + rock, 0)
-      front.rotation.z = 0.02 + a * 0.46 * g
-      back.rotation.z = -0.02 - a * 0.46 * g
-      shin.rotation.z = -Math.max(0, Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04
-      backShin.rotation.z = -Math.max(0, -Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04
-      root.position.y = Math.abs(a) * -0.045 * g + 0.02
-      body.rotation.z = -0.05 * g + (g < 0.1 ? Math.sin(time * 1.1) * 0.008 : 0)
-      arm.rotation.z = Math.sin(stride * Math.PI * 2 + 0.6) * 0.16 * g - 0.02
-      line.visible = !riding
+      group.position.set(x, y + rock, z)
+      group.rotation.y = turn
+      const fold = (to: number, walk: number) => walk + (to - walk) * sit
+      front.rotation.z = fold(1.42, 0.02 + a * 0.46 * g)
+      back.rotation.z = fold(1.2, -0.02 - a * 0.46 * g)
+      shin.rotation.z = fold(-2.55, -Math.max(0, Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04)
+      backShin.rotation.z = fold(-2.3, -Math.max(0, -Math.sin(stride * Math.PI * 2 - 1.3)) * 0.62 * g - 0.04)
+      root.position.y = Math.abs(a) * -0.045 * g + 0.02 - sit * 0.84
+      // The breath in, the breath held, and then all of it at once.
+      const draw = sneeze < 0 ? 0 : sneeze < 0.75 ? (sneeze / 0.75) ** 2 : Math.max(0, 1 - (sneeze - 0.75) / 0.07)
+      const burst = sneeze < 0.75 ? 0 : Math.min(1, (sneeze - 0.75) / 0.07) * Math.max(0, 1 - Math.max(0, sneeze - 0.95) / 0.7)
+      body.rotation.z = -0.05 * g + (g < 0.1 ? Math.sin(time * 1.1) * 0.008 : 0) + look * 0.2 + draw * 0.17 - burst * 0.5
+      arm.rotation.z = Math.sin(stride * Math.PI * 2 + 0.6) * 0.16 * g - 0.02 - look * 0.2 - draw * 0.17 + burst * 0.5
+      stick.position.y = sit * 0.84
+      const cloud = sneeze < 0.8 ? 0 : (sneeze - 0.8) / 1.5
+      puff.visible = cloud > 0 && cloud < 1
+      if (puff.visible) {
+        puff.position.set(0.75 + cloud ** 0.5 * 1.7, 1.75 + cloud * 0.5, 0.1)
+        puff.scale.setScalar(Math.sin(Math.min(1, cloud ** 0.45) * Math.PI) * 1.25 + 0.02)
+      }
+      line.visible = !riding && y < 0.05 && Math.abs(turn) < 0.3
       boat.visible = riding
     },
   }

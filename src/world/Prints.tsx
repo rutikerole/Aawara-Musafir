@@ -12,11 +12,15 @@ import { PLACES, STROLL } from './places'
 import { loadTrail, type Trail } from './trail'
 import { slug } from './World'
 
+/** The prints made after dark. A place that turns from night to day is printed at its best moment, so the hour alone does not tell. */
+const DARK_PRINTS = new Set<StateCode>(['GJ', 'JH', 'UK', 'NL', 'MZ'])
+
 /** The same walk as a stack of prints: for phones without 3D, for tired batteries, and for people who prefer the world to hold still. */
 export function Prints({ onMove }: { onMove?: () => void }) {
   const [box, setBox] = useState(false)
   const [trail, setTrail] = useState<Trail | null>(null)
   const root = useRef<HTMLElement>(null)
+  const [end, setEnd] = useState(false)
   useEffect(() => {
     loadTrail().then(setTrail)
     const first = location.pathname.split('/')[2]
@@ -28,7 +32,14 @@ export function Prints({ onMove }: { onMove?: () => void }) {
       { threshold: 0.35 },
     )
     for (const el of root.current?.querySelectorAll('.pr-photo') ?? []) io.observe(el)
-    return () => io.disconnect()
+    // The last page has this button itself. A second one would only lie over the thanks.
+    const last = root.current?.querySelector('.end')
+    const io2 = new IntersectionObserver((l) => setEnd(l.some((e) => e.isIntersecting)), { rootMargin: '0px 0px -20% 0px' })
+    if (last) io2.observe(last)
+    return () => {
+      io.disconnect()
+      io2.disconnect()
+    }
   }, [])
   return (
     <main className="prints" ref={root}>
@@ -50,13 +61,13 @@ export function Prints({ onMove }: { onMove?: () => void }) {
       {STROLL.map((c, i) => {
         const s = STATES[c]
         const p = PLACES[c]
-        const night = Boolean(p.moon) || p.hour > 17.9 || p.hour < 5.6
+        const night = DARK_PRINTS.has(c)
         return (
           <section
             key={c}
             id={slug(c)}
             className={night ? 'pr is-night' : 'pr'}
-            style={{ '--w-key': s.inks.key, '--w-hot': s.inks.hot, '--w-sky': s.inks.sky } as CSSProperties}
+            style={{ '--w-key': s.inks.key, '--w-hot': s.inks.hot, '--w-sky': s.inks.sky, '--w-deep': s.inks.deep } as CSSProperties}
           >
             <div className="pr-print">
               <img
@@ -106,7 +117,7 @@ export function Prints({ onMove }: { onMove?: () => void }) {
         )
       })}
       <End onPick={() => setBox(true)} />
-      <nav className="world-foot" aria-label="Walk">
+      <nav className="world-foot" aria-label="Walk" hidden={end}>
         <button type="button" className="matchbox" onClick={() => setBox(true)}>
           <b>Which state is yours?</b>
         </button>

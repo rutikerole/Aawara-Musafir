@@ -1,7 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
 import type { StateCode } from '../core/types'
-import { shareOrSave } from '../ui/kit'
+import { shareOrSave, useTitle } from '../ui/kit'
 import { usePath } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { Box } from './Box'
@@ -10,7 +10,7 @@ import { End } from './End'
 import { Engine, PHOTO_FROM, type PhotoRef, stroll } from './engine'
 import { makeLabel } from './label'
 import { Prints } from './Prints'
-import { photoUrl, WALK, walkOf } from './photos'
+import { photoUrl, sideOf, WALK, walkOf } from './photos'
 import { PLACES, STROLL } from './places'
 import { Strike } from './Strike'
 import { Sound } from './sound'
@@ -23,7 +23,7 @@ declare global {
   }
 }
 /** Screens of scrolling that one state is worth. */
-const SEG = 3.6
+export const SEG = 4
 const screens = () => innerHeight * SEG
 export const slug = (c: StateCode) => STATES[c].name.toLowerCase().replace(/[^a-z]+/g, '-')
 const bySlug = new Map(STROLL.map((c, i) => [slug(c), i]))
@@ -96,11 +96,14 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const [auto, setAuto] = useState(false)
   const [moved, setMoved] = useState(false)
   const [trail, setTrail] = useState<Trail | null>(null)
+  const area = useRef({ right: 0, bottom: 0 })
   const code = STROLL[i] as StateCode
+  const [night, setNight] = useState(() => dark(code))
   const s = STATES[code]
   const p = PLACES[code]
   const pics = walkOf(code)
   const pic = shot >= 0 ? pics[shot] : undefined
+  useTitle(i > 0 || moved ? s.name : '')
 
   // The name is as big as the screen allows, whatever the script, and never runs off the edge.
   useLayoutEffect(() => {
@@ -118,6 +121,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         r.selectNodeContents(says)
         says.style.width = `${Math.ceil(Math.max(...[...r.getClientRects()].map((q) => q.width))) + 3}px`
       }
+      const slip = el.nextElementSibling?.getBoundingClientRect()
+      if (slip) area.current = { right: slip.right / innerWidth, bottom: slip.bottom / innerHeight }
+      if (eng.current) eng.current.words = area.current
     }
     fit()
     el.dataset.of = code
@@ -137,7 +143,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     const out: Partial<Record<StateCode, PhotoRef[]>> = {}
     for (const x of WALK) {
       out[x.state] ??= []
-      out[x.state]?.push({ url: photoUrl(x, size), w: x.w, h: x.h, focal: x.focal })
+      out[x.state]?.push({ url: photoUrl(x, size), w: x.w, h: x.h, focal: x.focal, side: sideOf(x) })
     }
     return out
   }, [])
@@ -161,10 +167,12 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       return
     }
     eng.current = e
+    e.words = area.current
     window.__world = e
     let last = -1
     let lastShot = -2
     let url = 0
+    let wasNight = dark(STROLL[first ?? 0] as StateCode)
     e.onFrame = (pos, on, n) => {
       const at = Math.floor(pos)
       const u = pos - at
@@ -178,7 +186,11 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
             history.replaceState(history.state, '', at || u > 0.2 ? `/walk/${slug(STROLL[at] as StateCode)}` : '/')
         }, 500)
       }
-      const live = on > 0.55 ? n : -1
+      if (e.night !== wasNight) {
+        wasNight = e.night
+        setNight(wasNight)
+      }
+      const live = n === -2 ? -2 : on > 0.55 ? n : -1
       if (live !== lastShot) {
         lastShot = live
         setShot(live)
@@ -189,17 +201,17 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
         words.current.style.visibility = show > 0.01 ? 'visible' : 'hidden'
       }
-      if (cap.current) cap.current.style.opacity = String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
+      if (cap.current) cap.current.style.opacity = n === -2 ? '' : String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
     }
-    let start = (first ?? 0) + 0.14
+    let start = first ? first + 0.14 : 0.085
     began.current = () => {
-      // The match is out, and he sets off by himself for a few steps. Then he waits for you.
+      // The match is out, and he sets off by himself, for a good few steps. Then he waits for you.
       if (Math.abs(window.scrollY / screens() - start) > 0.01) return
       const t0 = performance.now()
       const from = start
       const go = (t: number) => {
-        const k = Math.min(1, (t - t0) / 2600)
-        const y = from + 0.075 * (1 - (1 - k) ** 2)
+        const k = Math.min(1, (t - t0) / 6500)
+        const y = from + 0.17 * (1 - (1 - k) ** 1.6)
         if (!eng.current || Math.abs(window.scrollY / screens() - start) > 0.01) return
         start = y
         window.scrollTo(0, y * screens())
@@ -215,14 +227,21 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       if (Math.abs(y - start) > 0.05) setMoved(true)
     }
     window.addEventListener('scroll', scroll, { passive: true })
+    // Back means back to the state he was in before the jump, not away from here.
+    const pop = () => {
+      const n = location.pathname === '/' ? 0 : bySlug.get(location.pathname.split('/')[2] ?? '')
+      if (n != null) jump(n, 0.14)
+    }
+    window.addEventListener('popstate', pop)
     return () => {
+      window.removeEventListener('popstate', pop)
       window.removeEventListener('scroll', scroll)
       history.scrollRestoration = 'auto'
       clearTimeout(url)
       e.dispose()
       eng.current = null
     }
-  }, [photos, onFail])
+  }, [photos, onFail, jump])
 
   // Let him walk: the page scrolls itself, slows for photographs, and stops the moment a hand touches it.
   useEffect(() => {
@@ -263,7 +282,6 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     setLoud(!loud)
   }
 
-  const night = dark(code)
   const latin = s.own === s.name
   return (
     <main
@@ -305,7 +323,13 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </div>
         </div>
 
-        <figcaption ref={cap} className="cap" aria-live="off" style={{ opacity: 0 }}>
+        <figcaption
+          ref={cap}
+          className={`cap ${pic && sideOf(pic) > 0 ? 'flip' : ''} ${shot === -2 ? 'late' : ''}`}
+          aria-live="off"
+          style={{ opacity: 0 }}
+        >
+          {shot === -2 && <span>A photograph is on its way. The line is slow here.</span>}
           {pic && (
             <>
               <b>{pic.title}</b>
@@ -356,6 +380,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           onPick={(c) => {
             setBox(false)
             setAuto(false)
+            history.pushState({ in: true }, '', `/walk/${slug(c)}`)
             jump(STROLL.indexOf(c))
           }}
           onShare={async (c) => {

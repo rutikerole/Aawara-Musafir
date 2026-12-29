@@ -27,7 +27,7 @@ await page.waitForTimeout(900)
 await snap('open')
 const H = vp.height
 for (const u of [0.3, 0.44, 0.55, 0.62, 0.78, 0.98, 1.2]) {
-  await page.evaluate((y) => window.scrollTo(0, y), u * 3.6 * H)
+  await page.evaluate((y) => window.scrollTo(0, y), u * 4 * H)
   await page.waitForTimeout(1000)
   await snap(`u${u}`)
 }

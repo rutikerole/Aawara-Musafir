@@ -80,6 +80,7 @@ export function Trust({ claim, sources, what }: { claim: Claim; sources: Source[
 }
 
 export function Top({ title, up, right }: { title: ReactNode; up?: string; right?: ReactNode }) {
+  useTitle(typeof title === 'string' ? title : '')
   return (
     <header className="top">
       {up && (
@@ -168,4 +169,11 @@ export async function shareOrSave(blob: Blob, name: string, title: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
   return 'saved'
+}
+
+/** The name in the tab: what this page is, then the site. */
+export function useTitle(t?: string) {
+  useEffect(() => {
+    if (t !== undefined) document.title = t ? `${t} · Aawara Traveller` : 'Aawara Traveller'
+  }, [t])
 }
