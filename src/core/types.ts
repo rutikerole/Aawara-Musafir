@@ -1,0 +1,238 @@
+export const STATE_CODES = [
+  'MH',
+  'GA',
+  'KA',
+  'KL',
+  'TN',
+  'AP',
+  'TG',
+  'CG',
+  'OD',
+  'JH',
+  'WB',
+  'SK',
+  'AS',
+  'ML',
+  'AR',
+  'NL',
+  'MN',
+  'MZ',
+  'TR',
+  'BR',
+  'UP',
+  'UK',
+  'HP',
+  'PB',
+  'HR',
+  'RJ',
+  'GJ',
+  'MP',
+] as const
+export type StateCode = (typeof STATE_CODES)[number]
+
+export type Confidence = 'verified' | 'single' | 'unverified'
+
+export interface Source {
+  id: string
+  title: string
+  url: string
+  checkedOn: string
+  official?: boolean
+  says?: string
+}
+
+export interface Claim {
+  confidence: Confidence
+  sourceIds?: string[]
+  howToCheck?: string
+}
+
+export type Mode = 'train' | 'bus' | 'flight' | 'shared-taxi' | 'cab' | 'ferry' | 'local'
+export type BookRule = 'tatkal-ac' | 'tatkal-sl' | 'general' | 'anytime' | 'on-the-spot'
+
+export interface Point {
+  name: string
+  code?: string | null
+  lat?: number | null
+  lng?: number | null
+}
+
+export interface LegOption extends Claim {
+  mode: Mode
+  name: string
+  number?: string | null
+  from: Point
+  to: Point
+  dep?: string | null
+  arr?: string | null
+  arrDayOffset?: number
+  /** Running days at the boarding station: "daily" or "Mon,Thu,Sat". Anything else is treated as unknown. */
+  runs?: string | null
+  durationMin?: number | null
+  km?: number | null
+  fare?: { lowInr?: number | null; highInr?: number | null; cls?: string | null; note?: string | null; seenOn?: string | null } | null
+  book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null }
+  fog?: { status: 'not-listed' | 'cancelled' | 'partly-cancelled' | 'unknown' | 'n/a'; note?: string | null } | null
+  seatsSeen?: string | null
+  warnings?: string[]
+}
+
+export interface Leg {
+  id: string
+  day: number
+  date: string
+  from: string
+  to: string
+  states: StateCode[]
+  primary: LegOption
+  planB: LegOption[]
+  ifItBreaks: string
+  firstMile?: string
+  lastMile?: string
+}
+
+export type ItemKind = 'move' | 'see' | 'eat' | 'rest' | 'admin' | 'sleep'
+
+export interface TimelineItem extends Claim {
+  at: string
+  kind: ItemKind
+  text: string
+  place?: string
+  lat?: number | null
+  lng?: number | null
+  mins?: number | null
+  legId?: string | null
+}
+
+export interface Stay extends Claim {
+  area: string
+  why?: string
+  lat?: number | null
+  lng?: number | null
+  priceInr?: [number, number] | null
+  walkMinFromArrival?: number | null
+  ifNoRoom?: string
+}
+
+export interface TripDay {
+  day: number
+  date: string
+  states: StateCode[]
+  title: string
+  base: string
+  covering: string
+  weather?: ({ minC?: number | null; maxC?: number | null; text?: string } & Partial<Claim>) | null
+  energyCost: number
+  plannedSleepH: number
+  timeline: TimelineItem[]
+  stay?: Stay | null
+  eat?: ({ dish: string; where?: string; note?: string } & Claim)[]
+  cash?: string
+  network?: string
+  risks?: string[]
+  beforeLeaving?: string[]
+  planB: string
+  /** The address of tonight's area in the local script, to show a driver. */
+  showDriver?: { local: string; roman: string; lang: string } | null
+  slack?: boolean
+}
+
+/** A place where the chain of days can be cut and joined again if a state has to go. */
+export interface Cut extends Claim {
+  id: string
+  label: string
+  removesDays: number[]
+  losesStates: StateCode[]
+  /** Last trip day on which this cut can still be chosen. */
+  decideByDay: number
+  reconnect: string
+  costNote?: string
+  risk: 1 | 2 | 3
+}
+
+export interface Permit extends Claim {
+  state: StateCode
+  name: string
+  needed: boolean
+  portal?: string | null
+  feeInr?: number | string | null
+  processing?: string
+  validity?: string
+  documents?: string[]
+  photoSpec?: string
+  steps?: string[]
+  applyBy?: string | null
+  entryPointsOnArrival?: string
+  gotchas?: string[]
+  ifRefusedOrLate?: string
+}
+
+export interface FogCancellation {
+  train: string
+  name?: string
+  cancelledOn?: string
+  dateRange?: [string, string] | null
+  zone?: string
+  confidence: Confidence
+  sourceIds?: string[]
+}
+
+export interface EmergencyNumber extends Claim {
+  scope: string
+  label: string
+  number: string
+  worksFor?: string
+}
+
+export interface Trouble {
+  id: string
+  title: string
+  when?: string
+  steps: string[]
+  dont?: string[]
+  numbers?: string[]
+  confidence?: Confidence
+  sourceIds?: string[]
+}
+
+export interface Rule extends Claim {
+  id: string
+  rule: string
+  value?: string
+  appliesTo?: string
+}
+
+export interface CalendarNote extends Partial<Claim> {
+  date: string
+  what: string
+  effect?: string
+  states?: string[]
+}
+
+export interface Advisory extends Partial<Claim> {
+  state: string
+  level: 'ok' | 'careful' | 'avoid'
+  text: string
+  asOf?: string
+}
+
+export interface TripPack {
+  format: 'aawara-pack'
+  version: number
+  builtAt: string
+  researchedOn: string
+  startDate: string
+  days: TripDay[]
+  legs: Leg[]
+  cuts: Cut[]
+  permits: Permit[]
+  fog: FogCancellation[]
+  advisories: Advisory[]
+  calendar: CalendarNote[]
+  sources: Source[]
+  verdict: { headline: string; body: string[]; full28: string[] }
+  problems: string[]
+  couldNotVerify: string[]
+  budget: { totalInr: number; perDayInr: number; note: string }
+  todo: { id: string; title: string; why: string; deadline?: string | null; url?: string | null; minutes?: number }[]
+}
