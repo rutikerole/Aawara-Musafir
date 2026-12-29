@@ -23,3 +23,7 @@ Read this before every round of work.
 - **Look at the corner of the screen too.** Every headline was right while the small label beside it named the wrong state, and the local ambulance number hung on that label.
 - **Check all crops on one sheet.** Drawing 91 photos in both shapes with their caption boxes took seconds and showed eight hidden subjects that single screens had not.
 - **Measure before fixing.** A reported slow page turned out to be the way it was measured. The fix was thrown away.
+- **Ask where he lands, not only when.** Every backup had a time. Some ended in another city, and the plan went on as if they did not. A test now takes every way out of the real trip and checks that no later step stands in a town he is not in. It found eleven cases on its first run that a careful critic had missed.
+- **Names carry facts.** Four options called "next morning" were filed on the wrong day. A test now compares the words with the date.
+- **Do not take the hero away.** Full-screen photographs hid the walker for half of his own walk. Now the real place opens behind him and he walks on in front of it. The words moved from the picture to his road.
+- **Follow the money.** A ticket for a dropped day vanished with the day. What costs money stays on screen until he says it is settled.

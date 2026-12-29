@@ -121,6 +121,23 @@ function Welcome({ state }: { state: string }) {
   )
 }
 
+const PAGES = new Set([
+  '',
+  'go',
+  'map',
+  'plan',
+  'truth',
+  'fix',
+  'tickets',
+  'journal',
+  'body',
+  'money',
+  'lists',
+  'permits',
+  'more',
+  'keep',
+  'paper',
+])
 function NotFound() {
   return (
     <main className="page welcome">
@@ -310,6 +327,8 @@ function Everything({ path }: { path: string }) {
               <Help code={here} />
             )}
           </TripContext.Provider>
+        ) : !PAGES.has(a) ? (
+          <NotFound />
         ) : trip === null ? (
           <Welcome state={scan} />
         ) : (

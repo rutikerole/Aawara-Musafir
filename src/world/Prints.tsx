@@ -5,8 +5,9 @@ import { shareOrSave } from '../ui/kit'
 import { link } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { Box } from './Box'
+import { End } from './End'
 import { makeLabel } from './label'
-import { capUp, photosOf, photoUrl } from './photos'
+import { photosOf, photoUrl } from './photos'
 import { PLACES, STROLL } from './places'
 import { loadTrail, type Trail } from './trail'
 import { slug } from './World'
@@ -66,40 +67,45 @@ export function Prints({ onMove }: { onMove?: () => void }) {
                 loading={i < 2 ? 'eager' : 'lazy'}
                 decoding="async"
               />
-              <div className="words">
+              <div className="arrive">
                 <h2 lang={s.lang} className={s.own.length > 9 ? 'own long' : 'own'}>
                   {s.own}
                 </h2>
-                {s.own !== s.name && <p className="eng">{s.name}</p>}
-                <p className="says">{p.line}</p>
-                <p className="spot">{p.spot}</p>
+                <div className="slip">
+                  {s.own !== s.name && <p className="eng">{s.name}</p>}
+                  <p className="says">{p.line}</p>
+                  <p className="spot">{p.spot}</p>
+                </div>
               </div>
             </div>
-            {photosOf(c).map((x) => (
-              <figure key={x.id} className="pr-photo">
-                <img
-                  src={photoUrl(x, 's')}
-                  alt={x.alt}
-                  width={x.w}
-                  height={x.h}
-                  loading="lazy"
-                  decoding="async"
-                  style={{ objectPosition: `${x.focal[0] * 100}% ${x.focal[1] * 100}%` }}
-                />
-                <figcaption className={capUp(x) ? 'cap cap-high' : 'cap'}>
-                  <b>{x.title}</b>
-                  <span>{x.place}</span>
-                  <small>
-                    <a href={x.page} target="_blank" rel="noreferrer">
-                      {x.author}, {x.licence}
-                    </a>
-                  </small>
-                </figcaption>
-              </figure>
-            ))}
+            <div className="pr-photos">
+              {photosOf(c).map((x) => (
+                <figure key={x.id} className="pr-photo">
+                  <img
+                    src={photoUrl(x, 's')}
+                    alt={x.alt}
+                    width={x.w}
+                    height={x.h}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ objectPosition: `${x.focal[0] * 100}% ${x.focal[1] * 100}%` }}
+                  />
+                  <figcaption className="cap">
+                    <b>{x.title}</b>
+                    <span>{x.place}</span>
+                    <small>
+                      <a href={x.page} target="_blank" rel="noreferrer">
+                        {x.author}, {x.licence}
+                      </a>
+                    </small>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </section>
         )
       })}
+      <End onPick={() => setBox(true)} />
       <nav className="world-foot" aria-label="Walk">
         <button type="button" className="matchbox" onClick={() => setBox(true)}>
           <b>Which state is yours?</b>

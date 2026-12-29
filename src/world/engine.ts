@@ -35,7 +35,7 @@ import { Weather } from './weather'
 
 export const L = 64
 /** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
-export const PHOTO_FROM = 0.46
+export const PHOTO_FROM = 0.5
 export const PHOTO_TO = 0.9
 /**
  * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
@@ -124,6 +124,9 @@ export class Engine {
     this.photo.visible = false
     this.walker = makeWalker()
     this.weather = new Weather()
+    // The photograph and he are drawn once more on top: the real place opens behind him and he walks on in front of it.
+    this.photo.layers.set(1)
+    this.walker.group.traverse((o) => o.layers.enable(2))
     this.scene.add(this.sky, this.photo, this.walker.group, this.weather.points)
     const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4
     this.dpr = Math.min(devicePixelRatio || 1, weak ? 1.25 : 1.75)
@@ -363,7 +366,7 @@ export class Engine {
       x.needsUpdate = true
       this.r.initTexture(x)
       this.tex.set(ref.url, x)
-      if (this.tex.size > 7) {
+      if (this.tex.size > 5) {
         const old = this.tex.entries().next().value
         if (old && old[1] !== 'loading') {
           old[1].dispose()
@@ -371,7 +374,11 @@ export class Engine {
         }
       }
     }
-    img.onerror = () => this.tex.delete(ref.url)
+    // Without signal only the small copy is on the phone.
+    img.onerror = () => {
+      if (img.src.endsWith('-l.webp')) img.src = ref.url.replace('-l.webp', '-s.webp')
+      else this.tex.delete(ref.url)
+    }
     img.src = ref.url
     return null
   }
@@ -381,8 +388,12 @@ export class Engine {
     const s = SHOTS[this.wrap(i)]
     const o = SHOTS[this.wrap(w < 0.5 ? i - 1 : i + 1)]
     const t = w < 0.5 ? smooth(-0.42, 0.42, w) : 1 - smooth(0.58, 1.42, w)
-    const m = (k: keyof typeof s) => mix(o[k] ?? 0, s[k] ?? 0, t)
-    return { far: m('far'), up: m('up'), aim: m('aim'), at: m('at'), lean: m('lean') }
+    const m = (k: 'far' | 'up' | 'aim' | 'at' | 'lean') => mix(o[k] ?? 0, s[k] ?? 0, t)
+    // Every place has a move of its own: it starts once he has arrived and is undone behind the photographs.
+    const go = smooth(0.12, 0.6, w) * (1 - smooth(0.62, 0.95, w))
+    const d = s.move ?? {}
+    const v = (k: 'far' | 'up' | 'aim' | 'at' | 'lean') => m(k) + (d[k] ?? 0) * go
+    return { far: v('far'), up: v('up'), aim: v('aim'), at: v('at'), lean: v('lean'), turn: (d.turn ?? 0) * go }
   }
 
   private sunFor(code: StateCode, horizon: number, out: Vector3, screen: Vector3): { night: number; moon: boolean } {
@@ -471,6 +482,15 @@ export class Engine {
     const heart = 1 - Math.abs(clamp((w - 0.58) / 0.42, -1, 1))
     const breathe = reduced ? 0 : Math.sin(time * 0.23) * 0.25
     const shot = this.shotAt(i, w)
+    // In front of a photograph every camera comes down to him: he stands low on the left, the place fills the rest.
+    const near = photos[this.wrap(i)]?.length
+      ? smooth(PHOTO_FROM - 0.05, PHOTO_FROM + 0.02, u) * (1 - smooth(PHOTO_TO - 0.02, PHOTO_TO + 0.06, u))
+      : 0
+    shot.far = mix(shot.far, tall ? 1.02 : 0.98, near)
+    shot.up = mix(shot.up, 1.5, near)
+    shot.at = mix(shot.at, tall ? -0.6 : -0.52, near)
+    shot.lean *= 1 - near
+    shot.turn *= 1 - near
     this.cam.fov = tall ? 50 : 34
     // On a wide screen the words sit over the left of the picture, so he never comes close enough to wear them.
     const back = tall ? 14.6 * shot.far : 15.6 * Math.max(0.98, shot.far)
@@ -482,10 +502,22 @@ export class Engine {
     // Look up as far as the place asks, but his feet always stay in the picture.
     const half = (this.cam.fov * Math.PI) / 360
     const eye = this.cam.position
-    const steep = Math.atan(0.8 * Math.tan(half)) - Math.atan(eye.y / eye.z)
+    const lift = (low: number) => eye.y + Math.tan(Math.atan(low * Math.tan(half)) - Math.atan(eye.y / eye.z)) * (eye.z + 14)
     // Wide pictures shot from low down look a little higher, which sets him in the lower half, clear of the words.
     const aim = tall ? shot.aim : Math.max(shot.aim - 0.8, mix(6.4, -9, smooth(2.5, 6, shot.up)))
-    this.cam.lookAt(cx + breathe, Math.min(aim, eye.y + Math.tan(steep) * (eye.z + 14)), -14)
+    const see = new Vector3(cx + breathe, mix(Math.min(aim, lift(0.8)), lift(tall ? 0.46 : 0.6), near), -14)
+    if (shot.turn) {
+      // Round him, not round the middle of the picture: he keeps his place while the land swings behind.
+      const c = Math.cos((shot.turn * Math.PI) / 180)
+      const sn = Math.sin((shot.turn * Math.PI) / 180)
+      for (const q of [this.cam.position, see]) {
+        const dx = q.x - x
+        const dz = q.z
+        q.x = x + dx * c + dz * sn
+        q.z = dz * c - dx * sn
+      }
+    }
+    this.cam.lookAt(see)
     this.cam.updateProjectionMatrix()
     shared.uCam.value.copy(this.cam.position)
     const seam = new Vector3(shared.uBorder.value, 2, -60).project(this.cam)
@@ -529,11 +561,20 @@ export class Engine {
       if (ph.uUseB) ph.uUseB.value = nextSide ? 0 : 1
       const from = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
       uv<Vector2>(this.photo, 'uFrom').set(from.x, from.y)
+      if (ph.uLine) ph.uLine.value = clamp(new Vector3(x, 0, 0).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
       if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09
     }
     this.onFrame(this.pos, tex ? on : 0, Math.max(0, nth))
     this.r.clear()
+    this.cam.layers.set(0)
     this.r.render(this.scene, this.cam)
+    if (this.photo.visible) {
+      this.r.clearDepth()
+      this.cam.layers.set(1)
+      this.r.render(this.scene, this.cam)
+      this.cam.layers.set(2)
+      this.r.render(this.scene, this.cam)
+    }
   }
 
   stats() {

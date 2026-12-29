@@ -7,15 +7,15 @@ export function Strike({ ready, short, onLight, onDone }: { ready: boolean; shor
   calls.current = { onLight, onDone }
   useEffect(() => {
     if (step === 'wait') {
-      const id = setTimeout(() => setStep('strike'), short ? 80 : 1300)
+      const id = setTimeout(() => setStep('strike'), short ? 80 : 620)
       return () => clearTimeout(id)
     }
     if (step === 'strike') {
-      const id = setTimeout(() => setStep('burn'), short ? 160 : 420)
+      const id = setTimeout(() => setStep('burn'), short ? 160 : 360)
       return () => clearTimeout(id)
     }
     if (step === 'burn' && ready) {
-      const id = setTimeout(() => setStep('open'), short ? 60 : 380)
+      const id = setTimeout(() => setStep('open'), short ? 60 : 260)
       return () => clearTimeout(id)
     }
     if (step === 'open') {

@@ -89,7 +89,12 @@ export function MapView() {
           x,
           y,
           at: [base.lat, base.lng],
-          name: s.base,
+          // A berth is not a place. On the map such a night stands where he got on.
+          name: /berth|train|\bbus\b/i.test(s.base)
+            ? (legsOn(t.pack, s, t.plan)
+                .map((l) => optionOf(l, t.plan).from.name)
+                .at(-1) ?? s.base)
+            : s.base,
           title: s.title,
           states: s.states,
           left,
@@ -239,7 +244,8 @@ export function MapView() {
     // words and marks live in screen space so they never blur or shrink
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     const S = (x: number, y: number): [number, number] => [(x - v.x) * v.k + W / 2, (y - v.y) * v.k + H / 2]
-    const taken: [number, number, number, number][] = []
+    // The count in the corner is there first.
+    const taken: [number, number, number, number][] = [[0, 0, 130, 74]]
     const free = (x: number, y: number, w: number, h: number) => {
       if (taken.some(([a, b, c2, d]) => x < a + c2 && x + w > a && y < b + d && y + h > b)) return false
       taken.push([x, y, w, h])
@@ -567,6 +573,9 @@ export function MapView() {
             {far !== null && ` · ${far < 1 ? `${Math.round(far * 1000)} m` : `${far.toFixed(far < 20 ? 1 : 0)} km`} from you`}
           </p>
           <h2>{pick.stop.name}</h2>
+          {pick.stop.states.at(-1) && (
+            <img className="map-print" src={`/prints/${pick.stop.states.at(-1)}.webp`} alt="" width={600} height={800} />
+          )}
           <p>{pick.stop.title}</p>
           <div className="row">
             <a {...link(`/plan/${pick.stop.day}`)} className="btn main">

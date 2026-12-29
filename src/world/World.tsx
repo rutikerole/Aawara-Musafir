@@ -2,14 +2,15 @@ import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, u
 import { STATES } from '../atlas/states'
 import type { StateCode } from '../core/types'
 import { shareOrSave } from '../ui/kit'
-import { link, usePath } from '../ui/router'
+import { usePath } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { Box } from './Box'
 import { Credits } from './Credits'
+import { End } from './End'
 import { Engine, PHOTO_FROM, type PhotoRef, stroll } from './engine'
 import { makeLabel } from './label'
 import { Prints } from './Prints'
-import { capUp, PHOTOS, photosOf, photoUrl } from './photos'
+import { photoUrl, WALK, walkOf } from './photos'
 import { PLACES, STROLL } from './places'
 import { Strike } from './Strike'
 import { Sound } from './sound'
@@ -85,6 +86,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const name = useRef<HTMLHeadingElement>(null)
   const cap = useRef<HTMLElement>(null)
   const sound = useRef<Sound | null>(null)
+  const began = useRef<() => void>(() => {})
   const [ready, setReady] = useState(false)
   const [struck, setStruck] = useState(false)
   const [i, setI] = useState(() => bySlug.get(location.pathname.split('/')[2] ?? '') ?? 0)
@@ -97,7 +99,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const code = STROLL[i] as StateCode
   const s = STATES[code]
   const p = PLACES[code]
-  const pics = photosOf(code)
+  const pics = walkOf(code)
   const pic = shot >= 0 ? pics[shot] : undefined
 
   // The name is as big as the screen allows, whatever the script, and never runs off the edge.
@@ -129,9 +131,11 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   }, [code])
 
   const photos = useMemo(() => {
-    const size = Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) > 1700 ? 'l' : 's'
+    // The large copy wherever the screen can show it; a phone short of memory keeps the small one.
+    const few = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2
+    const size = !few && Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) > 1200 ? 'l' : 's'
     const out: Partial<Record<StateCode, PhotoRef[]>> = {}
-    for (const x of PHOTOS) {
+    for (const x of WALK) {
       out[x.state] ??= []
       out[x.state]?.push({ url: photoUrl(x, size), w: x.w, h: x.h, focal: x.focal })
     }
@@ -187,7 +191,22 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       }
       if (cap.current) cap.current.style.opacity = String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
     }
-    const start = (first ?? 0) + 0.14
+    let start = (first ?? 0) + 0.14
+    began.current = () => {
+      // The match is out, and he sets off by himself for a few steps. Then he waits for you.
+      if (Math.abs(window.scrollY / screens() - start) > 0.01) return
+      const t0 = performance.now()
+      const from = start
+      const go = (t: number) => {
+        const k = Math.min(1, (t - t0) / 2600)
+        const y = from + 0.075 * (1 - (1 - k) ** 2)
+        if (!eng.current || Math.abs(window.scrollY / screens() - start) > 0.01) return
+        start = y
+        window.scrollTo(0, y * screens())
+        if (k < 1) requestAnimationFrame(go)
+      }
+      requestAnimationFrame(go)
+    }
     window.scrollTo(0, start * screens())
     e.start(start, true).then(() => setReady(true), onFail)
     const scroll = () => {
@@ -255,7 +274,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           '--w-hot': s.inks.hot,
           '--w-sky': s.inks.sky,
           '--w-deep': s.inks.deep,
-          height: `calc(${STROLL.length * SEG} * 100lvh + 100lvh)`,
+          height: `calc(${STROLL.length * SEG} * 100lvh + 200lvh)`,
         } as CSSProperties
       }
     >
@@ -286,7 +305,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </div>
         </div>
 
-        <figcaption ref={cap} className={pic && capUp(pic) ? 'cap cap-high' : 'cap'} aria-live="off" style={{ opacity: 0 }}>
+        <figcaption ref={cap} className="cap" aria-live="off" style={{ opacity: 0 }}>
           {pic && (
             <>
               <b>{pic.title}</b>
@@ -319,11 +338,14 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </button>
         </nav>
       </div>
-      {i === STROLL.length - 1 && <End />}
+      {i === STROLL.length - 1 && <End onPick={() => setBox(true)} />}
       <Strike
         ready={ready}
         onLight={() => eng.current?.printNow()}
-        onDone={() => setStruck(true)}
+        onDone={() => {
+          setStruck(true)
+          began.current()
+        }}
         short={Boolean(sessionStorage.getItem('aw.struck')) || i > 0}
       />
       {box && (
@@ -344,15 +366,5 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         />
       )}
     </main>
-  )
-}
-
-function End() {
-  return (
-    <section className="end">
-      <p>That was twenty-eight. He is still walking.</p>
-      <a {...link('/go')}>Open the musafir's box</a>
-      <a {...link('/credits')}>Who made these pictures</a>
-    </section>
   )
 }

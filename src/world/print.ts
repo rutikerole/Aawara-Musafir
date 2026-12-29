@@ -204,20 +204,24 @@ export function photoMaterial() {
       uFrom: { value: new Vector2(0.5, 0.6) },
       uUseB: { value: 0 },
       uZoom: { value: 1 },
+      /** How high his ground reaches, 0..1 of the screen. The photograph stands above it. */
+      uLine: { value: 0 },
     },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom;
+      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom; uniform float uLine;
       vec2 cover(vec2 uv) {
-        float sa = uRes.x / uRes.y, ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
+        uv.y = max(0.0, (uv.y - uLine) / (1.0 - uLine));
+        float sa = uRes.x / (uRes.y * (1.0 - uLine)), ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
         vec2 c = clamp(vec2(uFocal.x, 1.0 - uFocal.y), s * 0.5, 1.0 - s * 0.5); return c + (uv - 0.5) * s;
       }
       void main() {
         vec2 f = gl_FragCoord.xy; vec2 uv = f / uRes; float asp = uRes.x / uRes.y;
         float r = length((uv - uFrom) * vec2(asp, 1.0)) / length(vec2(max(asp, 1.0), 1.0));
         float local = clamp(uShow * 2.5 - r * 1.05, 0.0, 1.5); // spreads out from the sun
-        if (local <= 0.0) discard;
+        float edge = smoothstep(uLine - 0.005, uLine + 0.075, uv.y); // the picture runs out in dots where his road begins
+        if (local <= 0.0 || edge <= 0.0) discard;
         vec3 pic = texture2D(uMap, cover(uv)).rgb;
         float pitch = uPitch * 1.7; vec2 cell = pitch * vec2(1.0); float c = 0.7071; vec2 g = mat2(c, -c, c, c) * f / cell; vec2 mid = mat2(c, c, -c, c) * ((floor(g) + 0.5) * cell);
         vec3 av = texture2D(uMap, cover(mid / uRes)).rgb; float lum = dot(av, vec3(0.3, 0.59, 0.11));
@@ -225,10 +229,10 @@ export function photoMaterial() {
         float sat = max(av.r, max(av.g, av.b)) - min(av.r, min(av.g, av.b));
         vec3 paper = lum > 0.62 ? sky : mix(sky, sat > 0.3 && av.r > av.b ? hot : mix(sky, deep, 0.6), 0.85);
         float grow = smoothstep(0.0, 0.55, local);
-        float ground = dots(f, grow * 1.5, pitch, 0.785);
+        float ground = dots(f, grow * 1.5 * edge, pitch, 0.785);
         vec3 print = mix(paper, key, dots(f, (1.0 - lum) * 0.95, pitch, 0.785));
         float real = smoothstep(0.62, 1.12, local);
-        float turn = dots(f, real * 1.55, pitch, 0.785);
+        float turn = dots(f, real * 1.55 * smoothstep(0.0, 0.8, edge), pitch, 0.785);
         gl_FragColor = vec4(mix(print, pic, turn), ground);
       }`,
   })

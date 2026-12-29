@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { STATE_CODES } from '../../src/core/types'
+import lead from '../../src/data/photos/lead.json'
 import photos from '../../src/data/photos/photos.json'
 
 describe('photographs', () => {
@@ -21,4 +22,12 @@ describe('photographs', () => {
     for (const p of photos) expect(statSync(`public/photos/${p.id}-s.webp`).size, p.id).toBeLessThan(260_000)
     expect(readdirSync('public/photos').filter((f) => f.endsWith('.webp') && !want.includes(f))).toEqual([])
   })
+})
+
+it('two real photographs of every state stand in the walk', () => {
+  for (const s of STATE_CODES) {
+    const ids = (lead as Record<string, string[]>)[s] ?? []
+    expect(ids.length, s).toBe(2)
+    for (const id of ids) expect(photos.find((p) => p.id === id)?.state, id).toBe(s)
+  }
 })

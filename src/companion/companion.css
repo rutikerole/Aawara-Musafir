@@ -1692,3 +1692,22 @@ input.title:not([type="checkbox"]) {
     display: none;
   }
 }
+/* The print of the state stands on its own card, like a label on its box. */
+.map-card {
+  position: absolute;
+}
+.map-card .map-print {
+  position: absolute;
+  right: 14px;
+  top: -46px;
+  width: 92px;
+  height: 122px;
+  object-fit: cover;
+  object-position: 40% 78%;
+  border: 5px solid #fff6df;
+  transform: rotate(3deg);
+}
+.map-card:has(.map-print) h2,
+.map-card:has(.map-print) > p {
+  padding-right: 104px;
+}

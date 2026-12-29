@@ -47,9 +47,18 @@
 .brand svg {
   transform: scaleX(-1);
 }
-/* A photograph can be any brightness, so what lies on it brings its own ground. */
-.on-photo .brand,
-.on-photo .world-top .pill {
+/* The border between two states runs under these. Paper of their own keeps them readable on both sides. */
+.brand,
+.world-top .pill {
+  background: var(--paper);
+  color: #1f1230;
+  border-color: #1f1230;
+}
+.brand {
+  padding: 5px 10px 6px;
+  margin: -5px -8px 0;
+}
+.pill {
   background: rgb(10 8 20 / 0.82);
 }
 .brand {
@@ -64,6 +73,7 @@
   border: 2.5px solid currentColor;
   border-radius: 999px;
 }
+.world-top .pill[aria-pressed="true"],
 .pill[aria-pressed="true"] {
   background: var(--w-hot, var(--red));
   border-color: var(--w-hot, var(--red));
@@ -77,9 +87,10 @@
   will-change: transform, opacity;
 }
 .arrive .own {
-  font: 800 clamp(3.6rem, min(21vw, 19vh), 9.5rem) / 1.04 var(--own);
+  font: 800 clamp(3.6rem, min(21vw, 19vh), 9.5rem) / 1.26 var(--own);
   letter-spacing: -0.015em;
-  margin: 0;
+  /* room below for the letters that hang: Gujarati, Tamil, Telugu, Meitei */
+  margin: -0.12em 0 0;
   white-space: nowrap;
   /* A rim of the state's own sky: unseen against the sky, a clean cut against trees and hills. */
   -webkit-text-stroke: 0.09em var(--w-sky, transparent);
@@ -116,36 +127,34 @@
 }
 .cap {
   position: absolute;
-  left: max(16px, env(safe-area-inset-left));
-  right: 16px;
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  /* On his road, beside him. Never on the photograph's subject, never on him. */
+  left: 40%;
+  right: 14px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
   display: grid;
   justify-items: start;
-  gap: 5px;
-  color: var(--paper);
-}
-.cap-high {
-  top: calc(84px + env(safe-area-inset-top));
-  bottom: auto;
-}
-.cap > * {
-  background: rgb(10 8 20 / 0.82);
-  padding: 2px 9px 3px;
+  gap: 3px;
+  background: var(--paper);
+  color: #1a1020;
+  padding: 9px 12px 7px;
+  width: fit-content;
 }
 .cap b {
-  font: 400 clamp(1.4rem, 6vw, 2.2rem) / 1.2 var(--show);
+  font: 400 clamp(1.1rem, 4.7vw, 1.9rem) / 1.14 var(--show);
 }
 .cap span {
   font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.25;
 }
 .cap small a {
   display: inline-block;
-  padding: 5px 0;
-  font-size: 0.85rem;
+  padding: 4px 0;
+  font-size: 0.82rem;
 }
 .hint {
   position: absolute;
-  left: 16px;
+  right: 16px;
   bottom: calc(100px + env(safe-area-inset-bottom));
   font-size: 1.1rem;
   line-height: 1.35;
@@ -208,25 +217,66 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 62lvh;
+  min-height: 100lvh;
   z-index: 3;
   background: #0b1026;
-  color: var(--paper);
+  color: #fff6df;
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 18px;
+  gap: 20px;
   text-align: center;
-  padding: 24px 24px 100px;
+  padding: 28px 16px calc(28px + env(safe-area-inset-bottom));
+}
+.prints .end {
+  position: relative;
+}
+.end > svg {
+  width: min(100%, 62lvh);
+  height: auto;
+  overflow: visible;
+}
+.end .piece {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.end.on .piece {
+  animation: land 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-120px) rotate(-16deg) scale(2.2);
+  }
+  to {
+    opacity: 1;
+  }
+}
+.end-words {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+.end-words > svg {
+  transform: scaleX(-1);
 }
 .end p {
-  font: 400 clamp(1.9rem, 8vw, 3.6rem) / 1.15 var(--show);
-  max-width: 12em;
+  font: 400 clamp(1.7rem, 6.6vw, 3.4rem) / 1.12 var(--show);
+  max-width: 13em;
   text-wrap: balance;
 }
 .end a {
+  display: inline-block;
   font-weight: 700;
-  padding: 12px;
+  padding: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .end .piece,
+  .end.on .piece {
+    animation: none;
+    opacity: 1;
+  }
 }
 /* ---------- the match ---------- */
 .strike {
@@ -464,6 +514,7 @@
   color: var(--w-key);
   background: var(--w-sky);
   overflow: hidden;
+  height: 100svh;
 }
 .pr.is-night .pr-print {
   color: var(--paper);
@@ -471,39 +522,55 @@
 }
 .pr-print img {
   width: 100%;
-  height: 100svh;
+  height: 100%;
   object-fit: cover;
   object-position: 40% 78%;
 }
+.pr .arrive .own {
+  font-size: min(17vw, 5.4rem);
+}
+.pr .arrive .own.long {
+  font-size: min(11vw, 4rem);
+}
+.pr-photos {
+  background: var(--paper);
+}
 .pr-photo {
-  position: relative;
+  margin: 0;
+  padding: 14px 14px 18px;
+  color: #1a1020;
 }
 .pr-photo img {
+  display: block;
   width: 100%;
-  height: 92svh;
+  height: auto;
+  max-height: 86svh;
   object-fit: cover;
 }
 .pr-photo .cap {
-  bottom: 24px;
-}
-.pr-photo .cap-high {
-  top: 24px;
-  bottom: auto;
+  position: static;
+  padding: 10px 0 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pr-photo img {
-    -webkit-mask: radial-gradient(circle at center, #000 var(--dot, 12%), transparent calc(var(--dot, 12%) + 2%)) 0 0 / 14px 14px;
-    mask: radial-gradient(circle at center, #000 var(--dot, 12%), transparent calc(var(--dot, 12%) + 2%)) 0 0 / 14px 14px;
-    transition: --dot 1s ease-out;
+  .pr-photo:not(.in) img {
+    -webkit-mask: radial-gradient(circle at center, #000 34%, transparent 37%) 0 0 / 14px 14px;
+    mask: radial-gradient(circle at center, #000 34%, transparent 37%) 0 0 / 14px 14px;
   }
   .pr-photo.in img {
-    --dot: 80%;
+    -webkit-mask: radial-gradient(circle at center, #000 var(--dot, 102%), transparent calc(var(--dot, 102%) + 2%)) 0 0 / 14px 14px;
+    mask: radial-gradient(circle at center, #000 var(--dot, 102%), transparent calc(var(--dot, 102%) + 2%)) 0 0 / 14px 14px;
+    animation: ink 1s ease-out;
+  }
+}
+@keyframes ink {
+  from {
+    --dot: 34%;
   }
 }
 @property --dot {
   syntax: "<percentage>";
   inherits: false;
-  initial-value: 12%;
+  initial-value: 102%;
 }
 .credits {
   max-width: 44rem;
@@ -530,12 +597,11 @@
 }
 @media (min-width: 900px) {
   .cap {
-    bottom: 40px;
+    left: 38%;
     right: auto;
-  }
-  .cap-high {
-    top: 96px;
-    bottom: auto;
+    bottom: 36px;
+    max-width: min(30rem, calc(62vw - 400px));
+    padding: 12px 18px 10px;
   }
   .world-foot {
     left: auto;
@@ -562,10 +628,49 @@
   }
   .prints .pr {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr 1fr;
+  }
+  .pr-print {
+    position: sticky;
+    top: 0;
+  }
+  .pr-photo {
+    padding: 28px 36px;
+  }
+  .end {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 40px;
+  }
+  .end > svg {
+    width: min(100%, 84lvh);
   }
   .tray {
     padding-left: 40px;
     padding-right: 40px;
+  }
+}
+/* A phone on its side: the small words go beside each other, clear of him. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hint {
+    right: auto;
+    left: 50%;
+    bottom: 14px;
+    margin-left: -170px;
+    font-size: 0.95rem;
+  }
+  .arrive {
+    top: 66px;
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .arrive .own {
+    flex: 0 1 auto;
+    max-width: 56%;
+  }
+  .cap {
+    bottom: 12px;
+    max-width: 38%;
   }
 }

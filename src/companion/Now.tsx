@@ -184,6 +184,7 @@ function Departure({ m }: { m: Moment }) {
         {o.to.code ? ` (${o.to.code})` : ''}
       </p>
       <TicketStrip legId={m.leg?.id} />
+      {m.leg?.firstMile && o === m.leg.primary && <p>{m.leg.firstMile}</p>}
       <p className="row wrap">
         <Trust claim={o} sources={pack.sources} what={optionName(o)} />
       </p>

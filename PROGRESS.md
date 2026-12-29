@@ -22,7 +22,21 @@ See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go
 
 ## Still to do
 
-1. Fresh critics, two rounds in a row at 9 or more. Round 1 started on 29 December. **No scores yet.**
+1. Fresh critics, two rounds in a row at 9 or more.
+
+   | Round 1, 29 December | Score                                   |
+   | -------------------- | --------------------------------------- |
+   | First ten seconds    | 7.5 (world), 7 (companion)              |
+   | Originality          | 8                                       |
+   | 3D and motion        | 7                                       |
+   | Photography          | 7                                       |
+   | Map                  | 6.5 (world critic), 6 (tired traveller) |
+   | Useful when tired    | 6 (tired traveller), 7 (beginner)       |
+   | Truth of the trip    | 8                                       |
+   | Reliability          | 5                                       |
+   | Speed                | 9                                       |
+
+   All serious findings were fixed the same night, each with a test. **Round 2 is next, with new critics.**
 2. Fix the weakest thing after each round, write the lesson down.
 3. Final `START-HERE.md`.
 

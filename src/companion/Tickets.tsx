@@ -363,6 +363,13 @@ export function Ticket({ legId }: { legId: string }) {
           </div>
         ))}
       </section>
+      {b.optionIndex === 0 && (b.leg.firstMile || b.leg.lastMile) && (
+        <section className="block">
+          <h3>Getting to it, and away from it</h3>
+          {b.leg.firstMile && <p>{b.leg.firstMile}</p>}
+          {b.leg.lastMile && <p>{b.leg.lastMile}</p>}
+        </section>
+      )}
       <section className="block">
         <h3>If you miss it</h3>
         <p>{b.leg.ifItBreaks}</p>
