@@ -1,8 +1,19 @@
-import { Component, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { Component, type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
-import { duration, isNight, now, prettyDate } from '../core/clock'
-import { askToPersist, layBallast, notKept, otherWindowAsleep, type Trouble, trouble, whyNot } from '../core/db'
+import { duration, isNight, now, prettyDate, rehearsalOffset } from '../core/clock'
+import {
+  askToPersist,
+  clockWentBack,
+  endRehearsal,
+  layBallast,
+  noteClock,
+  notKept,
+  otherWindowAsleep,
+  type Trouble,
+  trouble,
+  whyNot,
+} from '../core/db'
 import { allPages, copyPages, rescueAll } from '../core/journal'
 import { fetchPack, packLink } from '../core/pack'
 import { stateAt } from '../core/planner'
@@ -295,20 +306,41 @@ export class Net extends Component<{ children: ReactNode; at: string }, { broke:
 /** A phone whose clock is wrong would show the wrong day with full confidence. Checked whenever there is signal. */
 function useWrongClock(online: boolean) {
   const [off, set] = useState(0)
+  const [back, setBack] = useState(() => clockWentBack(Date.now()))
+  const isRight = useCallback(() => {
+    noteClock(Date.now(), true)
+    setBack(0)
+  }, [])
+  useEffect(() => {
+    const look = () => {
+      const at = Date.now()
+      setBack(clockWentBack(at))
+      noteClock(at)
+    }
+    look()
+    const id = setInterval(look, 60_000)
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [])
   useEffect(() => {
     if (!online) return
     let on = true
     fetch('/api/status', { cache: 'no-store' })
       .then((r) => {
         const real = Date.parse(r.headers.get('date') ?? '')
-        if (on && real) set(Date.now() - real)
+        if (!on || !real) return
+        set(Date.now() - real)
+        if (Math.abs(Date.now() - real) < 10 * 60_000) isRight()
       })
       .catch(() => {})
     return () => {
       on = false
     }
-  }, [online])
-  return Math.abs(off) > 10 * 60_000 ? off : 0
+  }, [online, isRight])
+  return { wrong: Math.abs(off) > 10 * 60_000 ? off : 0, back, isRight }
 }
 
 /** The net goes round everything, even the part that reads the trip. */
@@ -354,7 +386,7 @@ function Everything({ path }: { path: string }) {
   const online = useOnline()
   const [quick, setQuick] = useState(false)
   const scan = useScannedTrip()
-  const wrong = useWrongClock(online)
+  const { wrong, back, isRight } = useWrongClock(online)
   const asleep = useAsleep()
   useNoSilence()
   const at = trip?.now ?? now()
@@ -364,6 +396,8 @@ function Everything({ path }: { path: string }) {
   useEffect(() => {
     askToPersist()
     replayTyped()
+    // A rehearsal whose window was closed never got its end.
+    if (!rehearsalOffset()) endRehearsal().catch(() => {})
     layBallast()
     rescueAll()
       .then((n) => n && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`))
@@ -401,6 +435,14 @@ function Everything({ path }: { path: string }) {
       {wrong !== 0 && (
         <div className="offline">
           This phone's clock is {duration(Math.abs(wrong))} {wrong > 0 ? 'fast' : 'slow'}. Every time shown here is wrong until you set it.
+        </div>
+      )}
+      {!wrong && back > 0 && (
+        <div className="offline">
+          This phone's clock went back {duration(back)}. Compare it with a station clock. If it is wrong, every time shown here is wrong.{' '}
+          <button type="button" className="quiet" onClick={isRight}>
+            The clock is right
+          </button>
         </div>
       )}
       <OlderPlan />

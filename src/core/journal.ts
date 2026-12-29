@@ -129,6 +129,14 @@ const fromWal = (e: JournalRow, w: WalNote): JournalRow => ({
   updatedAt: w.at,
 })
 
+/** The page after a change. Its stamp never goes back, whatever the clock of the phone does, so the newest words stay the newest. */
+export const later = (e: JournalRow, patch: Partial<JournalRow>, at = Date.now()): JournalRow => ({
+  ...e,
+  ...patch,
+  rev: e.rev + 1,
+  updatedAt: Math.max(at, e.updatedAt + 1),
+})
+
 /** Opens a page and folds in anything a killed tab left behind: words, and photos that were still being added. */
 export async function openEntry(
   id: string,

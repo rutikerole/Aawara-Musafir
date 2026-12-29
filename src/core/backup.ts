@@ -67,7 +67,9 @@ export async function packBackup(code: string | null, d: AawaraDB = db, small = 
   rows.journal = withCopies(rows.journal as JournalRow[])
   Object.assign(rows, withTyped(rows.tickets as TicketRow[], rows.papers as PaperRow[]))
   rows.kv = (rows.kv as KV[]).filter((r) => !SKIP_KV.has(r.k))
+  // What he only wrote down in a rehearsal never happened.
   rows.checks = (rows.checks as { id: string }[]).filter((r) => !r.id.startsWith('play.'))
+  for (const t of ['body', 'money'] as const) rows[t] = (rows[t] as { play?: true }[]).filter((r) => !r.play)
   const tables = {} as Manifest['tables']
   for (const t of TABLES) tables[t] = await put(utf8(JSON.stringify(rows[t])))
 

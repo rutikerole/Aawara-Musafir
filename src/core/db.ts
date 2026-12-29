@@ -62,6 +62,8 @@ export interface BodyRow {
   at: number
   kind: BodyKind
   value: number
+  /** Written down in a rehearsal. It goes when the rehearsal ends. */
+  play?: true
 }
 export interface MoneyRow {
   key?: number
@@ -70,6 +72,8 @@ export interface MoneyRow {
   tag: string
   note: string
   cash: boolean
+  /** Written down in a rehearsal. It goes when the rehearsal ends. */
+  play?: true
 }
 export interface PaperRow {
   id: string
@@ -186,17 +190,48 @@ async function remember(d: AawaraDB, rows: object[]) {
   await d.kv.put({ k: 'thrown', v: [...old, ...rows.map(rowSign)].slice(-500) })
 }
 /** One night is one number. The new one replaces what he said before, in one step, so neither a kill nor a double tap leaves two. */
-export function logSleep(hours: number, at: number, sameNight: (r: BodyRow) => boolean, d: AawaraDB = db) {
+export function logSleep(hours: number, at: number, sameNight: (r: BodyRow) => boolean, d: AawaraDB = db, play = false) {
   return keep(
     () =>
       d.transaction('rw', d.body, d.kv, async () => {
-        const old = (await d.body.where('kind').equals('sleep').toArray()).filter(sameNight)
-        await remember(d, old)
+        const old = (await d.body.where('kind').equals('sleep').toArray()).filter((r) => sameNight(r) && (!play || r.play))
+        await remember(
+          d,
+          old.filter((r) => !r.play),
+        )
         await d.body.bulkDelete(old.map((r) => r.key as number))
-        await d.body.add({ at, kind: 'sleep', value: hours })
+        await d.body.add({ at, kind: 'sleep', value: hours, ...(play ? { play } : {}) })
       }),
     d,
   )
+}
+/** Everything written down while he only pretended. A made-up expense would eat his real budget. */
+export const endRehearsal = (d: AawaraDB = db) =>
+  d.transaction('rw', d.body, d.money, d.checks, async () => {
+    await d.body.filter((r) => Boolean(r.play)).delete()
+    await d.money.filter((r) => Boolean(r.play)).delete()
+    await d.checks.where('id').startsWith('play.').delete()
+  })
+
+// ---------- a clock that went back ----------
+const SEEN = 'aawara.clock'
+const JUMP = 10 * 60_000
+/** How far the clock stands behind a moment this phone has already seen. Without signal this is the only way to know. */
+export function clockWentBack(at: number): number {
+  try {
+    const back = Number(second?.getItem(SEEN) ?? 0) - at
+    return back > JUMP ? back : 0
+  } catch {
+    return 0
+  }
+}
+/** `sure`: the time was checked, or he says it is right. Otherwise the mark only moves forward. */
+export function noteClock(at: number, sure = false) {
+  try {
+    if (sure || at > Number(second?.getItem(SEEN) ?? 0)) second?.setItem(SEEN, String(at))
+  } catch {
+    /* then a wrong clock is only noticed with signal */
+  }
 }
 /** What he took back is remembered too, so an old backup cannot tick it again. */
 export function tick(id: string, on: boolean, at = Date.now(), d: AawaraDB = db) {

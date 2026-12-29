@@ -14,7 +14,7 @@ beforeEach(() => {
   d = fresh()
 })
 const full = () => Object.assign(new Error('no room'), { name: 'QuotaExceededError' })
-const page = (id: string, text: string, over = {}) => ({ ...blankEntry(id, 1, ['GA'], 1), text, rev: 1, updatedAt: 10, ...over })
+const page = (id: string, text: string, over = {}) => ({ ...blankEntry(id, 1, ['PB'], 1), text, rev: 1, updatedAt: 10, ...over })
 const ticket = (over: Partial<TicketRow> = {}): TicketRow => ({
   id: 't-T1-0',
   legId: 'T1',

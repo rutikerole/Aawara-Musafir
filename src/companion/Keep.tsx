@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react
 import { backupName, type Opened, openBackup, packBackup, restore } from '../core/backup'
 import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
-import { askToPersist, db, kvGet, kvSet, notKept, storageRoom, whyNot } from '../core/db'
+import { askToPersist, db, endRehearsal, kvGet, kvSet, notKept, storageRoom, whyNot } from '../core/db'
 import { copyPages } from '../core/journal'
 import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
 import { isOlder, packBack, readPackFile, savePack } from '../core/pack'
@@ -10,7 +10,7 @@ import { type Server, serverStatus } from '../core/sync'
 import type { TripPack } from '../core/types'
 import { Check, shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
-import { endPlay, useLive } from './store'
+import { useLive } from './store'
 
 export const useOffline = () => useSyncExternalStore(onOffline, offlineState)
 
@@ -328,8 +328,8 @@ export function Keep() {
       <section className="block">
         <h3>Rehearse</h3>
         <p>
-          Pretend it is another moment and see what the app would tell you. Ticks made here are thrown away. Tickets, pages and changes to
-          the plan are real.
+          Pretend it is another moment and see what the app would tell you. Ticks, water, sleep and money written down here are thrown away.
+          Tickets, pages and changes to the plan are real.
         </p>
         <label className="field">
           Moment, in Indian time
@@ -479,7 +479,7 @@ export function RehearsalBar() {
       type="button"
       className="rehearsal"
       onClick={async () => {
-        await endPlay().catch(() => {})
+        await endRehearsal().catch(() => {})
         setRehearsal(null)
         location.reload()
       }}

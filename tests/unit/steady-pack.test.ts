@@ -149,7 +149,7 @@ describe('a newer trip file in the middle of the trip', () => {
       { k: 'beds', v: { 4: { name: 'Hotel Sample', phone: '1' } } },
     ])
     await d.checks.put({ id: 'do.5.0', at: 1 })
-    await d.journal.put({ ...blankEntry('2027-01-04', 5, ['GA'], 1), text: 'mine' })
+    await d.journal.put({ ...blankEntry('2027-01-04', 5, ['PB'], 1), text: 'mine' })
     const before = [await d.tickets.toArray(), await d.checks.toArray(), (await d.kv.get('ops'))?.v]
     const p = renumbered()
     p.legs = p.legs.filter((l) => l.id !== 'N09')
@@ -188,7 +188,7 @@ describe('a newer trip file in the middle of the trip', () => {
   })
   it('a trip that starts a day later: pages keep their date and get the right number', async () => {
     await savePack(old, d)
-    await d.journal.put(blankEntry('2027-01-04', 5, ['GA'], 1))
+    await d.journal.put(blankEntry('2027-01-04', 5, ['PB'], 1))
     const p = renumbered()
     p.startDate = '2027-01-01'
     await savePack(p, d).catch(() => {})

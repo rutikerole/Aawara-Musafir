@@ -6,6 +6,7 @@ import {
   addFile,
   holdPage,
   keepRevision,
+  later,
   noteOf,
   oddFile,
   openEntry,
@@ -412,7 +413,7 @@ export function Page({ date }: { date: string }) {
     (patch: Partial<JournalRow>, atOnce = false) => {
       const e = cur.current
       if (!e || !mine.current) return
-      const next = { ...e, ...patch, rev: e.rev + 1, updatedAt: Date.now() }
+      const next = later(e, patch)
       cur.current = next
       setEntry(next)
       const held = writeWal(noteOf(next))

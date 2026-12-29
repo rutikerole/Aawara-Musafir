@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { listsFor } from '../core/checklists'
-import { istDate, istTime, now, prettyDate } from '../core/clock'
+import { istDate, istTime, now, prettyDate, rehearsalOffset } from '../core/clock'
 import { type BodyKind, db, keep, logSleep, removeRow, whyNot } from '../core/db'
 import { inr, readMoney, TAGS } from '../core/money'
 import { Check, Sheet, Top, toast } from '../ui/kit'
@@ -20,7 +20,9 @@ const tap = async (write: () => PromiseLike<unknown>): Promise<boolean> => {
     return false
   }
 }
-export const log = (kind: BodyKind, value: number) => tap(() => keep(() => db.body.add({ at: now(), kind, value })))
+/** In a rehearsal it is only for show. */
+const play = () => (rehearsalOffset() ? { play: true as const } : {})
+export const log = (kind: BodyKind, value: number) => tap(() => keep(() => db.body.add({ at: now(), kind, value, ...play() })))
 const undoLast = (kind: BodyKind) =>
   tap(async () => {
     const last = await db.body.where('kind').equals(kind).last()
@@ -66,7 +68,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
             key={h}
             type="button"
             aria-pressed={slept && t.body.lastSleep === h}
-            onClick={() => tap(() => logSleep(h, now(), (r) => istDate(r.at) === t.today))}
+            onClick={() => tap(() => logSleep(h, now(), (r) => istDate(r.at) === t.today, db, Boolean(rehearsalOffset())))}
           >
             {h}
             {h === 9 ? '+' : ''}
@@ -88,7 +90,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
           e.preventDefault()
           const n = Number(amount)
           if (!(n > 0)) return amount && toast('Write what you spent, without a minus.')
-          if (!(await tap(() => keep(() => db.money.add({ at: now(), amount: n, tag, note: '', cash: true }))))) return
+          if (!(await tap(() => keep(() => db.money.add({ at: now(), amount: n, tag, note: '', cash: true, ...play() }))))) return
           setAmount('')
           toast(`${inr(n)} on ${tag.toLowerCase()}`)
         }}

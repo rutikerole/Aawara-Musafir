@@ -29,7 +29,7 @@ const fill = (page: Page, photos: number, size: number) =>
       t.objectStore('journal').put({
         id: '2027-01-02',
         day: 3,
-        states: ['GA'],
+        states: ['PB'],
         title: '',
         text: 'The words of the second day.',
         mood: null,
