@@ -304,7 +304,7 @@ export interface TripPack {
   couldNotVerify: string[]
   /** General rules that would give the dates away if they sat in the public help text. */
   rules?: Rule[]
-  streets?: Record<number, Streets>
+  streets?: Record<string, Sheet | Streets>
   budget: { totalInr: number; perDayInr: number; note: string }
   todo: Todo[]
 }
@@ -336,4 +336,20 @@ export interface Todo {
   on?: string
   url?: string | null
   minutes?: number
+}
+
+/** One town as it lies in the trip file. Metres east and north of `at`. */
+export interface Sheet {
+  at: [number, number]
+  /** Where every small street is drawn: x, y, radius. Outside of these only the main roads are. */
+  spots: [number, number, number][]
+  names: string[]
+  /** One text for each class, 0 rail, 1 trunk .. 5 path. "12:AbC" carries names[12]. */
+  ways: string[]
+  water: string
+  park: string
+  /** h hospital, p pharmacy, a ATM, k bank, s station, b bus, w water, c police, t toilet */
+  pois: [string, number, number, string][]
+  /** Things he can see from the street. m market, t temple, q mosque, x church, f fort or monument, g park, v water, o other */
+  marks: [string, number, number, string][]
 }

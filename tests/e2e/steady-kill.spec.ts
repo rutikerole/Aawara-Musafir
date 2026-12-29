@@ -148,16 +148,24 @@ test('he goes to another site and back: the page the browser had put aside still
   const page = await context.newPage()
   await open(page, '2027-01-05T21:00')
   await page.goto(DAY)
-  await page.getByLabel('Your thoughts').fill('Before the detour.')
-  await page.evaluate(() => {
-    addEventListener('pageshow', (e) => Object.assign(window, { cameBack: e.persisted }))
-  })
-  await page.goto('/api/status')
-  await page.goBack({ waitUntil: 'commit' })
-  await expect.poll(() => page.evaluate(() => (window as { cameBack?: boolean }).cameBack)).toBe(true)
-  await expect(page.getByLabel('Your thoughts')).toHaveValue('Before the detour.')
-  await page.getByLabel('Your thoughts').fill('After the detour.')
-  await expect.poll(async () => (await onDisk<Entry>(page, 'journal'))[0]?.text).toBe('After the detour.')
+  // Whether the page is put aside or starts anew is the browser's choice each time. His words must be there both ways,
+  // and what he types next must be kept both ways. The test goes on until it has seen the page that was put aside.
+  let cameBack = false
+  for (let i = 1; i <= 12 && !cameBack; i++) {
+    const words = `Before detour ${i}.`
+    await page.getByLabel('Your thoughts').fill(words)
+    await page.evaluate(() => {
+      addEventListener('pageshow', (e) => Object.assign(window, { cameBack: e.persisted }))
+    })
+    await page.goto('/api/status')
+    await page.goBack({ waitUntil: 'commit' })
+    await expect(page.getByLabel('Your thoughts')).toHaveValue(words)
+    cameBack = await page.evaluate(() => (window as { cameBack?: boolean }).cameBack === true)
+    const after = `After detour ${i}.`
+    await page.getByLabel('Your thoughts').fill(after)
+    await expect.poll(async () => (await onDisk<Entry>(page, 'journal'))[0]?.text).toBe(after)
+  }
+  expect(cameBack).toBe(true)
   await browser.close()
 })
 

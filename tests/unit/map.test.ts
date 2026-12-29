@@ -5,7 +5,7 @@ import { packLine, readLine } from '../../src/companion/map/code'
 import { type Pane, streetView } from '../../src/companion/map/frame'
 import { overlap } from '../../src/companion/map/label'
 import { type Laid, layout, type Stopping } from '../../src/companion/map/layout'
-import { type AnyStreets, exitSide, nearest, toDegrees, toMetres, townAt, townOf, Walks } from '../../src/companion/map/town'
+import { exitSide, nearest, toDegrees, toMetres, townAt, townOf, Walks } from '../../src/companion/map/town'
 import { type Scene, sceneAt, townName } from '../../src/companion/map/where'
 import { istDate, istTime, istToMs } from '../../src/core/clock'
 import {
@@ -104,7 +104,7 @@ const measure = (s: string, size: number, weight: number) => s.length * size * (
 function look(t: ReturnType<typeof told>, pane: Pane, em = 1): { scene: Scene; laid: Laid } {
   const scene = sceneAt(t)
   const from = scene.start?.at
-  const all = t.pack.streets as unknown as AnyStreets
+  const all = t.pack.streets
   const view = streetView(pane, scene.goals, from)
   if (!view || !from) throw new Error('nowhere to look')
   const aim = scene.goals.find((g) => g.id === scene.aim)
@@ -351,7 +351,7 @@ describe('a train that goes on after a stop', () => {
 const real = packs[2]?.[1]
 describe.skipIf(!real)('the packed streets of the real trip', () => {
   const pack = real as TripPack
-  const all = pack.streets as unknown as AnyStreets
+  const all = pack.streets
   it('every place of the trip that is on a map has streets around it', () => {
     const bare = pack.days.flatMap((d) =>
       [...d.timeline.filter((i) => i.kind !== 'move'), ...(d.stay ? [d.stay] : [])]

@@ -30,12 +30,12 @@ if (existsSync(REAL)) packs.push(['the real trip', JSON.parse(readFileSync(REAL,
 function faults(pack: TripPack, ops: PlanOp[], from: number): string[] {
   const plan = buildPlan(pack, ops)
   const line = moments(pack, plan)
-  const stop = line.find((m) => m.cannot && m.start > from - 24 * HOUR)?.start ?? Number.POSITIVE_INFINITY
+  const stop = line.find((m) => m.cannot && m.start > from - 24 * HOUR)?.n ?? Number.POSITIVE_INFINITY
   const out: string[] = []
   const at = (n: number) => `${istDate(n).slice(5)} ${istTime(n)}`
   let was: Moment | undefined
   for (const m of line) {
-    if (m.start >= stop) break
+    if (m.n >= stop) break
     if (m.leg && m.option && !m.cannot) {
       if (was?.leg && was.option && m.start >= from) {
         if (m.start < was.end) out.push(`${m.leg.id} leaves ${at(m.start)} before ${was.leg.id} is over`)

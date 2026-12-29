@@ -11,20 +11,7 @@ import { GLYPH, SIGN } from './map/glyph'
 import { country, groundOf, type Ink, inks, relief, STREET, soft, streets, thing, town, walker, way } from './map/ink'
 import type { Box } from './map/label'
 import { kmText, type Laid, layout, NEED, type Stopping, type Thing, type View } from './map/layout'
-import {
-  type AnyStreets,
-  bearing,
-  exitSide,
-  minutes,
-  nearest,
-  streetAt,
-  type Town,
-  toDegrees,
-  townAt,
-  townOf,
-  Walks,
-  wind,
-} from './map/town'
+import { bearing, exitSide, minutes, nearest, streetAt, type Town, toDegrees, townAt, townOf, Walks, wind } from './map/town'
 import { type Goal, sceneAt, shortName } from './map/where'
 import { mapsUrl, ShowDriver } from './Now'
 import { useTrip } from './store'
@@ -216,7 +203,7 @@ export function MapView() {
     if (!ahead) return sceneAt(t)
     return sceneAt({ ...t, now: ahead.at, today: istDate(ahead.at), focus: focusAt(t.line, ahead.at, t.done) })
   }, [t, ahead])
-  const all = t.pack.streets as unknown as AnyStreets
+  const all = t.pack.streets
   const mine = me && !ahead ? me : null
   /** Where the way begins: the phone's own word, or the plan's. Small steps do not start a new search. */
   const spotRef = useRef<At | null>(null)

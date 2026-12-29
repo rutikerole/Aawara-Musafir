@@ -227,6 +227,7 @@ for (let n = from; n <= to; n++) {
   console.log(
     `day ${n} ${date}: ${out.steps.length} steps, ${out.pages} pages, ${out.pressed} presses, journal ${kept ? 'kept' : 'LOST'}, ${out.faults.length} faults`,
   )
+  for (const f of out.faults) console.log('  ', f.slice(0, 220))
 }
 await browser.close()
 if (val('out')) fs.writeFileSync(val('out'), JSON.stringify(days, null, 1))
@@ -236,6 +237,5 @@ if (days.length !== to - from + 1 || days.some((d) => !d.steps.length || !d.jour
   process.exit(1)
 }
 const all = days.flatMap((d) => d.faults.map((f) => `day ${d.day} ${f}`))
-for (const f of all.slice(0, 60)) console.log('  ', f.slice(0, 220))
 console.log(`FAULTS ${all.length}`)
 process.exit(all.length ? 1 : 0)

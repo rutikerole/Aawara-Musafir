@@ -1,5 +1,5 @@
-import type { Streets } from '../../core/types'
-import { readLine, type Sheet } from './code'
+import type { Sheet, Streets } from '../../core/types'
+import { readLine } from './code'
 
 type At = [number, number]
 export interface Way {

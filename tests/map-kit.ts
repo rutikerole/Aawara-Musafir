@@ -1,6 +1,5 @@
-import type { Sheet } from '../src/companion/map/code.ts'
 import { packLine } from '../src/companion/map/code.ts'
-import type { TripPack } from '../src/core/types.ts'
+import type { Sheet, TripPack } from '../src/core/types.ts'
 import { fixture, town } from './fixture.ts'
 
 /** An invented town: the tracks run from west to east through the station, streets every 150 m, one bridge 600 m to the east. */
