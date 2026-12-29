@@ -68,10 +68,12 @@ export function nextToBook(
     .map((b) => {
       const last = b.departs - 2 * HOUR
       if (b.opens !== null && b.opens > at) return { b, due: Math.min(b.opens, last) }
-      // On sale already and leaving within a day or so: this comes first, unless another window opens this very half hour.
+      // The first half hour of a window is a race: nothing but a train about to leave comes before it.
+      if (b.opens !== null && at - b.opens < HOUR / 2) return { b, due: Math.min(at, last) }
+      // On sale already and leaving within a day or so: this comes next, unless another window opens this very half hour.
       return { b, due: b.departs - at < 30 * HOUR ? Math.min(at + HOUR / 2, last) : last }
     })
-    .sort((a, b) => a.due - b.due)[0]
+    .sort((a, b) => a.due - b.due || a.b.departs - b.b.departs)[0]
 }
 
 /** When to wake up on board. If the plan's own step names an hour, that one: two alarm times for one night are worse than none. */

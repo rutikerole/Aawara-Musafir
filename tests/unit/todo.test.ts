@@ -156,7 +156,7 @@ for (const [name, pack] of packs)
     })
   })
 
-it('a seat for tomorrow that is on sale comes before a window that opens later, but not before one that opens now', () => {
+it('a seat for tomorrow that is on sale comes before a window that opens later, but not while that one is opening', () => {
   const at = istToMs('2027-01-04', '17:00')
   const H = 3600_000
   const seat = (id: string, departs: number, opens: number | null) =>
@@ -165,5 +165,7 @@ it('a seat for tomorrow that is on sale comes before a window that opens later, 
   const first = (now: number) => nextToBook(all, now)?.b.leg.id
   expect(first(at)).toBe('tomorrow')
   expect(first(at + 16.8 * H)).toBe('later')
-  expect(first(at + 17.1 * H)).toBe('tomorrow')
+  expect(first(at + 17.1 * H)).toBe('later')
+  expect(first(at + 17.6 * H)).toBe('tomorrow')
+  expect(first(at + 18.6 * H)).toBe('tomorrow')
 })
