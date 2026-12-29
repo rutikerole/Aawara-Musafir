@@ -34,7 +34,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   )
 }
 
-const WORD = { verified: 'Checked twice', single: 'One source', unverified: 'Not confirmed' } as const
+const WORD = { verified: 'Checked', single: 'One source', unverified: 'Not confirmed' } as const
 /** How sure we are, everywhere the same: two, one or no struck marks. Tap to see who says so. */
 export function Trust({ claim, sources, what }: { claim: Claim; sources: Source[]; what: string }) {
   const [open, set] = useState(false)

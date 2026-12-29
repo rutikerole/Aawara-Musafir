@@ -51,3 +51,5 @@ Read this before every round of work.
 - **A general rule is wrong somewhere the first time.** The list of all ways out showed at once where the new step made no sense. Look at every case it touches before believing it.
 - **The old test was right.** Three times a new rule broke an old test, and each time the test knew something the rule did not: a taxi to a night train, an auto at the station, a night already slept in a bus.
 - **A test that is too slow on a busy machine is cut into parts,** never given more time or fewer cases.
+- **A note about a mistake is a claim too.** The notes said one helper had used a forbidden address once and nothing had been kept. Nobody had checked. Two others had used it thirty times and their figures were in the plan. Search the sources themselves, not the reports about them.
+- **Every source must be a page a person can open.** The build checks the address now. And open each page again before the end: one had become a casino.

@@ -106,6 +106,7 @@ for (const f of mine.lateLegs ?? []) {
   if (f.fare) o.fare = { ...o.fare, ...f.fare }
   // What else leaves from the town of the change, if he misses the second train there.
   if (f.next) o.onward = { ...o.onward, next: f.next }
+  if (f.cite) o.sourceIds = [...new Set([...(o.sourceIds ?? []), ...f.cite])]
   if (f.warn) o.warnings = [...f.warn, ...(o.warnings ?? [])]
   if (f.leave) Object.assign(l, f.leave)
   l.primary = all[0]
@@ -179,7 +180,7 @@ if (trains)
     url: 'https://enquiry.indianrail.gov.in/mntes/',
     checkedOn: readOn,
     official: true,
-    says: `${trains} train entries of this plan, each read for its own start date. All times agree.`,
+    says: `${trains} train entries of this plan. All times agree. For most trains the page shows the very date, for a few only the standing timetable: Box, The truth names them.`,
   })
 console.log(`${trains} trains agree with the railway's own page`)
 for (const [id, t] of Object.entries(mine.latest ?? {})) legs.find((l) => l.id === id).latest = t
@@ -193,6 +194,7 @@ for (const [id, order] of Object.entries(mine.firstB ?? {})) {
 for (const l of legs)
   for (const o of [l.primary, ...l.planB])
     if (/\bWL ?\d|waitlist/i.test(o.seatsSeen ?? '') && !/AVL [1-9]|\bfree\b|\bRAC\b|\bhad \d/i.test(o.seatsSeen)) o.full = true
+for (const l of legs) for (const o of [l.primary, ...l.planB]) if (/^Not verified/.test(o.seatsSeen ?? '')) o.unsure = true
 for (const l of legs) for (const o of [l.primary, ...l.planB]) if (o.mode === 'train' && /IRCTC/.test(o.book.where)) o.book.openNow = true
 for (const p of rules?.permits ?? []) {
   const { fix = [], ...set } = mine.permits?.[p.state] ?? {}
@@ -516,6 +518,10 @@ if (days.length) {
   }
   for (const k of ['days', 'legs', 'cuts', 'permits', 'advisories', 'calendar', 'problems', 'couldNotVerify', 'todo', 'verdict'])
     look(pack[k], k)
+  // A source is a page he can open himself, never the inner data service of a site.
+  for (const s of pack.sources)
+    if (/\/\/[^/]*(cttrainsapi|securedapi)|getTrains\.aspx|getAvailability/i.test(s.url))
+      bad(`${s.id} is not a public page: ${s.url.slice(0, 60)}`)
   const plan = buildPlan(pack, [])
   for (const p of problemsIn(pack, plan)) notes.push(`planner: day ${p.day}: ${p.text ?? p.what ?? JSON.stringify(p)}`)
   for (const c of pack.cuts) for (const n of c.removesDays) if (!have.includes(n)) bad(`cut ${c.id} removes day ${n}, which is not there`)

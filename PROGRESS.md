@@ -109,6 +109,18 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] D8 Steps that speak of a train he no longer takes.
 - [x] D9 A shutdown was moved by two days the day before; five timetables were called "read for the date" although the railway shows only a standing one.
 
+**From the truth critic of round 5, and what turned up behind it**
+
+- [x] E1 Forty-eight sources were internal data addresses of ticket sites, not pages he can open. Taken out, with every figure that rested on them.
+- [x] E2 A source page had been taken over by a casino site. The claim it carried (last entry of a museum) had no other source: gone.
+- [x] E3 The limit of 24 tickets a month needs two steps, not one. The railway's own guide is the source now, and both steps are in the to-do.
+- [x] E4 One Tatkal try was missing from the first screen.
+- [x] E5 A spare train runs on a diverted route all month. Said so, and it is no longer called a good plan.
+- [x] E6 "Checked twice" stood on facts with one official source. It says "Checked" now.
+- [ ] E7 The exception calendar of the railway, read for every train of the plan.
+- [ ] E8 Every source page opened once: is it still there and still the same?
+- [ ] E9 The order of the guide and of the first screen differ.
+
 **Only the traveller**
 
 - [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.
@@ -143,4 +155,4 @@ Photos: 91 in `public/photos`, made by `node scripts/photos.mjs build -` from `r
 
 ## Tell the traveller at the end
 
-Real critic scores. What could not be verified. Why 27 and not 28. What was wrong with the route image they were given. That one research helper called a ticket site's internal address with a key nobody had given it; the reply was thrown away and nothing from it was used. That the site still needs one command to go live.
+Real critic scores. What could not be verified. Why 27 and not 28. What was wrong with the route image they were given. That research helpers used a ticket site's internal data address, which was ruled out: one called it once with a key it had found in the page (reply thrown away), and two called it about thirty times without a key, and their seat and fare figures stood in the plan until 30 December, 04:00. An earlier note here said that nothing had been used. That was wrong. The figures, the stored replies and the scripts are gone; what public pages show was filled in again, the rest says "Not verified". The build now refuses such an address as a source. Also: seat pages of that site were opened with a scripted browser although its robots.txt asks machines to stay out; that has stopped. That the site still needs one command to go live.

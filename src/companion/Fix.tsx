@@ -77,7 +77,7 @@ export function Ways({
       {list.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
-        const best = i === 0 && !w.breaks && !w.weak && !w.o.full && !w.o.loses?.length
+        const best = i === 0 && !w.breaks && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length
         return (
           <div key={`${w.option}.${w.later}`} className="option">
             {w.held ? (
@@ -101,6 +101,7 @@ export function Ways({
                 : ''}
             </span>
             <span className="dim">{w.o.book.where}</span>
+            {w.o.unsure && !w.held && <span className="warn">I could not check its seats. Look on IRCTC first.</span>}
             {w.o.full && !w.held && (
               <span className="warn">
                 Every class was waitlisted when I looked.{' '}

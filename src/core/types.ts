@@ -80,6 +80,8 @@ export interface LegOption extends Claim {
   seatsSeen?: string | null
   /** Every class I saw on that day was waitlisted. */
   full?: boolean
+  /** Nobody could tell whether a seat is left. */
+  unsure?: boolean
   /**
    * `to` is only where he changes. This is where and about when the whole journey ends.
    * `dep` is when the second part leaves (a night in between means a bed there), `say` is what to do on the platform.

@@ -958,7 +958,11 @@ export function choices(
     return { ...w, breaks, ...(held ? { held } : {}), weak: w.leaves === null && w.o.confidence === 'unverified' }
   })
   const worth = (c: Choice) =>
-    (c.breaks ? 100 : 0) + 10 * (c.o.loses?.length ?? 0) + (c.o.full ? 1 : 0) + (c.weak ? 2 : 0) - (c.held && !c.o.loses?.length ? 200 : 0)
+    (c.breaks ? 100 : 0) +
+    10 * (c.o.loses?.length ?? 0) +
+    (c.o.full || c.o.unsure ? 1 : 0) +
+    (c.weak ? 2 : 0) -
+    (c.held && !c.o.loses?.length ? 200 : 0)
   // Missed: what leaves first stands first. Still ahead: there is time, so the order I wrote down before the trip counts.
   const early = m.start > after && !m.cannot
   return list.sort((a, b) => worth(a) - worth(b) || (early ? a.later - b.later || a.option - b.option : 0))
