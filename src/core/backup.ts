@@ -1,5 +1,5 @@
 import { fromB64u, keyFromCode, randomBytes, seal, sha256, text, toB64u, unseal, utf8 } from './crypto'
-import { type AawaraDB, db, type FileRow, type JournalRow } from './db'
+import { type AawaraDB, db, type FileRow, type JournalRow, rowSign } from './db'
 
 /**
  * Backup file: "AAWARA1\n" + 4-byte length + JSON manifest + the files one after another.
@@ -226,9 +226,9 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
           if (!mine || r.updatedAt > mine.updatedAt) await d.table(t).put(r)
         }
       for (const t of ['body', 'money'] as const) {
-        const have = new Set((await d.table(t).toArray()).map((r) => JSON.stringify({ ...r, key: 0 })))
+        const have = new Set([...(await d.table(t).toArray()).map(rowSign), ...(((await d.kv.get('thrown'))?.v as string[]) ?? [])])
         for (const r of (o.rows[t] ?? []) as { key?: number }[]) {
-          if (have.has(JSON.stringify({ ...r, key: 0 }))) continue
+          if (have.has(rowSign(r))) continue
           const { key: _drop, ...rest } = r
           await d.table(t).add(rest)
         }

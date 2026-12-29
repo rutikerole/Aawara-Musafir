@@ -118,6 +118,17 @@ export async function kvGet<T>(k: string): Promise<T | undefined> {
 export async function kvSet(k: string, v: unknown) {
   await db.kv.put({ k, v })
 }
+/** An expense or a log he removed is remembered as removed, so an old backup cannot bring it back. */
+export const rowSign = (r: object) => JSON.stringify({ ...r, key: 0 })
+export function removeRow(table: 'body' | 'money', key: number, d: AawaraDB = db) {
+  return d.transaction('rw', d.table(table), d.kv, async () => {
+    const r = await d.table(table).get(key)
+    if (!r) return
+    const old = ((await d.kv.get('thrown'))?.v as string[] | undefined) ?? []
+    await d.kv.put({ k: 'thrown', v: [...old, rowSign(r)].slice(-500) })
+    await d.table(table).delete(key)
+  })
+}
 export const loadPack = () => kvGet<TripPack>('pack')
 export const newId = () => crypto.randomUUID()
 

@@ -3,7 +3,7 @@ import { type BackupCheck, backupName, makeBackup, openBackup, restore } from '.
 import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
 import { askToPersist, db, kvGet, kvSet, storageRoom } from '../core/db'
-import { offlineState, onOffline, packWorld } from '../core/offline'
+import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
 import { readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
 import { Check, shareOrSave, Top, toast } from '../ui/kit'
@@ -13,6 +13,7 @@ import { endPlay, useLive } from './store'
 export const useOffline = () => useSyncExternalStore(onOffline, offlineState)
 
 export function More() {
+  const off = useOffline()
   const rows: [string, string, string][] = [
     ['/lists', 'Lists', 'Bag, permits, tonight, tomorrow'],
     ['/tickets', 'Tickets', 'What to book and when it opens'],
@@ -27,6 +28,11 @@ export function More() {
   return (
     <main className="page">
       <Top title="The box" />
+      {off.fresh && (
+        <button type="button" className="btn wide main" onClick={letNewIn}>
+          A newer version is ready. Open it
+        </button>
+      )}
       <ul className="more">
         {rows.map(([to, t, s]) => (
           <li key={to}>

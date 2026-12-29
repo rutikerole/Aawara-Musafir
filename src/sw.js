@@ -52,6 +52,8 @@ async function packWorld() {
 }
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'status') e.waitUntil(report())
+  // Only when he asks for it, never in the middle of something.
+  if (e.data?.type === 'use-new') self.skipWaiting()
   if (e.data?.type === 'pack-world') e.waitUntil(packWorld())
 })
 self.addEventListener('fetch', (e) => {

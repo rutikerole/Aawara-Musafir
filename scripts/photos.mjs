@@ -4,6 +4,7 @@
 //   node scripts/photos.mjs build                 writes public/photos and src/data/photos/photos.json
 // Picks: src/data/photos/raw-a.json and raw-b.json. Originals are kept in .cache/photos/full, outside git.
 // src/data/photos/no.json lists the ids that were looked at and turned down, with the reason.
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -24,8 +25,10 @@ function address(p) {
   return m && p.width > 3840 ? `${m[1]}/thumb/${m[2]}/3840px-${m[3]}` : p.original
 }
 const sleep = (ms) => new Promise((s) => setTimeout(s, ms))
+/** The name holds the address it came from. An id can be given to another picture; then the old file must not pass for the new one. */
+const nameOf = (p) => `${p.id}-${createHash('sha1').update(p.original).digest('hex').slice(0, 8)}`
 async function original(p) {
-  const f = path.join(FULL, `${p.id}${path.extname(new URL(p.original).pathname).toLowerCase() || '.jpg'}`)
+  const f = path.join(FULL, `${nameOf(p)}${path.extname(new URL(p.original).pathname).toLowerCase() || '.jpg'}`)
   if (fs.existsSync(f) && fs.statSync(f).size > 20_000) return f
   let said = ''
   for (let k = 0; k < 7; k++) {

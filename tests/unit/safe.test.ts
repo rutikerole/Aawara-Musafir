@@ -4,7 +4,7 @@ import { readBody } from '../../src/core/body'
 import { listsFor } from '../../src/core/checklists'
 import { istToMs } from '../../src/core/clock'
 import { cleanCode, gzip, newRecoveryCode, randomBytes, seal, toB64u, unseal, utf8 } from '../../src/core/crypto'
-import { AawaraDB, type BodyRow, dropBallast, layBallast } from '../../src/core/db'
+import { AawaraDB, type BodyRow, dropBallast, layBallast, removeRow } from '../../src/core/db'
 import { addFile, blankEntry, NoRoom, noteOf, openEntry, readWal, rescueAll, revisions, saveEntry, writeWal } from '../../src/core/journal'
 import { climbBack, keepPlan, keepRest, readBoat, readRest } from '../../src/core/lifeboat'
 import { readMoney } from '../../src/core/money'
@@ -243,6 +243,14 @@ describe('backup', () => {
     expect(o.check.damaged).toEqual(['1 of 1 photos and files'])
     const fresh = new AawaraDB(`fresh${n++}`)
     expect((await restore(o, fresh)).pages).toBe(2)
+  })
+  it('an expense he removed stays removed when an old backup comes back', async () => {
+    await fill()
+    const old = await makeBackup(null, d)
+    const [tea] = await d.money.toArray()
+    await removeRow('money', tea!.key!, d)
+    await restore(await openBackup(old, null), d)
+    expect(await d.money.count()).toBe(0)
   })
   it('garbage, an empty file and a cut-off header are refused, and nothing is touched', async () => {
     await fill()

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { listsFor } from '../core/checklists'
 import { istDate, istTime, now, prettyDate } from '../core/clock'
-import { type BodyKind, db } from '../core/db'
+import { type BodyKind, db, removeRow } from '../core/db'
 import { inr, readMoney, TAGS } from '../core/money'
 import { Check, Sheet, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -13,7 +13,7 @@ export const log = async (kind: BodyKind, value: number) => {
 }
 const undoLast = async (kind: BodyKind) => {
   const last = await db.body.where('kind').equals(kind).last()
-  if (last?.key) await db.body.delete(last.key)
+  if (last?.key) await removeRow('body', last.key)
 }
 
 function Glasses({ n }: { n: number }) {
@@ -57,7 +57,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
             aria-pressed={slept && t.body.lastSleep === h}
             onClick={async () => {
               const mine = t.bodyRows.filter((r) => r.kind === 'sleep' && istDate(r.at) === t.today).map((r) => r.key as number)
-              await db.body.bulkDelete(mine)
+              await Promise.all(mine.map((k) => removeRow('body', k)))
               await log('sleep', h)
             }}
           >
@@ -232,7 +232,7 @@ export function Money() {
                   type="button"
                   className="quiet"
                   aria-label={`Remove ${inr(m.amount)}`}
-                  onClick={() => m.key && db.money.delete(m.key)}
+                  onClick={() => m.key && removeRow('money', m.key)}
                 >
                   Remove
                 </button>
