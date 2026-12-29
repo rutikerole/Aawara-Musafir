@@ -149,7 +149,7 @@ function EntryDate({ p }: { p: Permit }) {
       <p>
         Entry date to write: <b className="big">{prettyDate(n.entry)}</b>
       </p>
-      <p>Exit date: {prettyDate(n.leave)} or later. A later one does no harm.</p>
+      <p>Exit date: {prettyDate(n.leave)} at the earliest. Write a day or two later: it does no harm.</p>
       {n.moved && (
         <p>
           <b>Your plan has moved.</b> The steps below still name {prettyDate(p.entryOn)}: write {prettyDate(n.entry)} instead.{' '}

@@ -142,7 +142,10 @@ export function MapView() {
       if (d.type !== 'trip') continue
       const s: TripDay = d.src
       const left = d.date < t.today
-      if (left || d.date === t.today) for (const c of s.states) walked.add(c)
+      // Today's states one by one, as he reaches them. A state he only sees tonight is not behind him at noon.
+      const reached = (c: StateCode) =>
+        left || t.line.some((m) => m.day.day === s.day && m.item.state === c && m.start <= t.now && !m.cannot)
+      if (d.date <= t.today) for (const c of s.states) if (reached(c)) walked.add(c)
       const base =
         s.stay?.lat != null && s.stay.lng != null ? s.stay : [...s.timeline].reverse().find((i) => i.lat != null && i.lng != null)
       // Tonight is where he really sleeps. After a missed train that is not what the page of the day says.

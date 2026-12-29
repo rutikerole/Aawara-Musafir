@@ -403,7 +403,8 @@ details > :not(summary) {
   opacity: 0.62;
 }
 .line .trust {
-  min-height: 28px;
+  min-height: 40px;
+  margin: -4px 0;
 }
 
 .todo {
