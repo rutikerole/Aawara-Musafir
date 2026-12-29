@@ -24,18 +24,25 @@ function offline(): Plugin {
         }
       }
       walk(out)
-      const skip = /^\/(index\.html|sw\.js|og\.png|icon-mask\.png|heights\.png|pack\/|photos\/.*-l\.webp)/
+      // The same page answers for unknown addresses, but with status 404.
+      fs.copyFileSync(path.join(out, 'index.html'), path.join(out, '404.html'))
+      const skip = /^\/(index\.html|404\.html|sw\.js|og\.png|icon-mask\.png|heights\.png|pack\/|photos\/.*-l\.webp)/
       const world = /^\/(assets\/(World|three)|land\.bin|prints\/|photos\/)/
       const list = all.filter((f) => !skip.test(f)).sort()
       const core = ['/', ...list.filter((f) => !world.test(f))]
       const far = list.filter((f) => world.test(f))
       const h = createHash('sha256')
       for (const f of ['/index.html', ...core.slice(1)]) h.update(fs.readFileSync(path.join(out, f)))
+      const mark = (f: string) =>
+        createHash('sha256')
+          .update(fs.readFileSync(path.join(out, f)))
+          .digest('hex')
+          .slice(0, 8)
       const sw = fs
         .readFileSync('src/sw.js', 'utf8')
         .replace('__VERSION__', h.digest('hex').slice(0, 12))
         .replace('__CORE__', JSON.stringify(core))
-        .replace('__WORLD__', JSON.stringify(far))
+        .replace('__WORLD__', JSON.stringify(far.map((f) => [f, mark(f)])))
       fs.writeFileSync(path.join(out, 'sw.js'), sw)
       const kb = (l: string[]) =>
         Math.round(l.reduce((n, f) => n + fs.statSync(path.join(out, f === '/' ? 'index.html' : f)).size, 0) / 1024)

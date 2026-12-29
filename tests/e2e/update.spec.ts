@@ -26,8 +26,20 @@ test('a new version waits politely, then opens when he says so, and his words ar
     await page.setInputFiles('input[type=file] >> nth=0', PACK)
     await expect(page.locator('.tabs')).toBeVisible()
     await readyOffline(page)
+    const print = () => page.evaluate(async () => (await (await fetch('/prints/RJ-s.webp')).arrayBuffer()).byteLength)
+    const size = (c: string) => fs.statSync(path.join('dist/prints', `${c}-s.webp`)).size
+    expect(size('RJ')).not.toBe(size('MZ'))
+    expect(await print()).toBe(size('RJ'))
+    // Rajasthan is drawn again: other bytes under the same name.
+    fs.copyFileSync(path.join(dir, 'prints/MZ-s.webp'), path.join(dir, 'prints/RJ-s.webp'))
     const sw = path.join(dir, 'sw.js')
-    fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(/const V = '[^']+'/, "const V = 'newer'"))
+    fs.writeFileSync(
+      sw,
+      fs
+        .readFileSync(sw, 'utf8')
+        .replace(/const V = '[^']+'/, "const V = 'newer'")
+        .replace(/("\/prints\/RJ-s\.webp",)"[^"]+"/, '$1"redrawn0"'),
+    )
     await page.goto(`${at}/journal/2027-01-05`)
     await page.getByLabel('Your thoughts').fill('Written on the old version.')
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
@@ -40,6 +52,7 @@ test('a new version waits politely, then opens when he says so, and his words ar
     await loaded
     await expect.poll(() => page.evaluate(async () => (await caches.keys()).join())).toContain('core-newer')
     expect(await page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('core-')).length)).toBe(1)
+    expect(await print()).toBe(size('MZ'))
     await page.goto(`${at}/journal/2027-01-05`)
     await expect(page.getByLabel('Your thoughts')).toHaveValue('Written on the old version.')
   } finally {

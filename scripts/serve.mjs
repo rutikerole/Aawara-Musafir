@@ -17,7 +17,8 @@ if (val('--key')) process.env.AAWARA_KEY = val('--key')
 const conf = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
 const rx = (s) => new RegExp(`^${s}$`)
 const heads = conf.headers.map((h) => [rx(h.source), h.headers])
-const page = rx(conf.rewrites[0].source)
+const pages = conf.rewrites.map((r) => rx(r.source))
+const page = { test: (p) => pages.some((r) => r.test(p)) }
 const TYPE = {
   html: 'text/html; charset=utf-8',
   js: 'text/javascript',
@@ -52,7 +53,11 @@ http
       let f = path.join(root, decodeURIComponent(u.pathname))
       if (!f.startsWith(root)) return r.writeHead(400).end()
       if (u.pathname === '/' || (!fs.existsSync(f) && page.test(u.pathname))) f = path.join(root, 'index.html')
-      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404, h).end('not found')
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) {
+        // As on the live site: an address nobody knows gets the burnt match, and an honest 404.
+        h['content-type'] = TYPE.html
+        return r.writeHead(404, h).end(fs.readFileSync(path.join(root, '404.html')))
+      }
       const ext = f.split('.').pop()
       let b = fs.readFileSync(f)
       h['content-type'] = TYPE[ext] ?? 'application/octet-stream'

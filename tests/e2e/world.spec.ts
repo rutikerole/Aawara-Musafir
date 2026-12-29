@@ -153,3 +153,13 @@ test('in the light version nothing lies over the thanks, and the way back can be
   })
   expect(ratio).toBeGreaterThan(7)
 })
+
+test('an address nobody knows is a real 404 with a way back', async ({ page, quiet }) => {
+  const r = await page.goto('/no-such-road')
+  expect(r?.status()).toBe(404)
+  await expect(page.locator('main')).toContainText('This match is burnt')
+  // The browser reports the 404 itself, once. That line is wanted here; any other one still fails the test.
+  await expect.poll(() => quiet.length).toBe(1)
+  expect(quiet.pop()).toMatch(/404 \(Not Found\)/)
+  for (const p of ['/walk/goa', '/plan/3', '/keep/sync', '/credits']) expect((await page.request.get(p)).status(), p).toBe(200)
+})

@@ -5,7 +5,11 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|fonts/|photos/|prints/|pack/|.*\\.[a-z0-9]+$).*)",
+      "source": "/(credits|go|map|plan|truth|fix|tickets|journal|body|money|lists|permits|more|keep|paper|help|papers|rules)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(walk|plan|tickets|journal|keep|help)/(.*)",
       "destination": "/index.html"
     }
   ],
