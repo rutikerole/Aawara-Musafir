@@ -14,7 +14,6 @@ import {
   Scene,
   type ShaderMaterial,
   SRGBColorSpace,
-  Texture,
   Vector2,
   Vector3,
   type Vector4,
@@ -25,6 +24,7 @@ import { istToMs } from '../core/clock'
 import type { StateCode } from '../core/types'
 import land from '../data/land.json'
 import { dice, Kit } from './kit'
+import { Pictures } from './pictures'
 import { PLACES } from './places'
 import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
 import { type Mover, SCENES, type SceneCtx, type SwarmPath } from './scenes'
@@ -69,9 +69,18 @@ export interface EngineInput {
   reduced: boolean
   onFail: () => void
 }
+/** What lies under a place when nothing stands on it. */
+interface Under {
+  y: number
+  ink: number
+  glow: [number, number, number, number] | null
+}
 interface Built {
   code: StateCode
   group: Group
+  mats: ShaderMaterial[]
+  /** What is still to be cut, glued and handed to the graphics chip. Empty when the place can be shown. */
+  jobs: ((until: number) => boolean)[]
   movers: { m: Object3D; f: Mover['path'] }[]
   swarms: { m: InstancedMesh; n: number; f: SwarmPath }[]
   ride: boolean
@@ -85,6 +94,8 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
+/** Longest time, in milliseconds, that one frame gives to building the next place. */
+const SLICE = 3
 const POSE = new Matrix4()
 const AT = new Vector3()
 const BIG = new Vector3()
@@ -95,7 +106,7 @@ const uv = <T>(m: Mesh<PlaneGeometry, ShaderMaterial>, name: string) => (m.mater
 export class Engine {
   private r: WebGLRenderer
   private scene = new Scene()
-  private cam = new PerspectiveCamera(40, 1, 0.3, 260)
+  private cam = new PerspectiveCamera(40, 1, 0.3, 5200)
   private sky: Mesh<PlaneGeometry, ShaderMaterial>
   private photo: Mesh<PlaneGeometry, ShaderMaterial>
   private built = new Map<number, Built>()
@@ -120,10 +131,13 @@ export class Engine {
   private dpr = 1
   private slow = 0
   private fast = 0
-  private tex = new Map<string, Texture | 'loading'>()
-  private sharp = new Set<string>()
-  private quick = false
-  private shown: Texture | null = null
+  private pics = new Pictures()
+  private floors: [Mesh, Mesh]
+  private under = new Map<StateCode, Under>()
+  private bench = new Scene()
+  /** Size of the picture in the page's own pixels. */
+  private wide = 1
+  private high = 1
   private dead = false
   private tilt = new Vector2()
   /** Reports where he is, for the words on top. */
@@ -150,7 +164,22 @@ export class Engine {
     // The photograph and he are drawn once more on top: the real place opens behind him and he walks on in front of it.
     this.photo.layers.set(1)
     this.walker.group.traverse((o) => o.layers.enable(2))
+    this.walker.line.layers.set(0)
     this.scene.add(this.sky, this.photo, this.walker.group, this.weather.points)
+    // The ground has no end: one sheet for each of the two prints in the picture, out to the horizon.
+    const sheet = new PlaneGeometry(9000, 5100, 1, 1).rotateX(-Math.PI / 2).translate(0, 0, -5000 / 2 + 50)
+    this.floors = [0, 1].map((side) => {
+      const g = sheet.clone()
+      g.setAttribute('ink', new BufferAttribute(new Float32Array(4), 1))
+      g.setAttribute('sway', new BufferAttribute(new Float32Array(4), 1))
+      const m = printMaterial({ ground: 0 })
+      ;(m.uniforms.uMine as { value: number }).value = side
+      const o = new Mesh(g, m)
+      o.frustumCulled = false
+      this.scene.add(o)
+      return o
+    }) as unknown as [Mesh, Mesh]
+    sheet.dispose()
     const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4
     this.dpr = Math.min(devicePixelRatio || 1, weak ? 1.25 : 1.75)
     this.resize()
@@ -164,7 +193,8 @@ export class Engine {
     this.print = printIn ? 0 : 1
     if (!this.heights) this.heights = new Uint8Array(await (await fetch('/land.bin')).arrayBuffer())
     if (this.dead) return
-    this.ensure(true)
+    this.ensure(false)
+    this.prime(this.photo)
     this.last = performance.now()
     this.loop(this.last)
   }
@@ -181,6 +211,11 @@ export class Engine {
   to(pos: number, jump = false) {
     this.goal = clamp(pos, 0, this.input.order.length - 0.0001)
     if (jump) this.pos = this.goal
+    // Too far to walk in one breath: he turns up there, freshly inked, and nothing on the way is fetched.
+    else if (Math.abs(this.goal - this.pos) > 1.4) {
+      this.pos = this.goal
+      this.printAgain()
+    }
   }
   get at() {
     return this.pos
@@ -219,6 +254,9 @@ export class Engine {
   private resize = () => {
     const w = this.canvas.clientWidth || innerWidth
     const h = this.canvas.clientHeight || innerHeight
+    this.wide = w
+    this.high = h
+    this.pics.rows = h * this.dpr
     this.r.setPixelRatio(this.dpr)
     this.r.setSize(w, h, false)
     this.cam.aspect = w / h
@@ -247,137 +285,196 @@ export class Engine {
     const pos = new Float32Array(cols * rows * 3)
     const ink = new Float32Array(cols * rows)
     const sway = new Float32Array(cols * rows)
-    for (let r = 0; r < rows; r++)
+    for (let r = 0; r < rows; r++) {
+      const z = -30 - 125 * (r / (rows - 1)) ** 1.35
+      const near = smooth(0, 7, r)
       for (let c = 0; c < cols; c++) {
         const i = r * cols + c
         const x = (c / (cols - 1) - 0.5) * span
-        const z = -30 - 125 * (r / (rows - 1)) ** 1.35
         const edge = 1 - smooth(L * 0.62, L * 1.2, Math.abs(x))
-        const near = smooth(0, 7, r)
-        const m = Math.max(0, h(r, c) - base)
-        pos.set([x, (m / 1000) * perKm * p.lift * edge * near - 0.35 * (1 - near) - 0.05, z], i * 3)
-        ink[i] = p.snowline && h(r, c) > p.snowline ? INK.paper : r > rows * 0.45 ? INK.deep : INK.land
+        const up = h(r, c)
+        pos[i * 3] = x
+        pos[i * 3 + 1] = (Math.max(0, up - base) / 1000) * perKm * p.lift * edge * near - 0.35 * (1 - near) - 0.05
+        pos[i * 3 + 2] = z
+        ink[i] = p.snowline && up > p.snowline ? INK.paper : r > rows * 0.45 ? INK.deep : INK.land
       }
-    const idx: number[] = []
-    for (let r = 0; r < rows - 1; r++)
-      for (let c = 0; c < cols - 1; c++)
-        idx.push(r * cols + c, r * cols + c + 1, (r + 1) * cols + c, r * cols + c + 1, (r + 1) * cols + c + 1, (r + 1) * cols + c)
+    }
     const g = new BufferGeometry()
     g.setAttribute('position', new BufferAttribute(pos, 3))
     g.setAttribute('ink', new BufferAttribute(ink, 1))
     g.setAttribute('sway', new BufferAttribute(sway, 1))
-    g.setIndex(idx)
+    g.setIndex(this.weave(cols, rows))
     g.computeVertexNormals()
     return g
   }
+  private inked = ''
+  private woven: BufferAttribute | null = null
+  /** Every place has the same grid, so its corners are counted once. */
+  private weave(cols: number, rows: number): BufferAttribute {
+    if (this.woven) return this.woven
+    const idx = new Uint16Array((rows - 1) * (cols - 1) * 6)
+    let k = 0
+    for (let r = 0; r < rows - 1; r++)
+      for (let c = 0; c < cols - 1; c++) {
+        const i = r * cols + c
+        for (const q of [i, i + 1, i + cols, i + 1, i + cols + 1, i + cols]) idx[k++] = q
+      }
+    this.woven = new BufferAttribute(idx, 1)
+    return this.woven
+  }
 
+  /** Writes a place down and lists the work. Nothing is cut yet, so this costs next to nothing. */
   private make(i: number): Built {
     const code = this.wrap(i)
-    const p = PLACES[code]
     const group = new Group()
     group.position.x = (i + 0.5) * L
     const mats: ShaderMaterial[] = []
     const geos: BufferGeometry[] = []
-    const mat = (g = -1) => {
-      const m = printMaterial({ ground: g })
+    const jobs: Built['jobs'] = []
+    const mat = () => {
+      const m = printMaterial()
       mats.push(m)
       return m
     }
     const solid = mat()
     const roam = mat()
     ;(roam.uniforms.uHome as { value: Vector2 }).value.set(i * L, (i + 1) * L)
-    const mesh = (g: BufferGeometry, m: ShaderMaterial) => {
-      geos.push(g)
-      const o = new Mesh(g, m)
+    const later = (o: Mesh, cut: (until: number) => BufferGeometry | null) => {
       group.add(o)
+      jobs.push((until) => {
+        const g = cut(until)
+        if (!g) return false
+        geos.push(g)
+        o.geometry = g
+        if (o instanceof InstancedMesh && o.frustumCulled) o.computeBoundingSphere()
+        return true
+      })
       return o
     }
+    const from = (k: Kit) => (until: number) => (k.work(until) ? k.build() : null)
     const k = new Kit()
     const movers: Built['movers'] = []
     const swarms: Built['swarms'] = []
     const rnd = dice(code.charCodeAt(0) * 971 + code.charCodeAt(1) * 31)
     let ride = false
-    let glow: [number, number, number, number] | null = null
-    let groundY = 0
-    let groundInk: number = INK.land
+    const under: Under = { y: 0, ink: INK.land, glow: null }
     const ctx: SceneCtx = {
       L,
       rnd,
       inst: (make, at) => {
         const kk = new Kit()
         make(kk)
-        const g = kk.build()
-        geos.push(g)
-        const im = new InstancedMesh(g, solid, at.length)
-        const q = new Quaternion()
-        const up = new Vector3(0, 1, 0)
+        const im = new InstancedMesh(undefined, solid, at.length)
         at.forEach(([x, y, z, ry = 0, s = 1], n) => {
-          im.setMatrixAt(n, new Matrix4().compose(new Vector3(x, y, z), q.setFromAxisAngle(up, ry), new Vector3(s, s, s)))
+          im.setMatrixAt(n, POSE.compose(AT.set(x, y, z), SPIN.setFromAxisAngle(UP, ry), BIG.set(s, s, s)))
         })
-        im.computeBoundingSphere()
-        group.add(im)
+        later(im, from(kk))
       },
       move: (make, path) => {
         const kk = new Kit()
         make(kk)
-        movers.push({ m: mesh(kk.build(), roam), f: path })
+        movers.push({ m: later(new Mesh(undefined, roam), from(kk)), f: path })
       },
       swarm: (n, make, path) => {
         const kk = new Kit()
         make(kk)
-        const g = kk.build()
-        geos.push(g)
-        const im = new InstancedMesh(g, solid, n)
+        const im = new InstancedMesh(undefined, solid, n)
         im.frustumCulled = false
-        group.add(im)
+        later(im, from(kk))
         swarms.push({ m: im, n, f: path })
       },
       ground: (y, ink) => {
-        groundY = y
-        groundInk = ink
+        under.y = y
+        under.ink = ink
       },
       ride: () => {
         ride = true
       },
       glow: (x, y, z, r) => {
-        glow = [x + group.position.x, y, z, r]
+        under.glow = [x, y, z, r]
       },
     }
     SCENES[code](k, ctx)
-    mesh(k.build(), solid)
-    mesh(this.terrain(code), solid)
-    const plane = new PlaneGeometry(L + 0.02, 200, 1, 28).rotateX(-Math.PI / 2).translate(0, groundY, -62.5)
-    const n = plane.getAttribute('position').count
-    plane.setAttribute('ink', new BufferAttribute(new Float32Array(n).fill(groundInk), 1))
-    plane.setAttribute('sway', new BufferAttribute(new Float32Array(n), 1))
-    mesh(plane, mat(p.ground))
-    if (glow) for (const m of mats) (m.uniforms.uGlow as { value: Vector4 }).value.set(...(glow as [number, number, number, number]))
-    this.scene.add(group)
+    later(new Mesh(undefined, solid), from(k))
+    later(new Mesh(undefined, solid), () => this.terrain(code))
+    this.under.set(code, under)
+    if (under.glow) {
+      const [x, y, z, r] = under.glow
+      for (const m of mats) (m.uniforms.uGlow as { value: Vector4 }).value.set(x + group.position.x, y, z, r)
+    }
+    // Last, one by one, everything is handed to the graphics chip before it is ever seen.
+    for (const o of [...group.children] as Mesh[])
+      jobs.push(() => {
+        this.prime(o)
+        return true
+      })
     return {
       code,
       group,
+      mats,
+      jobs,
       movers,
       swarms,
       ride,
       dispose: () => {
         this.scene.remove(group)
-        for (const g of geos) g.dispose()
+        for (const g of geos) {
+          // The grid of the hills is shared by all places and stays.
+          if (g.index) g.setIndex(null)
+          g.dispose()
+        }
         for (const m of mats) m.dispose()
         group.traverse((o) => o instanceof InstancedMesh && o.dispose())
       },
     }
   }
 
-  /** Keeps this state and its neighbours built. One new place per frame, so walking never stutters twice. */
-  private ensure(all = false) {
+  /** Draws a thing once in one single dot that is wiped again, so its first real frame is as quick as the second. */
+  private prime(o: Mesh) {
+    const home = o.parent
+    const { frustumCulled, visible } = o
+    o.frustumCulled = false
+    o.visible = true
+    this.bench.add(o)
+    this.r.setViewport(0, 0, 1, 1)
+    this.cam.layers.enableAll()
+    this.r.render(this.bench, this.cam)
+    this.cam.layers.set(0)
+    this.r.setViewport(0, 0, this.wide, this.high)
+    o.frustumCulled = frustumCulled
+    o.visible = visible
+    home?.add(o)
+  }
+
+  /** Works on a place until the clock says stop, and puts it into the world when it is finished. */
+  private work(b: Built, until = Number.POSITIVE_INFINITY) {
+    while (b.jobs.length) {
+      if (!b.jobs[0]?.(until)) return
+      b.jobs.shift()
+      if (performance.now() > until) return
+    }
+    if (!b.group.parent) this.scene.add(b.group)
+  }
+
+  /** Keeps this state and its neighbours built, a few milliseconds in each frame, so walking never stutters. */
+  private ensure(free: boolean) {
     const i = Math.floor(this.pos)
-    const near = this.pos - i > 0.5 ? [i, i + 1, i - 1] : [i, i - 1, i + 1]
+    const near = this.pos - i > 0.45 ? [i, i + 1, i - 1] : [i, i - 1, i + 1]
+    const until = performance.now() + SLICE
     for (const n of near) {
-      if (n < 0 || n >= this.input.order.length || this.built.has(n)) continue
-      // The next place is built while he stands still or a photograph fills the screen, never in the middle of a step.
-      if (!all && n === i + 1 && this.pos - i < PHOTO_FROM + 0.05 && this.speed > 0.4) continue
-      this.built.set(n, this.make(n))
-      if (!all) break
+      if (n < 0 || n >= this.input.order.length) continue
+      let b = this.built.get(n)
+      if (!b) {
+        b = this.make(n)
+        this.built.set(n, b)
+        if (n !== i) break
+      }
+      // Where he stands there is no waiting.
+      if (n === i) this.work(b)
+      else if (b.jobs.length) {
+        if (free) this.work(b, until)
+        break
+      }
     }
     for (const [n, b] of this.built)
       if (Math.abs(n - i) > 2) {
@@ -385,67 +482,77 @@ export class Engine {
         this.built.delete(n)
       }
   }
-
-  /** The small copy comes first, so a slow line still shows every picture in time. The sharp one replaces it if the line is quick. */
-  private texture(ref: PhotoRef | undefined, sharp = false): Texture | null {
-    if (!ref) return null
-    const t = this.tex.get(ref.url)
-    if (t === 'loading') return null
-    if (t) {
-      if (sharp && this.quick && ref.url.endsWith('-l.webp') && !this.sharp.has(ref.url)) {
-        this.sharp.add(ref.url)
-        this.fetchPhoto(ref, ref.url)
-      }
-      return t
-    }
-    this.tex.set(ref.url, 'loading')
-    this.fetchPhoto(ref, ref.url.replace('-l.webp', '-s.webp'))
-    return null
+  /** What lies under a place, known without building it. */
+  private groundOf(code: StateCode): Under {
+    const known = this.under.get(code)
+    if (known) return known
+    const u: Under = { y: 0, ink: INK.land, glow: null }
+    const none = () => {}
+    SCENES[code](new Kit(), {
+      L,
+      rnd: dice(1),
+      inst: none,
+      move: none,
+      swarm: none,
+      ride: none,
+      ground: (y, ink) => {
+        u.y = y
+        u.ink = ink
+      },
+      glow: (x, y, z, r) => {
+        u.glow = [x, y, z, r]
+      },
+    })
+    this.under.set(code, u)
+    return u
+  }
+  private lay(side: 0 | 1, i: number, x: number) {
+    const code = this.wrap(i)
+    const u = this.groundOf(code)
+    const o = this.floors[side]
+    o.position.set(x, u.y, 0)
+    const q = (o.material as ShaderMaterial).uniforms as Record<string, { value: unknown }>
+    if (q.uGround) q.uGround.value = PLACES[code].ground
+    if (q.uFlat) q.uFlat.value = u.ink
+    const g = u.glow
+    if (q.uGlow) (q.uGlow.value as Vector4).set(g ? g[0] + (i + 0.5) * L : 0, g?.[1] ?? 0, g?.[2] ?? 0, g?.[3] ?? 0)
   }
 
-  private fetchPhoto(ref: PhotoRef, url: string) {
-    const first = url.endsWith('-s.webp')
-    const asked = performance.now()
-    const img = new Image()
-    img.decoding = 'async'
-    img.onload = () => {
-      if (this.dead) return
-      const x = new Texture(img)
-      x.colorSpace = ''
-      x.generateMipmaps = false
-      x.minFilter = 1006
-      x.needsUpdate = true
-      const was = this.tex.get(ref.url)
-      // Forgotten while its sharp copy was still on the way.
-      if (!first && !was) {
-        x.dispose()
-        return
-      }
-      this.r.initTexture(x)
-      this.tex.set(ref.url, x)
-      if (was && was !== 'loading') was.dispose()
-      if (first) this.quick = performance.now() - asked < 700
-      if (this.tex.size > 6) {
-        const old = [...this.tex].find(([k, q]) => q !== 'loading' && k !== ref.url && q !== this.shown)
-        if (old) {
-          ;(old[1] as Texture).dispose()
-          this.tex.delete(old[0])
-          this.sharp.delete(old[0])
-        }
-      }
+  /** How high his road reaches in the picture, 0..1. A photograph that he walks in front of stands above it. */
+  private line = 0.2
+  /** The photograph on the screen now: from the left, to the right, and up from the bottom, 0..1. The words keep out of it. */
+  box: [number, number, number] = [0, 1, 0]
+  /**
+   * Every shape of screen has its own place for a photograph. Upright: above his road, he walks in front of it.
+   * Wide: it stands beside him in its own shape, uncut from edge to edge, and he keeps a strip of his world.
+   * Only a very wide picture on a wide screen opens behind him from side to side.
+   */
+  private boxOf(ref: PhotoRef): [number, number, number] {
+    const W = this.wide
+    const H = this.high
+    const ar = ref.w / ref.h
+    let w = 1
+    let low = this.line
+    if (W < H) w = Math.min(1, ar / 0.76 / (W / (H * (1 - low))))
+    else if (ar * 0.88 < W / (H * (1 - low))) {
+      const short = H < 500
+      w = Math.min(1 - (short ? Math.max(0.28, 236 / W) : clamp(W * 0.23, 290, 380) / W), (H * ar) / (short ? 1 : 0.88) / W)
+      low = 0
     }
-    // Without signal only the small copy is on the phone, and it stays.
-    img.onerror = () => {
-      if (first) this.tex.delete(ref.url)
-    }
-    img.src = url
+    return ref.side < 0 ? [1 - w, 1, low] : [0, w, low]
   }
-
-  /** Left or right in front of a photograph. He changes sides while one picture closes and the next one opens. */
+  /** Where he stands for this photograph, -1 left edge .. 1 right edge. */
+  private stand(ref: PhotoRef | undefined): number {
+    if (!ref) return -0.5
+    const [x0, x1, low] = this.boxOf(ref)
+    if (low > 0 || (x0 <= 0 && x1 >= 1)) return ref.side * (this.cam.aspect < 1 ? 0.6 : 0.52)
+    return ref.side < 0 ? x0 * 0.92 - 1 : x1 + (1 - x1) * 1.08
+  }
+  /** He changes sides while one picture closes and the next one opens. */
   private side(list: PhotoRef[], u: number) {
     const f = clamp((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM)) * list.length
     const k = Math.min(list.length - 1, Math.floor(f))
-    const at = (n: number) => list[n]?.side ?? -1
+    const at = (n: number) => this.stand(list[n])
     if (f - k < 0.12 && k > 0) return mix(at(k - 1), at(k), smooth(-0.12, 0.12, f - k))
     if (f - k > 0.88 && k < list.length - 1) return mix(at(k), at(k + 1), smooth(-0.12, 0.12, f - k - 1))
     return at(k)
@@ -532,7 +639,7 @@ export class Engine {
     const before = this.pos
     this.pos += (this.goal - this.pos) * (reduced ? 1 : 1 - Math.exp(-dt * 5.5))
     if (Math.abs(this.goal - this.pos) < 0.00005) this.pos = this.goal
-    this.ensure()
+    this.ensure(!this.pics.land((t) => this.r.initTexture(t)))
     const i = Math.floor(this.pos)
     const u = this.pos - i
     const place = SHOTS[this.wrap(i)]
@@ -551,9 +658,14 @@ export class Engine {
     const a = nextSide ? i : i - 1
     const A = this.wrap(a)
     const B = this.wrap(a + 1)
-    setInks('uInksA', STATES[A].inks)
-    setInks('uInksB', STATES[B].inks)
-    shared.uBorder.value = a + 1 <= 0 ? -1e6 : a + 1 >= order.length ? 1e6 : (a + 1) * L
+    if (this.inked !== A + B) {
+      this.inked = A + B
+      setInks('uInksA', STATES[A].inks)
+      setInks('uInksB', STATES[B].inks)
+    }
+    this.lay(0, a, x)
+    this.lay(1, a + 1, x)
+    const border = a + 1 <= 0 ? -1e6 : a + 1 >= order.length ? 1e6 : (a + 1) * L
     const skyU = this.sky.material.uniforms as Record<string, { value: never }>
     const pa = PLACES[A]
     const pb = PLACES[B]
@@ -586,7 +698,7 @@ export class Engine {
       : 0
     shot.far = mix(shot.far, tall ? 1.02 : 0.98, near)
     shot.up = mix(shot.up, 1.5, near)
-    shot.at = mix(shot.at, this.side(photos[this.wrap(i)] ?? [], u) * (tall ? 0.6 : 0.52), near)
+    shot.at = mix(shot.at, this.side(photos[this.wrap(i)] ?? [], u), near)
     shot.lean *= 1 - near
     shot.turn *= 1 - near
     this.cam.fov = tall ? 50 : 34
@@ -594,7 +706,7 @@ export class Engine {
     const back = tall ? 14.6 * shot.far : 15.6 * Math.max(0.98, shot.far)
     // Solved from where he should stand in the frame, so he is never cut off on a narrow phone or lost on a wide screen.
     const across = (back - heart * 1.1) * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
-    const cx = x - clamp(shot.at + heart * 0.05, -0.66, 0.66) * across + this.tilt.x * 1.4
+    const cx = x - clamp(shot.at + heart * 0.05 * (1 - near), -0.86, 0.86) * across + this.tilt.x * 1.4
     this.cam.position.set(cx + breathe, Math.max(0.42, shot.up + heart * 0.3 - this.tilt.y * 1.2), back - heart * 1.1)
     this.cam.up.set(Math.sin((shot.lean * Math.PI) / 180), 1, 0)
     // Look up as far as the place asks, but his feet always stay in the picture.
@@ -625,10 +737,10 @@ export class Engine {
     this.cam.updateMatrixWorld()
     shared.uCam.value.copy(this.cam.position)
     // Two prints meet in one upright cut through the picture, the same for the ground, the hills and the sky.
-    const cut = new Vector3(eye.x + (shared.uBorder.value - eye.x) * 40, 0, eye.z - eye.z * 40).applyMatrix4(this.cam.matrixWorldInverse)
+    const cut = new Vector3(eye.x + (border - eye.x) * 40, 0, eye.z - eye.z * 40).applyMatrix4(this.cam.matrixWorldInverse)
     const wide = Math.tan(half) * this.cam.aspect
-    if (skyU.uSeam) skyU.uSeam.value = (cut.z > -1 ? (cut.x > 0 ? 9 : -9) : clamp((cut.x / -cut.z / wide) * 0.5 + 0.5, -9, 9)) as never
-    if (skyU.uBand) skyU.uBand.value = ((2 * across) / SEAM) as never
+    const seam = cut.z > -1 ? (cut.x > 0 ? 9 : -9) : clamp((cut.x / -cut.z / wide) * 0.5 + 0.5, -9, 9)
+    shared.uSeam.value.set(seam, (2 * across) / SEAM)
     const hor = new Vector3(cx, 0, -400).project(this.cam)
     const horizon = hor.y * 0.5 + 0.5
     if (skyU.uHorizon) skyU.uHorizon.value = horizon as never
@@ -664,7 +776,13 @@ export class Engine {
       sneeze: place.does === 'sneeze' && u > 0.26 && u < 0.46 ? (thumb < 2.4 && Math.abs(this.goal - this.pos) > 0.004 ? thumb : nose) : -1,
     })
     const tm = reduced ? 4 : time
+    // Each of the two prints shows only its own things. What the cut leaves out of the picture is not drawn at all.
+    const soft = SEAM / (2 * across) + 0.06
     for (const [n, q] of this.built) {
+      const side = n === a ? 0 : n === a + 1 ? 1 : -1
+      q.group.visible = side === 0 ? seam > -soft : side === 1 ? seam < 1 + soft : false
+      if (!q.group.visible) continue
+      for (const m of q.mats) (m.uniforms.uMine as { value: number }).value = side
       const g = n < i ? 1 : n > i ? 0 : u
       for (const m of q.movers) m.f(m.m, tm, g)
       for (const s of q.swarms) {
@@ -689,10 +807,19 @@ export class Engine {
     let on = 0
     if (n && u > PHOTO_FROM - 0.02 && u < PHOTO_TO) on = smooth(0, 0.34, inside) * (1 - smooth(last ? 0.8 : 0.9, last ? 0.99 : 1, inside))
     const ph = this.photo.material.uniforms as Record<string, { value: unknown }>
-    const tex = on > 0 || u > 0.06 ? this.texture(list[Math.max(0, nth)], u > 0.3) : null
-    this.shown = tex
-    // One after the other, so the picture he needs first never shares a thin line with the next ones.
-    if (tex && (last || this.texture(list[nth + 1]))) this.texture(last ? photos[this.wrap(i + 1)]?.[0] : list[nth + 2])
+    const now = list[Math.max(0, nth)]
+    const tex = this.pics.get(now)
+    // Only what he can reach from where he stands now, the nearest first. While he is still running nothing is asked for.
+    if (Math.abs(this.goal - this.pos) < 0.25) {
+      const after = last ? photos[this.wrap(i + 1)]?.[0] : list[nth + 1]
+      this.pics.want(
+        [
+          now && { ref: now, sharp: u > 0.2 },
+          after && { ref: after, sharp: false },
+          u > 0.4 && !last && list[nth + 2] && { ref: list[nth + 2] as PhotoRef, sharp: false },
+        ].filter((q): q is { ref: PhotoRef; sharp: boolean } => Boolean(q)),
+      )
+    }
     this.photo.visible = Boolean(tex) && on > 0.001
     if (this.photo.visible && tex) {
       const ref = list[nth] as PhotoRef
@@ -700,11 +827,12 @@ export class Engine {
       uv<Vector2>(this.photo, 'uMapSize').set(ref.w, ref.h)
       uv<Vector2>(this.photo, 'uFocal').set(...ref.focal)
       if (ph.uShow) ph.uShow.value = on
-      if (ph.uSide) ph.uSide.value = ref.side ?? -1
       if (ph.uUseB) ph.uUseB.value = nextSide ? 0 : 1
       const from = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
       uv<Vector2>(this.photo, 'uFrom').set(from.x, from.y)
-      if (ph.uLine) ph.uLine.value = clamp(new Vector3(x, wy, wz).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
+      this.line = clamp(new Vector3(x, wy, wz).project(this.cam).y * 0.5 + 0.5 + 0.012, 0, 0.6)
+      this.box = this.boxOf(ref)
+      uv<Vector3>(this.photo, 'uBox').set(...this.box)
       if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09
     }
     // On a slow line the picture may still be on its way. Then the words say so instead of nothing happening.
@@ -722,6 +850,37 @@ export class Engine {
     }
   }
 
+  /** Share of the picture below the horizon where there is nothing at all, 0..1. The world has no edge, so it must be 0. */
+  gap(): number {
+    const g = this.r.getContext()
+    const [w, h] = [g.drawingBufferWidth, g.drawingBufferHeight]
+    // The horizon is a straight line on the screen, and it tilts when the camera does.
+    const dir = this.cam.getWorldDirection(new Vector3())
+    const far = (turn: number) =>
+      new Vector3(dir.x, 0, dir.z).normalize().applyAxisAngle(UP, turn).multiplyScalar(4e5).add(this.cam.position).project(this.cam)
+    const [p, q] = [far(0.1), far(-0.1)]
+    const level = (x: number) => p.y + ((x - p.x) * (q.y - p.y)) / (q.x - p.x)
+    this.sky.visible = false
+    this.weather.points.visible = false
+    this.r.setClearColor('#ff00ff')
+    this.r.clear()
+    this.cam.layers.set(0)
+    this.r.render(this.scene, this.cam)
+    const px = new Uint8Array(w * h * 4)
+    g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px)
+    this.r.setClearColor('#0b1026')
+    this.sky.visible = true
+    let none = 0
+    for (let x = 0; x < w; x += 3) {
+      const top = Math.min(h, Math.floor((level((x / w) * 2 - 1) * 0.5 + 0.5 - 0.004) * h))
+      for (let y = 0; y < top; y += 3) {
+        const i = (y * w + x) * 4
+        if (px[i] === 255 && px[i + 1] === 0 && px[i + 2] === 255) none++
+      }
+    }
+    return (none * 9) / (w * h)
+  }
+
   stats() {
     return { calls: this.r.info.render.calls, tris: this.r.info.render.triangles, geos: this.r.info.memory.geometries, dpr: this.dpr }
   }
@@ -734,7 +893,7 @@ export class Engine {
     document.removeEventListener('visibilitychange', this.wake)
     this.canvas.removeEventListener('webglcontextlost', this.lost)
     for (const b of this.built.values()) b.dispose()
-    for (const t of this.tex.values()) if (t !== 'loading') t.dispose()
+    this.pics.dispose()
     this.r.dispose()
   }
 }

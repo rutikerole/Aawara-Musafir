@@ -1,9 +1,9 @@
-import { Component, type ReactNode, useEffect, useState } from 'react'
+import { Component, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
 import { duration, isNight, now, prettyDate } from '../core/clock'
-import { askToPersist, db, layBallast, notKept, whyNot } from '../core/db'
-import { rescueAll } from '../core/journal'
+import { askToPersist, layBallast, notKept, otherWindowAsleep, type Trouble, trouble, whyNot } from '../core/db'
+import { allPages, copyPages, rescueAll } from '../core/journal'
 import { fetchPack, packLink, savePack } from '../core/pack'
 import { stateAt } from '../core/planner'
 import { replayTyped } from '../core/typed'
@@ -21,7 +21,7 @@ import { Paper } from './Paper'
 import { DayView, PlanView, Truth } from './PlanView'
 import { Body, Lists, Money, QuickLog } from './Self'
 import { SyncView } from './Sync'
-import { TripContext, useLive, useOnline, useTripValue } from './store'
+import { TripContext, useOnline, useTripValue } from './store'
 import { Ticket, Tickets } from './Tickets'
 import './companion.css'
 
@@ -71,9 +71,10 @@ function useScannedTrip() {
 
 /** His own pages open without the trip file. They are his, whatever happened to the plan. */
 function MyPages() {
-  const pages = useLive(async () =>
-    (await db.journal.orderBy('id').toArray()).filter((e) => e.text || e.title || e.photos.length || e.voice.length),
-  )
+  const [pages, set] = useState<Awaited<ReturnType<typeof allPages>>>()
+  useEffect(() => {
+    allPages().then(set)
+  }, [])
   if (!pages?.length) return null
   return (
     <details className="block mine-pages">
@@ -123,6 +124,51 @@ function Welcome({ state }: { state: string }) {
     </main>
   )
 }
+
+const NO_MEMORY: Record<Trouble, [string, string]> = {
+  slow: [
+    'The phone is slow to open its memory',
+    'Nothing is deleted. Wait a moment, or open it again. If it stays like this, switch the phone off and on.',
+  ],
+  nothing: [
+    'This browser keeps nothing',
+    'It may be a private window, or it does not allow a site to save. Open this address in Chrome, in a normal window. What you saved there before is still there.',
+  ],
+  asleep: [
+    'Another window of this app is open',
+    'It still runs the older version and holds the memory. Close every other window of this app, then this one goes on by itself.',
+  ],
+}
+/** Never an empty screen. After a few seconds without an answer he reads why, and gets the numbers and his own words. */
+function NoMemory() {
+  const [why, set] = useState<Trouble | null>(null)
+  const asleep = useAsleep()
+  useEffect(() => {
+    const id = setTimeout(() => trouble().then(set), asleep ? 0 : 3500)
+    return () => clearTimeout(id)
+  }, [asleep])
+  if (!why) return <main className="page" aria-busy="true" />
+  const [title, say] = NO_MEMORY[why]
+  return (
+    <main className="page welcome">
+      <Matchstick left={0} label="A burnt match" />
+      <h1>{title}</h1>
+      <p className="lead">{say}</p>
+      <button type="button" className="btn wide main" onClick={() => location.reload()}>
+        Open it again
+      </button>
+      <a {...link('/help')} className="btn wide alarm">
+        Emergency numbers
+      </a>
+      <MyPages />
+    </main>
+  )
+}
+const useAsleep = () =>
+  useSyncExternalStore((f) => {
+    addEventListener('window-asleep', f)
+    return () => removeEventListener('window-asleep', f)
+  }, otherWindowAsleep)
 
 const PAGES = new Set([
   '',
@@ -311,6 +357,7 @@ function Everything({ path }: { path: string }) {
   const [quick, setQuick] = useState(false)
   const scan = useScannedTrip()
   const wrong = useWrongClock(online)
+  const asleep = useAsleep()
   useNoSilence()
   const at = trip?.now ?? now()
   const night = isNight(at)
@@ -322,6 +369,7 @@ function Everything({ path }: { path: string }) {
     layBallast()
     rescueAll()
       .then((n) => n && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`))
+      .then(() => copyPages())
       .catch(() => {})
   }, [])
 
@@ -351,16 +399,16 @@ function Everything({ path }: { path: string }) {
       {trip && scan === 'opening' && <div className="offline">Opening the new plan.</div>}
       {trip && scan !== 'opening' && scan !== 'idle' && <div className="offline">{scan} Your old plan is still here.</div>}
       {!online && <div className="offline">No signal. Everything here still works.</div>}
+      {trip && asleep && <div className="offline">{NO_MEMORY.asleep.join('. ')}</div>}
       {wrong !== 0 && (
         <div className="offline">
           This phone's clock is {duration(Math.abs(wrong))} {wrong > 0 ? 'fast' : 'slow'}. Every time shown here is wrong until you set it.
         </div>
       )}
       <Net at={path}>
-        {trip === undefined ? (
-          <main className="page" aria-busy="true" />
-        ) : open ? (
-          <TripContext.Provider value={trip}>
+        {open ? (
+          // Help never waits for anything.
+          <TripContext.Provider value={trip ?? null}>
             {a === 'papers' ? (
               <Papers />
             ) : a === 'rules' ? (
@@ -371,6 +419,8 @@ function Everything({ path }: { path: string }) {
               <Help code={here} />
             )}
           </TripContext.Provider>
+        ) : trip === undefined ? (
+          <NoMemory />
         ) : !PAGES.has(a) ? (
           <NotFound mine={Boolean(trip)} />
         ) : trip === null ? (

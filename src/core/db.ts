@@ -114,6 +114,53 @@ export class AawaraDB extends Dexie {
 
 export const db = new AawaraDB()
 
+/** The second place, or nothing where the browser forbids it. Everything that uses it has to live without it. */
+export const second: Storage | null = (() => {
+  try {
+    return localStorage
+  } catch {
+    return null
+  }
+})()
+// Asking for a forbidden place throws, anywhere, at any time. A box that forgets everything stands in for it, and promises nothing.
+if (!second && typeof window !== 'undefined') {
+  const box = new Map<string, string>()
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+      get length() {
+        return box.size
+      },
+      key: (i: number) => [...box.keys()][i] ?? null,
+      getItem: (k: string) => box.get(k) ?? null,
+      setItem: (k: string, v: string) => void box.set(k, String(v)),
+      removeItem: (k: string) => void box.delete(k),
+      clear: () => box.clear(),
+    },
+  })
+}
+
+export type Trouble = 'asleep' | 'nothing' | 'slow'
+/** Why the app cannot read its own memory: another window holds an older version, this browser keeps nothing, or it takes long. */
+export async function trouble(d: AawaraDB = db): Promise<Trouble> {
+  if (waitsForWindow) return 'asleep'
+  const open = d.open().then(
+    () => 'slow' as const,
+    () => 'nothing' as const,
+  )
+  return Promise.race([open, new Promise<Trouble>((r) => setTimeout(r, 1000, 'slow'))])
+}
+let waitsForWindow = false
+db.on('blocked', () => {
+  waitsForWindow = true
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('window-asleep'))
+})
+db.on('ready', () => {
+  waitsForWindow = false
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('window-asleep'))
+})
+export const otherWindowAsleep = () => waitsForWindow
+
 export async function kvGet<T>(k: string): Promise<T | undefined> {
   return (await db.kv.get(k))?.v as T | undefined
 }
@@ -182,6 +229,12 @@ export class NoRoom extends Error {
     super('The phone is full. This was not kept. Delete a video or two, then tap again.')
   }
 }
+/** The disk neither writes nor refuses. What he tapped may still land, but nobody can promise it. */
+export class TooSlow extends Error {
+  constructor() {
+    super('The phone is very slow right now. Look again in a minute if this was kept.')
+  }
+}
 /** The file itself is no good. Its message is written for him. */
 export class BadFile extends Error {}
 
@@ -193,6 +246,13 @@ export class BadFile extends Error {}
 export async function keep<T>(write: () => PromiseLike<T>, d: AawaraDB = db): Promise<T> {
   // Inside a larger step that step decides: half of it must never be written a second time.
   if (Dexie.currentTransaction) return write()
+  let id: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, no) => {
+    id = setTimeout(() => no(new TooSlow()), 5000)
+  })
+  return Promise.race([insist(write, d), late]).finally(() => clearTimeout(id))
+}
+async function insist<T>(write: () => PromiseLike<T>, d: AawaraDB): Promise<T> {
   try {
     return await write()
   } catch (first) {
@@ -211,9 +271,10 @@ export async function keep<T>(write: () => PromiseLike<T>, d: AawaraDB = db): Pr
   }
 }
 /** True for everything that means: the phone did not write this down. */
-export const notKept = (e: unknown): boolean => e instanceof NoRoom || e instanceof Dexie.DexieError || isQuotaError(e)
+export const notKept = (e: unknown): boolean =>
+  e instanceof NoRoom || e instanceof TooSlow || e instanceof Dexie.DexieError || isQuotaError(e)
 export const whyNot = (e: unknown): string =>
-  e instanceof NoRoom || e instanceof BadFile
+  e instanceof NoRoom || e instanceof TooSlow || e instanceof BadFile
     ? e.message
     : isQuotaError(e)
       ? new NoRoom().message

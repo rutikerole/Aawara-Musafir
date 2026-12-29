@@ -1,5 +1,5 @@
 import { fromB64u, gunzip, gzip, text, toB64u, utf8 } from './crypto'
-import { type AawaraDB, db } from './db'
+import { type AawaraDB, db, second } from './db'
 import type { TripPack } from './types'
 
 /**
@@ -11,18 +11,17 @@ import type { TripPack } from './types'
 const PLAN = 'aawara.boat.plan'
 const REST = 'aawara.boat.rest'
 const TABLES = ['tickets', 'papers', 'money', 'body', 'checks'] as const
-const KV = ['ops', 'opsPast', 'opsAt', 'thrown', 'recovery', 'backupAt', 'syncPhrase', 'beds']
+const KV = ['ops', 'opsPast', 'opsAt', 'thrown', 'unticked', 'recovery', 'backupAt', 'syncPhrase', 'beds']
 
 type Rows = Partial<Record<(typeof TABLES)[number] | 'kv', unknown[]>>
 export interface Boat {
   pack: TripPack
   rows: Rows
 }
-const store = () => (typeof localStorage === 'undefined' ? null : localStorage)
 
 export async function keepPlan(p: TripPack) {
   try {
-    store()?.setItem(PLAN, toB64u(await gzip(utf8(JSON.stringify(p)))))
+    second?.setItem(PLAN, toB64u(await gzip(utf8(JSON.stringify(p)))))
   } catch {
     /* no room for a second copy: the first one stands */
   }
@@ -35,24 +34,24 @@ export async function readRest(d: AawaraDB = db): Promise<Rows> {
 }
 export function keepRest(rows: Rows) {
   try {
-    store()?.setItem(REST, JSON.stringify(rows))
+    second?.setItem(REST, JSON.stringify(rows))
   } catch {
     /* as above */
   }
 }
 /** Words come first. If the second place is full too, the copy of the plan makes room for them. */
 export function leaveBoat() {
-  store()?.removeItem(PLAN)
-  store()?.removeItem(REST)
+  second?.removeItem(PLAN)
+  second?.removeItem(REST)
 }
 export async function readBoat(): Promise<Boat | null> {
-  const p = store()?.getItem(PLAN)
+  const p = second?.getItem(PLAN)
   if (!p) return null
   try {
     const pack = JSON.parse(text(await gunzip(fromB64u(p)))) as TripPack
     let rows: Rows = {}
     try {
-      rows = JSON.parse(store()?.getItem(REST) ?? '{}') as Rows
+      rows = JSON.parse(second?.getItem(REST) ?? '{}') as Rows
     } catch {
       /* the plan alone is still worth having */
     }
@@ -63,6 +62,10 @@ export async function readBoat(): Promise<Boat | null> {
 }
 /** Puts everything back into an empty database. Whatever is already there is newer, and stays. */
 export async function climbBack(b: Boat, d: AawaraDB = db): Promise<boolean> {
+  // A database that is stuck must not keep him from seeing the copy.
+  return Promise.race([climb(b, d), new Promise<false>((r) => setTimeout(r, 1000, false))])
+}
+async function climb(b: Boat, d: AawaraDB): Promise<boolean> {
   try {
     await d.transaction('rw', [d.kv, ...TABLES.map((t) => d.table(t))], async () => {
       for (const t of TABLES) {

@@ -4,7 +4,7 @@ import type { Inks } from '../atlas/states'
 /**
  * The whole world is printed. Every surface is one of six inks; light only decides whether the shadow plate
  * overprints it. Solid first, halftone dots only in the midtones, and the dot grid is fixed to the paper (the screen).
- * Two states share the frame at a border: which set of inks a pixel gets depends on where in the world it stands.
+ * Two states share the frame at a border: the cut between them runs upright through the paper.
  */
 export const INK = { sky: 0, hot: 1, land: 2, deep: 3, key: 4, paper: 5 } as const
 export type Ink = (typeof INK)[keyof typeof INK]
@@ -12,8 +12,8 @@ export type Ink = (typeof INK)[keyof typeof INK]
 export const shared = {
   uInksA: { value: Array.from({ length: 6 }, () => new Color()) },
   uInksB: { value: Array.from({ length: 6 }, () => new Color()) },
-  /** World x where A ends and B begins. */
-  uBorder: { value: 1e6 },
+  /** Where A ends and B begins, 0..1 from the left of the screen, and how sharp the cut is. */
+  uSeam: { value: new Vector2(9, 9) },
   uSun: { value: new Vector3(0.4, 0.6, 0.5) },
   uSunB: { value: new Vector3(0.4, 0.6, 0.5) },
   uTime: { value: 0 },
@@ -35,7 +35,7 @@ export function setInks(slot: 'uInksA' | 'uInksB', i: Inks) {
 
 const COMMON = /* glsl */ `
 precision highp float;
-uniform vec3 uInksA[6]; uniform vec3 uInksB[6]; uniform float uBorder; uniform float uPitch; uniform vec2 uRes; uniform vec3 uPlates; uniform float uTime;
+uniform vec3 uInksA[6]; uniform vec3 uInksB[6]; uniform vec2 uSeam; uniform float uPitch; uniform vec2 uRes; uniform vec3 uPlates; uniform float uTime;
 float dots(vec2 frag, float tone, float pitch, float a) {
   float c = cos(a), s = sin(a);
   vec2 p = mat2(c, -s, s, c) * frag / pitch;
@@ -46,20 +46,24 @@ float dots(vec2 frag, float tone, float pitch, float a) {
 }
 vec3 inkA(int i) { return i == 0 ? uInksA[0] : i == 1 ? uInksA[1] : i == 2 ? uInksA[2] : i == 3 ? uInksA[3] : i == 4 ? uInksA[4] : uInksA[5]; }
 vec3 inkB(int i) { return i == 0 ? uInksB[0] : i == 1 ? uInksB[1] : i == 2 ? uInksB[2] : i == 3 ? uInksB[3] : i == 4 ? uInksB[4] : uInksB[5]; }
+// Two prints meet in one upright cut through the picture, a band of dots, the same for the ground, the hills and the sky.
+bool second(vec2 f) { return dots(f, (f.x / uRes.x - uSeam.x) * uSeam.y + 0.5, uPitch * 1.6, 0.35) > 0.5; }
 float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
 `
 
 /** Pattern printed on ground and water. Kinds are numbers so one shader serves all 28 states. */
 export const GROUND = { plain: 0, rows: 1, crop: 2, water: 3, salt: 4, sand: 5, paddy: 6, snow: 7, stone: 8 } as const
 
-export function printMaterial(opt: { ground?: number; groundB?: number; sway?: boolean } = {}) {
+export function printMaterial(opt: { ground?: number } = {}) {
   return new ShaderMaterial({
     side: DoubleSide,
     uniforms: {
       ...shared,
       uGround: { value: opt.ground ?? -1 },
-      uShift: { value: new Vector2(0, 0) },
-      uOne: { value: -1 },
+      /** The one ink of a sheet of ground. Below 0: every corner brings its own. */
+      uFlat: { value: -1 },
+      /** Which of the two prints in the picture this belongs to: 0 or 1. Below 0: both. */
+      uMine: { value: -1 },
       uGlow: { value: new Vector4(0, 0, 0, 0) },
       /** Things that move through a place end where the place ends: no train runs on through the next state's sky. */
       uHome: { value: new Vector2(-1e6, 1e6) },
@@ -83,20 +87,17 @@ export function printMaterial(opt: { ground?: number; groundB?: number; sway?: b
       }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform vec3 uSun; uniform vec3 uSunB; uniform vec2 uFog; uniform vec2 uFogAmt; uniform vec2 uNight; uniform float uGround; uniform float uOne; uniform vec3 uCam; uniform vec4 uGlow; uniform vec2 uHome;
+      uniform vec3 uSun; uniform vec3 uSunB; uniform vec2 uFog; uniform vec2 uFogAmt; uniform vec2 uNight; uniform float uGround; uniform float uFlat; uniform float uMine; uniform vec3 uCam; uniform vec4 uGlow; uniform vec2 uHome;
       varying vec3 vW; varying vec3 vN; varying float vInk; varying float vD;
       float line(float x, float w) { float f = abs(fract(x) - 0.5); float a = fwidth(x); return 1.0 - smoothstep(w - a, w + a, f); }
       void main() {
         if (vW.x < uHome.x || vW.x > uHome.y) discard;
         vec2 f = gl_FragCoord.xy;
-        // the seam between two prints: a band of dots a few steps wide
-        // measured on the paper, not on the land: the same upright cut near and far, so no state leaks into the next
-        vec2 bo = vec2(uBorder - uCam.x, -uCam.z); vec2 pt = vW.xz - uCam.xz;
-        float seam = (bo.x * pt.y - bo.y * pt.x) / length(bo) * (uCam.z / max(0.5, -pt.y)) / 2.2 + 0.5;
-        bool b = dots(f, seam, uPitch * 1.6, 0.35) > 0.5;
+        bool b = second(f);
+        if (uMine > -0.5 && (b ? 1.0 : 0.0) != uMine) discard;
         vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
         float lit = dot(n, b ? uSunB : uSun);
-        int k = int(vInk + 0.5);
+        int k = int((uFlat > -0.5 ? uFlat : vInk) + 0.5);
         float tone = 0.0;
         if (uGround > -0.5) {
           int g = int(uGround + 0.5);
@@ -122,7 +123,6 @@ export function printMaterial(opt: { ground?: number; groundB?: number; sway?: b
           // white walls stay white: their shadow is a tint, never a screen of dark dots
           if (k == 5) tone = tone > 0.5 ? 1.0 : 0.0;
         }
-        if (uOne > -0.5) { k = int(uOne + 0.5); tone = 0.0; }
         vec3 base = b ? inkB(k) : inkA(k);
         vec3 deep = b ? inkB(3) : inkA(3);
         vec3 key = b ? inkB(4) : inkA(4);
@@ -158,8 +158,6 @@ export function skyMaterial() {
     depthTest: false,
     uniforms: {
       ...shared,
-      uSeam: { value: 9 },
-      uBand: { value: 9 },
       uSunPos: { value: new Vector3(0.5, 0.6, 0.16) },
       uSunPosB: { value: new Vector3(0.5, 0.6, 0.16) },
       uHorizon: { value: 0.4 },
@@ -168,10 +166,10 @@ export function skyMaterial() {
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }',
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform float uSeam; uniform float uBand; uniform vec3 uSunPos; uniform vec3 uSunPosB; uniform float uHorizon; uniform vec2 uNight; uniform vec2 uMoon;
+      uniform vec3 uSunPos; uniform vec3 uSunPosB; uniform float uHorizon; uniform vec2 uNight; uniform vec2 uMoon;
       void main() {
         vec2 f = gl_FragCoord.xy; vec2 uv = f / uRes; float asp = uRes.x / uRes.y;
-        bool b = dots(f, (uv.x - uSeam) * uBand + 0.5, uPitch * 1.6, 0.35) > 0.5;
+        bool b = second(f);
         vec3 sky = b ? uInksB[0] : uInksA[0]; vec3 hot = b ? uInksB[1] : uInksA[1]; vec3 deep = b ? uInksB[3] : uInksA[3]; vec3 key = b ? uInksB[4] : uInksA[4]; vec3 land = b ? uInksB[2] : uInksA[2];
         vec3 s = b ? uSunPosB : uSunPos; float night = b ? uNight.y : uNight.x; float moon = b ? uMoon.y : uMoon.x;
         float up = clamp((uv.y - uHorizon) / (1.0 - uHorizon), 0.0, 1.0);
@@ -210,31 +208,27 @@ export function photoMaterial() {
       uFrom: { value: new Vector2(0.5, 0.6) },
       uUseB: { value: 0 },
       uZoom: { value: 1 },
-      /** How high his ground reaches, 0..1 of the screen. The photograph stands above it. */
-      uLine: { value: 0 },
-      /** Which side he stands on: -1 left, 1 right. A picture too tall for the screen stands on the other one. */
-      uSide: { value: -1 },
+      /** Where the photograph stands, 0..1 of the screen: from the left, to the right, up from the bottom. */
+      uBox: { value: new Vector3(0, 1, 0) },
     },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom; uniform float uLine; uniform float uSide;
-      // Never cut more than a quarter off a picture's height. What is left of the screen stays his world.
-      float span() { return min(1.0, uMapSize.x / uMapSize.y / 0.76 / (uRes.x / (uRes.y * (1.0 - uLine)))); }
+      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom; uniform vec3 uBox;
       vec2 cover(vec2 uv) {
-        float w = span();
-        uv.x = clamp(uSide < 0.0 ? (uv.x - 1.0 + w) / w : uv.x / w, 0.0, 1.0);
-        uv.y = max(0.0, (uv.y - uLine) / (1.0 - uLine));
-        float sa = w * uRes.x / (uRes.y * (1.0 - uLine)), ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
-        vec2 c = clamp(vec2(uFocal.x, 1.0 - uFocal.y), s * 0.5, 1.0 - s * 0.5); return c + (uv - 0.5) * s;
+        uv = clamp((uv - uBox.xz) / vec2(uBox.y - uBox.x, 1.0 - uBox.z), 0.0, 1.0);
+        float sa = (uBox.y - uBox.x) * uRes.x / (uRes.y * (1.0 - uBox.z)), ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
+        vec2 c = clamp(vec2(uFocal.x, 1.0 - uFocal.y), s * 0.5, 1.0 - s * 0.5) + (uv - 0.5) * s; return vec2(c.x, 1.0 - c.y);
       }
       void main() {
         vec2 f = gl_FragCoord.xy; vec2 uv = f / uRes; float asp = uRes.x / uRes.y;
         float r = length((uv - uFrom) * vec2(asp, 1.0)) / length(vec2(max(asp, 1.0), 1.0));
         float local = clamp(uShow * 2.5 - r * 1.05, 0.0, 1.5); // spreads out from the sun
-        float edge = smoothstep(uLine - 0.005, uLine + 0.075, uv.y); // the picture runs out in dots where his road begins
-        float wide = span(); float in_ = uSide < 0.0 ? uv.x - 1.0 + wide : wide - uv.x;
-        if (wide < 0.999) edge *= smoothstep(0.0, 0.05, in_);
+        // the picture runs out in dots where his world begins
+        float soft = 34.0 / uRes.x * uPitch / 6.0;
+        float edge = uBox.z > 0.0 ? smoothstep(uBox.z - 0.005, uBox.z + 0.075, uv.y) : 1.0;
+        if (uBox.x > 0.001) edge *= smoothstep(uBox.x, uBox.x + soft, uv.x);
+        if (uBox.y < 0.999) edge *= smoothstep(uBox.y, uBox.y - soft, uv.x);
         if (local <= 0.0 || edge <= 0.0) discard;
         vec3 pic = texture2D(uMap, cover(uv)).rgb;
         float pitch = uPitch * 1.7; vec2 cell = pitch * vec2(1.0); float c = 0.7071; vec2 g = mat2(c, -c, c, c) * f / cell; vec2 mid = mat2(c, c, -c, c) * ((floor(g) + 0.5) * cell);

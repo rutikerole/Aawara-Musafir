@@ -83,16 +83,19 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     const until = x.until ? ms(x.until) + moved * 24 * HOUR : last || null
     const late = due !== null && due < at
     const past = until !== null && until < at
-    // Late and still useful comes first. Late with no end ("print your papers") waits behind what is due in the next hours.
+    // Late and still useful comes first. Late for days already, it must not hide what he has to do within the next hours.
+    // Late with no end ("print your papers") waits longer still.
     const rank = past
       ? Number.MAX_SAFE_INTEGER
       : due === null
         ? Number.MAX_SAFE_INTEGER - 1
         : !late
           ? due
-          : until !== null
-            ? at - 1
-            : at + 12 * HOUR
+          : until === null
+            ? at + 12 * HOUR
+            : at - due < 24 * HOUR || until - at < 36 * HOUR
+              ? at - 1
+              : at + 3 * HOUR
     out.push({
       id: x.id,
       key,

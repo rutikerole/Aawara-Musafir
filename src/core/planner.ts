@@ -194,6 +194,8 @@ export interface Moment {
   option?: LegOption
   /** How late it is known to be, in minutes. */
   delay?: number
+  /** The same train goes on after this stop, and he with it: one ride, one night, one alarm. */
+  on?: Moment
   /** Nobody publishes its time. `start` and `end` are only there to keep the order, and must never be shown. */
   guess?: boolean
   /** He gets off here on the way and takes something else. `leaves` is null if that goes when it goes. */
@@ -213,6 +215,8 @@ export interface Moment {
     say?: string
   }
 }
+/** Where a ride really ends, for somebody who stays in his berth past a stop. */
+export const throughTo = (m: Moment): Moment => (m.on ? throughTo(m.on) : m)
 /** Less than this between arriving and leaving is a missed connection, whatever the clock says. */
 const MIN_CHANGE = 10 * 60_000
 
@@ -374,6 +378,24 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         else if (why === 'dead') m.cannot = { from: leg, option, arrives: istToMs(date, '00:00'), at: option.from, why, say }
       }
       const dead = deadOn(pack, leg, option, date)
+      const onTime = last ? last.end - (last.delay ?? 0) * MIN : 0
+      if (
+        last?.option?.number &&
+        last.option.number === option.number &&
+        !dead &&
+        !apart(here, option.from) &&
+        Math.abs(m.start - onTime) < HOUR
+      ) {
+        // An hour late before this stop is an hour late after it.
+        const behind = last.delay && !late ? last.delay * MIN : 0
+        if (behind) {
+          m.start += behind
+          m.end += behind
+          m.delay = last.delay
+          changed = true
+        }
+        last.on = m
+      }
       if (lost) {
         // Nothing to add: first he has to say where he is.
       } else if (dead) no('dead', dead)
@@ -404,13 +426,16 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
           // A chore tied to that town left with the train. One on the phone still counts.
           if (!x.item.anywhere && (x.item.kind !== 'admin' || x.item.lat != null)) out.splice(k, 1)
         } else if (
-          (x.item.kind === 'move' || (m.cannot && /check in|platform|airport|station/i.test(x.item.text) && !x.item.anywhere)) &&
+          (x.item.kind === 'move' ||
+            BE_THERE.test(x.item.text) ||
+            (m.cannot && /check in|platform|airport|station/i.test(x.item.text) && !x.item.anywhere)) &&
           x.start > written - 150 * MIN &&
           (m.cannot || (changed && (shift > 90 * MIN || BE_THERE.test(x.item.text))))
         ) {
           // "Go to the station" belongs to the train. It moves with it, or goes with it. And it names the same minute as the ticket card.
           const by = own2 || BE_THERE.test(x.item.text) ? beThereBy(m) : null
-          const start = by ?? x.start + shift
+          // Never before he has arrived there.
+          const start = Math.max(by ?? x.start + shift, m.cannot ? 0 : (last?.end ?? 0))
           if (m.cannot || option.mode !== leg.primary.mode || m.guess) out.splice(k, 1)
           else
             out[k] = {

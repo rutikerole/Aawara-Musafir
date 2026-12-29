@@ -3,6 +3,8 @@ import { PORT } from '../../playwright.config'
 import { expect } from './kit'
 
 export const BASE = `http://localhost:${PORT}`
+/** A page of this site that is not the app. Every other address is answered with the app by its offline worker. */
+export const QUIET = '/api/status'
 
 /**
  * A phone that can be made really full: the browser itself refuses, with its own error, at the end of the write.
@@ -11,7 +13,7 @@ export const BASE = `http://localhost:${PORT}`
  */
 export async function smallPhone(context: BrowserContext, page: Page) {
   const SMALL = 60_000_000
-  await page.goto('/icon.svg')
+  await page.goto(QUIET)
   const cdp = await context.newCDPSession(page)
   const limit = (n: number) => cdp.send('Storage.overrideQuotaForOrigin', { origin: BASE, quotaSize: n })
   const used = async () => (await cdp.send('Storage.getUsageAndQuota', { origin: BASE })).usage

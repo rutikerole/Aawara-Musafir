@@ -1,4 +1,4 @@
-import { type AawaraDB, db, keep, newId, type TicketStatus } from './db'
+import { type AawaraDB, db, keep, newId, second, type TicketStatus } from './db'
 import { addFile } from './journal'
 import { saveTicket, type TicketFor } from './tickets'
 
@@ -13,7 +13,6 @@ type Typed = { at: number; value: string } & (
 )
 type Where = { kind: 'ticket'; of: Pick<TicketFor, 'legId' | 'option'>; field: string } | { kind: 'paper'; label: string }
 const keyOf = (t: Where) => T + (t.kind === 'ticket' ? `t.${t.of.legId}.${t.of.option}.${t.field}` : `p.${t.label}`)
-const store = () => (typeof localStorage === 'undefined' ? null : localStorage)
 
 /** `still`: asked inside the step itself. If another window has typed on since, this older text stays out. */
 const write = (t: Typed, d: AawaraDB, still = () => true) =>
@@ -27,7 +26,7 @@ const write = (t: Typed, d: AawaraDB, still = () => true) =>
 /** What he typed and the database would not take. It is shown as typed, and written as soon as there is room. */
 export function waiting(t: Where): string | undefined {
   try {
-    return (JSON.parse(store()?.getItem(keyOf(t)) ?? 'null') as Typed | null)?.value
+    return (JSON.parse(second?.getItem(keyOf(t)) ?? 'null') as Typed | null)?.value
   } catch {
     return undefined
   }
@@ -37,21 +36,15 @@ export async function saveTyped(t: Typed, d: AawaraDB = db) {
   const k = keyOf(t)
   const s = JSON.stringify(t)
   try {
-    store()?.setItem(k, s)
+    second?.setItem(k, s)
   } catch {
     /* the database is the first home anyway */
   }
   await write(t, d)
-  try {
-    if (store()?.getItem(k) === s) store()?.removeItem(k)
-  } catch {
-    /* no second place on this phone */
-  }
+  if (second?.getItem(k) === s) second.removeItem(k)
 }
 export async function replayTyped(d: AawaraDB = db) {
-  const s = await Promise.resolve()
-    .then(store)
-    .catch(() => null)
+  const s = second
   if (!s) return
   for (const k of Array.from({ length: s.length }, (_, i) => s.key(i) ?? '').filter((x) => x.startsWith(T))) {
     try {

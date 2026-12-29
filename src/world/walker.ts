@@ -24,6 +24,8 @@ export interface WalkerRig {
   group: Group
   /** Only the figure, without his line on the ground, the boat or the red cloud. */
   figure: Object3D
+  /** The line behind him. It lies on his own road and never crosses a photograph. */
+  line: Object3D
   pose: (p: Pose) => void
 }
 const S = 2.5 / 132
@@ -139,6 +141,7 @@ export function makeWalker(): WalkerRig {
   return {
     group,
     figure: root,
+    line,
     pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze }) {
       const a = Math.sin(stride * Math.PI * 2)
       const g = (riding ? 0 : going) * (1 - sit)

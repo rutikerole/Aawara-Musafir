@@ -30,6 +30,18 @@ describe('what he must do himself', () => {
 
   it('puts what is late and still useful first, then by the hour, and what has no hour last', () =>
     expect(ids('2026-12-30', '09:00')).toEqual(['late', 'soon', 'far', 'undated']))
+  it('what has been late for days never hides what is due in the next hour', () => {
+    const q: TripPack = {
+      ...made,
+      todo: [
+        { id: 'old', title: 'Book a far train', why: '', by: '2026-12-30T09:00', until: '2027-01-20T20:00' },
+        { id: 'tonight', title: 'Buy the ticket for the early train', why: '', by: '2027-01-01T21:00', mark: 'before you sleep' },
+      ],
+    }
+    const say = (date: string, time: string) => dueList(q, buildPlan(q, []), istToMs(date, time), have()).map((d) => d.id)
+    expect(say('2027-01-01', '20:40')).toEqual(['tonight', 'old'])
+    expect(say('2026-12-30', '20:40')).toEqual(['old', 'tonight'])
+  })
   it('stays until he ticks it, however late it is', () => {
     expect(ids('2027-01-20', '09:00')).toEqual(expect.arrayContaining(['soon', 'far', 'undated']))
     expect(ids('2027-01-20', '09:00', have({ checks: new Set(['todo.soon']) }))).not.toContain('soon')

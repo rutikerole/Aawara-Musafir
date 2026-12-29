@@ -87,6 +87,63 @@ for (const f of mine.legFixes ?? []) {
   else bad(`second look at ${f.leg} ${f.name ?? f.number ?? f.mode} matches nothing`)
 }
 for (const [id, t] of Object.entries(mine.legBreaks ?? {})) legs.find((l) => l.id === id).ifItBreaks = t
+// The last look before leaving. Each change names the leg, day or sentence it is for, and one that finds nothing stops the build.
+const same = (o, k) => o.name === k || (o.number && o.number === k)
+for (const f of mine.lateLegs ?? []) {
+  const l = legs.find((x) => x.id === f.leg)
+  const all = l && [l.primary, ...l.planB]
+  const i = f.option === undefined ? 0 : (all?.findIndex((o) => same(o, f.option)) ?? -1)
+  const o = all?.[i]
+  if (!o) {
+    bad(`late change to ${f.leg} ${f.option ?? ''} matches nothing`)
+    continue
+  }
+  if (f.drop) all.splice(i, 1)
+  if (f.first) all.unshift(...all.splice(i, 1))
+  if (f.add) all.splice(f.at ?? all.length, 0, ...f.add)
+  if (f.set) Object.assign(o, f.set)
+  if (f.book) o.book = { ...o.book, ...f.book }
+  if (f.fare) o.fare = { ...o.fare, ...f.fare }
+  if (f.warn) o.warnings = [...f.warn, ...(o.warnings ?? [])]
+  if (f.leave) Object.assign(l, f.leave)
+  l.primary = all[0]
+  l.planB = all.slice(1)
+}
+for (const f of mine.lateDays ?? []) {
+  const d = days.find((x) => x.day === f.day)
+  const x = f.at ? d?.timeline.find((t) => t.at === f.at && (!f.has || t.text.includes(f.has))) : d
+  if (x) Object.assign(x, f.set)
+  else bad(`late change to day ${f.day} ${f.at ?? ''} matches nothing`)
+}
+const lateLeft = new Set((mine.lateText ?? []).map(([a]) => a))
+const lateWords = (x) => {
+  if (typeof x === 'string') {
+    let s = x
+    for (const [a, b] of mine.lateText ?? [])
+      if (s.includes(a)) {
+        s = s.replaceAll(a, b)
+        lateLeft.delete(a)
+      }
+    return s
+  }
+  if (Array.isArray(x)) return x.map(lateWords)
+  return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, lateWords(v)])) : x
+}
+days = lateWords(days)
+legs = lateWords(legs)
+cuts = lateWords(cuts)
+if (rules) rules.permits = lateWords(rules.permits)
+for (const k of ['problems', 'couldNotVerify']) if (mine[k]) mine[k] = lateWords(mine[k])
+// Two clock times beat a number of minutes that somebody wrote down beside them.
+const clock = (t) => +t.slice(0, 2) * 60 + +t.slice(3)
+const long = (o) => (o.dep && o.arr && !o.onward ? clock(o.arr) - clock(o.dep) + 1440 * (o.arrDayOffset ?? 0) : null)
+for (const l of legs) for (const o of [l.primary, ...l.planB]) o.durationMin = long(o) ?? o.durationMin
+for (const d of days)
+  for (const t of d.timeline) {
+    const l = t.legId && legs.find((x) => x.id === t.legId)
+    if (l && t.at === l.primary.dep) t.mins = long(l.primary) ?? t.mins
+  }
+for (const a of lateLeft) bad(`late sentence is nowhere: "${a.slice(0, 70)}"`)
 
 // Every train against the railway's own page, read for its own date by scripts/trains.mjs. One wrong minute stops the build.
 const ntes = fs.existsSync('private/plan/ntes.json') ? JSON.parse(fs.readFileSync('private/plan/ntes.json', 'utf8')) : {}
@@ -222,7 +279,7 @@ const mark = (d) => {
   for (const t of line) {
     const l = own.includes(t.legId) && legById.get(t.legId)
     const step = l && line.findLast((x) => BE_THERE.test(x.text) && mins(x.at) < mins(t.at) && mins(x.at) > mins(t.at) - 150)
-    if (step) l.primary.there = step.at
+    if (step) l.primary.there ??= step.at
   }
   return {
     ...d,
@@ -327,7 +384,8 @@ for (let i = 1; i < main.length; i++) {
     const end = istToMs(a.date, a.primary.arr) + (a.primary.arrDayOffset ?? 0) * 864e5
     const go = istToMs(b.date, b.primary.dep)
     if (go < end) bad(`${b.id} leaves before ${a.id} arrives`)
-    else if (go - end < 40 * 6e4) notes.push(`${a.id} to ${b.id}: only ${Math.round((go - end) / 6e4)} minutes to change`)
+    else if (go - end < 40 * 6e4 && a.primary.number !== b.primary.number)
+      notes.push(`${a.id} to ${b.id}: only ${Math.round((go - end) / 6e4)} minutes to change`)
   }
 }
 
@@ -435,7 +493,7 @@ if (days.length) {
   const look = (x, at) => {
     if (typeof x === 'string') shop.test(x) && bad(`${at} talks shop: "${x.match(shop)[0]}" in "${x.slice(0, 80)}"`)
     else if (x && typeof x === 'object')
-      for (const [k, v] of Object.entries(x)) if (!/^(id|leg|legId|sourceIds|url|cutId|covers|arrives)$/.test(k)) look(v, `${at}.${k}`)
+      for (const [k, v] of Object.entries(x)) if (!/^(id|leg|legId|paid|sourceIds|url|cutId|covers|arrives)$/.test(k)) look(v, `${at}.${k}`)
   }
   for (const k of ['days', 'legs', 'cuts', 'permits', 'advisories', 'calendar', 'problems', 'couldNotVerify', 'todo', 'verdict'])
     look(pack[k], k)

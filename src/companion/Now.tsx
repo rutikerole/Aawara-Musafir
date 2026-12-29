@@ -20,6 +20,7 @@ import {
   plainName,
   setTimes,
   stateAt,
+  throughTo,
   whereAt,
 } from '../core/planner'
 import { saveTicket } from '../core/tickets'
@@ -175,6 +176,9 @@ function TicketStrip({ legId }: { legId?: string }) {
 /** Where this journey ends for him, which is not always where the plan's own train goes. */
 const goalOf = (m: Moment) => (m.leg && m.option ? landing(m.leg, m.option).name : (m.leg?.to ?? ''))
 /** Nobody publishes this time. He looks it up once, and from then on the plan counts with it. */
+/** The timetable is one thing, the last weeks are another. Once he has told me how late it is, that counts. */
+const lately = (m: Moment) => (m.option?.lately && !m.delay ? ` on paper. Lately about ${m.option.lately}.` : '')
+
 function AskTime({ m }: { m: Moment }) {
   const t = useTrip()
   if (!m.leg || !m.option) return null
@@ -286,9 +290,10 @@ function Departure({ m }: { m: Moment }) {
         <div>
           <small>Arrives</small>
           <b>
-            {o.arr || m.delay ? istTime(m.end) : '?'}
-            {istDate(m.end) !== istDate(m.start) ? <sup>+1</sup> : null}
+            {o.arr || m.delay ? istTime(throughTo(m).end) : '?'}
+            {istDate(throughTo(m).end) !== istDate(m.start) ? <sup>+1</sup> : null}
           </b>
+          {lately(throughTo(m)) && <small>Lately {throughTo(m).option?.lately}</small>}
         </div>
       </div>
       <p className="big">{optionName(o)}</p>
@@ -496,10 +501,12 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
   if (night.kind === 'ride') {
     const { m } = night
     const off = m.change && m.change.at > t.now ? m.change : null
-    const until = off ? off.at : m.end
-    const place = off ? off.spot.name : goalOf(m)
+    const last = throughTo(m)
+    const until = off ? off.at : last.end
+    const place = off ? off.spot.name : goalOf(last)
     // The plan's own step already names a time. Two alarm times on one page are worse than none.
-    const alarm = !m.delay && t.line.some((x) => !x.leg && /alarm/i.test(x.item.text) && x.start >= m.start - 3600_000 && x.start < m.end)
+    const alarm =
+      !m.delay && t.line.some((x) => !x.leg && /alarm/i.test(x.item.text) && x.start >= m.start - 3600_000 && x.start < last.end)
     return (
       <section className="block" id="bed">
         <h3>{title}</h3>
@@ -632,6 +639,7 @@ export function Now() {
   const nextLeg = g.leg
   const soon = nextLeg && nextLeg.start - t.now < 6 * 3600_000
   const moving = Boolean(current?.leg)
+  const ends = current && throughTo(current)
   const code = stateAt(t.line, t.now, t.done) ?? day?.states[0]
   const riding = whereAt(t.line, t.now, t.done).riding
   // After midnight, tonight is still last night's page.
@@ -690,15 +698,17 @@ export function Now() {
           {between
             ? `Change in ${change.spot.name}`
             : moving && current && t.now > current.start + 10 * 60_000
-              ? `On the way to ${before ? change.spot.name : goalOf(current)}`
+              ? `On the way to ${before ? change.spot.name : goalOf(ends ?? current)}`
               : title}
         </h1>
         {moving && current && !current.guess && !between ? (
           <div className="riding">
             <Walker walking size={54} />
             <p>
-              There in <b>{duration((before ? change.at : current.end) - t.now)}</b>, around {istTime(before ? change.at : current.end)}
+              There in <b>{duration((before ? change.at : (ends ?? current).end) - t.now)}</b>, around{' '}
+              {istTime(before ? change.at : (ends ?? current).end)}
               {current.delay ? `, ${duration(current.delay * 60_000)} late` : ''}
+              {!before && lately(ends ?? current)}
             </p>
           </div>
         ) : (

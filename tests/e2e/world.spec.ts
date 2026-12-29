@@ -216,3 +216,59 @@ test('nothing that moves through a state runs on into the next one', async ({ pa
   expect(homes.length).toBeGreaterThan(3)
   for (const h of homes) expect(h).toEqual([-32, 32])
 })
+
+// A lake that stops, a field that ends in the air: on any screen, in any state, the ground must reach the horizon.
+for (const [w, h] of [
+  [390, 844],
+  [844, 390],
+  [1440, 860],
+  [2200, 900],
+] as const) {
+  test.describe(`the world on a ${w} by ${h} screen`, () => {
+    test.use({ viewport: { width: w, height: h } })
+    test('has no edge in any state', async ({ page }) => {
+      await page.goto('/')
+      await page.waitForFunction(() => ((window as never as { __world?: { at: number } }).__world?.at ?? 0) > 0, null, { timeout: 15_000 })
+      await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+      const holes = await page.evaluate(async () => {
+        const world = (window as never as { __world: { to(p: number, j: boolean): void; gap(): number } }).__world
+        const out: string[] = []
+        for (let n = 0; n < 28; n++)
+          for (const u of [0, 0.2, 0.42, 0.95]) {
+            window.scrollTo(0, (n + u) * innerHeight * 4)
+            world.to(n + u, true)
+            for (let k = 0; k < 2; k++) await new Promise((r) => requestAnimationFrame(r))
+            const gap = world.gap()
+            if (gap > 0) out.push(`state ${n} at ${u}: ${(gap * 100).toFixed(2)}% is empty`)
+          }
+        return out
+      })
+      expect(holes).toEqual([])
+    })
+  })
+}
+
+test('after a far jump the picture he looks at loads first, and what he left is dropped', async ({ page, context }) => {
+  const asked: string[] = []
+  const dropped: string[] = []
+  const name = (u: string) => new URL(u).pathname.replace(/^\/photos\/(.*)-[sl]\.webp$/, '$1')
+  page.on('requestfailed', (r) => r.url().includes('/photos/') && dropped.push(name(r.url())))
+  await context.route(/\/photos\/.*\.webp/, async (r) => {
+    asked.push(name(r.request().url()))
+    await new Promise((s) => setTimeout(s, 2500))
+    await r.continue().catch(() => {})
+  })
+  await page.goto('/walk/gujarat')
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+  await expect.poll(() => asked.length).toBe(1)
+  expect(asked[0]).toMatch(/^gj-/)
+  // Nineteen states further in one go.
+  await page.evaluate(() => scrollTo(0, 20.56 * innerHeight * 4))
+  await expect(page.locator('.arrive .own')).toHaveText('सिक्किम')
+  await expect.poll(() => asked.length).toBeGreaterThan(1)
+  expect(asked[1]).toMatch(/^sk-/)
+  expect(dropped[0]).toBe(asked[0])
+  await expect(page.locator('.open-pic')).toBeVisible({ timeout: 6000 })
+  expect(asked.slice(1).filter((x) => !/^(sk|ml)-/.test(x))).toEqual([])
+})

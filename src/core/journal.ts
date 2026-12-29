@@ -1,5 +1,5 @@
 import type { Table } from 'dexie'
-import { type AawaraDB, BadFile, db, dropBallast, type FileRow, type JournalRow, layBallast, NoRoom, newId } from './db'
+import { type AawaraDB, BadFile, db, dropBallast, type FileRow, type JournalRow, layBallast, NoRoom, newId, second } from './db'
 import { leaveBoat } from './lifeboat'
 import type { StateCode } from './types'
 
@@ -38,10 +38,10 @@ export const noteOf = (e: JournalRow): WalNote => ({
   gone: e.gone,
 })
 
-const store = () => (typeof localStorage === 'undefined' ? null : localStorage)
-
 export function writeWal(note: WalNote): boolean {
-  const put = () => store()?.setItem(WAL + note.id, JSON.stringify(note))
+  if (!second) return false
+  const s = second
+  const put = () => s.setItem(WAL + note.id, JSON.stringify(note))
   try {
     put()
     return true
@@ -57,7 +57,7 @@ export function writeWal(note: WalNote): boolean {
 }
 export function readWal(id: string): WalNote | null {
   try {
-    const raw = store()?.getItem(WAL + id)
+    const raw = second?.getItem(WAL + id)
     if (!raw) return null
     const n = JSON.parse(raw) as WalNote
     return typeof n.text === 'string' && typeof n.rev === 'number' ? n : null
@@ -66,7 +66,7 @@ export function readWal(id: string): WalNote | null {
   }
 }
 export function pendingWalIds(): string[] {
-  const s = store()
+  const s = second
   if (!s) return []
   return Array.from({ length: s.length }, (_, i) => s.key(i) ?? '')
     .filter((k) => k.startsWith(WAL))
@@ -191,6 +191,34 @@ export async function rescueAll(d = db): Promise<number> {
     if (w && (have?.rev ?? 0) < w.rev && (await openEntry(id, w.day, w.states, w.at, d)).rescued) n++
   }
   return n
+}
+
+/** The other way round: every page whose second copy is missing or older gets one. The browser may have cleared it, or a backup came in. */
+export async function copyPages(d = db) {
+  for (const e of await d.journal.toArray()) {
+    if ((readWal(e.id)?.rev ?? -1) >= e.rev) continue
+    try {
+      second?.setItem(WAL + e.id, JSON.stringify(noteOf(e)))
+    } catch {
+      return
+    }
+  }
+}
+/** All his pages, from wherever they can still be read. */
+export async function allPages(d = db): Promise<Pick<JournalRow, 'id' | 'title' | 'text' | 'photos' | 'voice'>[]> {
+  const rows = await soon(
+    d.journal.toArray().catch(() => []),
+    [],
+  )
+  const all = new Map(rows.map((r) => [r.id, r as WalNote | JournalRow]))
+  for (const id of pendingWalIds()) {
+    const w = readWal(id)
+    if (w && w.rev > (all.get(id)?.rev ?? -1)) all.set(id, w)
+  }
+  return [...all.values()]
+    .map((e) => ({ id: e.id, title: e.title, text: e.text, photos: e.photos ?? [], voice: e.voice ?? [] }))
+    .filter((e) => e.text || e.title || e.photos.length || e.voice.length)
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
 }
 
 /** The fullest text of each page since the last version was kept, so a slow deletion is noticed as well as a sudden one. */

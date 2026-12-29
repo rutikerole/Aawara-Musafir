@@ -55,10 +55,12 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       const arrives = (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
       const left = departs - at
-      const status = ticket && ticket.status !== 'cancelled' ? ticket.status : 'to-book'
+      let status: TicketRow['status'] = ticket && ticket.status !== 'cancelled' ? ticket.status : 'to-book'
       let urgency: Urgency
       let say: string
-      if (status === 'booked' || status === 'not-needed') [urgency, say] = ['done', status === 'booked' ? 'Booked' : 'No ticket needed']
+      if (option.paid && !ticket) [status, urgency, say] = ['not-needed', 'done', 'Part of the ticket for the ride before']
+      else if (status === 'booked' || status === 'not-needed')
+        [urgency, say] = ['done', status === 'booked' ? 'Booked' : 'No ticket needed']
       else if (departs < at) [urgency, say] = ['missed', 'This one has left']
       else if (status === 'waitlisted') [urgency, say] = ['now', 'Waitlisted. Line up plan B before the chart is made.']
       else if (left < (option.mode === 'flight' ? 3 : 2) * 3600_000 && option.book.rule !== 'on-the-spot')

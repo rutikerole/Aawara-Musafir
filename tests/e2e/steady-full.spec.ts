@@ -1,11 +1,11 @@
 import { expect, open, readyOffline, test } from './kit'
-import { expectSaid, onDisk, smallPhone } from './steady-kit'
+import { expectSaid, onDisk, QUIET, smallPhone } from './steady-kit'
 
 test('a really full phone: the room set aside is used, and every small tap is kept', async ({ page, context }) => {
   const phone = await smallPhone(context, page)
   await open(page, '2027-01-02T08:50')
   await expect.poll(async () => (await onDisk(page, 'kv')).some((r) => r.k === 'ballast')).toBe(true)
-  await page.goto('/icon.svg')
+  await page.goto(QUIET)
   await phone.fill({ spare: true })
   await page.goto('/body')
   await page.locator('.tile', { hasText: 'Water' }).click()
@@ -43,7 +43,7 @@ test('not one byte left: every tap that cannot be kept says so, on top of everyt
 }) => {
   const phone = await smallPhone(context, page)
   await open(page, '2027-01-02T08:50')
-  await page.goto('/icon.svg')
+  await page.goto(QUIET)
   await phone.fill()
   await page.goto('/go')
   const head = page.locator('main h1.huge')
@@ -91,7 +91,7 @@ test('not one byte left: a number typed on a ticket is still there after the app
 }) => {
   const phone = await smallPhone(context, page)
   await open(page, '2027-01-02T08:50')
-  await page.goto('/icon.svg')
+  await page.goto(QUIET)
   await phone.fill()
   await page.goto('/tickets/T3')
   await page.getByLabel('PNR or booking number').fill('4512378906')
@@ -124,7 +124,7 @@ test('the backup still comes out of a phone that is full, and it does not claim 
   await page.goto('/journal/2027-01-02')
   await page.getByLabel('Your thoughts').fill('Carried out of a full phone.')
   await expect(page.locator('.save')).toHaveText('Saved on this phone')
-  await page.goto('/icon.svg')
+  await page.goto(QUIET)
   await phone.fill()
   await page.goto('/keep')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Back up everything' }).click()])
@@ -142,7 +142,7 @@ test('a full phone, a killed tab, and words that only exist in the second copy: 
   await page.goto('/journal/2027-01-05')
   await page.getByLabel('Your thoughts').fill('The first half of a long evening, already on the disk.')
   await expect(page.locator('.save')).toHaveText('Saved on this phone')
-  await page.goto('/icon.svg')
+  await page.goto(QUIET)
   await phone.fill()
   // The last words before the kill reached only the second copy.
   await page.evaluate(() => {
@@ -170,7 +170,7 @@ test('a ticket on a full phone: the scenery of the world makes room for it', asy
     const w = await caches.open('world')
     for (let i = 0; i < 12; i++) await w.put(`/photos/x${i}.webp`, new Response(new Uint8Array(1_000_000)))
   })
-  await page.goto('/icon.svg')
+  await page.goto(QUIET)
   await phone.fill({ spare: true, room: 200_000 })
   await page.goto('/tickets/T3')
   const pdf = Buffer.concat([Buffer.from('%PDF-1.4 '), Buffer.alloc(3_000_000, 7)])
