@@ -110,6 +110,11 @@ test('the phone knows better than the plan, and says how sure it is', async ({ p
   await context.setGeolocation({ latitude: at.lat + 1.8, longitude: at.lng, accuracy: 900 })
   await expect(page.locator('.map-near')).toContainText('km from where the plan thinks')
   await expect(page.locator('.map-where')).toContainText('Only roughly: within 900 m')
+  // No streets there: his button shows the land around him, not an empty page.
+  await context.setGeolocation({ latitude: at.lat + 0.45, longitude: at.lng, accuracy: 40 })
+  await expect(page.locator('.map-near')).toContainText('No streets are saved for this place')
+  await page.getByRole('button', { name: 'Me', exact: true }).click()
+  await expect.poll(() => scale(page)).toBeLessThan(20)
 })
 
 test('without permission and without a fix the map stays, and says what to do', async ({ page }) => {

@@ -763,7 +763,8 @@ export function MapView() {
     setAhead(null)
     setPick(null)
     if (me) {
-      fitMe(frame([dot(me.at)], 0.62, Math.max(NEAR, Math.min(view.current?.k ?? 1, MAX))), 2)
+      const most = townAt(all, me.at) ? Math.max(NEAR, Math.min(view.current?.k ?? 1, MAX)) : BARE
+      fitMe(frame([dot(me.at)], 0.62, most), 2)
       return
     }
     if (!navigator.geolocation) {
