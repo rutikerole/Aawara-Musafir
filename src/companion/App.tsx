@@ -297,7 +297,7 @@ function Everything({ path }: { path: string }) {
   }, [])
 
   const day = trip?.day?.type === 'trip' ? trip.day.src : trip?.line.find((m) => m.start > at)?.day
-  const here = (trip?.phase === 'during' && stateAt(trip.line, at)) || day?.states[0]
+  const here = (trip?.phase === 'during' && stateAt(trip.line, at, trip.done)) || day?.states[0]
   const inks = STATES[here ?? 'MH'].inks
   useEffect(() => {
     const r = document.documentElement

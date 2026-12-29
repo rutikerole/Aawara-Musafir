@@ -87,6 +87,42 @@ for (const f of mine.legFixes ?? []) {
   else bad(`second look at ${f.leg} ${f.name ?? f.number ?? f.mode} matches nothing`)
 }
 for (const [id, t] of Object.entries(mine.legBreaks ?? {})) legs.find((l) => l.id === id).ifItBreaks = t
+
+// Every train against the railway's own page, read for its own date by scripts/trains.mjs. One wrong minute stops the build.
+const ntes = fs.existsSync('private/plan/ntes.json') ? JSON.parse(fs.readFileSync('private/plan/ntes.json', 'utf8')) : {}
+let trains = 0
+let readOn = ''
+for (const l of legs)
+  for (const o of [l.primary, ...l.planB]) {
+    if (o.mode !== 'train' || !o.number) continue
+    const at = `${l.id} ${o.number}`
+    const r = ntes[`${o.number} ${o.book?.originDate ?? l.date}`]
+    if (!r) {
+      notes.push(`${at}: no reading from NTES, run node scripts/trains.mjs`)
+      continue
+    }
+    const [a, b] = [r.stops[o.from.code], r.stops[o.to.code]]
+    if (a && a[2] !== o.dep) bad(`${at} leaves ${o.from.code} at ${o.dep}, the railway says ${a[2]}`)
+    if (b && b[1] !== o.arr) bad(`${at} reaches ${o.to.code} at ${o.arr}, the railway says ${b[1]}`)
+    if (a && b && b[0] - a[0] !== (o.arrDayOffset ?? 0)) bad(`${at} takes ${b[0] - a[0]} nights by the railway, not ${o.arrDayOffset ?? 0}`)
+    if (!a || !b) notes.push(`${at}: ${a ? o.to.code : o.from.code} is not a stop on the railway's page`)
+    if (a && b) {
+      trains++
+      readOn = r.readOn > readOn ? r.readOn : readOn
+      o.sourceIds = [...new Set(['ntes', ...(o.sourceIds ?? [])])]
+      o.confidence = 'verified'
+    }
+  }
+if (trains)
+  sources.push({
+    id: 'ntes',
+    title: 'Indian Railways, National Train Enquiry System: Train Schedule',
+    url: 'https://enquiry.indianrail.gov.in/mntes/',
+    checkedOn: readOn,
+    official: true,
+    says: `${trains} train entries of this plan, each read for its own start date. All times agree.`,
+  })
+console.log(`${trains} trains agree with the railway's own page`)
 for (const [id, t] of Object.entries(mine.latest ?? {})) legs.find((l) => l.id === id).latest = t
 for (const [id, order] of Object.entries(mine.firstB ?? {})) {
   const l = legs.find((x) => x.id === id)
@@ -128,6 +164,13 @@ const inRing = (r, x, y) => {
 }
 const stateOf = (lat, lng) =>
   shapes?.find((s) => s.polys.some((p) => inRing(p[0], lng, lat) && !p.slice(1).some((h) => inRing(h, lng, lat))))?.code
+// "Give up Paonta" ends in another state than the leg it replaces.
+for (const l of legs)
+  for (const o of [l.primary, ...l.planB]) {
+    const to = o.onward ? (o.onward.to ?? l.primary.to) : o.to
+    const s = to?.lat != null ? stateOf(to.lat, to.lng) : undefined
+    if (s && s !== l.states.at(-1)) o.ends = s
+  }
 // One step per leg carries the leg: the moment it leaves. "Get down at Gaya" must not say "be there by".
 const legById = new Map(legs.map((l) => [l.id, l]))
 const mark = (d) => {

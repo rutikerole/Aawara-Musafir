@@ -631,3 +631,40 @@ test('a ticket that exists only on this phone asks for a copy, until there is on
   await page.goto('/go')
   await expect(page.locator('.nudge')).toContainText('One ticket is only on this phone')
 })
+
+test('a waitlisted ticket never sounds like an order to board', async ({ page }) => {
+  await open(page, '2027-01-02T10:00')
+  await page.goto('/tickets/T3')
+  await page.getByRole('button', { name: 'Waitlisted' }).click()
+  await expect(page.getByRole('button', { name: 'Waitlisted' })).toHaveAttribute('aria-pressed', 'true')
+  await page.clock.setSystemTime(ist('2027-01-02T12:40'))
+  await page.goto('/go')
+  await expect(page.locator('h1')).toHaveText('Do not board yet')
+  await page.getByRole('button', { name: 'It says CNF or RAC' }).click()
+  await expect(page.locator('h1')).not.toHaveText('Do not board yet')
+})
+
+test('"I am ill" answers at once, even between two ticks of the clock on the screen', async ({ page }) => {
+  await open(page, '2027-01-05T10:00')
+  await page.goto('/body')
+  await expect(page.getByRole('button', { name: 'I am ill' })).toBeVisible()
+  // The screen still counts from 10:00:00. The tap is stamped 25 seconds later.
+  await page.clock.setSystemTime(new Date(ist('2027-01-05T10:00').getTime() + 25_000))
+  await page.getByRole('button', { name: 'I am ill' }).click()
+  await expect(page.getByRole('button', { name: 'I am well again' })).toBeVisible()
+  await expect(page.locator('main')).toContainText('Stop here today')
+  await page.goto('/go')
+  await expect(page.locator('.nudge').first()).toContainText('You are ill')
+})
+
+test('without the world on the phone and without signal there is still a way on', async ({ page, context, quiet }) => {
+  await open(page, '2027-01-02T13:10')
+  await readyOffline(page)
+  await page.evaluate(() => caches.delete('world'))
+  await airplane(context)
+  await page.goto('/')
+  await expect(page.locator('main')).toContainText('The world is not on this phone')
+  await expect(page.getByRole('link', { name: "Open the musafir's box" })).toBeVisible()
+  // The browser complains about the files it could not get. Only about those.
+  for (const e of quiet.splice(0)) expect(e).toMatch(/Failed to (load|fetch)|World|dynamically imported|NetworkError|ERR_INTERNET/)
+})

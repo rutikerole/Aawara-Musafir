@@ -1,0 +1,93 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { istDate, istTime, istToMs } from '../../src/core/clock'
+import {
+  apart,
+  buildPlan,
+  focusAt,
+  isBerth,
+  type Moment,
+  moments,
+  nightAt,
+  nightDate,
+  type PlanOp,
+  setOption,
+  waysOn,
+  whereAt,
+} from '../../src/core/planner'
+import type { TripPack } from '../../src/core/types'
+import { fixture } from '../fixture'
+
+/**
+ * What the first screen says, half hour by half hour, after each journey is missed and each way out is taken.
+ * The other simulator asks if the plan is right. This one asks if he would be told.
+ */
+const REAL = 'private/trip.json'
+const HALF = 1800_000
+const HOUR = 2 * HALF
+const packs: [string, TripPack][] = [['the made-up trip', fixture()]]
+if (existsSync(REAL)) packs.push(['the real trip', JSON.parse(readFileSync(REAL, 'utf8')) as TripPack])
+const none = new Set<string>()
+const when = (n: number) => `${istDate(n).slice(5)} ${istTime(n)}`
+
+function told(pack: TripPack, ops: PlanOp[], from: number, hours: number): string[] {
+  const plan = buildPlan(pack, ops)
+  const out: string[] = []
+  const still = moments(pack, plan)
+  for (let t = from; t < from + hours * HOUR; t += HALF) {
+    const line = still.some((m) => m.guess) ? moments(pack, plan, { now: t, done: none }) : still
+    const f = focusAt(line, t, none)
+    if (f.current?.guess) out.push(`${when(t)} on the way with ${f.current.option?.name}, whose time nobody knows`)
+    // Every journey that still holds is announced before it leaves.
+    const due = line.filter((m) => m.leg && !m.cannot && m.start > t && m.start < t + 3 * HOUR && (!f.stuck || m.n < f.stuck.n))
+    const seen = [f.current, f.next, ...f.later]
+    for (const m of due) if (!seen.includes(m)) out.push(`${when(t)} nothing about ${m.option?.name} at ${istTime(m.start)}`)
+    // A chosen journey is never behind the broken one it caused.
+    const chosen = line.find(
+      (m) => m.leg && m.start > t && m.start < t + 3 * HOUR && !m.cannot && ops.some((o) => 'legId' in o && o.legId === m.leg?.id),
+    )
+    if (chosen && !seen.includes(chosen)) out.push(`${when(t)} nothing about ${chosen.option?.name}, which he chose`)
+    // The headline names no train but the one he takes.
+    for (const m of [f.current, f.next]) {
+      if (!m || m.item.kind !== 'move') continue
+      const ride: Moment | undefined = m.leg ? m : line.find((x) => x.leg && x.start >= m.start)
+      const named = m.item.text.match(/^\D*\b(\d{5})\b/)?.[1]
+      if (named && ride?.option?.number && ride.option.number !== named && ride.start - m.start < 3 * HOUR)
+        out.push(`${when(t)} "${m.item.text.slice(0, 40)}", but he takes ${ride.option.number}`)
+    }
+    // A change of train is announced.
+    const w = whereAt(line, t, none)
+    const via = w.riding?.option?.onward
+    if (w.riding && via?.dep && w.riding.option?.to.name !== via.to?.name && !w.riding.change)
+      out.push(`${when(t)} a hidden change on ${w.riding.option?.name}`)
+  }
+  return out
+}
+
+for (const [name, pack] of packs)
+  describe(`the first screen on ${name}`, () => {
+    const base = moments(pack, buildPlan(pack, []))
+    it('tells him of every journey, whichever way out he takes', () => {
+      const bad: string[] = []
+      for (const m of base) {
+        if (!m.leg) continue
+        const after = m.start + 10 * 60_000
+        for (const w of waysOn(pack, m.leg, m.date, after, { option: 0, later: 0 }))
+          for (const x of told(pack, setOption([], m.leg.id, w.option, w.later), after, 48))
+            bad.push(`${m.leg.id}, ${w.o.name}${w.later ? ' next day' : ''}: ${x}`)
+      }
+      expect([...new Set(bad)].join('\n')).toBe('')
+    })
+    it('never says a hotel is out of reach while nothing has gone wrong', () => {
+      const plan = buildPlan(pack, [])
+      const bad: string[] = []
+      const first = istToMs(pack.startDate, '06:00')
+      for (let t = first; t < (base.at(-1)?.end ?? first); t += HALF) {
+        const page = plan.days.find((d) => d.date === nightDate(t))
+        const n = nightAt(pack, plan, base, t)
+        if (n?.kind === 'bed' && page?.type === 'trip' && page.src.stay && !isBerth(page.src) && apart(n.spot, page.src.stay))
+          bad.push(`${when(t)} ${page.src.stay.area}`)
+      }
+      expect(bad.join('\n')).toBe('')
+    })
+  })

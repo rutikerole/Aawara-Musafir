@@ -129,15 +129,17 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   const pack = held ?? (row === null && boat === null ? null : undefined)
   useSecondCopy(row ? pack : undefined)
   const plan = useMemo(() => (pack && ops ? buildPlan(pack, ops) : null), [pack, ops])
-  const line = useMemo(() => (pack && plan ? moments(pack, plan) : []), [pack, plan])
   const done = useMemo(() => {
     const mark = `${ticks()}do.`
     return new Set((checks ?? []).filter((c) => c.startsWith(mark)).map((c) => c.slice(mark.length)))
   }, [checks])
+  const line = useMemo(() => (pack && plan ? moments(pack, plan, { now: at, done }) : []), [pack, plan, at, done])
   return useMemo(() => {
     if (pack === undefined || !ops || !tickets || !bodyRows || !money || !checks) return undefined
     if (!pack || !plan) return null
     const today = istDate(at)
+    // The clock on the screen moves in steps. What he tapped a second ago is not in the future.
+    const seen = Math.max(at, ...bodyRows.map((r) => r.at).filter((x) => x < at + 120_000))
     return {
       pack,
       ops,
@@ -151,7 +153,7 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
       done,
       tickets,
       bookings: bookings(pack, plan, tickets, at),
-      body: readBody(bodyRows, at),
+      body: readBody(bodyRows, seen),
       bodyRows,
       money,
       // The last night train may still be rolling when the calendar says the trip is over.

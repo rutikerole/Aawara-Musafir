@@ -10,11 +10,15 @@ import {
   type Moment,
   type Night,
   nightAt,
+  nightDate,
   optionName,
   plainName,
   setTimes,
+  sleepsIn,
   stateAt,
+  whereAt,
 } from '../core/planner'
+import { saveTicket } from '../core/tickets'
 import type { Stay, TripDay } from '../core/types'
 import { Call, Check, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -205,6 +209,9 @@ function AskTime({ m }: { m: Moment }) {
           Save the times
         </button>
       </form>
+      <button type="button" className="btn wide" onClick={() => toggleCheck(`do.${m.key}`, true)}>
+        I am already in {goalOf(m)}
+      </button>
       <TicketStrip legId={leg.id} />
       {o.book.url && (
         <a className="btn wide" href={o.book.url} target="_blank" rel="noreferrer">
@@ -217,6 +224,41 @@ function AskTime({ m }: { m: Moment }) {
         </p>
       ))}
     </section>
+  )
+}
+
+/** A waitlisted ticket is not a ticket. Nothing here may sound like an order to board. */
+function Waitlisted({ m }: { m: Moment }) {
+  const t = useTrip()
+  if (!m.leg || !m.option) return null
+  const { leg, option } = m
+  return (
+    <>
+      <p className="when">
+        {m.start > t.now ? `Leaves in ${duration(m.start - t.now)}, at ${istTime(m.start)}` : `Left at ${istTime(m.start)}`}
+      </p>
+      <h1 className="huge">{m.start > t.now ? 'Do not board yet' : 'Were you let on?'}</h1>
+      <section className="block stuck">
+        <h2>Your ticket for {plainName(option)} is waitlisted</h2>
+        <p>
+          Look at it now in IRCTC or RailOne. Only CNF or RAC lets you board. If it still says WL after the chart is made, you get your
+          money back and need another way.
+        </p>
+        <button
+          type="button"
+          className="btn main wide"
+          onClick={async () => {
+            const row = t.bookings.find((b) => b.leg.id === leg.id)?.ticket
+            if (row) await saveTicket({ ...row, legId: leg.id }, { status: 'booked' })
+            toast('Good. Now it counts.')
+          }}
+        >
+          It says CNF or RAC
+        </button>
+        <h3>What still goes</h3>
+        <Ways m={m} after={t.now + 30 * 60_000} not={{ option: t.plan.options[leg.id] ?? 0, later: t.plan.later[leg.id] ?? 0 }} />
+      </section>
+    </>
   )
 }
 
@@ -484,6 +526,8 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
     const off = m.change && m.change.at > t.now ? m.change : null
     const until = off ? off.at : m.end
     const place = off ? off.spot.name : goalOf(m)
+    // The plan's own step already names a time. Two alarm times on one page are worse than none.
+    const alarm = !m.delay && t.line.some((x) => !x.leg && /alarm/i.test(x.item.text) && x.start >= m.start - 3600_000 && x.start < m.end)
     return (
       <section className="block">
         <h3>{title}</h3>
@@ -494,7 +538,7 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
           {m.start > t.now && !m.guess && `It leaves at ${istTime(m.start)}. `}
           {m.guess
             ? 'I do not know its times yet. Look them up before dark.'
-            : `${place} at about ${istTime(until)}. Set an alarm for ${istTime(until - 45 * 60_000)}.`}
+            : `${place} at about ${istTime(until)}.${alarm ? '' : ` Set an alarm for ${istTime(until - 45 * 60_000)}.`}`}
         </p>
       </section>
     )
@@ -533,12 +577,16 @@ export function Now() {
   // What comes tomorrow is not something to do now.
   const rest = !current && next && istDate(next.start) !== t.today && next.start - t.now > 8 * 3600_000
   const main = current ?? (rest ? undefined : next)
-  const nextLeg = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && !t.done.has(m.key) && (!stuck || m.start < stuck.start))
+  const nextLeg = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && !t.done.has(m.key) && (!stuck || m.n < stuck.n))
   const day = t.day?.type === 'trip' ? t.day.src : (current ?? next)?.day
   const night = nightAt(t.pack, t.plan, t.line, t.now, t.done)
   const soon = nextLeg && nextLeg.start - t.now < 6 * 3600_000
   const moving = Boolean(current?.leg)
-  const code = stateAt(t.line, t.now) ?? day?.states[0]
+  const code = stateAt(t.line, t.now, t.done) ?? day?.states[0]
+  const riding = whereAt(t.line, t.now, t.done).riding
+  // After midnight, tonight is still last night's page.
+  const tonight = t.plan.days.find((d) => d.date === nightDate(t.now))
+  const wait = main?.leg && main.start - t.now < 10 * 3600_000 && t.bookings.find((b) => b.leg.id === main.leg?.id)?.status === 'waitlisted'
   // A trouble days ahead is worth a line, not the whole screen.
   const near = stuck && stuck.start - t.now < 48 * 3600_000
   const change = moving && current?.change ? current.change : null
@@ -555,7 +603,14 @@ export function Now() {
           </span>
         )}
       </p>
-      {!main && !rest && stuck ? (
+      {t.body.ill && (
+        <a {...link('/fix?why=ill')} className="nudge p-stop">
+          <b>You are ill. The next train can wait.</b> <span>Tap for the plan with a rest day.</span>
+        </a>
+      )}
+      {wait && main ? (
+        <Waitlisted m={main} />
+      ) : !main && !rest && stuck ? (
         <h1 className="huge">Stop here for a moment</h1>
       ) : !current && (t.day?.type === 'free' || rest) && !(next && istDate(next.start) === t.today) ? (
         <>
@@ -568,7 +623,9 @@ export function Now() {
         </>
       ) : main ? (
         <>
-          <p className="when">{current ? 'Now' : `In ${duration(main.start - t.now)}, at ${istTime(main.start)}`}</p>
+          <p className="when">
+            {current ? 'Now' : main.guess ? 'Time not known yet' : `In ${duration(main.start - t.now)}, at ${istTime(main.start)}`}
+          </p>
           <h1 className="huge">
             {between
               ? `Change in ${change.spot.name}`
@@ -598,8 +655,8 @@ export function Now() {
           )}
           {moving && <TicketStrip legId={current?.leg?.id} />}
           <p className="row wrap">
-            {!main.item.choice && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
-            {main.item.lat != null && main.item.lng != null && !moving && (
+            {!main.item.choice && !main.guess && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
+            {main.item.lat != null && main.item.lng != null && !riding && (
               <a className="chip" href={mapsUrl(main.item.lat, main.item.lng)} target="_blank" rel="noreferrer">
                 Open in Maps
               </a>
@@ -610,6 +667,11 @@ export function Now() {
         <h1 className="huge">That was the last thing today</h1>
       )}
 
+      {night && !(night.kind === 'ride' && riding) && (
+        <p className="tonight">
+          Tonight: <b>{sleepsIn(night)}</b>
+        </p>
+      )}
       {stuck && near && <Stuck m={stuck} />}
       {soon && <Departure m={nextLeg} />}
       <DueToday />
@@ -630,7 +692,7 @@ export function Now() {
         </a>
       )}
 
-      {night && <Tonight night={night} page={t.day?.type === 'trip' ? t.day.src : undefined} />}
+      {night && <Tonight night={night} page={tonight?.type === 'trip' ? tonight.src : undefined} />}
 
       {later.length > 0 && (
         <section className="block">

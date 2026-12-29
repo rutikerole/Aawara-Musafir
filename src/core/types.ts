@@ -96,6 +96,8 @@ export interface LegOption extends Claim {
   before?: string
   /** This one still saves the day after the first choice is lost, even if the clock says it leaves earlier. */
   rescue?: boolean
+  /** The state it ends in, when that is not where the leg goes. Worked out when the pack is made. */
+  ends?: StateCode
   /** Legs that need no travelling once this option is taken, because it already goes there. */
   covers?: string[]
   warnings?: string[]

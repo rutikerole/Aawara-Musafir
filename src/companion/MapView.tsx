@@ -262,8 +262,13 @@ export function MapView() {
       g.stroke()
     }
 
-    // streets, only where he sleeps
-    if (v.k > 26) for (const s of stops) if (t.pack.streets?.[s.day]) streets(g, t.pack.streets[s.day] as Streets, v, W, H, night, key)
+    // Streets where he sleeps and around the stations he changes at. Only what is on the screen.
+    if (v.k > 26)
+      for (const s of Object.values(t.pack.streets ?? {}) as Streets[]) {
+        const [x, y] = project(...s.at)
+        const r = 2.5 * unitsPerKm(s.at[0])
+        if (Math.abs(x - v.x) < r + W / 2 / v.k && Math.abs(y - v.y) < r + H / 2 / v.k) streets(g, s, v, W, H, night, key)
+      }
 
     // the road
     const road = (s: Seg) => {
@@ -723,7 +728,7 @@ export function MapView() {
   )
 }
 
-/** Real streets around one night's stay, from OpenStreetMap, packed in the trip so they open without signal. */
+/** Real streets around one place, from OpenStreetMap, packed in the trip so they open without signal. */
 function streets(g: CanvasRenderingContext2D, s: Streets, v: View, W: number, H: number, night: boolean, key: string) {
   const [ox, oy] = project(s.at[0], s.at[1])
   if (Math.abs(ox - v.x) * v.k > W + 900 || Math.abs(oy - v.y) * v.k > H + 900) return

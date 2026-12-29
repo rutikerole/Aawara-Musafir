@@ -39,7 +39,11 @@ export function Ways({
   const list = waysOn(t.pack, leg, m.date, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number })
   const day = istDate(t.now)
   const take = async (w: Way) => {
-    await setOps(setOption(t.ops, leg.id, w.option, w.later))
+    try {
+      await setOps(setOption(t.ops, leg.id, w.option, w.later))
+    } catch {
+      return toast('The phone is full, so the change was not saved. Free some space and tap again.')
+    }
     const line = moments(t.pack, buildPlan(t.pack, setOption(t.ops, leg.id, w.option, w.later)))
     const stuck = line.find((x) => x.cannot && x.start > t.now && x.start < t.now + 3 * 86_400_000)
     toast(
@@ -219,7 +223,14 @@ export function Fix() {
   // Worked out once per question, so the list does not reshuffle while he reads it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not reorder the choices
   const list = useMemo(
-    () => repairs(t.pack, t.ops, { lostDays: days, reason: why, at: t.now, missed: missed?.id }, t.tickets),
+    () =>
+      repairs(t.pack, t.ops, { lostDays: days, reason: why, at: t.now, missed: missed?.id }, t.tickets)
+        .map((r) => {
+          const ride = moments(t.pack, r.plan).find((m) => m.leg && !m.cannot && m.start > t.now)
+          // Someone who is ill must not be told to stay put and to catch a train at noon.
+          return { ...r, soon: why !== 'late' && ride && ride.start - t.now < 18 * 3600_000 ? ride : undefined }
+        })
+        .sort((a, b) => Number(Boolean(a.soon)) - Number(Boolean(b.soon))),
     [t.pack, t.ops, days, why, t.today, missed],
   )
   return (
@@ -235,9 +246,14 @@ export function Fix() {
       {list.length === 0 && <p className="lead">There is nothing left to move. You are at the end of the road.</p>}
       {list.map((r, i) => (
         <article key={r.id} className={i === 0 ? 'block repair best' : 'block repair'}>
-          {i === 0 && <p className="kicker">What I would do</p>}
+          {i === 0 && !r.soon && <p className="kicker">What I would do</p>}
           <h2>{r.title}</h2>
           <p>{r.say}</p>
+          {r.soon?.option && (
+            <p className="warn">
+              This still means travelling soon: {plainName(r.soon.option)}, {istTime(r.soon.start)}. Only if you can stand and drink.
+            </p>
+          )}
           <div className="trade">
             <div>
               <b>{r.plan.states.length}</b>

@@ -1123,6 +1123,12 @@ input:not([type="checkbox"]):not([type="file"]) {
 .welcome .stick {
   width: 220px;
 }
+.tonight {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 2px solid var(--rule);
+  border-bottom: 2px solid var(--rule);
+}
 .burnt {
   position: relative;
   width: 100%;

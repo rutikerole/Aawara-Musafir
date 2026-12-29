@@ -29,6 +29,15 @@ const CLS = {
 const out = {}
 const fail = []
 const todo = trip.days.filter((d) => d.stay?.lat != null)
+// He also stands lost in front of stations where he never sleeps. They get keys from 101 on.
+const km = (a, b) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 104)
+const have = todo.map((d) => [d.stay.lat, d.stay.lng])
+for (const l of trip.legs.filter((x) => !x.cutId))
+  for (const p of [l.primary.from, l.primary.to]) {
+    if (p.lat == null || /airport/i.test(p.name) || have.some((h) => km(h, [p.lat, p.lng]) < 0.6)) continue
+    have.push([p.lat, p.lng])
+    todo.push({ day: 100 + have.length, stay: { lat: p.lat, lng: p.lng } })
+  }
 const get = async (at) => {
   const f = `.cache/streets/${at[0].toFixed(4)}_${at[1].toFixed(4)}.json`
   if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'))
@@ -135,5 +144,5 @@ for (const d of todo) {
 fs.mkdirSync('private/plan', { recursive: true })
 fs.writeFileSync('private/plan/streets.json', JSON.stringify(out))
 console.log(
-  `streets for ${Object.keys(out).length} of ${todo.length} nights, ${(JSON.stringify(out).length / 1024).toFixed(0)} KB${fail.length ? `, FAILED days ${fail.join(' ')}` : ''}`,
+  `streets for ${Object.keys(out).length} of ${todo.length} places, ${(JSON.stringify(out).length / 1024).toFixed(0)} KB${fail.length ? `, FAILED days ${fail.join(' ')}` : ''}`,
 )
