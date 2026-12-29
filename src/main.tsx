@@ -8,7 +8,10 @@ import './ui/base.css'
 
 // Two halves that never wait for each other: the world is heavy and only for looking, the companion is for the road.
 const World = lazy(() => import('./world/World')) as ComponentType
-const Companion = lazy(() => import('./companion/App')) as ComponentType
+const companion = () => import('./companion/App')
+const Companion = lazy(companion) as ComponentType
+/** Opened on the road, the companion is fetched before anything is drawn: React would wait a third of a second to show it. */
+let ready: ComponentType | undefined
 const known = new Set(Object.values(STATES).map((s) => s.name.toLowerCase().replace(/[^a-z]+/g, '-')))
 const isWorld = (p: string) => p === '/' || p === '/credits' || (p.startsWith('/walk') && known.has(p.split('/')[2] ?? ''))
 const here = location.pathname
@@ -73,6 +76,7 @@ const thin = performance.now() > 2500
 function Root() {
   const path = usePath()
   const world = isWorld(path)
+  const Go = ready ?? Companion
   useEffect(() => {
     if (!world) return copy()
     const id = setTimeout(copy, thin ? 90_000 : 9000)
@@ -90,7 +94,7 @@ function Root() {
     <Lost world={false} key="go">
       <Suspense fallback={null}>
         <Ready>
-          <Companion />
+          <Go />
         </Ready>
       </Suspense>
     </Lost>
@@ -98,4 +102,12 @@ function Root() {
 }
 
 const el = document.getElementById('root')
-if (el) createRoot(el).render(<Root />)
+const start = () => el && createRoot(el).render(<Root />)
+if (isWorld(here)) start()
+else
+  companion()
+    .then((m) => {
+      ready = m.default
+    })
+    .catch(() => {}) // Then the page tries once more itself, and says so if that fails too.
+    .then(start)

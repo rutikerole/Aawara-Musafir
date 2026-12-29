@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { type BodyReading, readBody } from '../core/body'
 import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
-import { type BodyRow, db, kvGet, kvSet, type MoneyRow, type TicketRow } from '../core/db'
+import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, type TicketRow, tick, whyNot } from '../core/db'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
 import { buildPlan, dayAt, type Focus, focusAt, isOver, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
 import type { TripPack } from '../core/types'
@@ -94,8 +94,9 @@ function useBoat(lost: boolean, onBack: () => void): Boat | null | undefined {
     if (!lost) return
     let on = true
     readBoat().then(async (b) => {
-      if (b && (await climbBack(b))) back.current()
+      // He sees his trip from the second copy at once. Writing it back can take its time.
       if (on) set(b)
+      if (b && (await climbBack(b))) back.current()
     })
     return () => {
       on = false
@@ -171,17 +172,18 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks, beds])
 }
 
-/** Every tap that writes goes through here. If the phone refuses, he is told, and the caller knows. */
-export async function saved(write: () => Promise<unknown>): Promise<boolean> {
+async function told(write: () => Promise<unknown>): Promise<boolean> {
   try {
     await write()
     return true
   } catch (e) {
     console.warn('This phone refused to save.', (e as Error)?.name)
-    toast('NOT SAVED. The phone is full. Delete some videos, then tap again.')
+    toast(whyNot(e))
     return false
   }
 }
+/** Every tap that writes goes through here. If the phone refuses, he is told why, and the caller knows. */
+export const saved = (write: () => Promise<unknown>) => told(() => keep(write))
 /** One decision can be several changes (a lost day and a dropped state), so each decision is remembered whole, or not at all. */
 export const setOps = (ops: PlanOp[]) =>
   saved(() =>
@@ -205,11 +207,17 @@ export const undoOps = () =>
 /** Ticks made while rehearsing are play. They live under another name and go when the rehearsal ends. */
 const ticks = () => (rehearsalOffset() ? 'play.' : '')
 export const toggleCheck = (id: string, on: boolean) =>
-  saved(() => (on ? db.checks.put({ id: ticks() + id, at: now() }) : db.checks.delete(ticks() + id)))
+  rehearsalOffset()
+    ? saved(() => (on ? db.checks.put({ id: ticks() + id, at: now() }) : db.checks.delete(ticks() + id)))
+    : told(() => tick(id, on, now()))
 /** Several ticks that only make sense together. */
 export const tickAll = (ids: string[], on = true) =>
   saved(() =>
-    on ? db.checks.bulkPut(ids.map((id) => ({ id: ticks() + id, at: now() }))) : db.checks.bulkDelete(ids.map((id) => ticks() + id)),
+    db.transaction('rw', db.checks, db.kv, async () => {
+      if (on) await db.checks.bulkPut(ids.map((id) => ({ id: ticks() + id, at: now() })))
+      else if (rehearsalOffset()) await db.checks.bulkDelete(ids.map((id) => ticks() + id))
+      else for (const id of ids) await tick(id, false, now())
+    }),
   )
 export const endPlay = () => db.checks.where('id').startsWith('play.').delete()
 export function useChecks(): ReadonlySet<string> {

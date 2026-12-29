@@ -6,8 +6,11 @@ export async function shrinkPhoto(file: Blob, long = 2200, quality = 0.84): Prom
     const c = document.createElement('canvas')
     c.width = Math.round(bmp.width * k)
     c.height = Math.round(bmp.height * k)
-    c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height)
+    const pen = c.getContext('2d')
+    pen?.drawImage(bmp, 0, 0, c.width, c.height)
     bmp.close()
+    // A phone short of memory gives no pen, and an empty sheet would be kept in place of his picture.
+    if (!pen) return file
     const out = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', quality))
     return out ?? file
   } catch {
