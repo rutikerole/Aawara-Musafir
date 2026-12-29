@@ -5,7 +5,18 @@ import { listsFor } from '../../src/core/checklists'
 import { addDays, istDate, istTime, istToMs } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
 import { dueSay, glance, nextToBook } from '../../src/core/glance'
-import { buildPlan, focusAt, lostTrack, moments, nightAt, nightDate, type PlanOp, setOption, waysOn } from '../../src/core/planner'
+import {
+  buildPlan,
+  focusAt,
+  lostTrack,
+  moments,
+  nightAt,
+  nightDate,
+  type PlanOp,
+  secondPart,
+  setOption,
+  waysOn,
+} from '../../src/core/planner'
 import { dueList, type Have } from '../../src/core/todo'
 import type { TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
@@ -114,7 +125,7 @@ for (const [name, pack] of packs)
       }
     }
     const faults = (ops: PlanOp[], t: number) => {
-      const { focus, night, dues, g } = read(ops, t)
+      const { line, focus, night, dues, g } = read(ops, t)
       const bad: string[] = []
       const rows = [g.ride, g.sleep, g.book, ...(g.todo ? [g.todo] : [])]
       for (const r of rows) {
@@ -123,7 +134,12 @@ for (const [name, pack] of packs)
       }
       if (g.leg && g.leg.start <= t) bad.push('the next ride has left')
       if (g.leg?.cannot) bad.push('the next ride cannot be caught')
-      if (g.leg && !g.leg.guess && !g.ride.big.includes(istTime(g.leg.start))) bad.push('the next ride has no time')
+      // Between two trains of one journey, the second train is the next ride: its hour, and the place it leaves from.
+      const part = secondPart(line, t)
+      if (part && (!focus.stuck || part.m.n < focus.stuck.n)) {
+        if (part.m.option?.onward?.dep && !g.ride.big.includes(istTime(part.leaves))) bad.push('the second train has no time')
+        if (!g.ride.small.includes(part.from)) bad.push('the second train has no place')
+      } else if (g.leg && !g.leg.guess && !g.ride.big.includes(istTime(g.leg.start))) bad.push('the next ride has no time')
       // Nobody boards somewhere he is not: with a clash before it, that ride is not the answer.
       if (focus.stuck && g.leg && g.leg.n > focus.stuck.n) bad.push('a ride behind a clash')
       if (g.ticket && g.ticket.departs <= t) bad.push('books what has left')

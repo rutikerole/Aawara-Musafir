@@ -84,6 +84,8 @@ export interface LegOption extends Claim {
    */
   onward?: {
     to?: { name: string; lat: number; lng: number }
+    /** Where the second one leaves, when that is another building than where he gets off. */
+    from?: string
     arr?: string
     arrDayOffset?: number
     dep?: string

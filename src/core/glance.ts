@@ -1,7 +1,7 @@
 import type { BookingView } from './bookings'
 import { daysBetween, duration, istDate, istTime, prettyDate } from './clock'
 import { inr } from './money'
-import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, sleepsIn, throughTo } from './planner'
+import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, secondPart, sleepsIn, throughTo } from './planner'
 import type { Due } from './todo'
 import type { TripPack } from './types'
 
@@ -102,13 +102,30 @@ export function glance(t: {
   const leg = line.find((m) => m.leg && !goesOn.has(m) && !m.cannot && m.start > now && !done.has(m.key) && (!stuck || m.n < stuck.n))
   const ticket = leg && t.bookings.find((b) => b.leg.id === leg.leg?.id)
 
+  // In the middle of a journey of two parts, the second part is what he must not miss.
+  const part = secondPart(line, now)
   let ride: Row
-  if (leg?.leg && leg.option) {
+  if (part && (!stuck || part.m.n < stuck.n)) {
+    const on = istDate(part.leaves)
+    const day = on === today ? '' : `${cap(dayWord(on, today))}, `
+    const known = part.m.option?.onward?.dep
+    const by = part.leaves - (part.m.option?.mode === 'flight' && /airport/i.test(part.spot.name) ? 2 * HOUR : HOUR / 2)
+    ride = {
+      big: cap(`${day}${known ? `${istTime(part.leaves)}, ` : ''}on to ${part.to}`),
+      small: `${known ? (by <= now ? `Be at ${part.from} now.` : `From ${part.from}. Be there by ${istTime(by)}.`) : `From ${part.from}. Ask there when it leaves.`} It is a second ticket.`,
+      tone: by - now < HOUR ? 'now' : 'plain',
+    }
+  } else if (leg?.leg && leg.option) {
     const o = leg.option
     const on = istDate(leg.start)
     const day = on === today ? '' : `${cap(dayWord(on, today))}, `
     const last = throughTo(leg)
-    const goal = last.leg && last.option && last.option !== last.leg.primary ? landing(last.leg, last.option).name : last.leg?.to
+    const over = leg.change?.leaves && istDate(leg.change.leaves) !== istDate(leg.change.at)
+    const goal = over
+      ? leg.change?.spot.name
+      : last.leg && last.option && last.option !== last.leg.primary
+        ? landing(last.leg, last.option).name
+        : last.leg?.to
     const by = byWhen(line, leg)
     const have =
       ticket?.status === 'booked' || ticket?.status === 'not-needed'
@@ -136,6 +153,8 @@ export function glance(t: {
     }
   else ride = { big: 'No more journeys', small: 'After this one the road is done.', tone: 'ok' }
 
+  // A second train early in the morning: the hour to get up belongs beside the bed.
+  const wake = part?.night && part.leaves - now > HOUR && Number(istTime(part.leaves).slice(0, 2)) < 10 ? istTime(part.leaves - HOUR) : ''
   let sleep: Row
   if (lost) sleep = { big: 'I do not know', small: 'First say where you are.', tone: 'now' }
   else if (!night) sleep = { big: 'I do not know', small: 'Look for a room near the station before dark.', tone: 'now' }
@@ -165,9 +184,10 @@ export function glance(t: {
             ? (stay?.area ?? '')
             : stay
               ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
-              : 'No bed was planned here. Take one before dark.',
+              : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 ? 'Take one now.' : 'Take one before dark.'}`,
       tone: mine ? 'ok' : 'plain',
     }
+    if (wake) sleep.small += ` Alarm at ${wake}.`
   }
 
   const next = nextToBook(t.bookings, now, new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : []))))
@@ -179,7 +199,7 @@ export function glance(t: {
     const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep ? istTime(b.departs) : 'time not known'}.`
     const tatkal = opens && `Tatkal opens ${istDate(opens) === today ? '' : `${dayWord(istDate(opens), today)}, `}${istTime(opens)}`
     book = {
-      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : b.option.name} to ${b.option === b.leg.primary ? b.leg.to : landing(b.leg, b.option).name}`,
+      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : b.option.name} to ${b.option === b.leg.primary ? b.leg.to : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
       small:
         b.status === 'waitlisted'
           ? `Waitlisted. ${goes}`

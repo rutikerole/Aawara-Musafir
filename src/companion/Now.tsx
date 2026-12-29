@@ -18,6 +18,7 @@ import {
   notesOn,
   optionName,
   plainName,
+  secondPart,
   setTimes,
   stateAt,
   throughTo,
@@ -649,6 +650,7 @@ export function Now() {
   const near = stuck && stuck.start - t.now < 48 * 3600_000
   const change = moving && current?.change ? current.change : null
   const before = change && t.now < change.at
+  const onto = secondPart(t.line, t.now)
   const between = change && !before && t.now < (change.leaves ?? change.at + 3 * 3600_000)
   const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
   const hour = Number(istTime(t.now).slice(0, 2))
@@ -692,11 +694,23 @@ export function Now() {
     head = (
       <>
         <p className="when">
-          {current ? 'Now' : main.guess ? 'Time not known yet' : `In ${duration(main.start - t.now)}, at ${istTime(main.start)}`}
+          {onto && t.now >= onto.leaves - 75 * 60_000
+            ? `In ${duration(onto.leaves - t.now)}`
+            : current
+              ? 'Now'
+              : main.guess
+                ? 'Time not known yet'
+                : `In ${duration(main.start - t.now)}, at ${istTime(main.start)}`}
         </p>
         <h1 className="huge">
           {between
-            ? `Change in ${change.spot.name}`
+            ? onto && t.now >= onto.leaves - 75 * 60_000
+              ? `On to ${onto.to} at ${istTime(onto.leaves)}`
+              : onto?.night
+                ? late
+                  ? `Sleep. Alarm at ${istTime(onto.leaves - 3600_000)}.`
+                  : `Take a room in ${change.spot.name}`
+                : `Change in ${change.spot.name}`
             : moving && current && t.now > current.start + 10 * 60_000
               ? `On the way to ${before ? change.spot.name : goalOf(ends ?? current)}`
               : title}

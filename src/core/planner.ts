@@ -199,7 +199,7 @@ export interface Moment {
   /** Nobody publishes its time. `start` and `end` are only there to keep the order, and must never be shown. */
   guess?: boolean
   /** He gets off here on the way and takes something else. `leaves` is null if that goes when it goes. */
-  change?: { at: number; leaves: number | null; spot: Spot; say?: string }
+  change?: { at: number; leaves: number | null; spot: Spot; from?: string; say?: string }
   /**
    * This one cannot be taken any more. time: he arrives too late. place: he is in another town.
    * dark: too late in the day for that road. dead: it does not run that day, and `say` tells why.
@@ -372,6 +372,7 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
           at,
           leaves: leaves2,
           spot: option.to,
+          from: via.from,
           say: via.say,
         }
       }
@@ -594,11 +595,32 @@ export function stateAt(list: Moment[], at: number, done?: ReadonlySet<string>):
     if (m.start > at) break
     if (m.n >= stop || (m.cannot && !done?.has(m.key))) continue
     if (m.item.state && !m.cannot) s = m.item.state
-    if (m.leg && at >= (m.start + m.end) / 2) s = (m.cannot ? undefined : m.option?.ends) ?? m.leg.states.at(-1) ?? s
+    // Half-way there he is in the next state. With a change on the way, the first half begins where the second train does.
+    const off = m.change ? (m.change.leaves ?? m.change.at) : m.start
+    if (m.leg && at >= (off + m.end) / 2) s = (m.cannot ? undefined : m.option?.ends) ?? m.leg.states.at(-1) ?? s
   }
   return s ?? list.find((m) => m.item.state)?.item.state
 }
 
+/** He is on a journey of two parts, and the second one still has to leave: from there, at that hour. It is what comes next for him. */
+export function secondPart(
+  list: Moment[],
+  at: number,
+): { m: Moment; spot: Spot; from: string; at: number; leaves: number; night: boolean; to: string } | undefined {
+  for (const m of list) {
+    const c = m.change
+    if (!c?.leaves || m.cannot || !m.leg || !m.option || m.start > at || at >= c.leaves) continue
+    return {
+      m,
+      spot: c.spot,
+      from: c.from ?? c.spot.name,
+      at: c.at,
+      leaves: c.leaves,
+      night: istDate(c.leaves) !== istDate(c.at),
+      to: landing(m.leg, m.option).name,
+    }
+  }
+}
 /** The leg he means when he says "it broke": the one he is on or has just missed, and the one after it. */
 export function legsInHand(list: Moment[], at: number, done: ReadonlySet<string>): { gone?: Moment; next?: Moment } {
   const legs = list.filter((m) => m.leg && !m.cannot && !done.has(m.key))
@@ -692,8 +714,9 @@ export function choices(
     return { ...w, breaks, weak: w.leaves === null && w.o.confidence === 'unverified' }
   })
   const worth = (c: Choice) => (c.breaks ? 100 : 0) + 10 * (c.o.loses?.length ?? 0) + (c.weak ? 1 : 0)
-  // Sorting keeps the order of time where the worth is the same.
-  return list.sort((a, b) => worth(a) - worth(b))
+  // Missed: what leaves first stands first. Still ahead: there is time, so the order I wrote down before the trip counts.
+  const early = m.start > after && !m.cannot
+  return list.sort((a, b) => worth(a) - worth(b) || (early ? a.later - b.later || a.option - b.option : 0))
 }
 /** Leaves before the first choice does: a different plan for the day, not a rescue. */
 export function isEarlier(leg: Leg, o: LegOption): boolean {
