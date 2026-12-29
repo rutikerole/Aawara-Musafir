@@ -31,7 +31,7 @@ export function FileCard({ id, onRemove }: { id: string; onRemove?: () => void }
           <img src={f.url} alt={f.name ?? 'Attached picture'} />
         </a>
       ) : (
-        <a className="btn wide" href={f.url} target="_blank" rel="noreferrer">
+        <a className="btn wide" href={f.url} download={f.name} target="_blank" rel="noreferrer">
           Open {f.name}
         </a>
       )}

@@ -2,7 +2,7 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { INDIA, ISLANDS, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
 import { istToMs, prettyDate } from '../core/clock'
-import { arrival, departure, legsOn, optionOf } from '../core/planner'
+import { arrival, departure, legsOn, optionOf, sits } from '../core/planner'
 import type { StateCode, Streets, TripDay } from '../core/types'
 import { toast } from '../ui/kit'
 import { link } from '../ui/router'
@@ -99,11 +99,12 @@ export function MapView() {
         const [x, y] = project(i.lat, i.lng)
         spots.push({ x, y, at: [i.lat, i.lng], text: i.text, place: i.place || i.text, kind: i.kind })
       }
-      for (const leg of legsOn(t.pack, s)) {
+      for (const leg of legsOn(t.pack, s, t.plan)) {
         const o = optionOf(leg, t.plan)
+        const on = sits(t.plan, d, leg)
         if (o.from.lat == null || o.from.lng == null || o.to.lat == null || o.to.lng == null) continue
-        const go = departure(o, d.date) ?? istToMs(d.date, '12:00')
-        const end = arrival(o, d.date) ?? go + 3 * 36e5
+        const go = departure(o, on) ?? istToMs(on, '12:00')
+        const end = arrival(o, on) ?? go + 3 * 36e5
         segs.push({
           a: project(o.from.lat, o.from.lng),
           b: project(o.to.lat, o.to.lng),

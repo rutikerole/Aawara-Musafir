@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import { STATES } from '../atlas/states'
-import { duration, istTime, prettyDate } from '../core/clock'
-import { beThereBy, departure, type Moment } from '../core/planner'
-import type { LegOption, Stay, TripDay } from '../core/types'
+import { duration, istDate, istTime, prettyDate } from '../core/clock'
+import { beThereBy, type Moment, optionName } from '../core/planner'
+import type { Stay, TripDay } from '../core/types'
 import { Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
-import { Broke } from './Fix'
+import { Broke, Ways } from './Fix'
 import { toggleCheck, useChecks, useTrip } from './store'
 
-/** Trains and flights are known by their number. A bus code only matters on the booking page, so it goes last. */
-export const optionName = (o: LegOption) =>
-  !o.number ? o.name : o.mode === 'train' || o.mode === 'flight' ? `${o.number} ${o.name}` : `${o.name} (${o.number})`
 export const mapsUrl = (lat: number, lng: number, q?: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q ?? `${lat},${lng}`)}`
 
@@ -70,17 +67,29 @@ export function StayCard({ stay, day, title }: { stay: Stay; day: TripDay; title
   )
 }
 
+/** The ticket for a train, from the day before until long after it should have arrived. */
+function TicketStrip({ legId }: { legId?: string }) {
+  const b = useTrip().bookings.find((x) => x.leg.id === legId)
+  if (!b) return null
+  const have = b.status === 'booked' || b.status === 'waitlisted'
+  return (
+    <a {...link(`/tickets/${b.leg.id}`)} className={`strip s-${b.urgency}`}>
+      <b>{have ? (b.ticket?.files.length ? 'Show my ticket' : b.say) : b.urgency === 'missed' ? 'No ticket saved here' : b.say}</b>
+      {have && (b.ticket?.pnr || b.ticket?.note) && <span>{[b.ticket.pnr, b.ticket.note].filter(Boolean).join(' · ')}</span>}
+    </a>
+  )
+}
+
 function Departure({ m }: { m: Moment }) {
-  const { now, pack, bookings } = useTrip()
+  const { now, pack } = useTrip()
   const o = m.option
   const by = beThereBy(m)
   if (!o || by === null) return null
-  const b = bookings.find((x) => x.leg.id === m.leg?.id)
   const left = by - now
-  const gone = now > (departure(o, m.date) ?? m.start)
+  const late = m.delay ? `${duration(m.delay * 60_000)} late` : null
   return (
-    <section className="block dep" data-hurry={left < 45 * 60_000 && !gone}>
-      <Matchstick left={gone ? 0 : left / (6 * 3600_000)} label={gone ? 'It has left' : `${duration(left)} until you must be there`} />
+    <section className="block dep" data-hurry={left < 45 * 60_000}>
+      <Matchstick left={left / (6 * 3600_000)} label={left > 0 ? `${duration(left)} until you must be there` : 'Be on the platform now'} />
       <div className="dep-times">
         <div>
           <small>Be there by</small>
@@ -88,28 +97,28 @@ function Departure({ m }: { m: Moment }) {
         </div>
         <div>
           <small>Leaves</small>
-          <b>{o.dep}</b>
+          <b>{istTime(m.start)}</b>
         </div>
         <div>
           <small>Arrives</small>
           <b>
-            {o.arr ?? '?'}
-            {o.arrDayOffset ? <sup>+{o.arrDayOffset}</sup> : null}
+            {o.arr || m.delay ? istTime(m.end) : '?'}
+            {istDate(m.end) !== istDate(m.start) ? <sup>+1</sup> : null}
           </b>
         </div>
       </div>
-      <p className="big">{optionName(o)}</p>
+      <p className="big">
+        {optionName(o)}
+        {istDate(m.start) !== istDate(now) && `, ${prettyDate(istDate(m.start))}`}
+      </p>
+      {late && <p className="warn">{late}, as you told me. Check again before you leave.</p>}
       <p>
         {o.from.name}
         {o.from.code ? ` (${o.from.code})` : ''} to {o.to.name}
         {o.to.code ? ` (${o.to.code})` : ''}
       </p>
+      <TicketStrip legId={m.leg?.id} />
       <p className="row wrap">
-        {b && (
-          <a {...link(`/tickets/${b.leg.id}`)} className={`chip s-${b.urgency}`}>
-            {b.say}
-          </a>
-        )}
         <Trust claim={o} sources={pack.sources} what={optionName(o)} />
       </p>
       {o.warnings?.map((w) => (
@@ -117,6 +126,29 @@ function Departure({ m }: { m: Moment }) {
           {w}
         </p>
       ))}
+    </section>
+  )
+}
+
+/** The next train is out of reach. Until he settles that, the app must not pretend the rest of the day is true. */
+function Stuck({ m }: { m: Moment }) {
+  if (!m.cannot || !m.leg || !m.option) return null
+  const { arrives, from } = m.cannot
+  return (
+    <section className="block stuck">
+      <h2>You cannot catch the {istTime(m.start)}</h2>
+      <p>
+        You reach {from.to} at <b>{istTime(arrives)}</b>. {optionName(m.option)} to {m.leg.to} leaves at {istTime(m.start)}
+        {istDate(arrives) !== istDate(m.start) && ` on ${prettyDate(istDate(m.start))}`}.
+      </p>
+      <h3>What still goes</h3>
+      <Ways m={m} after={arrives + 30 * 60_000} />
+      <a {...link(`/fix?why=late&leg=${m.leg.id}`)} className="btn wide">
+        I will be a day late
+      </a>
+      <button type="button" className="btn wide" onClick={() => toggleCheck(`do.${m.key}`, true)}>
+        I got to {m.leg.to} another way
+      </button>
     </section>
   )
 }
@@ -216,11 +248,9 @@ export function Now() {
   const [broke, setBroke] = useState(false)
   if (t.phase === 'before') return <Before />
   if (t.phase === 'after') return <After />
-  const { current, next, later } = t.focus
+  const { current, next, later, stuck } = t.focus
   const main = current ?? next
-  const nextLeg =
-    [current, next, ...later].find((m) => m?.leg && m.option?.dep && m.start > t.now) ??
-    t.line.find((m) => m.leg && m.start > t.now && !t.done.has(m.key))
+  const nextLeg = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && !t.done.has(m.key) && (!stuck || m.start < stuck.start))
   const day = t.day?.type === 'trip' ? t.day.src : main?.day
   const moving = Boolean(current?.leg)
   const code = day?.states.at(-1)
@@ -234,7 +264,9 @@ export function Now() {
           </span>
         )}
       </p>
-      {t.day?.type === 'free' && !current ? (
+      {!main && stuck ? (
+        <h1 className="huge">Stop here for a moment</h1>
+      ) : t.day?.type === 'free' && !current && !(next?.leg && istDate(next.start) === t.today) ? (
         <>
           <h1 className="huge">Rest day</h1>
           <p className="lead">Nothing to catch today. Sleep, wash your clothes, call home.</p>
@@ -249,9 +281,11 @@ export function Now() {
               <Walker walking size={54} />
               <p>
                 There in <b>{duration(current.end - t.now)}</b>, around {istTime(current.end)}
+                {current.delay ? `, ${duration(current.delay * 60_000)} late` : ''}
               </p>
             </div>
           )}
+          {moving && <TicketStrip legId={current?.leg?.id} />}
           <p className="row wrap">
             {!main.item.choice && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
             {main.item.lat != null && main.item.lng != null && (
@@ -265,7 +299,8 @@ export function Now() {
         <h1 className="huge">That was the last thing today</h1>
       )}
 
-      {nextLeg && nextLeg !== (moving ? current : null) && <Departure m={nextLeg} />}
+      {stuck && <Stuck m={stuck} />}
+      {nextLeg && <Departure m={nextLeg} />}
 
       {(t.body.pace === 'stop' || t.body.pace === 'easy') && (
         <a {...link('/body')} className={`block nudge p-${t.body.pace}`}>
@@ -274,7 +309,15 @@ export function Now() {
         </a>
       )}
 
-      {day?.stay && <StayCard stay={day.stay} day={day} title="Tonight" />}
+      {day?.stay && stuck && stuck.day.day <= day.day ? (
+        <section className="block">
+          <h3>Tonight</h3>
+          <p className="big">You may not reach {day.stay.area}</p>
+          <p>If you have a room there, ring them now: many keep it if you call. Then look for a bed near {stuck.leg?.from}.</p>
+        </section>
+      ) : (
+        day?.stay && <StayCard stay={day.stay} day={day} title="Tonight" />
+      )}
 
       {later.length > 0 && (
         <section className="block">
@@ -311,7 +354,7 @@ export function Now() {
           It broke
         </button>
       </div>
-      {broke && <Broke moment={nextLeg ?? main} onClose={() => setBroke(false)} onDay={(r) => go(`/fix?why=${r}`)} />}
+      {broke && <Broke onClose={() => setBroke(false)} onDay={(r, leg) => go(`/fix?why=${r}${leg ? `&leg=${leg}` : ''}`)} />}
     </main>
   )
 }

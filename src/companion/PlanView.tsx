@@ -1,15 +1,16 @@
 import { STATES } from '../atlas/states'
-import { istToMs, prettyDate } from '../core/clock'
-import { fogHit, leaves, legsOn, optionOf, problemsIn } from '../core/planner'
+import { addDays, istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { fogHit, isEarlier, leaves, legsOn, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
 import type { Advisory, Leg, LegOption, StateCode } from '../core/types'
 import { Top, Trust, toast } from '../ui/kit'
 import { link } from '../ui/router'
-import { optionName, StayCard } from './Now'
+import { Ways } from './Fix'
+import { StayCard } from './Now'
 import { setOps, undoOps, useTrip } from './store'
 
 export function PlanView() {
   const t = useTrip()
-  const problems = problemsIn(t.pack, t.plan, t.tickets)
+  const problems = problemsIn(t.pack, t.plan, t.tickets).filter((p) => p.date >= addDays(t.today, -2))
   return (
     <main className="page">
       <Top title="The road" />
@@ -27,17 +28,47 @@ export function PlanView() {
               First plan
             </button>
           </div>
-          {problems.length > 0 && (
-            <details>
-              <summary>{problems.length} things to fix</summary>
-              <ul>
-                {problems.map((p) => (
-                  <li key={p.text + p.date}>{p.text}</li>
-                ))}
-              </ul>
-            </details>
-          )}
         </div>
+      )}
+      {problems.length > 0 && (
+        <section className="block stuck">
+          <h2>{problems.length === 1 ? 'One thing to fix' : `${problems.length} things to fix`}</h2>
+          {problems.map((p) => {
+            const m = p.ways && t.line.find((x) => x.leg?.id === p.legId)
+            return (
+              <div key={p.text + p.date} className="mend">
+                <p>
+                  {p.text}
+                  {p.fix && ` ${p.fix.label} does.`}
+                </p>
+                {p.fix && p.legId && (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      setOps(setOption(t.ops, p.legId as string, p.fix?.option ?? 0, t.plan.later[p.legId as string] ?? 0)).then(() =>
+                        toast('Changed'),
+                      )
+                    }
+                  >
+                    Take {p.fix.label}
+                  </button>
+                )}
+                {m?.cannot && (
+                  <details>
+                    <summary>What still goes</summary>
+                    <Ways m={m} after={m.cannot.arrives + 30 * 60_000} />
+                  </details>
+                )}
+                {!p.ways && !p.fix && p.legId && (
+                  <a {...link(`/tickets/${p.legId}`)} className="btn">
+                    Open the ticket
+                  </a>
+                )}
+              </div>
+            )
+          })}
+        </section>
       )}
       <ol className="road">
         {t.plan.days.map((d, i) => {
@@ -89,9 +120,11 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
   const { pack } = useTrip()
   const goes = leaves(o, date)
   const fog = fogHit(pack.fog, o, goes, leaves(o, leg.date))
+  const early = o !== leg.primary && isEarlier(leg, o)
   return (
     <div className={first ? 'option first' : 'option'}>
       <b>{optionName(o)}</b>
+      {early && <span className="early">Leaves before the first choice. Pick it in advance; it is no rescue.</span>}
       <span>
         {goes !== date && `${prettyDate(goes)}, `}
         {o.dep ?? 'time ?'} {o.from.name} → {o.arr ?? 'time ?'}
@@ -146,7 +179,9 @@ export function DayView({ n }: { n: number }) {
       </main>
     )
   const date = pd?.date ?? day.date
-  const legs = legsOn(t.pack, day)
+  const legs = legsOn(t.pack, day, t.plan)
+  // What this day really looks like now, after late trains and changed ones.
+  const real = new Map(t.line.filter((m) => m.day.day === day.day).map((m) => [m.key, m]))
   // Only what touches the ground he crosses today. A festival in Kerala is no use to someone in Arunachal.
   const crossed = new Set<string>([...day.states, ...legs.flatMap((l) => l.states)])
   const notes = t.pack.calendar.filter((c) => c.date === date && (!c.states?.length || c.states.some((s) => crossed.has(s))))
@@ -189,18 +224,23 @@ export function DayView({ n }: { n: number }) {
       <ol className="line full">
         {day.timeline.map((x, i) => {
           const leg = legs.find((l) => l.id === x.legId)
-          const past = istToMs(date, x.at) + (x.mins ?? 30) * 60_000 < t.now
+          const m = real.get(`${day.day}.${i}`)
+          const off = Boolean(pd) && !m
+          const past = (m ? m.end : istToMs(date, x.at) + (x.mins ?? 30) * 60_000) < t.now
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: a day's timeline never reorders
-            <li key={i} className={`k-${x.kind} ${past ? 'past' : ''}`}>
-              <time>{x.at}</time>
+            <li key={i} className={`k-${x.kind} ${past ? 'past' : ''} ${off ? 'off' : ''}`}>
+              <time>{m ? istTime(m.start) : x.at}</time>
               <div>
-                <span>{x.text}</span>
+                <span>{m?.item.text ?? x.text}</span>
+                {off && <small>No time for this any more</small>}
+                {m && istDate(m.start) !== date && <small>On {prettyDate(istDate(m.start))}</small>}
+                {m?.cannot && <small className="warn">You cannot catch this one. Open Now to choose another.</small>}
                 {x.place && <small>{x.place}</small>}
                 {!x.choice && (x.confidence !== 'verified' || x.sourceIds?.length) ? (
                   <Trust claim={x} sources={t.pack.sources} what={x.text} />
                 ) : null}
-                {leg && <OptionCard o={optionOf(leg, t.plan)} leg={leg} date={date} first />}
+                {leg && <OptionCard o={optionOf(leg, t.plan)} leg={leg} date={pd?.type === 'trip' ? sits(t.plan, pd, leg) : date} first />}
               </div>
             </li>
           )

@@ -1,6 +1,7 @@
-import { addDays, daysBetween, istToMs, prettyDate } from './clock'
+import { addDays, istToMs, prettyDate } from './clock'
 import type { TicketRow, TicketStatus } from './db'
-import { departure, leaves, legOf, legsOn, moments, optionOf, originOffset, type Plan, type PlanDay } from './planner'
+import { arrival, departure, leaves, legOf, legsOn, moments, originOffset, type Plan, type PlanDay, sits as sitsOn } from './planner'
+import { ticketOf } from './tickets'
 import type { Leg, LegOption, TripPack } from './types'
 
 /**
@@ -19,10 +20,15 @@ export interface BookingView {
   option: LegOption
   optionIndex: number
   date: string
+  /** The date this leg is travelled on, before any "same train tomorrow" of a single option. */
+  sits: string
   status: TicketStatus
   ticket?: TicketRow
+  /** Tickets still held for other trains on this leg. They have to be cancelled, or they were the right ones all along. */
+  others: TicketRow[]
   opens: number | null
   departs: number
+  arrives: number
   urgency: Urgency
   say: string
 }
@@ -32,16 +38,23 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
   const out: BookingView[] = []
   for (const d of plan.days as PlanDay[]) {
     if (d.type !== 'trip') continue
-    for (const leg of legsOn(pack, d.src)) {
-      const ticket = tickets.find((t) => t.legId === leg.id)
-      const optionIndex = ticket && ticket.status !== 'to-book' ? ticket.option : (plan.options[leg.id] ?? 0)
-      const option = optionIndex === 0 ? leg.primary : (leg.planB[optionIndex - 1] ?? optionOf(leg, plan))
-      const sits = addDays(d.date, daysBetween(d.src.date, leg.date))
+    for (const leg of legsOn(pack, d.src, plan)) {
+      // The plan alone says which train it is. A ticket for another one is shown as exactly that.
+      const optionIndex = leg.planB[(plan.options[leg.id] ?? 0) - 1] ? (plan.options[leg.id] ?? 0) : 0
+      const option = leg.planB[optionIndex - 1] ?? leg.primary
+      const ticket = ticketOf(tickets, leg.id, optionIndex)
+      const others = [...new Set(tickets.filter((t) => t.legId === leg.id && t.option !== optionIndex).map((t) => t.option))]
+        .flatMap((i) => ticketOf(tickets, leg.id, i) ?? [])
+        .filter((t) => t.status === 'booked' || t.status === 'waitlisted')
+      const sits = sitsOn(plan, d, leg)
       const date = leaves(option, sits)
       const planned = leaves(option, leg.date)
-      const departs = departure(option, sits) ?? istToMs(date, '09:00')
+      const late = plan.delays[leg.id]
+      const own = departure(option, sits) ?? istToMs(date, '09:00')
+      const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
+      const arrives = (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
-      const status = ticket?.status ?? 'to-book'
+      const status = ticket && ticket.status !== 'cancelled' ? ticket.status : 'to-book'
       let urgency: Urgency
       let say: string
       if (status === 'booked' || status === 'not-needed') [urgency, say] = ['done', status === 'booked' ? 'Booked' : 'No ticket needed']
@@ -63,7 +76,7 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
           departs - at < 4 * DAY || opens !== null ? 'now' : 'soon',
           opens !== null ? 'Tatkal is open now' : 'You can book this now',
         ]
-      out.push({ leg, option, optionIndex, date, status, ticket, opens, departs, urgency, say })
+      out.push({ leg, option, optionIndex, date, sits, status, ticket, others, opens, departs, arrives, urgency, say })
     }
   }
   return out
@@ -123,7 +136,7 @@ export function calendarFile(pack: TripPack, plan: Plan, tickets: TicketRow[], a
       )
   }
   for (const m of moments(pack, plan)) {
-    if (m.start < at) continue
+    if (m.start < at || m.cannot) continue
     const leg = legOf(pack, m.item.legId)
     if (leg && m.option?.dep) {
       const lead = m.option.mode === 'flight' ? 180 : 90

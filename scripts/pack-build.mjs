@@ -78,6 +78,19 @@ for (const f of mine.optionFixes ?? []) {
   if (o) Object.assign(o, f.set)
   else bad(`fix for ${f.leg} ${f.name ?? f.number} matches nothing`)
 }
+for (const f of mine.legFixes ?? []) {
+  const o = [legs.find((l) => l.id === f.leg)]
+    .flatMap((l) => (l ? [l.primary, ...l.planB] : []))
+    .find((x) => (f.number ? x.number === f.number : f.mode ? x.mode === f.mode : x.name === f.name))
+  if (o) Object.assign(o, f.set)
+  else bad(`second look at ${f.leg} ${f.name ?? f.number ?? f.mode} matches nothing`)
+}
+for (const [id, t] of Object.entries(mine.legBreaks ?? {})) legs.find((l) => l.id === id).ifItBreaks = t
+for (const [id, order] of Object.entries(mine.firstB ?? {})) {
+  const l = legs.find((x) => x.id === id)
+  const at = (o) => order.findIndex((k) => k === o.number || k === o.name) + 1 || 99
+  l.planB.sort((a, b) => at(a) - at(b))
+}
 // Trains open for booking 60 days ahead, so every train here is already on sale.
 for (const l of legs) for (const o of [l.primary, ...l.planB]) if (o.mode === 'train' && /IRCTC/.test(o.book.where)) o.book.openNow = true
 for (const p of rules?.permits ?? []) {
@@ -224,6 +237,11 @@ const pack = {
 }
 const streets = read('private/plan/streets.json')
 if (streets) pack.streets = streets
+{
+  const line = moments(pack, buildPlan(pack, []))
+  for (const m of line) if (m.cannot) bad(`${m.leg.id} cannot be caught after ${m.cannot.from.id}`)
+  for (const l of legs.filter((x) => !x.cutId)) if (!line.some((m) => m.leg?.id === l.id)) bad(`leg ${l.id} is not on any day`)
+}
 const table = []
 const detail = []
 if (days.length) {
@@ -272,7 +290,7 @@ if (days.length) {
   const look = (x, at) => {
     if (typeof x === 'string') shop.test(x) && bad(`${at} talks shop: "${x.match(shop)[0]}" in "${x.slice(0, 80)}"`)
     else if (x && typeof x === 'object')
-      for (const [k, v] of Object.entries(x)) if (!/^(id|legId|sourceIds|url|cutId)$/.test(k)) look(v, `${at}.${k}`)
+      for (const [k, v] of Object.entries(x)) if (!/^(id|legId|sourceIds|url|cutId|covers)$/.test(k)) look(v, `${at}.${k}`)
   }
   for (const k of ['days', 'legs', 'cuts', 'permits', 'advisories', 'calendar', 'problems', 'couldNotVerify', 'todo', 'verdict'])
     look(pack[k], k)
@@ -287,9 +305,10 @@ if (days.length) {
       const keeps = all.find((r) => !r.daysLate)
       if (!keeps) bad(`losing day ${n} leaves no way to be home on time`)
       for (const r of all.filter((r) => !r.daysLate).slice(0, 1))
-        for (const p of r.problems) detail.push(`  day ${n} lost, ${r.id}: ${p.text}${p.fix ? ` -> ${p.fix.label}` : ' -> NO ANSWER'}`)
+        for (const p of r.problems)
+          detail.push(`  day ${n} lost, ${r.id}: ${p.text}${p.fix ? ` -> ${p.fix.label}` : p.soft ? '' : ' -> NO ANSWER'}`)
       table.push(
-        `  day ${String(n).padStart(2)}: ${best?.title}. Loses ${best?.loses.join(' ') || 'nothing'}, ${best?.daysLate} days late, ${best?.problems.length} to fix (${best?.problems.filter((p) => !p.fix).length} without an answer). On time: ${keeps?.title ?? 'none'}`,
+        `  day ${String(n).padStart(2)}: ${best?.title}. Loses ${best?.loses.join(' ') || 'nothing'}, ${best?.daysLate} days late, ${best?.problems.length} to fix (${best?.problems.filter((p) => !p.fix && !p.soft).length} without an answer). On time: ${keeps?.title ?? 'none'}`,
       )
     }
   const at = Date.now()

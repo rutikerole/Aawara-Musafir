@@ -1,11 +1,10 @@
 import { STATES } from '../atlas/states'
 import { istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { beThereBy, departure, legsOn, optionOf } from '../core/planner'
+import { beThereBy, departure, legsOn, optionName, optionOf, sits } from '../core/planner'
 import type { Leg, LegOption } from '../core/types'
 import { Top } from '../ui/kit'
 import { HELP } from './Help'
-import { optionName } from './Now'
 import { useLive, useTrip } from './store'
 
 /** Someone who has just missed a train needs the next one, not an earlier one. If only an earlier one exists, the card says so. */
@@ -14,7 +13,7 @@ function backup(l: Leg, main: LegOption, date: string): { o: LegOption; early: b
   const rest = l.planB.filter((o) => o !== main && o.confidence !== 'unverified')
   const later = rest.find((o) => {
     const at = departure(o, date)
-    return !at || !go || at > go
+    return o.rescue || !at || !go || at > go
   })
   const o = later ?? rest[0]
   return o ? { o, early: !later } : null
@@ -72,7 +71,7 @@ export function Paper() {
                     <td colSpan={4}>Rest</td>
                   </tr>
                 )
-              const legs = legsOn(t.pack, d.src)
+              const legs = legsOn(t.pack, d.src, t.plan)
               return (
                 <tr key={d.date}>
                   <td>
@@ -122,7 +121,7 @@ export function Paper() {
                   </td>
                   <td>
                     {legs.map((l) => {
-                      const b = backup(l, optionOf(l, t.plan), l.date)
+                      const b = backup(l, optionOf(l, t.plan), sits(t.plan, d, l))
                       if (!b) return null
                       return (
                         <div key={l.id}>

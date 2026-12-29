@@ -78,6 +78,10 @@ export interface LegOption extends Claim {
   book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null; openNow?: boolean }
   fog?: { status: 'not-listed' | 'cancelled' | 'partly-cancelled' | 'unknown' | 'n/a'; note?: string | null } | null
   seatsSeen?: string | null
+  /** This one still saves the day after the first choice is lost, even if the clock says it leaves earlier. */
+  rescue?: boolean
+  /** Legs that need no travelling once this option is taken, because it already goes there. */
+  covers?: string[]
   warnings?: string[]
 }
 

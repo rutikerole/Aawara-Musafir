@@ -1,46 +1,65 @@
 import { useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
 import { duration, prettyDate } from '../core/clock'
-import { db, newId, type TicketRow, type TicketStatus } from '../core/db'
+import type { TicketStatus } from '../core/db'
 import { addFile } from '../core/journal'
+import { leaves, optionName, setOption } from '../core/planner'
+import { moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { FileCard } from '../ui/FileView'
 import { shareOrSave, Top, toast } from '../ui/kit'
 import { link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
-import { optionName } from './Now'
 import { OptionCard } from './PlanView'
-import { useTrip } from './store'
+import { setOps, useTrip } from './store'
 
-export async function saveTicket(b: BookingView, patch: Partial<TicketRow>) {
-  const base: TicketRow = b.ticket ?? {
-    id: newId(),
-    legId: b.leg.id,
-    title: `${b.leg.from} to ${b.leg.to}`,
-    date: b.date,
-    status: 'to-book',
-    pnr: '',
-    note: '',
-    costInr: null,
-    option: b.optionIndex,
-    files: [],
-    updatedAt: 0,
-  }
-  await db.tickets.put({ ...base, ...patch, updatedAt: Date.now() })
-}
+export const ticketFor = (b: BookingView, option = b.optionIndex): TicketFor => ({
+  legId: b.leg.id,
+  option,
+  title: `${b.leg.from} to ${b.leg.to}`,
+  date: leaves([b.leg.primary, ...b.leg.planB][option] ?? b.option, b.sits),
+})
+const AFTER = 12 * 3600_000
 
-const GROUPS: [string, (b: BookingView) => boolean][] = [
-  ['Book now', (b) => b.urgency === 'now'],
-  ['Book next', (b) => b.urgency === 'soon'],
-  ['Later', (b) => b.urgency === 'later'],
-  ['Buy there', (b) => b.urgency === 'on-the-spot'],
-  ['Have it', (b) => b.urgency === 'done'],
+const GROUPS: [string, (b: BookingView, now: number) => boolean][] = [
+  ['On this one now', (b, now) => b.departs <= now],
+  ['Book now', (b, now) => b.departs > now && b.urgency === 'now'],
+  ['Book next', (b, now) => b.departs > now && b.urgency === 'soon'],
+  ['Later', (b, now) => b.departs > now && b.urgency === 'later'],
+  ['Buy there', (b, now) => b.departs > now && b.urgency === 'on-the-spot'],
+  ['Have it', (b, now) => b.departs > now && b.urgency === 'done'],
 ]
+
+function Line({ b, now }: { b: BookingView; now: number }) {
+  return (
+    <li>
+      <a {...link(`/tickets/${b.leg.id}`)}>
+        <span className="t">
+          <b>
+            {b.leg.from} to {b.leg.to}
+          </b>
+          <span>{optionName(b.option)}</span>
+          <span className={`say s-${b.urgency}`}>
+            {b.departs <= now && b.status !== 'booked' ? 'No ticket saved here' : b.say}
+            {b.ticket?.pnr && `, ${b.ticket.pnr}`}
+          </span>
+        </span>
+        <span className="d">
+          {prettyDate(b.date)}
+          <br />
+          {b.option.dep}
+        </span>
+      </a>
+    </li>
+  )
+}
 
 export function Tickets() {
   const t = useTrip()
-  const live = t.bookings.filter((b) => b.departs > t.now - 6 * 3600_000)
+  // A late train is still his train, so a ticket stays in front for half a day after it should have arrived.
+  const live = t.bookings.filter((b) => b.arrives + AFTER > t.now)
+  const old = t.bookings.filter((b) => b.arrives + AFTER <= t.now)
   const count = (s: TicketStatus) => t.bookings.filter((b) => b.status === s).length
-  const missing = live.filter((b) => b.status === 'to-book' && b.urgency !== 'on-the-spot').length
+  const missing = live.filter((b) => b.departs > t.now && b.status === 'to-book' && b.urgency !== 'on-the-spot').length
   return (
     <main className="page">
       <Top title="Tickets" />
@@ -73,34 +92,29 @@ export function Tickets() {
         Put every alarm in my calendar
       </button>
       {GROUPS.map(([name, test]) => {
-        const list = live.filter(test)
+        const list = live.filter((b) => test(b, t.now))
         return list.length ? (
           <section key={name} className="block">
             <h3>{name}</h3>
             <ul className="tickets">
               {list.map((b) => (
-                <li key={b.leg.id}>
-                  <a {...link(`/tickets/${b.leg.id}`)}>
-                    <span className="t">
-                      <b>
-                        {b.leg.from} to {b.leg.to}
-                      </b>
-                      <span>{optionName(b.option)}</span>
-                      <span className={`say s-${b.urgency}`}>{b.say}</span>
-                    </span>
-                    <span className="d">
-                      {prettyDate(b.date)}
-                      <br />
-                      {b.option.dep}
-                    </span>
-                  </a>
-                </li>
+                <Line key={b.leg.id} b={b} now={t.now} />
               ))}
             </ul>
           </section>
         ) : null
       })}
       {!live.length && <p className="lead">No more tickets to think about. That is a good feeling.</p>}
+      {old.length > 0 && (
+        <details>
+          <summary>Behind you: {old.length}</summary>
+          <ul className="tickets">
+            {[...old].reverse().map((b) => (
+              <Line key={b.leg.id} b={b} now={t.now} />
+            ))}
+          </ul>
+        </details>
+      )}
     </main>
   )
 }
@@ -110,7 +124,27 @@ const STATUS: [TicketStatus, string][] = [
   ['booked', 'Booked'],
   ['waitlisted', 'Waitlisted'],
   ['not-needed', 'Not needed'],
+  ['cancelled', 'Cancelled'],
 ]
+
+/** Saves every key as it is typed. Nothing waits for him to leave the box. */
+function Typed({ label, value, onSave, caps }: { label: string; value: string; onSave: (v: string) => void; caps?: boolean }) {
+  const [v, set] = useState(value)
+  return (
+    <label className="field">
+      {label}
+      <input
+        value={v}
+        autoComplete="off"
+        autoCapitalize={caps ? 'characters' : undefined}
+        onChange={(e) => {
+          set(e.target.value)
+          onSave(e.target.value)
+        }}
+      />
+    </label>
+  )
+}
 
 export function Ticket({ legId }: { legId: string }) {
   const t = useTrip()
@@ -124,12 +158,29 @@ export function Ticket({ legId }: { legId: string }) {
       </main>
     )
   const all = [b.leg.primary, ...b.leg.planB]
+  const me = ticketFor(b)
+  const full = () => toast('No room left on the phone. Free some space and try again.')
+  const save = (patch: Parameters<typeof saveTicket>[1]) => saveTicket(me, patch).catch(full)
+  /** One truth: the train he booked is the train the whole plan uses, and the paper goes with it. */
+  const booked = async (i: number) => {
+    const typedHere =
+      b.ticket && b.ticket.status !== 'booked' && b.ticket.status !== 'waitlisted' && (b.ticket.pnr || b.ticket.files.length)
+    try {
+      if (typedHere) await moveTicket(me, ticketFor(b, i))
+      else await saveTicket(ticketFor(b, i), { status: 'booked', date: ticketFor(b, i).date })
+      await setOps(setOption(t.ops, b.leg.id, i, t.plan.later[b.leg.id] ?? 0))
+      toast('The whole plan now uses this one.')
+      scrollTo({ top: 0 })
+    } catch {
+      full()
+    }
+  }
   return (
     <main className="page">
       <Top title={`${b.leg.from} to ${b.leg.to}`} up="/tickets" />
       <p className="kicker">
         {prettyDate(b.date)}
-        {b.option.dep && ` · ${b.option.dep}`}
+        {b.option.dep && ` · ${b.option.dep}`} · {optionName(b.option)}
       </p>
       {b.opens && b.opens > t.now && b.status === 'to-book' && (
         <section className="block">
@@ -138,8 +189,28 @@ export function Ticket({ legId }: { legId: string }) {
           <p>{b.say}. Counted from the day the train leaves its first station.</p>
         </section>
       )}
+      {b.others.map((o) => (
+        <section key={o.id} className="block warn-block">
+          <p>
+            <b>You also hold a ticket for {all[o.option] ? optionName(all[o.option] as typeof b.option) : 'another train'}</b>,{' '}
+            {prettyDate(o.date)}
+            {o.pnr && `, ${o.pnr}`}.
+          </p>
+          {o.files.map((id) => (
+            <FileCard key={id} id={id} />
+          ))}
+          <div className="row wrap">
+            <button type="button" className="btn" onClick={() => saveTicket(ticketFor(b, o.option), { status: 'cancelled' }).catch(full)}>
+              I cancelled it
+            </button>
+            <button type="button" className="btn" onClick={() => moveTicket(ticketFor(b, o.option), me).catch(full)}>
+              It is really for {b.option.number ?? 'this one'}
+            </button>
+          </div>
+        </section>
+      ))}
       {b.ticket?.files.map((id) => (
-        <FileCard key={id} id={id} onRemove={() => saveTicket(b, { files: b.ticket?.files.filter((f) => f !== id) ?? [] })} />
+        <FileCard key={id} id={id} onRemove={() => save((x) => ({ files: x.files.filter((f) => f !== id) }))} />
       ))}
       <label className={busy ? 'btn wide main busy' : 'btn wide main'}>
         {busy ? 'Keeping it safe' : b.ticket?.files.length ? 'Add another file' : 'Attach the ticket'}
@@ -154,12 +225,16 @@ export function Ticket({ legId }: { legId: string }) {
             if (!files.length) return
             setBusy(true)
             try {
-              const ids: string[] = []
-              for (const f of files) ids.push(await addFile(f, f.name))
-              await saveTicket(b, { files: [...(b.ticket?.files ?? []), ...ids], status: b.status === 'to-book' ? 'booked' : b.status })
+              for (const f of files) {
+                const id = await addFile(f, f.name)
+                await saveTicket(me, (x) => ({
+                  files: [...x.files, id],
+                  ...(x.status === 'to-book' || x.status === 'cancelled' ? { status: 'booked', date: b.date } : {}),
+                }))
+              }
               toast('Saved on this phone. It opens without signal.')
             } catch {
-              toast('No room left on the phone. Free some space and try again.')
+              full()
             }
             setBusy(false)
           }}
@@ -167,31 +242,18 @@ export function Ticket({ legId }: { legId: string }) {
       </label>
       <fieldset className="seg" aria-label="Status">
         {STATUS.map(([s, name]) => (
-          <button key={s} type="button" aria-pressed={b.status === s} onClick={() => saveTicket(b, { status: s, date: b.date })}>
+          <button
+            key={s}
+            type="button"
+            aria-pressed={(b.ticket?.status ?? 'to-book') === s}
+            onClick={() => save(s === 'cancelled' ? { status: s } : { status: s, date: b.date })}
+          >
             {name}
           </button>
         ))}
       </fieldset>
-      <label className="field">
-        PNR or booking number
-        <input
-          key={b.ticket?.id ?? 'new'}
-          defaultValue={b.ticket?.pnr}
-          inputMode="text"
-          autoCapitalize="characters"
-          autoComplete="off"
-          onBlur={(e) => e.target.value !== (b.ticket?.pnr ?? '') && saveTicket(b, { pnr: e.target.value.trim() })}
-        />
-      </label>
-      <label className="field">
-        Coach, seat, anything
-        <input
-          key={`n${b.ticket?.id ?? 'new'}`}
-          defaultValue={b.ticket?.note}
-          autoComplete="off"
-          onBlur={(e) => e.target.value !== (b.ticket?.note ?? '') && saveTicket(b, { note: e.target.value })}
-        />
-      </label>
+      <Typed key={`p${me.option}`} label="PNR or booking number" caps value={b.ticket?.pnr ?? ''} onSave={(pnr) => save({ pnr })} />
+      <Typed key={`n${me.option}`} label="Coach, seat, anything" value={b.ticket?.note ?? ''} onSave={(note) => save({ note })} />
       {b.status === 'waitlisted' && (
         <p className="block warn">
           A waitlisted online ticket that does not clear is cancelled by itself and the money comes back. You may not board with it. Book
@@ -201,15 +263,11 @@ export function Ticket({ legId }: { legId: string }) {
       <section className="block">
         <h3>Which one did you take?</h3>
         {all.map((o, i) => (
-          <div key={optionName(o)} className={i === b.optionIndex ? 'pick on' : 'pick'}>
-            <OptionCard o={o} leg={b.leg} date={b.date} first={i === b.optionIndex} />
+          <div key={optionName(o) + (o.dep ?? '')} className={i === b.optionIndex ? 'pick on' : 'pick'}>
+            <OptionCard o={o} leg={b.leg} date={b.sits} first={i === b.optionIndex} />
             <div className="row">
               {i !== b.optionIndex && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => saveTicket(b, { option: i, status: b.status === 'to-book' ? 'booked' : b.status })}
-                >
+                <button type="button" className="btn" onClick={() => booked(i)}>
                   I booked this
                 </button>
               )}

@@ -1,72 +1,177 @@
 import { useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
-import { istToMs, prettyDate } from '../core/clock'
-import { leaves, type Moment, optionOf, type PlanOp, repairs, runsOn } from '../core/planner'
-import type { LegOption } from '../core/types'
+import { duration, istDate, istTime, prettyDate } from '../core/clock'
+import { buildPlan, legsInHand, type Moment, moments, optionName, repairs, setDelay, setOption, type Way, waysOn } from '../core/planner'
 import { Sheet, Top, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
-import { optionName } from './Now'
 import { setOps, useTrip } from './store'
 
 type Why = 'late' | 'rest' | 'ill'
 
-/** Something went wrong with the leg in front of him. First: what to do standing here. Then: other ways there. */
-export function Broke({ moment, onClose, onDay }: { moment?: Moment; onClose: () => void; onDay: (why: Why) => void }) {
+/** Other ways to travel a leg, only those that still leave. Taking one changes the whole plan. */
+export function Ways({
+  m,
+  after,
+  not,
+  onTaken,
+}: {
+  m: Moment
+  after: number
+  not?: { option: number; later: number }
+  onTaken?: () => void
+}) {
   const t = useTrip()
-  const leg = moment?.leg
-  const current = leg ? optionOf(leg, t.plan) : undefined
-  const others = leg ? [leg.primary, ...leg.planB].map((o, i) => ({ o, i })).filter((x) => x.o !== current) : []
-  const pick = async (i: number, o: LegOption) => {
-    if (!leg) return
-    const ops: PlanOp[] = [
-      ...t.ops.filter((x) => !(x.kind === 'option' && x.legId === leg.id)),
-      { kind: 'option', id: `opt-${leg.id}`, legId: leg.id, option: i },
-    ]
+  const [more, setMore] = useState(false)
+  if (!m.leg) return null
+  const leg = m.leg
+  const list = waysOn(t.pack, leg, m.date, after, not)
+  const day = istDate(t.now)
+  const take = async (w: Way) => {
+    await setOps(setOption(t.ops, leg.id, w.option, w.later))
+    toast(`Changed to ${optionName(w.o)}. The rest of the plan moved with it.`)
+    onTaken?.()
+  }
+  if (!list.length)
+    return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
+  return (
+    <>
+      {list.slice(0, more ? 20 : 3).map((w) => {
+        const on = w.leaves === null ? day : istDate(w.leaves)
+        return (
+          <div key={`${w.option}.${w.later}`} className="option">
+            <b>{optionName(w.o)}</b>
+            <span>
+              {w.leaves === null ? 'Goes when it is full, or no time is published' : `Leaves ${istTime(w.leaves)}`}
+              {on !== day && <b> on {prettyDate(on)}</b>}
+              {w.leaves !== null && on === day && w.leaves > t.now && `, in ${duration(w.leaves - t.now)}`}
+              {w.arrives !== null && `. There at ${istTime(w.arrives)}`}
+              {w.arrives !== null && istDate(w.arrives) !== on && ` on ${prettyDate(istDate(w.arrives))}`}
+              {w.o.fare?.lowInr ? `. About ₹${w.o.fare.lowInr}${w.o.fare.highInr ? `–${w.o.fare.highInr}` : ''}` : ''}
+            </span>
+            <span className="dim">{w.o.book.where}</span>
+            {w.o.warnings?.[0] && <span className="warn">{w.o.warnings[0]}</span>}
+            <span className="row wrap">
+              <Trust claim={w.o} sources={t.pack.sources} what={optionName(w.o)} />
+              <button type="button" className="btn" onClick={() => take(w)}>
+                Take this
+              </button>
+            </span>
+          </div>
+        )
+      })}
+      {list.length > 3 && !more && (
+        <button type="button" className="btn wide" onClick={() => setMore(true)}>
+          {list.length - 3} more
+        </button>
+      )}
+    </>
+  )
+}
+
+const HOW_LATE: [number, string][] = [
+  [0, 'On time'],
+  [30, '30 min'],
+  [60, '1 h'],
+  [120, '2 h'],
+  [180, '3 h'],
+  [240, '4 h'],
+  [360, '6 h'],
+  [480, '8 h'],
+  [720, '12 h'],
+]
+/** He types in what the board or the guard says, and the app works out what it does to the next train. */
+function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose: () => void }) {
+  const t = useTrip()
+  const set = async (mins: number) => {
+    if (!m.leg) return
+    const ops = setDelay(t.ops, m.leg.id, mins, from)
     await setOps(ops)
-    toast(`Changed to ${o.name}`)
+    const line = moments(t.pack, buildPlan(t.pack, ops))
+    const me = line.find((x) => x.leg?.id === m.leg?.id)
+    const next = me && line.find((x) => x.leg && x.start > m.start && x.leg.id !== m.leg?.id)
+    if (next?.cannot) toast('Then the next one is gone. Here is what still goes.')
+    else if (next && me) toast(`Still fine. You have ${duration(next.start - me.end)} before the next one leaves.`)
+    else toast('Changed.')
     onClose()
   }
   return (
+    <fieldset className="late" aria-label="How late is it?">
+      {HOW_LATE.map(([mins, say]) => (
+        <button key={mins} type="button" aria-pressed={(m.delay ?? 0) === mins} onClick={() => set(mins)}>
+          {say}
+        </button>
+      ))}
+    </fieldset>
+  )
+}
+
+/** Something went wrong. First: which train, and what happened to it. Then only what is still possible. */
+export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Why, missed?: string) => void }) {
+  const t = useTrip()
+  const { gone, next } = legsInHand(t.line, t.now, t.done)
+  const ahead = t.focus.stuck ?? next
+  const [which, setWhich] = useState<'gone' | 'ahead'>(gone && (t.now < gone.end || !ahead) ? 'gone' : 'ahead')
+  const [what, setWhat] = useState<'missed' | 'late' | null>(null)
+  const m = which === 'gone' ? gone : ahead
+  const name = (x: Moment) => (x.option?.number ? x.option.number : (x.option?.name ?? 'it'))
+  const here = m && { option: t.plan.options[m.leg?.id ?? ''] ?? 0, later: 0 }
+  const lost = which === 'gone' && what !== 'missed' ? undefined : m?.leg?.id
+  return (
     <Sheet title="It broke. That is fine." onClose={onClose}>
-      {leg && (
+      {gone && ahead && gone !== ahead && (
+        <fieldset className="seg" aria-label="Which one?">
+          <button type="button" aria-pressed={which === 'gone'} onClick={() => setWhich('gone')}>
+            The {istTime(gone.start)} to {gone.leg?.to}
+          </button>
+          <button type="button" aria-pressed={which === 'ahead'} onClick={() => setWhich('ahead')}>
+            The next one
+          </button>
+        </fieldset>
+      )}
+      {m?.leg && (
+        <p className="lead">
+          {m.leg.from} to {m.leg.to}, {name(m)}, {which === 'gone' ? 'left' : 'leaves'} {istTime(m.start)}
+        </p>
+      )}
+      {which === 'gone' && m && what === null && (
         <>
-          <p className="lead">
-            {leg.from} to {leg.to}
-          </p>
+          <button type="button" className="btn wide main tall" onClick={() => setWhat('missed')}>
+            I missed it
+          </button>
+          <button type="button" className="btn wide tall" onClick={() => setWhat('late')}>
+            I am on it, and it is late
+          </button>
+        </>
+      )}
+      {m && what === 'late' && which === 'gone' && (
+        <>
+          <h3>How late is it now?</h3>
+          <Late m={m} from="way" onClose={onClose} />
+        </>
+      )}
+      {m?.leg && (which === 'ahead' || what === 'missed') && (
+        <>
           <p className="howto">
-            <b>Right now:</b> {leg.ifItBreaks}
+            <b>Right now:</b> {m.leg.ifItBreaks}
           </p>
-          <h3>Other ways there</h3>
-          {others.map(({ o, i }) => (
-            <div key={optionName(o) + i} className="option">
-              <b>{optionName(o)}</b>
-              <span>
-                {o.dep ? `Leaves ${o.dep}${moment && o.depDayOffset ? ` on ${prettyDate(leaves(o, moment.date))}` : ''}` : 'Time not known'}
-                {o.arr ? `, arrives ${o.arr}${o.arrDayOffset ? ' next day' : ''}` : ''}
-                {o.fare?.lowInr ? `, about ₹${o.fare.lowInr}${o.fare.highInr ? `–${o.fare.highInr}` : ''}` : ''}
-              </span>
-              <span className="dim">{o.book.where}</span>
-              {moment && runsOn(o.runs, leaves(o, moment.date)) === false && (
-                <span className="warn">Does not run on {prettyDate(leaves(o, moment.date))}.</span>
-              )}
-              <span className="row wrap">
-                <Trust claim={o} sources={t.pack.sources} what={optionName(o)} />
-                <button type="button" className="btn" onClick={() => pick(i, o)}>
-                  Take this
-                </button>
-              </span>
-            </div>
-          ))}
+          <h3>{which === 'gone' ? 'What still goes' : 'Other ways there'}</h3>
+          <Ways m={m} after={Math.max(t.now, m.cannot ? m.cannot.arrives + 30 * 60_000 : 0)} not={here} onTaken={onClose} />
+          {which === 'ahead' && !m.cannot && (
+            <>
+              <h3>It is only late</h3>
+              <Late m={m} from="start" onClose={onClose} />
+            </>
+          )}
         </>
       )}
       <h3>If today is gone</h3>
-      <button type="button" className="btn wide" onClick={() => onDay('late')}>
+      <button type="button" className="btn wide" onClick={() => onDay('late', lost)}>
         I will reach a day late
       </button>
-      <button type="button" className="btn wide" onClick={() => onDay('rest')}>
+      <button type="button" className="btn wide" onClick={() => onDay('rest', what === 'missed' ? lost : undefined)}>
         I need a day of rest
       </button>
-      <button type="button" className="btn wide" onClick={() => onDay('ill')}>
+      <button type="button" className="btn wide" onClick={() => onDay('ill', what === 'missed' ? lost : undefined)}>
         I am ill
       </button>
       <a {...link('/help')} className="btn wide alarm">
@@ -86,12 +191,13 @@ export function Fix() {
   const t = useTrip()
   const q = new URLSearchParams(location.search)
   const why = (['late', 'rest', 'ill'].includes(q.get('why') ?? '') ? q.get('why') : 'late') as Why
+  const missed = t.pack.legs.find((l) => l.id === q.get('leg'))
   const [days, setDays] = useState(1)
   // Worked out once per question, so the list does not reshuffle while he reads it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not reorder the choices
   const list = useMemo(
-    () => repairs(t.pack, t.ops, { lostDays: days, reason: why, at: t.now }, t.tickets),
-    [t.pack, t.ops, days, why, t.today],
+    () => repairs(t.pack, t.ops, { lostDays: days, reason: why, at: t.now, missed: missed?.id }, t.tickets),
+    [t.pack, t.ops, days, why, t.today, missed],
   )
   return (
     <main className="page">
@@ -132,6 +238,7 @@ export function Fix() {
                   <li key={p.text + p.date}>
                     {p.text}
                     {p.fix && ` ${p.fix.label} does.`}
+                    {p.ways?.[0] && ` ${optionName(p.ways[0].o)} still goes.`}
                   </li>
                 ))}
               </ul>
@@ -154,7 +261,7 @@ export function Fix() {
         </article>
       ))}
       <p className="dim">
-        Counted from tomorrow, {prettyDate(new Date(istToMs(t.today, '12:00') + 86_400_000 + 19_800_000).toISOString().slice(0, 10))}.
+        {missed && `You still have to travel ${missed.from} to ${missed.to}. Every choice above includes that. `}
         Nothing is booked or cancelled for you.
       </p>
     </main>
