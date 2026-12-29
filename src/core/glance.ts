@@ -1,5 +1,5 @@
 import type { BookingView } from './bookings'
-import { daysBetween, duration, istDate, istTime, prettyDate } from './clock'
+import { daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
 import { inr } from './money'
 import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, secondPart, sleepsIn, throughTo } from './planner'
 import type { Due } from './todo'
@@ -80,7 +80,13 @@ export function nextToBook(
 export function alarmFor(line: Moment[], m: Moment, stop: number): string {
   const said =
     !m.delay && line.find((x) => !x.leg && x.item.kind === 'sleep' && x.start >= m.start && x.start < stop && /alarm/i.test(x.item.text))
-  return (said && said.item.text.match(/alarms? (?:at|for) (\d\d:\d\d)/i)?.[1]) || istTime(stop - 45 * 60_000)
+  const hour = said && said.item.text.match(/alarms? (?:at|for) (\d\d:\d\d)/i)?.[1]
+  // An hour after the train has arrived is an hour for another plan. It would carry him past his stop.
+  if (said && hour) {
+    const own = istToMs(istDate(said.start), hour)
+    if ((own > said.start ? own : own + 24 * HOUR) < stop) return hour
+  }
+  return istTime(stop - 45 * 60_000)
 }
 
 export function glance(t: {
@@ -105,7 +111,13 @@ export function glance(t: {
   // In the middle of a journey of two parts, the second part is what he must not miss.
   const part = secondPart(line, now)
   let ride: Row
-  if (part && (!stuck || part.m.n < stuck.n)) {
+  if (part?.m.change?.gone && (!stuck || part.m.n < stuck.n))
+    ride = {
+      big: `The ${istTime(part.leaves)} from ${part.spot.name} is gone`,
+      small: `You get there at about ${istTime(part.at)}. Choose the next one below.`,
+      tone: 'now',
+    }
+  else if (part && (!stuck || part.m.n < stuck.n)) {
     const on = istDate(part.leaves)
     const day = on === today ? '' : `${cap(dayWord(on, today))}, `
     const known = part.m.option?.onward?.dep
@@ -166,7 +178,9 @@ export function glance(t: {
     const stop = m.change && m.change.at > now ? m.change.at : last.end
     sleep = {
       big: `On the ${m.option ? RIDE[m.option.mode] : 'way'} to ${m.change && m.change.at > now ? m.change.spot.name : last.option === last.leg?.primary ? last.leg?.to : last.leg && last.option ? landing(last.leg, last.option).name : ''}`,
-      small: m.guess ? 'Its times are not known yet.' : `${istTime(m.start)} to ${istTime(stop)}. Alarm at ${alarmFor(line, m, stop)}.`,
+      small: m.guess
+        ? 'Its times are not known yet.'
+        : `${istTime(m.change?.leaves && m.change.at <= now ? m.change.leaves : m.start)} to ${istTime(stop)}. Alarm at ${alarmFor(line, m, stop)}.`,
       tone: 'plain',
     }
   } else {
@@ -199,7 +213,7 @@ export function glance(t: {
     const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep ? istTime(b.departs) : 'time not known'}.`
     const tatkal = opens && `Tatkal opens ${istDate(opens) === today ? '' : `${dayWord(istDate(opens), today)}, `}${istTime(opens)}`
     book = {
-      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : b.option.name} to ${b.option === b.leg.primary ? b.leg.to : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
+      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : `${cap(RIDE[b.option.mode])}, ${b.leg.from}`} to ${b.option === b.leg.primary ? b.leg.to : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
       small:
         b.status === 'waitlisted'
           ? `Waitlisted. ${goes}`

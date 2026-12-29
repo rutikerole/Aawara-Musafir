@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { dayWord, glance, RIDE, type Row } from '../core/glance'
+import { alarmFor, dayWord, glance, RIDE, type Row } from '../core/glance'
 import { inr } from '../core/money'
 import {
   apart,
@@ -29,7 +29,7 @@ import type { Stay, TripDay } from '../core/types'
 import { Call, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
-import { Broke, Ways } from './Fix'
+import { Broke, Second, Ways } from './Fix'
 import { type Bed, saved, setOps, tickAll, toggleCheck, useLive, useTrip } from './store'
 import { TodoBody, TodoList, useDues, When } from './Todo'
 import './now.css'
@@ -505,9 +505,6 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
     const last = throughTo(m)
     const until = off ? off.at : last.end
     const place = off ? off.spot.name : goalOf(last)
-    // The plan's own step already names a time. Two alarm times on one page are worse than none.
-    const alarm =
-      !m.delay && t.line.some((x) => !x.leg && /alarm/i.test(x.item.text) && x.start >= m.start - 3600_000 && x.start < last.end)
     return (
       <section className="block" id="bed">
         <h3>{title}</h3>
@@ -518,7 +515,7 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
           {m.start > t.now && !m.guess && `It leaves at ${istTime(m.start)}. `}
           {m.guess
             ? 'I do not know its times yet. Look them up before dark.'
-            : `${place} at about ${istTime(until)}.${alarm ? '' : ` Set an alarm for ${istTime(until - 45 * 60_000)}.`}`}
+            : `${place} at about ${istTime(until)}. Set an alarm for ${alarmFor(t.line, m, until)}.`}
         </p>
       </section>
     )
@@ -706,11 +703,13 @@ export function Now() {
           {between
             ? onto && t.now >= onto.leaves - 75 * 60_000
               ? `On to ${onto.to} at ${istTime(onto.leaves)}`
-              : onto?.night
-                ? late
-                  ? `Sleep. Alarm at ${istTime(onto.leaves - 3600_000)}.`
-                  : `Take a room in ${change.spot.name}`
-                : `Change in ${change.spot.name}`
+              : onto && late && onto.leaves - t.now > 2 * 3600_000
+                ? `Sleep. Alarm at ${istTime(onto.leaves - 3600_000)}.`
+                : onto && istDate(onto.leaves) !== t.today
+                  ? `Take a room in ${change.spot.name}`
+                  : onto && onto.leaves - t.now > 3 * 3600_000
+                    ? `In ${change.spot.name} until ${istTime(onto.leaves)}`
+                    : `Change in ${change.spot.name}`
             : moving && current && t.now > current.start + 10 * 60_000
               ? `On the way to ${before ? change.spot.name : goalOf(ends ?? current)}`
               : title}
@@ -756,15 +755,24 @@ export function Now() {
       )}
       {stuck && lost && <WhereAreYou m={stuck} />}
       {stuck && near && !lost && <Stuck m={stuck} />}
+      {change?.gone && current && (
+        <section className="block stuck">
+          <h2>
+            The {istTime(change.leaves ?? 0)} from {change.spot.name} will not wait
+          </h2>
+          <p>You get there at about {istTime(change.at)}. Choose what comes after it.</p>
+          <Second m={current} />
+        </section>
+      )}
       {!between && change && before && current && (
         <section className="block stuck">
           <h2>
             Get off in {change.spot.name}, {istTime(change.at)}
           </h2>
-          {change.say && <p>{change.say}</p>}
+          {change.say && !change.gone && <p>{change.say}</p>}
         </section>
       )}
-      {between && current && (
+      {between && !change.gone && current && (
         <section className="block stuck">
           <h2>On to {goalOf(current)}</h2>
           {change.say && <p>{change.say}</p>}

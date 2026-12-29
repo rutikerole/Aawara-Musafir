@@ -104,6 +104,8 @@ for (const f of mine.lateLegs ?? []) {
   if (f.set) Object.assign(o, f.set)
   if (f.book) o.book = { ...o.book, ...f.book }
   if (f.fare) o.fare = { ...o.fare, ...f.fare }
+  // What else leaves from the town of the change, if he misses the second train there.
+  if (f.next) o.onward = { ...o.onward, next: f.next }
   if (f.warn) o.warnings = [...f.warn, ...(o.warnings ?? [])]
   if (f.leave) Object.assign(l, f.leave)
   l.primary = all[0]
@@ -187,6 +189,10 @@ for (const [id, order] of Object.entries(mine.firstB ?? {})) {
   l.planB.sort((a, b) => at(a) - at(b))
 }
 // Trains open for booking 60 days ahead, so every train here is already on sale.
+// Every class he could book was waitlisted when I looked. RAC still lets him board, so it does not count as full.
+for (const l of legs)
+  for (const o of [l.primary, ...l.planB])
+    if (/\bWL ?\d|waitlist/i.test(o.seatsSeen ?? '') && !/AVL [1-9]|\bfree\b|\bRAC\b|\bhad \d/i.test(o.seatsSeen)) o.full = true
 for (const l of legs) for (const o of [l.primary, ...l.planB]) if (o.mode === 'train' && /IRCTC/.test(o.book.where)) o.book.openNow = true
 for (const p of rules?.permits ?? []) {
   const { fix = [], ...set } = mine.permits?.[p.state] ?? {}

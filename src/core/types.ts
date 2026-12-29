@@ -78,6 +78,8 @@ export interface LegOption extends Claim {
   book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null; openNow?: boolean }
   fog?: { status: 'not-listed' | 'cancelled' | 'partly-cancelled' | 'unknown' | 'n/a'; note?: string | null } | null
   seatsSeen?: string | null
+  /** Every class I saw on that day was waitlisted. */
+  full?: boolean
   /**
    * `to` is only where he changes. This is where and about when the whole journey ends.
    * `dep` is when the second part leaves (a night in between means a bed there), `say` is what to do on the platform.
@@ -91,6 +93,8 @@ export interface LegOption extends Claim {
     dep?: string
     depDayOffset?: number
     say?: string
+    /** What else goes from there, if he misses that one too. Days count like the ones above. */
+    next?: { name: string; from?: string; dep: string; arr: string; depDayOffset?: number; arrDayOffset?: number; note?: string }[]
   }
   /** Be there by this time, when the usual margin is not enough. */
   there?: string

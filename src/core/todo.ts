@@ -67,10 +67,16 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
         // He travels it another way now, so this seat is not needed. A spare ticket is only wanted beside the first choice.
         const now = plan.options[p.leg] ?? 0
         if (now !== 0 && now !== (p.option ?? 0)) return []
+        // A spare ticket for the train after this one. Ten minutes after this one has left the page takes him to be on it, and the spare is not needed.
+        const chosen = [leg.primary, ...leg.planB][now]
+        const off = chosen && now !== (p.option ?? 0) ? departure(chosen, day) : null
+        const gone = off !== null && off + (plan.delays[p.leg]?.mins ?? 0) * 60_000 + 10 * 60_000 < at
         const go = departure(o, day) ?? istToMs(leaves(o, day), '20:00')
         last = Math.max(last, go)
         const t = ticketOf(have.tickets, p.leg, p.option ?? 0)
-        return [{ ...p, key: k, date: leaves(o, day), done: said || t?.status === 'booked' || t?.status === 'not-needed' || go < at }]
+        return [
+          { ...p, key: k, date: leaves(o, day), done: said || t?.status === 'booked' || t?.status === 'not-needed' || go < at || gone },
+        ]
       }
       const d = p.day === undefined ? undefined : dates.get(p.day)
       if (!d || p.day === undefined) return []
@@ -85,17 +91,20 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     const past = until !== null && until < at
     // Late and still useful comes first. Late for days already, it must not hide what he has to do within the next hours.
     // Late with no end ("print your papers") waits longer still.
+    // A window that opens within the hour does not wait for anything.
     const rank = past
       ? Number.MAX_SAFE_INTEGER
-      : due === null
-        ? Number.MAX_SAFE_INTEGER - 1
-        : !late
-          ? due
-          : until === null
-            ? at + 12 * HOUR
-            : at - due < 24 * HOUR || until - at < 36 * HOUR
-              ? at - 1
-              : at + 3 * HOUR
+      : due !== null && x.mark && !late && due - at < HOUR
+        ? at - 2
+        : due === null
+          ? Number.MAX_SAFE_INTEGER - 1
+          : !late
+            ? due
+            : until === null
+              ? at + 12 * HOUR
+              : at - due < 24 * HOUR || until - at < 36 * HOUR
+                ? at - 1
+                : at + 3 * HOUR
     out.push({
       id: x.id,
       key,
