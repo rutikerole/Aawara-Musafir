@@ -1123,6 +1123,93 @@ input:not([type="checkbox"]):not([type="file"]) {
 .welcome .stick {
   width: 220px;
 }
+.burnt {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  overflow: hidden;
+}
+.burnt::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: calc(26% + 45px);
+  bottom: 0;
+  height: 3px;
+  background: var(--fg);
+}
+.burnt svg:not(.walker) {
+  position: absolute;
+  right: 26%;
+  bottom: 0;
+}
+.burnt-wood {
+  fill: var(--fg);
+}
+.burnt-coal {
+  fill: #15101a;
+  stroke: #8d8296;
+  stroke-width: 2;
+}
+.burnt-ember {
+  fill: var(--mark);
+  animation: ember 1.6s ease-in-out infinite alternate;
+}
+.burnt-smoke {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 26 60;
+  opacity: 0.6;
+  animation: smoke 3.4s linear infinite;
+}
+.burnt-him {
+  position: absolute;
+  left: 0;
+  bottom: 1px;
+  animation: turn-back 9s linear infinite;
+}
+@keyframes ember {
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes smoke {
+  from {
+    stroke-dashoffset: 26;
+  }
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+@keyframes turn-back {
+  0% {
+    transform: translateX(-90px) scaleX(-1);
+  }
+  44%,
+  52% {
+    transform: translateX(calc(min(100vw, 560px) * 0.3)) scaleX(-1);
+  }
+  52.01% {
+    transform: translateX(calc(min(100vw, 560px) * 0.3));
+  }
+  96%,
+  100% {
+    transform: translateX(-90px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burnt * {
+    animation: none;
+  }
+  .burnt-him {
+    transform: translateX(calc(min(100vw, 560px) * 0.24));
+  }
+  .burnt-smoke {
+    stroke-dasharray: none;
+  }
+}
 .empty {
   display: grid;
   gap: 8px;

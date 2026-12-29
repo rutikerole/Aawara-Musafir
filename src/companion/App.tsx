@@ -10,7 +10,7 @@ import { replayTyped } from '../core/typed'
 import { FileImg } from '../ui/FileView'
 import { shareOrSave, Toasts, toast, useTitle } from '../ui/kit'
 import { go, link, usePath } from '../ui/router'
-import { Label, Matchstick } from '../ui/Walker'
+import { Label, Matchstick, Walker } from '../ui/Walker'
 import { Fix } from './Fix'
 import { Help, Papers, Permits, Rules, TroubleView } from './Help'
 import { Journal, Page } from './Journal'
@@ -141,13 +141,24 @@ const PAGES = new Set([
   'keep',
   'paper',
 ])
-function NotFound() {
+function NotFound({ mine }: { mine: boolean }) {
   return (
     <main className="page welcome">
-      <Matchstick left={0} label="A burnt match" />
+      {/* He walks up to where the road is burnt off, looks, and turns around. */}
+      <div className="burnt" role="img" aria-label="The road ends at a burnt match. He turns around.">
+        <div className="burnt-him">
+          <Walker walking size={96} />
+        </div>
+        <svg viewBox="0 0 90 150" width="90" height="150" aria-hidden="true">
+          <path className="burnt-smoke" d="M46 52c-12-12 12-18 0-31s9-13 3-20" />
+          <path className="burnt-wood" d="M38 149 41 104h8l-1 45z" />
+          <path className="burnt-coal" d="M41 104c0-16-7-24-3-37 2-8 12-13 18-7 5 6-1 13-6 12 3 9 0 20-1 32z" />
+          <circle className="burnt-ember" cx="50" cy="65" r="4.5" />
+        </svg>
+      </div>
       <h1>This match is burnt</h1>
       <p className="lead">There is no page here. An aawara would turn around and call it a detour.</p>
-      <a {...link('/go')} className="btn wide main">
+      <a {...link(mine ? '/go' : '/')} className="btn wide main">
         Back to the road
       </a>
     </main>
@@ -194,7 +205,7 @@ function Screen({ path }: { path: string }) {
     case 'paper':
       return <Paper />
     default:
-      return <NotFound />
+      return <NotFound mine />
   }
 }
 
@@ -332,7 +343,7 @@ function Everything({ path }: { path: string }) {
             )}
           </TripContext.Provider>
         ) : !PAGES.has(a) ? (
-          <NotFound />
+          <NotFound mine={Boolean(trip)} />
         ) : trip === null ? (
           <Welcome state={scan} />
         ) : (
