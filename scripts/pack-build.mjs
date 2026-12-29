@@ -16,7 +16,7 @@ const vite = await createServer({
   logLevel: 'error',
   optimizeDeps: { noDiscovery: true },
 })
-const { runsOn, fogHit, buildPlan, problemsIn, repairs, leaves, departure, arrival, legsOn, moments, landing, apart } =
+const { BE_THERE, runsOn, fogHit, buildPlan, problemsIn, repairs, leaves, departure, arrival, legsOn, moments, landing, apart } =
   await vite.ssrLoadModule('/src/core/planner.ts')
 const { STATES } = await vite.ssrLoadModule('/src/atlas/states.ts')
 const { bookings } = await vite.ssrLoadModule('/src/core/bookings.ts')
@@ -218,6 +218,12 @@ const mark = (d) => {
     }
   }
   for (const t of line) if (t.lat && t.lng) t.state = stateOf(t.lat, t.lng)
+  // "Be on the platform" was written by someone who knew the station. The ticket card takes its time from there.
+  for (const t of line) {
+    const l = own.includes(t.legId) && legById.get(t.legId)
+    const step = l && line.findLast((x) => BE_THERE.test(x.text) && mins(x.at) < mins(t.at) && mins(x.at) > mins(t.at) - 150)
+    if (step) l.primary.there = step.at
+  }
   return {
     ...d,
     timeline: line

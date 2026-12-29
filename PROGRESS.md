@@ -22,9 +22,54 @@ Train times: `node scripts/trains.mjs` reads what is missing from the railway's 
 `npm run types`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`, `node scripts/leaks.mjs`.
 See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go /plan --pack private/trip.json`
 
-## Still to do
+## The one issue list
 
-1. Fresh critics, two rounds in a row at 9 or more.
+Worst first, by what it does to the trip. Exact steps, with dates and trains, are in `private/ISSUES.md` (never in git). `[ ]` open, `[x]` fixed, tested and seen in a browser, `[you]` only the traveller can do it.
+
+**Could strand him**
+
+- [ ] U1 A way out that leaves tomorrow: tonight's bed names the town he has not reached, and the day is called a rest day.
+- [ ] U2 A way out by a train that itself runs on to the next stop tells him to get off early, although the seat goes all the way.
+- [ ] U3 The first screen talks about a booking chore while a train he must catch leaves in a few hours.
+- [ ] U4 The last journey home breaks: the app says "you are home".
+- [ ] U5 One break left open and then a change of plan: one screen shows two towns at once.
+- [ ] U6 The plan moves by a day or two: the permits page keeps the old entry dates and says nothing.
+- [ ] T1 A booking instruction for a waitlisted ticket cannot work: its boarding station can only change once it is confirmed.
+- [ ] T2 Two trains start a day earlier than the plan counted, so their Tatkal day was wrong.
+- [ ] T3 Every leg, connection, permit, opening hour and source rechecked for its own date.
+
+**Costs time, money or trust**
+
+- [ ] U7 Two times on one screen for the same thing: headline, card and note disagree.
+- [ ] U8 A chore whose hour has passed is still "do today".
+- [ ] U9 Notes written for the old day ("cancelled on", "reaches on") stay after a move. So do dates inside to-dos.
+- [ ] U10 A flight with no known time sits there for a day without pressing for it.
+- [ ] U11 After an arrival by another way, the old day's steps go on ("sleep in, late breakfast").
+- [ ] U12 The page for "I am ill": 21 choices, "1 things to fix", and not a word about getting well.
+- [ ] U13 What now, where he sleeps and what to book next are not all visible in three seconds.
+- [ ] U14 His own to-dos are not on the first screen with their real deadlines.
+- [ ] U15 The evening before the trip the app looks for a room in his own city.
+- [ ] R1 On a full phone "Done" and "Change the plan" fail without a word.
+- [ ] R2 Break it on purpose: storage, updates, backups, two tabs, clocks (report open).
+- [ ] M1 The map up close: names, station, stay, next leg, chemist, water, cash.
+
+**World**
+
+- [ ] W1 Speed on a slowed mid-range phone and a thin line, and a lighter version that is still beautiful.
+- [ ] W2 Every photograph looked at in every crop; weak, wrong or repeated ones replaced.
+- [ ] W3 Every state keeps the same beat: title, scene, three pictures, exit.
+- [ ] W4 Four places share one burst of birds; two share a train on a viaduct; two share green rows and an orange sun.
+- [ ] W5 The lake that ends in a straight edge on wide screens.
+- [ ] W6 First ten seconds: from 8.5 to 9.
+
+**Only the traveller**
+
+- [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.
+- [you] G2 Real Android phone: install, load, airplane mode.
+- [you] G3 Seats, prices and payment on IRCTC, redBus and the airlines need a login.
+- [you] G4 Permit forms need an identity.
+
+## Critic scores
 
    | 29 December       | Round 1                                 | Round 2                             |
    | ----------------- | --------------------------------------- | ----------------------------------- |
@@ -43,9 +88,6 @@ See any screen of the real trip: `node scripts/shot.mjs out.png "<IST time>" /go
    **Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: first ten seconds 8.5, originality 9, 3D and motion 8, photography 7.5 (9 on a phone, 6 on wide screens), speed 7.
 
    **Fixed since, not yet scored again:** the nine serious faults of the tired traveller (`tests/unit/first-screen.test.ts` steps through every breakdown), all train times (read on the railway's own page, see below), START-HERE rewritten with stations and classes. The world report is answered too: pictures keep their shape, small copies first on a slow line, no train leaves its state, new moments in Assam, Karnataka and Goa. Left open from it: every state keeps the same beat (title, scene, pictures); four places share a burst of birds; Manipur's lake edge on wide screens. **Next: round 4 with new critics.**
-2. Fix the weakest thing after each round, write the lesson down.
-3. Final `START-HERE.md`.
-
 Photos: 91 in `public/photos`, made by `node scripts/photos.mjs build -` from `raw-a.json` and `raw-b.json`. Originals are in `.cache` (not in git); `fetch` gets them again.
 
 ## Tell the traveller at the end

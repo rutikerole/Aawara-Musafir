@@ -5,7 +5,7 @@ import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
 import { type BodyRow, db, kvGet, kvSet, type MoneyRow, type TicketRow } from '../core/db'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
-import { buildPlan, dayAt, type Focus, focusAt, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
+import { buildPlan, dayAt, type Focus, focusAt, isOver, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
 import type { TripPack } from '../core/types'
 
 export function useLive<T>(q: () => Promise<T>, deps: unknown[] = []): T | undefined {
@@ -156,13 +156,7 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
       body: readBody(bodyRows, seen),
       bodyRows,
       money,
-      // The last night train may still be rolling when the calendar says the trip is over.
-      phase:
-        today < pack.startDate
-          ? 'before'
-          : today > plan.finish && at >= (line.filter((m) => m.leg && !m.cannot).at(-1)?.end ?? 0)
-            ? 'after'
-            : 'during',
+      phase: today < pack.startDate ? 'before' : isOver(plan, line, at, done) ? 'after' : 'during',
     } satisfies Trip
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks])
 }

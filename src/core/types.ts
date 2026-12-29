@@ -100,6 +100,8 @@ export interface LegOption extends Claim {
   ends?: StateCode
   /** Legs that need no travelling once this option is taken, because it already goes there. */
   covers?: string[]
+  /** States it rides past without a real stop. They do not count any more. */
+  loses?: StateCode[]
   warnings?: string[]
 }
 
