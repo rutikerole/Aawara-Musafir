@@ -34,6 +34,7 @@ interface Spot {
   text: string
   place: string
   kind: string
+  date: string
 }
 interface View {
   x: number
@@ -56,6 +57,26 @@ const shape = (id: string, d: string) => {
   return p
 }
 let relief: HTMLImageElement | null = null
+
+/** The print of a state he has walked, and the frame it hangs in: the outline of the state itself. */
+const prints = new Map<string, { img: HTMLImageElement; box: DOMRect }>()
+function printOf(id: string, d: string, ready: () => void) {
+  const have = prints.get(id)
+  if (have) return have.img.complete && have.img.naturalWidth ? have : null
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', d)
+  svg.append(path)
+  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'
+  document.body.append(svg)
+  const box = path.getBBox()
+  svg.remove()
+  const img = new Image()
+  img.onload = ready
+  img.src = `/prints/${id}.webp`
+  prints.set(id, { img, box })
+  return null
+}
 
 export function MapView() {
   const t = useTrip()
@@ -104,7 +125,7 @@ export function MapView() {
       for (const i of s.timeline) {
         if (i.lat == null || i.lng == null || i.kind === 'sleep') continue
         const [x, y] = project(i.lat, i.lng)
-        spots.push({ x, y, at: [i.lat, i.lng], text: i.text, place: i.place || i.text, kind: i.kind })
+        spots.push({ x, y, at: [i.lat, i.lng], text: i.text, place: i.place || i.text, kind: i.kind, date: d.date })
       }
       for (const leg of legsOn(t.pack, s, t.plan)) {
         const o = optionOf(leg, t.plan)
@@ -125,6 +146,7 @@ export function MapView() {
   }, [t.plan, t.pack, t.today, t.now])
   const here = stops.find((s) => s.here) ?? (t.phase === 'after' ? stops.at(-1) : stops[0])
 
+  const again = useRef<() => void>(() => {})
   const draw = useCallback(() => {
     raf.current = 0
     const c = cv.current
@@ -181,6 +203,24 @@ export function MapView() {
       }
       g.fill(p)
       g.globalAlpha = 1
+      // Closer in, a walked state is its own print. It steps back again where the streets begin.
+      const seen = on ? Math.min(1, Math.max(0, (v.k - 1.3) / 1.2)) * Math.min(1, Math.max(0, (40 - v.k) / 20)) : 0
+      const pic = seen > 0 ? printOf(id, s.d, () => again.current()) : null
+      if (pic) {
+        const { img, box } = pic
+        const f = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight)
+        g.save()
+        g.clip(p)
+        g.globalAlpha = seen * (night ? 0.7 : 0.95)
+        g.drawImage(
+          img,
+          box.x + (box.width - img.naturalWidth * f) / 2,
+          box.y + (box.height - img.naturalHeight * f) * 0.7,
+          img.naturalWidth * f,
+          img.naturalHeight * f,
+        )
+        g.restore()
+      }
     }
     g.fillStyle = blank
     for (const s of INDIA.territories) g.fill(shape(s.n, s.d))
@@ -275,7 +315,13 @@ export function MapView() {
     for (const s of order) {
       const [x, y] = S(s.x, s.y)
       if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
-      const r = s.here ? 0 : v.k < 1.1 ? 7.5 : 11
+      // Where days lie on top of each other, the later ones are a plain dot until he comes closer.
+      const wide = v.k < 1.1 ? 7.5 : 11
+      const tight =
+        !s.here && order.some((o) => o !== s && (o.here || o.day < s.day) && Math.hypot((o.x - s.x) * v.k, (o.y - s.y) * v.k) < wide * 1.5)
+      // Two nights in one town are one mark.
+      if (tight && order.some((o) => o.day < s.day && Math.hypot((o.x - s.x) * v.k, (o.y - s.y) * v.k) < 6)) continue
+      const r = s.here ? 0 : tight ? 4 : wide
       if (r) {
         g.beginPath()
         g.arc(x, y, r, 0, 7)
@@ -287,7 +333,7 @@ export function MapView() {
         g.fillStyle = s.left ? (night ? '#1a0f08' : '#fff') : key
         g.font = `800 ${v.k < 1.1 ? 9.5 : 12}px Anek, system-ui, sans-serif`
         g.textAlign = 'center'
-        g.fillText(String(s.day), x, y + (v.k < 1.1 ? 3.4 : 4.3))
+        if (!tight) g.fillText(String(s.day), x, y + (v.k < 1.1 ? 3.4 : 4.3))
         g.textAlign = 'left'
       }
       taken.push([x - r, y - r, r * 2, r * 2])
@@ -354,6 +400,7 @@ export function MapView() {
   const paint = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(draw)
   }, [draw])
+  again.current = paint
 
   const fit = useCallback((): View => {
     const c = cv.current
@@ -469,6 +516,19 @@ export function MapView() {
     else setPick(null)
   }
 
+  /** The whole of one day in one look: where it starts, what is in it, where he sleeps. */
+  const whole = (s: Stop): View => {
+    const all = [s, ...spots.filter((p) => p.date === s.date)]
+    const [x0, x1] = [Math.min(...all.map((p) => p.x)), Math.max(...all.map((p) => p.x))]
+    const [y0, y1] = [Math.min(...all.map((p) => p.y)), Math.max(...all.map((p) => p.y))]
+    const W = cv.current?.clientWidth ?? 390
+    const H = cv.current?.clientHeight ?? 700
+    return {
+      x: (x0 + x1) / 2,
+      y: (y0 + y1) / 2,
+      k: Math.min(150, Math.max(2.4, Math.min((W * 0.62) / (x1 - x0 || 0.01), (H * 0.5) / (y1 - y0 || 0.01)))),
+    }
+  }
   const watch = useRef(0)
   useEffect(() => () => navigator.geolocation?.clearWatch(watch.current), [])
   const locate = () => {
@@ -545,7 +605,7 @@ export function MapView() {
           </button>
         ) : (
           here && (
-            <button type="button" onClick={() => fitMe({ x: here.x, y: here.y, k: 5 })}>
+            <button type="button" onClick={() => fitMe(whole(here))}>
               {t.phase === 'before' ? 'The start' : t.phase === 'after' ? 'The end' : 'Today'}
             </button>
           )

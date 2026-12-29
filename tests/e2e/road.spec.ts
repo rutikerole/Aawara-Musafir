@@ -520,3 +520,31 @@ test('his hotel is saved for the night and stays after a restart', async ({ page
   await expect(page.getByText('Hotel Sample')).toBeVisible()
   await expect(page.getByRole('link', { name: /Call the hotel/ })).toHaveAttribute('href', 'tel:0000000000')
 })
+
+test('ill for a day: tonight he sleeps where he already is', async ({ page }) => {
+  await open(page, '2027-01-04T21:00')
+  const bed = page.locator('main').getByText(/^Station road \d+$/)
+  const mine = await bed.first().innerText()
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I am ill' }).click()
+  await page.locator('.repair button.btn').first().click()
+  await expect(page.locator('.toast')).toContainText('Plan changed')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:30'))
+  await page.goto('/go')
+  await expect(page.locator('main')).toContainText('Rest day')
+  await expect(bed.first()).toHaveText(mine)
+})
+
+test('a waitlisted ticket says so on the first screen, even with the file attached', async ({ page }) => {
+  await open(page, '2027-01-02T12:30')
+  await page.goto('/tickets/T3')
+  await page.getByRole('button', { name: 'Waitlisted', exact: true }).click()
+  await page.setInputFiles('main input[type=file] >> nth=0', {
+    name: 't.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test'),
+  })
+  await expect(page.getByRole('link', { name: 'Open t.pdf' })).toBeVisible()
+  await page.goto('/go')
+  await expect(page.locator('.strip').first()).toContainText(/wait/i)
+})
