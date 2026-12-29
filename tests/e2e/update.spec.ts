@@ -2,14 +2,15 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { DIST, PORT } from '../../playwright.config'
 import { expect, ist, PACK, readyOffline, test } from './kit'
 
 /** The site changes on the server while the app is open on the phone. */
 test('a new version waits politely, then opens when he says so, and his words are still there', async ({ page }) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aawara-update-'))
-  fs.cpSync('dist', dir, { recursive: true })
-  const srv = spawn('node', ['scripts/serve.mjs', '--port', '4176', '--dir', dir], { stdio: 'ignore' })
-  const at = 'http://localhost:4176'
+  fs.cpSync(DIST, dir, { recursive: true })
+  const srv = spawn('node', ['scripts/serve.mjs', '--port', String(PORT + 3), '--dir', dir], { stdio: 'ignore' })
+  const at = `http://localhost:${PORT + 3}`
   try {
     await expect
       .poll(
@@ -27,7 +28,7 @@ test('a new version waits politely, then opens when he says so, and his words ar
     await expect(page.locator('.tabs')).toBeVisible()
     await readyOffline(page)
     const print = () => page.evaluate(async () => (await (await fetch('/prints/RJ-s.webp')).arrayBuffer()).byteLength)
-    const size = (c: string) => fs.statSync(path.join('dist/prints', `${c}-s.webp`)).size
+    const size = (c: string) => fs.statSync(path.join(DIST, 'prints', `${c}-s.webp`)).size
     expect(size('RJ')).not.toBe(size('MZ'))
     expect(await print()).toBe(size('RJ'))
     // Rajasthan is drawn again: other bytes under the same name.

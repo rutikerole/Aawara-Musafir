@@ -8,14 +8,20 @@ const token = createHash('sha256')
   .digest('hex')
 const key = createHash('sha256').update(token).digest('hex')
 
+/** Several builds can be tested side by side: AW_DIST=dist-map AW_PORT=4300 npx playwright test */
+export const PORT = Number(process.env.AW_PORT ?? 4173)
+export const DIST = process.env.AW_DIST ?? 'dist'
+const serve = `node scripts/serve.mjs --dir ${DIST} --port`
+
 export default defineConfig({
+  outputDir: `test-results/${PORT}`,
   testDir: 'tests/e2e',
   fullyParallel: true,
   workers: 3,
   timeout: 45_000,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: `http://localhost:${PORT}`,
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
@@ -23,7 +29,7 @@ export default defineConfig({
     launchOptions: { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] },
   },
   webServer: [
-    { command: 'node scripts/serve.mjs --port 4173', port: 4173, reuseExistingServer: true },
-    { command: `node scripts/serve.mjs --port 4174 --store .cache/test-store --key ${key}`, port: 4174, reuseExistingServer: true },
+    { command: `${serve} ${PORT}`, port: PORT, reuseExistingServer: true },
+    { command: `${serve} ${PORT + 1} --store .cache/test-store-${PORT} --key ${key}`, port: PORT + 1, reuseExistingServer: true },
   ],
 })

@@ -1,9 +1,11 @@
 import { createCipheriv, randomBytes } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import type { Page } from '@playwright/test'
+import { PORT } from '../../playwright.config'
 import { fixture } from '../fixture'
 import { airplane, expect, ist, open, PACK, readyOffline, test } from './kit'
 
+const BASE = `http://localhost:${PORT}`
 const ROUTES = [
   '/go',
   '/map',
@@ -319,14 +321,14 @@ test('a whole backup brings everything back on an empty phone', async ({ page, b
   const other = await browser.newContext()
   const p = await other.newPage()
   await p.clock.setSystemTime(ist('2027-01-06T20:30'))
-  await p.goto('http://localhost:4173/go')
+  await p.goto(`${BASE}/go`)
   await p.setInputFiles('input[type=file] >> nth=1', path)
   await p
     .getByRole('button', { name: /bring|restore|put/i })
     .first()
     .click()
   await expect(p.locator('.tabs')).toBeVisible()
-  await p.goto('http://localhost:4173/journal/2027-01-06')
+  await p.goto(`${BASE}/journal/2027-01-06`)
   await expect(p.getByLabel('Your thoughts')).toHaveValue('Carry me over.')
   await other.close()
 })

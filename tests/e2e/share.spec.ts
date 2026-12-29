@@ -1,7 +1,7 @@
-import { PHRASE } from '../../playwright.config'
+import { PHRASE, PORT } from '../../playwright.config'
 import { expect, ist, PACK, test } from './kit'
 
-const ON = 'http://localhost:4174'
+const ON = `http://localhost:${PORT + 1}`
 test('with no credentials the server says off, and the app says so plainly', async ({ page, request }) => {
   expect(await (await request.get('/api/status')).json()).toEqual({ sync: false, publish: false })
   expect((await request.get('/api/sync')).status()).toBe(503)
@@ -57,7 +57,7 @@ test('phone to laptop and back, then one page to the public road, and only the r
   await write(phone, '2027-01-03', 'Left this place long ago SECRETWORDONE')
   await write(phone, '2027-01-10', 'I am here right now SECRETWORDTWO')
   await sync(phone)
-  const store = fs.readdirSync('.cache/test-store', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+  const store = fs.readdirSync(`.cache/test-store-${PORT}`, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
   for (const f of store) expect(fs.readFileSync(`${f.parentPath}/${f.name}`).toString('latin1')).not.toContain('SECRETWORD')
 
   const laptop = await device()
