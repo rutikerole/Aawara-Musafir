@@ -105,6 +105,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const words = useRef<HTMLDivElement>(null)
   const name = useRef<HTMLHeadingElement>(null)
   const cap = useRef<HTMLElement>(null)
+  const ahead = useRef<HTMLSpanElement>(null)
   const sound = useRef<Sound | null>(null)
   const began = useRef<() => void>(() => {})
   const lit = useRef<(printed: boolean) => void>(() => {})
@@ -157,6 +158,27 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       window.removeEventListener('resize', fit)
     }
   }, [code])
+
+  // The letters of the places next door are fetched and cut before he gets there. Without them the browser
+  // searches every typeface of the phone at the border, and he stumbles.
+  useEffect(() => {
+    if (!struck) return
+    let gone = false
+    const get = async (c: StateCode | undefined) => {
+      if (!c || gone) return
+      const { own, lang } = STATES[c]
+      await document.fonts.load(`800 72px Own`, own).catch(() => {})
+      const el = ahead.current
+      if (gone || !el) return
+      el.lang = lang
+      el.textContent = own
+    }
+    const id = setTimeout(() => get(STROLL[i + 1]).then(() => get(STROLL[i - 1])), 500)
+    return () => {
+      gone = true
+      clearTimeout(id)
+    }
+  }, [i, struck])
 
   const photos = useMemo(() => {
     // The large copy wherever the screen can show it; a phone short of memory keeps the small one.
@@ -373,6 +395,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </div>
         </div>
 
+        <span ref={ahead} className="ahead" aria-hidden="true" />
         <figcaption
           ref={cap}
           className={`cap ${pic && sideOf(pic) > 0 ? 'flip' : ''} ${shot === -2 ? 'late' : ''}`}

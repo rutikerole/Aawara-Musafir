@@ -35,7 +35,8 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
       { threshold: 0.35 },
     )
     for (const el of root.current?.querySelectorAll('.pr-photo') ?? []) io.observe(el)
-    // The button lies over prints only. Never over a photograph, its title or its maker, and the last page has one itself.
+    // The button lies over prints only. Never over a photograph, its title or its maker, nor over the name of the next
+    // place as it comes up, and the last page has one itself.
     const under = new Set<Element>()
     const io2 = new IntersectionObserver(
       (l) => {
@@ -45,7 +46,7 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
       { rootMargin: '-84% 0px -4px 0px' },
     )
     const beside = matchMedia('(min-width: 900px) and (min-height: 501px)').matches
-    for (const el of root.current?.querySelectorAll(beside ? '.end' : '.pr-photos, .end') ?? []) io2.observe(el)
+    for (const el of root.current?.querySelectorAll(beside ? '.pr .arrive, .end' : '.pr-photos, .end') ?? []) io2.observe(el)
     return () => {
       io.disconnect()
       io2.disconnect()

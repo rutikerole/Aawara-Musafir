@@ -438,3 +438,30 @@ test('in the light version the button never lies on a photograph, its title or i
   await page.evaluate(() => document.querySelectorAll('.pr')[1]?.scrollIntoView())
   await expect(button).toBeVisible()
 })
+
+test('the letters of the next state are on the phone before he crosses the border', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+  // He is still in Rajasthan. Gujarat is next, Punjab is far away.
+  await expect.poll(() => page.evaluate(() => document.fonts.check('800 72px Own', 'ગુજરાત')), { timeout: 8000 }).toBe(true)
+  await expect(page.locator('.arrive .own')).toHaveText('राजस्थान')
+  expect(await page.evaluate(() => document.fonts.check('800 72px Own', 'ਪੰਜਾਬ'))).toBe(false)
+})
+
+test.describe('the light version on a desk', () => {
+  test.use({ viewport: { width: 1440, height: 860 }, contextOptions: { reducedMotion: 'reduce' } })
+  test('the button makes way for the next name as it comes up', async ({ page }) => {
+    await page.goto('/')
+    const button = page.locator('.prints > .world-foot')
+    await expect(button).toBeVisible()
+    // The second name stands in the last tenth of the screen, just where the button lies.
+    await page.evaluate(() => {
+      const next = document.querySelectorAll('.pr .arrive')[1] as Element
+      scrollBy(0, next.getBoundingClientRect().top - innerHeight * 0.9)
+    })
+    await expect(button).toBeHidden()
+    await page.evaluate(() => document.querySelectorAll('.pr')[1]?.scrollIntoView())
+    await expect(button).toBeVisible()
+  })
+})
