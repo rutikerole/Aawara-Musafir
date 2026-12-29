@@ -605,3 +605,29 @@ test('a train that does not run on its new day is stopped before he walks to the
   await expect(page.locator('.stuck')).toContainText('does not run on Wed')
   await expect(page.locator('.stuck').getByRole('button', { name: 'Take this' }).first()).toBeVisible()
 })
+
+test('the map goes from the country to the day to the street, and back', async ({ page }) => {
+  await open(page, '2027-01-05T10:00')
+  await page.goto('/map')
+  const tools = page.locator('.map-tools button')
+  await expect(tools).toHaveText(['Today', 'Find me'])
+  await page.getByRole('button', { name: 'Today' }).click()
+  await expect(tools).toHaveText(['All India', 'Streets', 'Find me'])
+  await page.getByRole('button', { name: 'Streets' }).click()
+  await expect(tools).toHaveText(['All India', 'Today', 'Find me'])
+  await page.getByRole('button', { name: 'All India' }).click()
+  await expect(tools).toHaveText(['Today', 'Find me'])
+})
+
+test('a ticket that exists only on this phone asks for a copy, until there is one', async ({ page }) => {
+  await open(page, '2027-01-02T10:00')
+  await page.goto('/tickets/T3')
+  await page.setInputFiles('main input[type=file]', {
+    name: 'ticket.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test'),
+  })
+  await expect(page.locator('main')).toContainText('ticket.pdf')
+  await page.goto('/go')
+  await expect(page.locator('.nudge')).toContainText('One ticket is only on this phone')
+})

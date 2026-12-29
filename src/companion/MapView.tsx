@@ -78,6 +78,19 @@ function printOf(id: string, d: string, ready: () => void) {
   return null
 }
 
+/** From far away, nights that lie on top of each other become one mark. It opens into all of them. */
+function heaps(stops: Stop[], k: number): Stop[][] {
+  if (k >= 1.1) return []
+  const out: Stop[][] = []
+  for (const s of stops) {
+    // Measured from the first night of the pile, so a long row of towns never becomes one mark.
+    const h = out.find(([o]) => o && Math.hypot((o.x - s.x) * k, (o.y - s.y) * k) < 18)
+    if (h) h.push(s)
+    else out.push([s])
+  }
+  return out.filter((h) => h.length > 2).map((h) => h.sort((a, b) => a.day - b.day))
+}
+
 export function MapView() {
   const t = useTrip()
   const cv = useRef<HTMLCanvasElement>(null)
@@ -88,7 +101,8 @@ export function MapView() {
   const moved = useRef(0)
   const [pick, setPick] = useState<{ type: 'stop'; stop: Stop } | { type: 'spot'; spot: Spot } | null>(null)
   const [me, setMe] = useState<{ at: [number, number]; acc: number } | null>(null)
-  const [close, setClose] = useState(false)
+  /** 0 the whole country, 1 a day, 2 the streets. */
+  const [level, setLevel] = useState(0)
 
   const { stops, segs, spots, walked } = useMemo(() => {
     const stops: Stop[] = []
@@ -312,7 +326,28 @@ export function MapView() {
       g.fillText(s, x, y)
     }
     const order = [...stops].sort((a, b) => Number(b.here) - Number(a.here))
+    const piled = heaps(stops, v.k)
+    for (const h of piled) {
+      const [x, y] = S(h.reduce((n, o) => n + o.x, 0) / h.length, h.reduce((n, o) => n + o.y, 0) / h.length)
+      const [a, b] = [h[0]?.day ?? 0, h.at(-1)?.day ?? 0]
+      const says = b - a === h.length - 1 ? `${a}–${b}` : `${h.length} days`
+      g.font = '800 13px Anek, system-ui, sans-serif'
+      const w = g.measureText(says).width + 20
+      g.beginPath()
+      g.roundRect(x - w / 2, y - 13, w, 26, 13)
+      g.fillStyle = h.every((o) => o.left) ? line : night ? '#fdf0d0' : blank
+      g.fill()
+      g.lineWidth = 2
+      g.strokeStyle = night ? '#0b1026' : key
+      g.stroke()
+      g.fillStyle = h.every((o) => o.left) ? (night ? '#1a0f08' : '#fff') : key
+      g.textAlign = 'center'
+      g.fillText(says, x, y + 4.6)
+      g.textAlign = 'left'
+      taken.push([x - w / 2, y - 13, w, 26])
+    }
     for (const s of order) {
+      if (!s.here && piled.some((h) => h.includes(s))) continue
       const [x, y] = S(s.x, s.y)
       if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
       // Where days lie on top of each other, the later ones are a plain dot until he comes closer.
@@ -408,17 +443,18 @@ export function MapView() {
     const H = c?.clientHeight ?? 700
     return { x: INDIA.w / 2, y: INDIA.h / 2, k: Math.min(W / (INDIA.w + 30), H / (INDIA.h + 60)) }
   }, [])
+  const levelOf = useCallback((k: number) => (k > 200 ? 2 : k > fit().k * 1.6 ? 1 : 0), [fit])
   const fitMe = useCallback(
     (to: View) => {
       if (!view.current) return
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches
       if (still) view.current = to
       else fly.current = { from: view.current, to, t0: performance.now() }
-      setClose(to.k > fit().k * 1.6)
+      setLevel(levelOf(to.k))
       cancelAnimationFrame(raf.current)
       raf.current = requestAnimationFrame(draw)
     },
-    [draw, fit],
+    [draw, levelOf],
   )
 
   useEffect(() => {
@@ -451,7 +487,7 @@ export function MapView() {
       const dx = px - c.clientWidth / 2
       const dy = py - c.clientHeight / 2
       view.current = { k, x: v.x + dx / v.k - dx / k, y: v.y + dy / v.k - dy / k }
-      setClose(k > fit().k * 1.6)
+      setLevel(levelOf(k))
       paint()
     }
     c.addEventListener('wheel', wheel, { passive: false })
@@ -462,7 +498,7 @@ export function MapView() {
       cancelAnimationFrame(raf.current)
       raf.current = 0
     }
-  }, [paint, fit])
+  }, [paint, fit, levelOf])
 
   const spotAt = (e: PointerEvent) => {
     const r = (cv.current as HTMLCanvasElement).getBoundingClientRect()
@@ -495,7 +531,7 @@ export function MapView() {
       const wx = v.x + (m0[0] - c.clientWidth / 2) / v.k
       const wy = v.y + (m0[1] - c.clientHeight / 2) / v.k
       view.current = { k, x: wx - (m1[0] - c.clientWidth / 2) / k, y: wy - (m1[1] - c.clientHeight / 2) / k }
-      setClose(k > fit().k * 1.6)
+      setLevel(levelOf(k))
     }
     fingers.current.set(e.pointerId, p)
     paint()
@@ -511,14 +547,14 @@ export function MapView() {
     const near = <T extends { x: number; y: number }>(list: T[]) => [...list].sort((a, b) => at(a) - at(b))[0]
     const spot = v.k > 26 ? near(spots) : undefined
     const stop = near(stops)
+    const pile = stop && at(stop) < 34 ? heaps(stops, v.k).find((h) => h.includes(stop)) : undefined
+    if (pile) return fitMe(frame(pile, 0.7))
     if (spot && at(spot) < 26) setPick({ type: 'spot', spot })
     else if (stop && at(stop) < 34) setPick({ type: 'stop', stop })
     else setPick(null)
   }
 
-  /** The whole of one day in one look: where it starts, what is in it, where he sleeps. */
-  const whole = (s: Stop): View => {
-    const all = [s, ...spots.filter((p) => p.date === s.date)]
+  const frame = (all: { x: number; y: number }[], part = 0.62): View => {
     const [x0, x1] = [Math.min(...all.map((p) => p.x)), Math.max(...all.map((p) => p.x))]
     const [y0, y1] = [Math.min(...all.map((p) => p.y)), Math.max(...all.map((p) => p.y))]
     const W = cv.current?.clientWidth ?? 390
@@ -526,8 +562,19 @@ export function MapView() {
     return {
       x: (x0 + x1) / 2,
       y: (y0 + y1) / 2,
-      k: Math.min(150, Math.max(2.4, Math.min((W * 0.62) / (x1 - x0 || 0.01), (H * 0.5) / (y1 - y0 || 0.01)))),
+      k: Math.min(150, Math.max(1.2, Math.min((W * part) / (x1 - x0 || 0.01), (H * 0.5) / (y1 - y0 || 0.01)))),
     }
+  }
+  /** The whole of one day in one look: where it starts, what is in it, where he sleeps. */
+  const whole = (s: Stop): View => {
+    const v = frame([s, ...spots.filter((p) => p.date === s.date)])
+    return { ...v, k: Math.max(2.4, v.k) }
+  }
+  /** Down to the street of the next thing, close enough to walk by. */
+  const street = (): View | null => {
+    const next = [t.focus.next, t.focus.current].find((m) => m?.item.lat != null && m.item.lng != null)?.item
+    const p = next?.lat != null && next.lng != null ? project(next.lat, next.lng) : here ? [here.x, here.y] : null
+    return p ? { x: p[0] as number, y: p[1] as number, k: NEAR } : null
   }
   const watch = useRef(0)
   useEffect(() => () => navigator.geolocation?.clearWatch(watch.current), [])
@@ -599,9 +646,20 @@ export function MapView() {
         <b>{walked.size}</b> of {t.plan.states.length}
       </p>
       <div className="map-tools">
-        {close ? (
+        {level > 0 && (
           <button type="button" onClick={() => fitMe(fit())}>
             All India
+          </button>
+        )}
+        {level === 1 && here ? (
+          <button
+            type="button"
+            onClick={() => {
+              const to = street()
+              if (to) fitMe(to)
+            }}
+          >
+            Streets
           </button>
         ) : (
           here && (
@@ -614,7 +672,7 @@ export function MapView() {
           {me ? 'Me' : 'Find me'}
         </button>
       </div>
-      {!pick && close && around.length > 0 && (
+      {!pick && level > 0 && around.length > 0 && (
         <section className="map-card near">
           {around.map((a) => (
             <a key={a.what} href={`geo:${a.at.join(',')}?q=${a.at.join(',')}(${encodeURIComponent(a.name)})`}>
