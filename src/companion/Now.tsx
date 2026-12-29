@@ -3,14 +3,15 @@ import { STATES } from '../atlas/states'
 import { duration, istTime, prettyDate } from '../core/clock'
 import { beThereBy, type Moment } from '../core/planner'
 import type { LegOption, Stay, TripDay } from '../core/types'
-import { Matchstick, Walker } from '../ui/Walker'
 import { Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
+import { Matchstick, Walker } from '../ui/Walker'
 import { Broke } from './Fix'
 import { toggleCheck, useChecks, useTrip } from './store'
 
 export const optionName = (o: LegOption) => [o.number, o.name].filter(Boolean).join(' ')
-export const mapsUrl = (lat: number, lng: number, q?: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q ?? `${lat},${lng}`)}`
+export const mapsUrl = (lat: number, lng: number, q?: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q ?? `${lat},${lng}`)}`
 
 /** Hold this up to a driver. Big, bright, in the local script. */
 export function ShowDriver({ day, onClose }: { day: TripDay; onClose: () => void }) {
@@ -126,7 +127,10 @@ function Before() {
     <main className="page now">
       <p className="kicker">Before the first match</p>
       <h1 className="huge">{first ? duration(first.start - t.now) : ''}</h1>
-      <p className="lead">until {t.day?.type === 'trip' ? '' : first ? `${first.item.text.toLowerCase()}, ${prettyDate(first.date)} ${istTime(first.start)}` : ''}</p>
+      <p className="lead">
+        until{' '}
+        {t.day?.type === 'trip' ? '' : first ? `${first.item.text.toLowerCase()}, ${prettyDate(first.date)} ${istTime(first.start)}` : ''}
+      </p>
       <section className="block">
         <h3>Do today, in this order</h3>
         <TodoList limit={4} />
@@ -212,7 +216,9 @@ export function Now() {
   if (t.phase === 'after') return <After />
   const { current, next, later } = t.focus
   const main = current ?? next
-  const nextLeg = [current, next, ...later].find((m) => m?.leg && m.option?.dep && m.start > t.now) ?? t.line.find((m) => m.leg && m.start > t.now && !t.done.has(m.key))
+  const nextLeg =
+    [current, next, ...later].find((m) => m?.leg && m.option?.dep && m.start > t.now) ??
+    t.line.find((m) => m.leg && m.start > t.now && !t.done.has(m.key))
   const day = t.day?.type === 'trip' ? t.day.src : main?.day
   const moving = Boolean(current?.leg)
   const code = day?.states.at(-1)

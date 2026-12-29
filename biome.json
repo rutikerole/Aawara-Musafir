@@ -6,12 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!public",
-      "!src/data/**/*.json",
-      "!package-lock.json"
-    ]
+    "includes": ["**", "!public", "!src/data/**/*.json", "!package-lock.json"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -32,9 +27,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "tests/**"
-      ],
+      "includes": ["tests/**"],
       "linter": {
         "rules": {
           "style": {

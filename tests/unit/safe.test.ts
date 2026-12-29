@@ -183,7 +183,8 @@ describe('privacy', () => {
       const left = leftStates(plan, t)
       for (const day of plan.days) {
         if (day.type !== 'trip') continue
-        const gone = istToMs(day.date) + 48 * 3600_000
+        const lastDay = plan.days.filter((x) => x.type === 'trip' && x.src.states.includes(day.src.states[0]!)).at(-1)!
+        const gone = istToMs(lastDay.date) + 48 * 3600_000
         if (t < gone) expect(left).not.toContain(day.src.states[0])
         else expect(left).toContain(day.src.states[0])
       }

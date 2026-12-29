@@ -4,16 +4,26 @@ import { duration, prettyDate } from '../core/clock'
 import { db, newId, type TicketRow, type TicketStatus } from '../core/db'
 import { addFile } from '../core/journal'
 import { FileCard } from '../ui/FileView'
-import { Matchstick } from '../ui/Walker'
 import { shareOrSave, Top, toast } from '../ui/kit'
 import { link } from '../ui/router'
+import { Matchstick } from '../ui/Walker'
 import { optionName } from './Now'
 import { OptionCard } from './PlanView'
 import { useTrip } from './store'
 
 export async function saveTicket(b: BookingView, patch: Partial<TicketRow>) {
   const base: TicketRow = b.ticket ?? {
-    id: newId(), legId: b.leg.id, title: `${b.leg.from} to ${b.leg.to}`, date: b.date, status: 'to-book', pnr: '', note: '', costInr: null, option: b.optionIndex, files: [], updatedAt: 0,
+    id: newId(),
+    legId: b.leg.id,
+    title: `${b.leg.from} to ${b.leg.to}`,
+    date: b.date,
+    status: 'to-book',
+    pnr: '',
+    note: '',
+    costInr: null,
+    option: b.optionIndex,
+    files: [],
+    updatedAt: 0,
   }
   await db.tickets.put({ ...base, ...patch, updatedAt: Date.now() })
 }
@@ -52,7 +62,11 @@ export function Tickets() {
         type="button"
         className="btn wide main"
         onClick={async () => {
-          const r = await shareOrSave(new Blob([calendarFile(t.pack, t.plan, t.tickets, t.now)], { type: 'text/calendar' }), 'aawara-alarms.ics', 'Trip alarms')
+          const r = await shareOrSave(
+            new Blob([calendarFile(t.pack, t.plan, t.tickets, t.now)], { type: 'text/calendar' }),
+            'aawara-alarms.ics',
+            'Trip alarms',
+          )
           if (r !== 'cancelled') toast('Open the file and add all events. They ring without signal.')
         }}
       >
@@ -151,23 +165,38 @@ export function Ticket({ legId }: { legId: string }) {
           }}
         />
       </label>
-      <div className="seg" role="group" aria-label="Status">
+      <fieldset className="seg" aria-label="Status">
         {STATUS.map(([s, name]) => (
           <button key={s} type="button" aria-pressed={b.status === s} onClick={() => saveTicket(b, { status: s, date: b.date })}>
             {name}
           </button>
         ))}
-      </div>
+      </fieldset>
       <label className="field">
         PNR or booking number
-        <input key={b.ticket?.id ?? 'new'} defaultValue={b.ticket?.pnr} inputMode="text" autoCapitalize="characters" autoComplete="off" onBlur={(e) => e.target.value !== (b.ticket?.pnr ?? '') && saveTicket(b, { pnr: e.target.value.trim() })} />
+        <input
+          key={b.ticket?.id ?? 'new'}
+          defaultValue={b.ticket?.pnr}
+          inputMode="text"
+          autoCapitalize="characters"
+          autoComplete="off"
+          onBlur={(e) => e.target.value !== (b.ticket?.pnr ?? '') && saveTicket(b, { pnr: e.target.value.trim() })}
+        />
       </label>
       <label className="field">
         Coach, seat, anything
-        <input key={`n${b.ticket?.id ?? 'new'}`} defaultValue={b.ticket?.note} autoComplete="off" onBlur={(e) => e.target.value !== (b.ticket?.note ?? '') && saveTicket(b, { note: e.target.value })} />
+        <input
+          key={`n${b.ticket?.id ?? 'new'}`}
+          defaultValue={b.ticket?.note}
+          autoComplete="off"
+          onBlur={(e) => e.target.value !== (b.ticket?.note ?? '') && saveTicket(b, { note: e.target.value })}
+        />
       </label>
       {b.status === 'waitlisted' && (
-        <p className="block warn">A waitlisted online ticket that does not clear is cancelled by itself and the money comes back. You may not board with it. Book plan B now, not at the station.</p>
+        <p className="block warn">
+          A waitlisted online ticket that does not clear is cancelled by itself and the money comes back. You may not board with it. Book
+          plan B now, not at the station.
+        </p>
       )}
       <section className="block">
         <h3>Which one did you take?</h3>
@@ -176,7 +205,11 @@ export function Ticket({ legId }: { legId: string }) {
             <OptionCard o={o} leg={b.leg} date={b.date} first={i === b.optionIndex} />
             <div className="row">
               {i !== b.optionIndex && (
-                <button type="button" className="btn" onClick={() => saveTicket(b, { option: i, status: b.status === 'to-book' ? 'booked' : b.status })}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => saveTicket(b, { option: i, status: b.status === 'to-book' ? 'booked' : b.status })}
+                >
                   I booked this
                 </button>
               )}

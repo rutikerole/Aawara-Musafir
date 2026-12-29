@@ -48,7 +48,16 @@ export function BackupIn({ children }: { children?: ReactNode }) {
   const look = async (f: File, c: string) => {
     setBusy(true)
     const o = await openBackup(f, c || null).catch(() => null)
-    setCheck(o?.check ?? { ok: false, locked: false, madeAt: 0, counts: { pages: 0, files: 0, tickets: 0 }, damaged: [], fatal: 'This file could not be read.' })
+    setCheck(
+      o?.check ?? {
+        ok: false,
+        locked: false,
+        madeAt: 0,
+        counts: { pages: 0, files: 0, tickets: 0 },
+        damaged: [],
+        fatal: 'This file could not be read.',
+      },
+    )
     setBusy(false)
   }
   return (
@@ -79,7 +88,14 @@ export function BackupIn({ children }: { children?: ReactNode }) {
                 look(file, code)
               }}
             >
-              <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Recovery code" aria-label="Recovery code" autoCapitalize="characters" autoComplete="off" />
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Recovery code"
+                aria-label="Recovery code"
+                autoCapitalize="characters"
+                autoComplete="off"
+              />
               <button type="submit" className="btn main">
                 Unlock
               </button>
@@ -93,8 +109,13 @@ export function BackupIn({ children }: { children?: ReactNode }) {
                 {check.counts.pages} journal pages, {check.counts.files} files, {check.counts.tickets} tickets
               </p>
               <p className="dim">Made {new Date(check.madeAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
-              {check.damaged.length > 0 && <p className="warn">Part of this backup is damaged: {check.damaged.join(', ')}. Everything else can come back.</p>}
-              <p>Nothing on this phone is deleted. If both have the same page, the newer words win and the others are kept as an older version.</p>
+              {check.damaged.length > 0 && (
+                <p className="warn">Part of this backup is damaged: {check.damaged.join(', ')}. Everything else can come back.</p>
+              )}
+              <p>
+                Nothing on this phone is deleted. If both have the same page, the newer words win and the others are kept as an older
+                version.
+              </p>
               <button
                 type="button"
                 className="btn wide main"
@@ -133,7 +154,10 @@ export function Keep() {
   useEffect(() => {
     storageRoom().then(setRoom)
     askToPersist().then(setKept)
-    fetch('/api/status').then((r) => (r.headers.get('content-type')?.includes('json') ? r.json() : null)).then(setServer).catch(() => setServer(null))
+    fetch('/api/status')
+      .then((r) => (r.headers.get('content-type')?.includes('json') ? r.json() : null))
+      .then(setServer)
+      .catch(() => setServer(null))
   }, [])
   return (
     <main className="page">
@@ -186,11 +210,21 @@ export function Keep() {
         <h3>Without signal</h3>
         <dl className="facts">
           <dt>Companion</dt>
-          <dd>{!off.supported ? 'This browser cannot work offline. Use Chrome.' : off.core ? 'Ready. Try it in airplane mode now.' : 'Not ready yet. Stay online a moment.'}</dd>
+          <dd>
+            {!off.supported
+              ? 'This browser cannot work offline. Use Chrome.'
+              : off.core
+                ? 'Ready. Try it in airplane mode now.'
+                : 'Not ready yet. Stay online a moment.'}
+          </dd>
           <dt>World</dt>
           <dd>{off.world >= 1 ? 'All 28 states are on this phone.' : `${Math.round(off.world * 100)}% on this phone.`}</dd>
           <dt>Your data</dt>
-          <dd>{kept ? 'The phone has promised not to clear it.' : 'The phone may clear it if space runs out. Install the app and back up often.'}</dd>
+          <dd>
+            {kept
+              ? 'The phone has promised not to clear it.'
+              : 'The phone may clear it if space runs out. Install the app and back up often.'}
+          </dd>
           {room && (
             <>
               <dt>Space</dt>
@@ -201,7 +235,11 @@ export function Keep() {
           )}
         </dl>
         {off.world < 1 && off.core && (
-          <button type="button" className="btn wide" onClick={() => packWorld().then(() => toast('Packing the world. Keep this open on Wi-Fi.'))}>
+          <button
+            type="button"
+            className="btn wide"
+            onClick={() => packWorld().then(() => toast('Packing the world. Keep this open on Wi-Fi.'))}
+          >
             Pack the whole world too
           </button>
         )}
@@ -209,9 +247,17 @@ export function Keep() {
       <section className="block">
         <h3>Sync and publishing</h3>
         <p className="big">{server?.sync ? 'Sync is on' : 'Sync is off'}</p>
-        <p>{server?.sync ? 'Your phone and laptop share one encrypted copy. The server cannot read it.' : 'Everything lives only on this phone. That is fine: back up instead.'}</p>
+        <p>
+          {server?.sync
+            ? 'Your phone and laptop share one encrypted copy. The server cannot read it.'
+            : 'Everything lives only on this phone. That is fine: back up instead.'}
+        </p>
         <p className="big">{server?.publish ? 'Publishing is on' : 'Publishing is off'}</p>
-        <p>{server?.publish ? 'Pages you mark go to the public road once you have left the state for a day.' : 'Pages you mark wait here. Nobody can see them yet.'}</p>
+        <p>
+          {server?.publish
+            ? 'Pages you mark go to the public road once you have left the state for a day.'
+            : 'Pages you mark wait here. Nobody can see them yet.'}
+        </p>
         <a {...link('/keep/sync')} className="btn wide">
           {server?.sync || server?.publish ? 'Sync now' : 'How to turn them on'}
         </a>

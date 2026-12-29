@@ -1,0 +1,496 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Quaternion,
+  Scene,
+  type ShaderMaterial,
+  SRGBColorSpace,
+  Texture,
+  Vector2,
+  Vector3,
+  type Vector4,
+  WebGLRenderer,
+} from 'three'
+import { STATES } from '../atlas/states'
+import { istToMs } from '../core/clock'
+import type { StateCode } from '../core/types'
+import land from '../data/land.json'
+import { dice, Kit } from './kit'
+import { PLACES } from './places'
+import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
+import { type Mover, SCENES, type SceneCtx } from './scenes'
+import { sunAt } from './sun'
+import { makeWalker, type WalkerRig } from './walker'
+import { Weather } from './weather'
+
+export const L = 64
+/** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
+export const PHOTO_FROM = 0.46
+export const PHOTO_TO = 0.9
+const walk = (u: number) =>
+  u < PHOTO_FROM
+    ? (u / PHOTO_FROM) * 0.58
+    : u < PHOTO_TO
+      ? 0.58 + ((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM)) * 0.05
+      : 0.63 + ((u - PHOTO_TO) / (1 - PHOTO_TO)) * 0.37
+
+export interface PhotoRef {
+  url: string
+  w: number
+  h: number
+  focal: [number, number]
+}
+export interface EngineInput {
+  order: StateCode[]
+  photos: Partial<Record<StateCode, PhotoRef[]>>
+  reduced: boolean
+  onFail: () => void
+}
+interface Built {
+  code: StateCode
+  group: Group
+  movers: { m: Object3D; f: Mover['path'] }[]
+  ride: boolean
+  dispose: () => void
+}
+
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+const smooth = (a: number, b: number, x: number) => {
+  const t = clamp((x - a) / (b - a))
+  return t * t * (3 - 2 * t)
+}
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const uv = <T>(m: Mesh<PlaneGeometry, ShaderMaterial>, name: string) => (m.material.uniforms[name] as { value: T }).value
+
+export class Engine {
+  private r: WebGLRenderer
+  private scene = new Scene()
+  private cam = new PerspectiveCamera(40, 1, 0.3, 260)
+  private sky: Mesh<PlaneGeometry, ShaderMaterial>
+  private photo: Mesh<PlaneGeometry, ShaderMaterial>
+  private built = new Map<number, Built>()
+  private heights: Uint8Array | null = null
+  private walker: WalkerRig
+  private weather: Weather
+  private raf = 0
+  private last = 0
+  private pos = 0
+  private goal = 0
+  private stride = 0
+  private speed = 0
+  private print = 0
+  private printing = false
+  private dpr = 1
+  private slow = 0
+  private fast = 0
+  private tex = new Map<string, Texture | 'loading'>()
+  private dead = false
+  private tilt = new Vector2()
+  /** Reports where he is, for the words on top. */
+  onFrame: (pos: number, photoOn: number, shot: number) => void = () => {}
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private input: EngineInput,
+  ) {
+    this.r = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power', alpha: false, stencil: false })
+    this.r.outputColorSpace = SRGBColorSpace
+    this.r.autoClear = false
+    this.r.setClearColor(new Color('#0b1026'))
+    canvas.addEventListener('webglcontextlost', this.lost)
+    this.sky = new Mesh(new PlaneGeometry(2, 2), skyMaterial())
+    this.sky.frustumCulled = false
+    this.sky.renderOrder = -10
+    this.photo = new Mesh(new PlaneGeometry(2, 2), photoMaterial())
+    this.photo.frustumCulled = false
+    this.photo.renderOrder = 100
+    this.photo.visible = false
+    this.walker = makeWalker()
+    this.weather = new Weather()
+    this.scene.add(this.sky, this.photo, this.walker.group, this.weather.points)
+    const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+    this.dpr = Math.min(devicePixelRatio || 1, weak ? 1.25 : 1.75)
+    this.resize()
+    window.addEventListener('resize', this.resize)
+    window.addEventListener('pointermove', this.point, { passive: true })
+    document.addEventListener('visibilitychange', this.wake)
+  }
+
+  async start(pos: number, printIn: boolean) {
+    this.pos = this.goal = pos
+    this.print = printIn ? 0 : 1
+    if (!this.heights) this.heights = new Uint8Array(await (await fetch('/land.bin')).arrayBuffer())
+    if (this.dead) return
+    this.ensure(true)
+    this.last = performance.now()
+    this.loop(this.last)
+  }
+  /** Lets the inks run: the world prints itself in, plate by plate. */
+  printNow() {
+    this.printing = true
+  }
+  /** pos = state index + how far through that state (0..1). */
+  to(pos: number, jump = false) {
+    this.goal = clamp(pos, 0, this.input.order.length - 0.0001)
+    if (jump) this.pos = this.goal
+  }
+  get at() {
+    return this.pos
+  }
+
+  private lost = (e: Event) => {
+    e.preventDefault()
+    this.input.onFail()
+  }
+  private point = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') this.tilt.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5)
+  }
+  private wake = () => {
+    cancelAnimationFrame(this.raf)
+    if (document.visibilityState === 'visible' && !this.dead && this.heights) {
+      this.last = performance.now()
+      this.raf = requestAnimationFrame(this.loop)
+    }
+  }
+  private resize = () => {
+    const w = this.canvas.clientWidth || innerWidth
+    const h = this.canvas.clientHeight || innerHeight
+    this.r.setPixelRatio(this.dpr)
+    this.r.setSize(w, h, false)
+    this.cam.aspect = w / h
+    shared.uRes.value.set(w * this.dpr, h * this.dpr)
+    shared.uPitch.value = Math.max(4.5, (Math.min(w, h) < 600 ? 5.2 : 6.4) * this.dpr)
+  }
+
+  private wrap = (i: number) => this.input.order[clamp(i, 0, this.input.order.length - 1)] as StateCode
+
+  private terrain(code: StateCode): BufferGeometry {
+    const p = PLACES[code]
+    const { cols, rows, codes, range } = land as unknown as {
+      cols: number
+      rows: number
+      codes: string[]
+      range: Record<string, [number, number]>
+    }
+    const at = codes.indexOf(code) * cols * rows
+    const [lo, hi] = range[code] ?? [0, 1]
+    const H = this.heights as Uint8Array
+    const h = (r: number, c: number) => lo + ((H[at + r * cols + c] ?? 0) / 255) * (hi - lo)
+    let base = 0
+    for (let c = 0; c < cols; c++) base += Math.min(h(0, c), h(3, c)) / cols
+    const span = L * 2.5
+    const perKm = span / p.wide
+    const pos = new Float32Array(cols * rows * 3)
+    const ink = new Float32Array(cols * rows)
+    const sway = new Float32Array(cols * rows)
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c
+        const x = (c / (cols - 1) - 0.5) * span
+        const z = -30 - 125 * (r / (rows - 1)) ** 1.35
+        const edge = 1 - smooth(L * 0.62, L * 1.2, Math.abs(x))
+        const near = smooth(0, 7, r)
+        const m = Math.max(0, h(r, c) - base)
+        pos.set([x, (m / 1000) * perKm * p.lift * edge * near - 0.35 * (1 - near) - 0.05, z], i * 3)
+        ink[i] = p.snowline && h(r, c) > p.snowline ? INK.paper : r > rows * 0.45 ? INK.deep : INK.land
+      }
+    const idx: number[] = []
+    for (let r = 0; r < rows - 1; r++)
+      for (let c = 0; c < cols - 1; c++)
+        idx.push(r * cols + c, r * cols + c + 1, (r + 1) * cols + c, r * cols + c + 1, (r + 1) * cols + c + 1, (r + 1) * cols + c)
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(pos, 3))
+    g.setAttribute('ink', new BufferAttribute(ink, 1))
+    g.setAttribute('sway', new BufferAttribute(sway, 1))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    return g
+  }
+
+  private make(i: number): Built {
+    const code = this.wrap(i)
+    const p = PLACES[code]
+    const group = new Group()
+    group.position.x = (i + 0.5) * L
+    const mats: ShaderMaterial[] = []
+    const geos: BufferGeometry[] = []
+    const mat = (g = -1) => {
+      const m = printMaterial({ ground: g })
+      mats.push(m)
+      return m
+    }
+    const solid = mat()
+    const mesh = (g: BufferGeometry, m: ShaderMaterial) => {
+      geos.push(g)
+      const o = new Mesh(g, m)
+      group.add(o)
+      return o
+    }
+    const k = new Kit()
+    const movers: Built['movers'] = []
+    const rnd = dice(code.charCodeAt(0) * 971 + code.charCodeAt(1) * 31)
+    let ride = false
+    let glow: [number, number, number, number] | null = null
+    let groundY = 0
+    let groundInk: number = INK.land
+    const ctx: SceneCtx = {
+      L,
+      rnd,
+      inst: (make, at) => {
+        const kk = new Kit()
+        make(kk)
+        const g = kk.build()
+        geos.push(g)
+        const im = new InstancedMesh(g, solid, at.length)
+        const q = new Quaternion()
+        const up = new Vector3(0, 1, 0)
+        at.forEach(([x, y, z, ry = 0, s = 1], n) => {
+          im.setMatrixAt(n, new Matrix4().compose(new Vector3(x, y, z), q.setFromAxisAngle(up, ry), new Vector3(s, s, s)))
+        })
+        im.computeBoundingSphere()
+        group.add(im)
+      },
+      move: (make, path) => {
+        const kk = new Kit()
+        make(kk)
+        movers.push({ m: mesh(kk.build(), solid), f: path })
+      },
+      ground: (y, ink) => {
+        groundY = y
+        groundInk = ink
+      },
+      ride: () => {
+        ride = true
+      },
+      glow: (x, y, z, r) => {
+        glow = [x + group.position.x, y, z, r]
+      },
+    }
+    SCENES[code](k, ctx)
+    mesh(k.build(), solid)
+    mesh(this.terrain(code), solid)
+    const plane = new PlaneGeometry(L + 0.02, 175, 1, 24).rotateX(-Math.PI / 2).translate(0, groundY, -75)
+    const n = plane.getAttribute('position').count
+    plane.setAttribute('ink', new BufferAttribute(new Float32Array(n).fill(groundInk), 1))
+    plane.setAttribute('sway', new BufferAttribute(new Float32Array(n), 1))
+    mesh(plane, mat(p.ground))
+    if (glow) for (const m of mats) (m.uniforms.uGlow as { value: Vector4 }).value.set(...(glow as [number, number, number, number]))
+    this.scene.add(group)
+    return {
+      code,
+      group,
+      movers,
+      ride,
+      dispose: () => {
+        this.scene.remove(group)
+        for (const g of geos) g.dispose()
+        for (const m of mats) m.dispose()
+        group.traverse((o) => o instanceof InstancedMesh && o.dispose())
+      },
+    }
+  }
+
+  /** Keeps this state and its neighbours built. One new place per frame, so walking never stutters twice. */
+  private ensure(all = false) {
+    const i = Math.floor(this.pos)
+    const near = this.pos - i > 0.5 ? [i, i + 1, i - 1] : [i, i - 1, i + 1]
+    for (const n of near) {
+      if (n < 0 || n >= this.input.order.length || this.built.has(n)) continue
+      this.built.set(n, this.make(n))
+      if (!all) break
+    }
+    for (const [n, b] of this.built)
+      if (Math.abs(n - i) > 2) {
+        b.dispose()
+        this.built.delete(n)
+      }
+  }
+
+  private texture(ref: PhotoRef | undefined): Texture | null {
+    if (!ref) return null
+    const t = this.tex.get(ref.url)
+    if (t === 'loading') return null
+    if (t) return t
+    this.tex.set(ref.url, 'loading')
+    const img = new Image()
+    img.decoding = 'async'
+    img.onload = () => {
+      if (this.dead) return
+      const x = new Texture(img)
+      x.colorSpace = ''
+      x.generateMipmaps = false
+      x.minFilter = 1006
+      x.needsUpdate = true
+      this.r.initTexture(x)
+      this.tex.set(ref.url, x)
+      if (this.tex.size > 7) {
+        const old = this.tex.entries().next().value
+        if (old && old[1] !== 'loading') {
+          old[1].dispose()
+          this.tex.delete(old[0])
+        }
+      }
+    }
+    img.onerror = () => this.tex.delete(ref.url)
+    img.src = ref.url
+    return null
+  }
+
+  private sunFor(code: StateCode, out: Vector3, screen: Vector3): { night: number; moon: boolean } {
+    const p = PLACES[code]
+    const hh = `${String(Math.floor(p.hour)).padStart(2, '0')}:${String(Math.round((p.hour % 1) * 60)).padStart(2, '0')}`
+    const s = sunAt(istToMs('2027-01-14', hh), p.lat, p.lng)
+    const rel = (((s.az - p.look + 540) % 360) - 180) / 180
+    const a = rel * Math.PI
+    const alt = (s.alt * Math.PI) / 180
+    // Light on things: true direction, kept a little to the front so faces towards us are never all shadow.
+    out.set(Math.sin(a) * Math.cos(alt), Math.max(0.24, Math.sin(alt)) + 0.18, -Math.cos(a) * Math.cos(alt) * 0.55 + 0.42).normalize()
+    const night = smooth(2, -7, s.alt)
+    // The disc keeps its true side of the sky and its true height, folded into the frame.
+    const moon = Boolean(p.moon) || s.alt < -4
+    screen.set(clamp(0.5 + rel * 0.95, 0.2, 0.8), moon ? 0.8 : clamp(0.42 + s.alt * 0.0125, 0.43, 0.84), this.cam.aspect < 1 ? 0.115 : 0.1)
+    if (moon) screen.x = 0.7
+    return { night, moon }
+  }
+
+  private loop = (t: number) => {
+    if (this.dead) return
+    this.raf = requestAnimationFrame(this.loop)
+    const dt = Math.min(0.05, (t - this.last) / 1000)
+    this.pace(t - this.last)
+    this.last = t
+    this.frame(dt, t / 1000)
+  }
+
+  /** Watches real frame times and trades sharpness for smoothness, never the other way for long. */
+  private pace(ms: number) {
+    if (ms > 200) return
+    if (ms > 24) this.slow++
+    else if (ms < 18) this.fast++
+    if (this.slow + this.fast < 90) return
+    const max = Math.min(devicePixelRatio || 1, 1.75)
+    if (this.slow > 40 && this.dpr > 0.8) this.dpr = Math.max(0.8, this.dpr * 0.84)
+    else if (this.slow < 3 && this.dpr < max * 0.9) this.dpr = Math.min(max, this.dpr * 1.08)
+    else {
+      this.slow = this.fast = 0
+      return
+    }
+    this.slow = this.fast = 0
+    this.resize()
+  }
+
+  frame(dt: number, time: number) {
+    const { order, photos, reduced } = this.input
+    const before = this.pos
+    this.pos += (this.goal - this.pos) * (reduced ? 1 : 1 - Math.exp(-dt * 5.5))
+    if (Math.abs(this.goal - this.pos) < 0.00005) this.pos = this.goal
+    this.ensure()
+    const i = Math.floor(this.pos)
+    const u = this.pos - i
+    const x = (i + walk(u)) * L
+    const v = Math.abs(((this.pos - before) * L) / Math.max(dt, 0.001))
+    this.speed = mix(this.speed, v, 0.12)
+    shared.uTime.value = reduced ? 3 : time
+
+    // Which two prints share the frame: the seam is always the nearest border.
+    const nextSide = walk(u) > 0.5
+    const a = nextSide ? i : i - 1
+    const A = this.wrap(a)
+    const B = this.wrap(a + 1)
+    setInks('uInksA', STATES[A].inks)
+    setInks('uInksB', STATES[B].inks)
+    shared.uBorder.value = a + 1 <= 0 ? -1e6 : a + 1 >= order.length ? 1e6 : (a + 1) * L
+    const skyU = this.sky.material.uniforms as Record<string, { value: never }>
+    const sa = this.sunFor(A, shared.uSun.value, uv<Vector3>(this.sky, 'uSunPos'))
+    const sb = this.sunFor(B, shared.uSunB.value, uv<Vector3>(this.sky, 'uSunPosB'))
+    shared.uNight.value.set(sa.night, sb.night)
+    uv<Vector2>(this.sky, 'uMoon').set(sa.moon ? 1 : 0, sb.moon ? 1 : 0)
+    const pa = PLACES[A]
+    const pb = PLACES[B]
+    shared.uFogAmt.value.set(0.55 + pa.haze * 0.43, 0.55 + pb.haze * 0.43)
+    const here = nextSide ? pa : pb
+    shared.uFog.value.set(mix(30, 10, here.haze), mix(190, 105, here.haze))
+    shared.uWind.value = reduced ? 0 : here.wind
+
+    // Printing in: paper, then the light inks, then the hot plate, then the shadows.
+    if (this.printing && this.print < 1) this.print = Math.min(1, this.print + dt / (reduced ? 0.01 : 2.6))
+    shared.uPlates.value.set(smooth(0, 0.5, this.print), smooth(0.35, 0.7, this.print), smooth(0.6, 1, this.print))
+
+    // Camera: close and low on a phone, wider on a desk; leans in as he nears the heart of a place.
+    const tall = this.cam.aspect < 1
+    const heart = 1 - Math.abs(clamp((walk(u) - 0.58) / 0.42, -1, 1))
+    const breathe = reduced ? 0 : Math.sin(time * 0.23) * 0.25
+    this.cam.fov = tall ? 50 : 34
+    const cx = x + (tall ? 1.35 : 4.6) + this.tilt.x * 1.4
+    const cz = (tall ? 15.4 : 16.4) - heart * 1.5
+    this.cam.position.set(cx + breathe, 3.2 + heart * 0.5 - this.tilt.y * 1.2, cz)
+    this.cam.lookAt(cx + 0.8 + heart * 1.2, tall ? 4.9 : 4.1, -14)
+    this.cam.updateProjectionMatrix()
+    shared.uCam.value.copy(this.cam.position)
+    const seam = new Vector3(shared.uBorder.value, 2, -60).project(this.cam)
+    if (skyU.uSeam)
+      skyU.uSeam.value = (Math.abs(shared.uBorder.value) > 1e5 ? (shared.uBorder.value < 0 ? -9 : 9) : seam.x * 0.5 + 0.5) as never
+    const hor = new Vector3(cx, 0, -400).project(this.cam)
+    if (skyU.uHorizon) skyU.uHorizon.value = (hor.y * 0.5 + 0.5) as never
+
+    const b = this.built.get(i)
+    this.stride += (reduced ? 0 : Math.min(this.speed, 9)) * dt * 0.62
+    this.walker.pose(x, b?.ride ? 0.12 : 0, this.stride, clamp(this.speed / 1.6), b?.ride ?? false, time)
+    for (const q of this.built.values()) for (const m of q.movers) m.f(m.m, reduced ? 4 : time)
+    this.weather.update(here.weather, x, dt, time, reduced)
+
+    // Photographs open out of the sun.
+    const code = this.wrap(i)
+    const list = photos[code] ?? []
+    const s = clamp((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM))
+    const n = list.length
+    const f = s * n
+    const shot = Math.min(n - 1, Math.floor(f))
+    const inside = n ? f - shot : 0
+    const last = shot === n - 1
+    let on = 0
+    if (n && u > PHOTO_FROM - 0.02 && u < PHOTO_TO) on = smooth(0, 0.34, inside) * (1 - smooth(last ? 0.8 : 0.9, last ? 0.99 : 1, inside))
+    const ph = this.photo.material.uniforms as Record<string, { value: unknown }>
+    const tex = on > 0 || u > 0.2 ? this.texture(list[Math.max(0, shot)]) : null
+    if (u > PHOTO_FROM) this.texture(list[shot + 1])
+    this.photo.visible = Boolean(tex) && on > 0.001
+    if (this.photo.visible && tex) {
+      const ref = list[shot] as PhotoRef
+      if (ph.uMap) ph.uMap.value = tex
+      uv<Vector2>(this.photo, 'uMapSize').set(ref.w, ref.h)
+      uv<Vector2>(this.photo, 'uFocal').set(...ref.focal)
+      if (ph.uShow) ph.uShow.value = on
+      if (ph.uUseB) ph.uUseB.value = nextSide ? 0 : 1
+      const from = uv<Vector3>(this.sky, nextSide ? 'uSunPos' : 'uSunPosB')
+      uv<Vector2>(this.photo, 'uFrom').set(from.x, from.y)
+      if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09
+    }
+    this.onFrame(this.pos, tex ? on : 0, Math.max(0, shot))
+    this.r.clear()
+    this.r.render(this.scene, this.cam)
+  }
+
+  stats() {
+    return { calls: this.r.info.render.calls, tris: this.r.info.render.triangles, geos: this.r.info.memory.geometries, dpr: this.dpr }
+  }
+
+  dispose() {
+    this.dead = true
+    cancelAnimationFrame(this.raf)
+    window.removeEventListener('resize', this.resize)
+    window.removeEventListener('pointermove', this.point)
+    document.removeEventListener('visibilitychange', this.wake)
+    this.canvas.removeEventListener('webglcontextlost', this.lost)
+    for (const b of this.built.values()) b.dispose()
+    for (const t of this.tex.values()) if (t !== 'loading') t.dispose()
+    this.r.dispose()
+  }
+}

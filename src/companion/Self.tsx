@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { istDate, istTime, now, prettyDate } from '../core/clock'
-import { db, type BodyKind } from '../core/db'
 import { listsFor } from '../core/checklists'
+import { istDate, istTime, now, prettyDate } from '../core/clock'
+import { type BodyKind, db } from '../core/db'
 import { inr, readMoney, TAGS } from '../core/money'
 import { Check, Sheet, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -86,7 +86,13 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
           toast(`${inr(n)} on ${tag.toLowerCase()}`)
         }}
       >
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="₹" aria-label="Amount in rupees" />
+        <input
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+          inputMode="decimal"
+          placeholder="₹"
+          aria-label="Amount in rupees"
+        />
         <button type="submit" className="btn main">
           Save
         </button>
@@ -188,7 +194,11 @@ export function Money() {
       <p className="lead">
         {inr(v.perDayLeft)} a day from here. {inr(v.today)} spent today.
       </p>
-      {t.dayNo > 0 && <p className={v.ahead < 0 ? 'warn' : ''}>{v.ahead >= 0 ? `${inr(v.ahead)} under plan.` : `${inr(-v.ahead)} over plan. The next cheap day fixes it.`}</p>}
+      {t.dayNo > 0 && (
+        <p className={v.ahead < 0 ? 'warn' : ''}>
+          {v.ahead >= 0 ? `${inr(v.ahead)} under plan.` : `${inr(-v.ahead)} over plan. The next cheap day fixes it.`}
+        </p>
+      )}
       <section className="block">
         <h3>Where it went</h3>
         {v.byTag.length === 0 && <p>Nothing written down yet.</p>}
@@ -203,18 +213,26 @@ export function Money() {
       <section className="block">
         <h3>Latest</h3>
         <ul className="ledger">
-          {[...t.money].reverse().slice(0, 40).map((m) => (
-            <li key={m.key}>
-              <span>
-                {prettyDate(istDate(m.at))}, {istTime(m.at)}
-              </span>
-              <b>{m.tag}</b>
-              <span>{inr(m.amount)}</span>
-              <button type="button" className="quiet" aria-label={`Remove ${inr(m.amount)}`} onClick={() => m.key && db.money.delete(m.key)}>
-                Remove
-              </button>
-            </li>
-          ))}
+          {[...t.money]
+            .reverse()
+            .slice(0, 40)
+            .map((m) => (
+              <li key={m.key}>
+                <span>
+                  {prettyDate(istDate(m.at))}, {istTime(m.at)}
+                </span>
+                <b>{m.tag}</b>
+                <span>{inr(m.amount)}</span>
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-label={`Remove ${inr(m.amount)}`}
+                  onClick={() => m.key && db.money.delete(m.key)}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
         </ul>
       </section>
       <p className="dim">{t.pack.budget.note}</p>

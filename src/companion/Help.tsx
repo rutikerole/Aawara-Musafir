@@ -8,7 +8,13 @@ import { Call, Top, Trust, toast } from '../ui/kit'
 import { link } from '../ui/router'
 import { useLive, useTrip } from './store'
 
-export const HELP = data as unknown as { troubles: Trouble[]; emergency: EmergencyNumber[]; railRules: Rule[]; flightRules: Rule[]; sources: Source[] }
+export const HELP = data as unknown as {
+  troubles: Trouble[]
+  emergency: EmergencyNumber[]
+  railRules: Rule[]
+  flightRules: Rule[]
+  sources: Source[]
+}
 
 /** Works before a trip is loaded, without signal, for anyone. */
 export function Help({ code }: { code?: string }) {
@@ -146,13 +152,29 @@ export function Permits() {
   )
 }
 
-const PAPERS = ['Aadhaar', 'PAN or licence', 'Permits', 'Health insurance', 'Medicines and blood group', 'Bank card helpline', 'Person at home', 'Second person']
+const PAPERS = [
+  'Aadhaar',
+  'PAN or licence',
+  'Permits',
+  'Health insurance',
+  'Medicines and blood group',
+  'Bank card helpline',
+  'Person at home',
+  'Second person',
+]
 
 export function Papers() {
   const rows = useLive(() => db.papers.toArray()) ?? []
   const save = async (label: string, patch: { number?: string; fileIds?: string[] }) => {
     const old = rows.find((r) => r.label === label)
-    await db.papers.put({ id: old?.id ?? newId(), label, number: old?.number ?? '', fileIds: old?.fileIds ?? [], ...patch, updatedAt: Date.now() })
+    await db.papers.put({
+      id: old?.id ?? newId(),
+      label,
+      number: old?.number ?? '',
+      fileIds: old?.fileIds ?? [],
+      ...patch,
+      updatedAt: Date.now(),
+    })
   }
   return (
     <main className="page">

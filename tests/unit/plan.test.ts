@@ -114,6 +114,7 @@ describe('when it goes wrong', () => {
     const best = r[0]!
     expect(best.id).toBe('slack')
     expect(best.plan.finish).toBe('2027-01-27')
+    expect(best.loses).toEqual([])
     expect(dayAt(best.plan, istToMs('2027-01-03', '12:00'))).toMatchObject({ type: 'free', reason: 'late' })
     const cut = r.find((x) => x.id === 'c12')!
     expect(cut.loses).toHaveLength(1)

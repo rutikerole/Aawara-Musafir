@@ -44,7 +44,11 @@ export function PlanView() {
           const past = d.date < t.today
           const here = d.date === t.today
           return (
-            <li key={d.date} className={`${past ? 'past' : ''} ${here ? 'here' : ''} ${d.type}`} style={d.type === 'trip' ? { ['--dot' as string]: STATES[d.src.states.at(-1) ?? 'MH'].inks.hot } : undefined}>
+            <li
+              key={d.date}
+              className={`${past ? 'past' : ''} ${here ? 'here' : ''} ${d.type}`}
+              style={d.type === 'trip' ? { ['--dot' as string]: STATES[d.src.states.at(-1) ?? 'MH'].inks.hot } : undefined}
+            >
               {d.type === 'trip' ? (
                 <a {...link(`/plan/${d.src.day}`)}>
                   <span className="n">{i + 1}</span>
@@ -93,7 +97,9 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
       </span>
       <span className="dim">
         {o.runs ? `Runs: ${o.runs}. ` : ''}
-        {o.fare?.lowInr ? `₹${o.fare.lowInr}${o.fare.highInr && o.fare.highInr !== o.fare.lowInr ? `–${o.fare.highInr}` : ''}${o.fare.cls ? ` (${o.fare.cls})` : ''}. ` : 'Fare not confirmed. '}
+        {o.fare?.lowInr
+          ? `₹${o.fare.lowInr}${o.fare.highInr && o.fare.highInr !== o.fare.lowInr ? `–${o.fare.highInr}` : ''}${o.fare.cls ? ` (${o.fare.cls})` : ''}. `
+          : 'Fare not confirmed. '}
         {o.book.where}
       </span>
       {o.seatsSeen && <span className="dim">Seats: {o.seatsSeen}</span>}
@@ -139,7 +145,11 @@ export function DayView({ n }: { n: number }) {
       </p>
       {adv.map((a) => (
         <div key={a.state + a.text} className={`block advisory a-${a.level}`}>
-          <b>{a.level === 'avoid' ? `${STATES[a.state as never as 'MN']?.name}: think again` : `${STATES[a.state as never as 'MN']?.name}: take care`}</b>
+          <b>
+            {a.level === 'avoid'
+              ? `${STATES[a.state as never as 'MN']?.name}: think again`
+              : `${STATES[a.state as never as 'MN']?.name}: take care`}
+          </b>
           <p>{a.text}</p>
           {a.confidence && <Trust claim={{ ...a, confidence: a.confidence }} sources={t.pack.sources} what={`Advisory, ${a.asOf ?? ''}`} />}
         </div>

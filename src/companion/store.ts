@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie'
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { type BookingView, bookings } from '../core/bookings'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { type BodyReading, readBody } from '../core/body'
+import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, tripDay } from '../core/clock'
 import { type BodyRow, db, kvSet, type MoneyRow, type TicketRow } from '../core/db'
 import { buildPlan, dayAt, type Focus, focusAt, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
@@ -9,11 +9,15 @@ import type { TripPack } from '../core/types'
 
 export function useLive<T>(q: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const [v, set] = useState<T>()
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the caller names what the query depends on
+  const run = useRef(q)
+  run.current = q
+  // The caller names what the query depends on; a change in any of them starts it again.
+  const key = JSON.stringify(deps)
   useEffect(() => {
-    const s = liveQuery(q).subscribe({ next: set, error: (e) => console.warn('query', e) })
+    void key
+    const s = liveQuery(() => run.current()).subscribe({ next: set, error: (e) => console.warn('query', e) })
     return () => s.unsubscribe()
-  }, deps)
+  }, [key])
   return v
 }
 
@@ -82,8 +86,21 @@ export function useTripValue(): Trip | null | undefined {
     if (!pack || !plan) return null
     const today = istDate(at)
     return {
-      pack, ops, plan, line, now: at, today, dayNo: tripDay(at, pack.startDate), day: dayAt(plan, at), focus: focusAt(line, at, done), done, tickets,
-      bookings: bookings(pack, plan, tickets, at), body: readBody(bodyRows, at), bodyRows, money,
+      pack,
+      ops,
+      plan,
+      line,
+      now: at,
+      today,
+      dayNo: tripDay(at, pack.startDate),
+      day: dayAt(plan, at),
+      focus: focusAt(line, at, done),
+      done,
+      tickets,
+      bookings: bookings(pack, plan, tickets, at),
+      body: readBody(bodyRows, at),
+      bodyRows,
+      money,
       phase: today < pack.startDate ? 'before' : today > plan.finish ? 'after' : 'during',
     } satisfies Trip
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks])

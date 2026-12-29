@@ -7,16 +7,27 @@ import { mayPublish, privacyWarnings } from '../core/publish'
 import type { StateCode } from '../core/types'
 import { FileImg, useFileUrl } from '../ui/FileView'
 import { shrinkPhoto } from '../ui/image'
-import { Matchstick, Walker } from '../ui/Walker'
 import { Sheet, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
+import { Matchstick, Walker } from '../ui/Walker'
 import { useLive, useTrip } from './store'
 
 /** One question a day, so the page is never blank. Chosen by date, so it stays the same all day. */
 const ASKS = [
-  'Who did you talk to today?', 'What did it smell like?', 'What did you eat, and who made it?', 'What was the first thing you heard this morning?', 'What scared you a little?',
-  'What would you steal from this place?', 'What did the light do at five o’clock?', 'What did you get wrong?', 'Which stranger will you remember?', 'What did you carry today that you did not need?',
-  'What did the window show you?', 'What is the word you learnt?', 'When did you laugh?', 'What did silence sound like here?',
+  'Who did you talk to today?',
+  'What did it smell like?',
+  'What did you eat, and who made it?',
+  'What was the first thing you heard this morning?',
+  'What scared you a little?',
+  'What would you steal from this place?',
+  'What did the light do at five o’clock?',
+  'What did you get wrong?',
+  'Which stranger will you remember?',
+  'What did you carry today that you did not need?',
+  'What did the window show you?',
+  'What is the word you learnt?',
+  'When did you laugh?',
+  'What did silence sound like here?',
 ]
 
 export function Journal() {
@@ -61,7 +72,13 @@ export function Journal() {
 
 const ink = (states: StateCode[]) => {
   const i = STATES[states.at(-1) ?? 'MH'].inks
-  return { ['--sky' as string]: i.sky, ['--hot' as string]: i.hot, ['--land' as string]: i.land, ['--deep' as string]: i.deep, ['--key' as string]: i.key }
+  return {
+    ['--sky' as string]: i.sky,
+    ['--hot' as string]: i.hot,
+    ['--land' as string]: i.land,
+    ['--deep' as string]: i.deep,
+    ['--key' as string]: i.key,
+  }
 }
 
 function Voice({ id, seconds, onRemove }: { id: string; seconds: number; onRemove?: () => void }) {
@@ -74,7 +91,9 @@ function Voice({ id, seconds, onRemove }: { id: string; seconds: number; onRemov
       ) : (
         <span>{f.missing ? 'This recording is not on this phone.' : 'Opening'}</span>
       )}
-      <small>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</small>
+      <small>
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      </small>
       {onRemove && (
         <button type="button" className="quiet" onClick={onRemove}>
           Remove
@@ -107,7 +126,9 @@ function Recorder({ onSaved }: { onSaved: (fileId: string, seconds: number) => v
         parts.push(e.data)
         const blob = new Blob(parts, { type: r.mimeType })
         const first = parts.length === 1
-        await db.files.put({ id, name: 'voice', type: r.mimeType, size: blob.size, addedAt: at, blob }).catch(() => toast('No room for more recording.'))
+        await db.files
+          .put({ id, name: 'voice', type: r.mimeType, size: blob.size, addedAt: at, blob })
+          .catch(() => toast('No room for more recording.'))
         if (first) onSaved(id, 0)
       }
       r.onstop = () => {
@@ -185,7 +206,15 @@ export function Page({ date }: { date: string }) {
       const next = { ...e, ...patch, rev: e.rev + 1, updatedAt: Date.now() }
       cur.current = next
       setEntry(next)
-      const held = writeWal({ id: next.id, text: next.text, title: next.title, rev: next.rev, at: next.updatedAt, day: next.day, states: next.states })
+      const held = writeWal({
+        id: next.id,
+        text: next.text,
+        title: next.title,
+        rev: next.rev,
+        at: next.updatedAt,
+        day: next.day,
+        states: next.states,
+      })
       setSave((s) => (held ? (s === 'only-in-memory' ? 'saving' : s === 'words-only' ? s : 'saving') : s))
       clearTimeout(timer.current)
       if (atOnce) return flush()
@@ -289,12 +318,31 @@ export function Page({ date }: { date: string }) {
         {SAID[save]}
       </p>
       {save === 'only-in-memory' && (
-        <button type="button" className="btn wide alarm" onClick={() => navigator.clipboard.writeText(`${entry.title}\n\n${entry.text}`).then(() => toast('Copied. Paste it in a message to yourself.'))}>
+        <button
+          type="button"
+          className="btn wide alarm"
+          onClick={() =>
+            navigator.clipboard.writeText(`${entry.title}\n\n${entry.text}`).then(() => toast('Copied. Paste it in a message to yourself.'))
+          }
+        >
           Copy my words
         </button>
       )}
-      <input className="title" value={entry.title} placeholder="A name for today" aria-label="Title" onChange={(e) => change({ title: e.target.value })} />
-      <textarea ref={area} className="words" value={entry.text} placeholder={ask} aria-label="Your thoughts" onChange={(e) => change({ text: e.target.value })} />
+      <input
+        className="title"
+        value={entry.title}
+        placeholder="A name for today"
+        aria-label="Title"
+        onChange={(e) => change({ title: e.target.value })}
+      />
+      <textarea
+        ref={area}
+        className="words"
+        value={entry.text}
+        placeholder={ask}
+        aria-label="Your thoughts"
+        onChange={(e) => change({ text: e.target.value })}
+      />
       {entry.photos.map((p, i) => (
         <figure key={p.fileId} className="mine">
           <FileImg id={p.fileId} alt={p.caption || 'Your photo'} />
@@ -310,7 +358,12 @@ export function Page({ date }: { date: string }) {
         </figure>
       ))}
       {entry.voice.map((v) => (
-        <Voice key={v.fileId} id={v.fileId} seconds={v.seconds} onRemove={() => change({ voice: entry.voice.filter((x) => x.fileId !== v.fileId) }, true)} />
+        <Voice
+          key={v.fileId}
+          id={v.fileId}
+          seconds={v.seconds}
+          onRemove={() => change({ voice: entry.voice.filter((x) => x.fileId !== v.fileId) }, true)}
+        />
       ))}
       <div className="row tools">
         <label className="btn">
@@ -329,7 +382,14 @@ export function Page({ date }: { date: string }) {
         <Recorder
           onSaved={(fileId, seconds) => {
             const v = cur.current?.voice ?? []
-            change({ voice: v.some((x) => x.fileId === fileId) ? v.map((x) => (x.fileId === fileId ? { ...x, seconds } : x)) : [...v, { fileId, seconds }] }, true)
+            change(
+              {
+                voice: v.some((x) => x.fileId === fileId)
+                  ? v.map((x) => (x.fileId === fileId ? { ...x, seconds } : x))
+                  : [...v, { fileId, seconds }],
+              },
+              true,
+            )
           }}
         />
         <button type="button" className="btn" onClick={() => setOld(true)}>

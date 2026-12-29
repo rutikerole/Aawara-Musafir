@@ -18,7 +18,10 @@ export function Broke({ moment, onClose, onDay }: { moment?: Moment; onClose: ()
   const others = leg ? [leg.primary, ...leg.planB].map((o, i) => ({ o, i })).filter((x) => x.o !== current) : []
   const pick = async (i: number, o: LegOption) => {
     if (!leg) return
-    const ops: PlanOp[] = [...t.ops.filter((x) => !(x.kind === 'option' && x.legId === leg.id)), { kind: 'option', id: `opt-${leg.id}`, legId: leg.id, option: i }]
+    const ops: PlanOp[] = [
+      ...t.ops.filter((x) => !(x.kind === 'option' && x.legId === leg.id)),
+      { kind: 'option', id: `opt-${leg.id}`, legId: leg.id, option: i },
+    ]
     await setOps(ops)
     toast(`Changed to ${o.name}`)
     onClose()
@@ -84,17 +87,20 @@ export function Fix() {
   const [days, setDays] = useState(1)
   // Worked out once per question, so the list does not reshuffle while he reads it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not reorder the choices
-  const list = useMemo(() => repairs(t.pack, t.ops, { lostDays: days, reason: why, at: t.now }, t.tickets), [t.pack, t.ops, days, why, t.today])
+  const list = useMemo(
+    () => repairs(t.pack, t.ops, { lostDays: days, reason: why, at: t.now }, t.tickets),
+    [t.pack, t.ops, days, why, t.today],
+  )
   return (
     <main className="page">
       <Top title={LINE[why]} up="/go" />
-      <div className="seg" role="group" aria-label="Days lost">
+      <fieldset className="seg" aria-label="Days lost">
         {[1, 2, 3].map((n) => (
           <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)}>
             {n} {n === 1 ? 'day' : 'days'}
           </button>
         ))}
-      </div>
+      </fieldset>
       {list.length === 0 && <p className="lead">There is nothing left to move. You are at the end of the road.</p>}
       {list.map((r, i) => (
         <article key={r.id} className={i === 0 ? 'block repair best' : 'block repair'}>
@@ -145,7 +151,10 @@ export function Fix() {
           </button>
         </article>
       ))}
-      <p className="dim">Counted from tomorrow, {prettyDate(new Date(istToMs(t.today, '12:00') + 86_400_000 + 19_800_000).toISOString().slice(0, 10))}. Nothing is booked or cancelled for you.</p>
+      <p className="dim">
+        Counted from tomorrow, {prettyDate(new Date(istToMs(t.today, '12:00') + 86_400_000 + 19_800_000).toISOString().slice(0, 10))}.
+        Nothing is booked or cancelled for you.
+      </p>
     </main>
   )
 }

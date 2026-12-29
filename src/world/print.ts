@@ -1,0 +1,234 @@
+import { Color, DoubleSide, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three'
+import type { Inks } from '../atlas/states'
+
+/**
+ * The whole world is printed. Every surface is one of six inks; light only decides whether the shadow plate
+ * overprints it. Solid first, halftone dots only in the midtones, and the dot grid is fixed to the paper (the screen).
+ * Two states share the frame at a border: which set of inks a pixel gets depends on where in the world it stands.
+ */
+export const INK = { sky: 0, hot: 1, land: 2, deep: 3, key: 4, paper: 5 } as const
+export type Ink = (typeof INK)[keyof typeof INK]
+
+export const shared = {
+  uInksA: { value: Array.from({ length: 6 }, () => new Color()) },
+  uInksB: { value: Array.from({ length: 6 }, () => new Color()) },
+  /** World x where A ends and B begins. */
+  uBorder: { value: 1e6 },
+  uSun: { value: new Vector3(0.4, 0.6, 0.5) },
+  uSunB: { value: new Vector3(0.4, 0.6, 0.5) },
+  uTime: { value: 0 },
+  uWind: { value: 1 },
+  uPitch: { value: 7 },
+  uFog: { value: new Vector2(26, 150) },
+  uFogAmt: { value: new Vector2(0.9, 0.9) },
+  uNight: { value: new Vector2(0, 0) },
+  uRes: { value: new Vector2(1, 1) },
+  /** 0..1, one per plate: light inks, hot, shadow. Used when the world prints itself in. */
+  uPlates: { value: new Vector3(1, 1, 1) },
+  uCam: { value: new Vector3() },
+}
+
+export function setInks(slot: 'uInksA' | 'uInksB', i: Inks) {
+  const list = [i.sky, i.hot, i.land, i.deep, i.key, '#fffaf0']
+  for (const [n, c] of list.entries()) shared[slot].value[n]?.set(c).convertLinearToSRGB()
+}
+
+const COMMON = /* glsl */ `
+precision highp float;
+uniform vec3 uInksA[6]; uniform vec3 uInksB[6]; uniform float uBorder; uniform float uPitch; uniform vec2 uRes; uniform vec3 uPlates; uniform float uTime;
+float dots(vec2 frag, float tone, float pitch, float a) {
+  float c = cos(a), s = sin(a);
+  vec2 p = mat2(c, -s, s, c) * frag / pitch;
+  float d = length(fract(p) - 0.5) * 1.42;
+  float r = sqrt(clamp(tone, 0.0, 1.0)) * 1.06;
+  float aa = 1.5 / pitch;
+  return 1.0 - smoothstep(r - aa, r + aa, d);
+}
+vec3 inkA(int i) { return i == 0 ? uInksA[0] : i == 1 ? uInksA[1] : i == 2 ? uInksA[2] : i == 3 ? uInksA[3] : i == 4 ? uInksA[4] : uInksA[5]; }
+vec3 inkB(int i) { return i == 0 ? uInksB[0] : i == 1 ? uInksB[1] : i == 2 ? uInksB[2] : i == 3 ? uInksB[3] : i == 4 ? uInksB[4] : uInksB[5]; }
+float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+`
+
+/** Pattern printed on ground and water. Kinds are numbers so one shader serves all 28 states. */
+export const GROUND = { plain: 0, rows: 1, crop: 2, water: 3, salt: 4, sand: 5, paddy: 6, snow: 7, stone: 8 } as const
+
+export function printMaterial(opt: { ground?: number; groundB?: number; sway?: boolean } = {}) {
+  return new ShaderMaterial({
+    side: DoubleSide,
+    uniforms: {
+      ...shared,
+      uGround: { value: opt.ground ?? -1 },
+      uShift: { value: new Vector2(0, 0) },
+      uOne: { value: -1 },
+      uGlow: { value: new Vector4(0, 0, 0, 0) },
+    },
+    vertexShader: /* glsl */ `
+      attribute float ink; attribute float sway;
+      uniform float uTime; uniform float uWind;
+      varying vec3 vW; varying vec3 vN; varying float vInk; varying float vD;
+      void main() {
+        vec4 p = vec4(position, 1.0);
+        vec3 n = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+        #endif
+        vec4 w = modelMatrix * p;
+        float g = sin(uTime * 1.3 + w.x * 0.35 + w.z * 0.5) + 0.5 * sin(uTime * 2.7 + w.x * 0.9);
+        w.x += sway * g * 0.16 * uWind; w.y += sway * abs(g) * -0.03 * uWind;
+        vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); vInk = ink;
+        vec4 mv = viewMatrix * w; vD = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON}
+      uniform vec3 uSun; uniform vec3 uSunB; uniform vec2 uFog; uniform vec2 uFogAmt; uniform vec2 uNight; uniform float uGround; uniform float uOne; uniform vec3 uCam; uniform vec4 uGlow;
+      varying vec3 vW; varying vec3 vN; varying float vInk; varying float vD;
+      float line(float x, float w) { float f = abs(fract(x) - 0.5); float a = fwidth(x); return 1.0 - smoothstep(w - a, w + a, f); }
+      void main() {
+        vec2 f = gl_FragCoord.xy;
+        // the seam between two prints: a band of dots a few steps wide
+        float seam = (vW.x - uBorder) / 3.2 + 0.5;
+        bool b = dots(f, seam, uPitch * 1.6, 0.35) > 0.5;
+        vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+        float lit = dot(n, b ? uSunB : uSun);
+        int k = int(vInk + 0.5);
+        float tone = 0.0;
+        if (uGround > -0.5) {
+          int g = int(uGround + 0.5);
+          float far = smoothstep(18.0, 70.0, vD);
+          if (g == 1) { tone = line(vW.z * 0.55 + sin(vW.x * 0.12) * 0.5, 0.17) * (1.0 - far); }
+          else if (g == 2) { float r = line(vW.x * 0.42 + vW.z * 0.05, 0.24); k = r > 0.5 && far < 0.95 ? 1 : k; tone = (1.0 - r) * 0.35 * (1.0 - far); }
+          else if (g == 3) {
+            float w = sin(vW.x * 0.7 + sin(vW.z * 0.8 + uTime * 0.35) * 1.4) * sin(vW.z * 2.1 / (1.0 + vD * 0.03) + uTime * 0.6 + vW.x * 0.12);
+            float glint = smoothstep(0.62, 0.7, w); if (glint > 0.5) k = 0; tone = smoothstep(0.1, -0.9, w) * 0.42;
+          }
+          else if (g == 4) {
+            vec2 c = vW.xz * 0.34; vec2 i = floor(c); float m = 9.0, m2 = 9.0;
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) { vec2 q = i + vec2(x, y); vec2 o = q + 0.5 + 0.38 * sin(vec2(dot(q, vec2(12.7, 31.1)), dot(q, vec2(26.9, 18.3)))); float d = length(c - o); if (d < m) { m2 = m; m = d; } else if (d < m2) m2 = d; }
+            tone = (1.0 - smoothstep(0.03, 0.08 + fwidth(c.x), m2 - m)) * 0.55 * (1.0 - far);
+          }
+          else if (g == 5) { tone = line(vW.z * 0.9 + sin(vW.x * 0.35 + vW.z * 0.2) * 0.9, 0.11) * 0.5 * (1.0 - far); }
+          else if (g == 6) { float a = line(vW.x * 0.11 + sin(vW.z * 0.2) * 0.12, 0.03) + line(vW.z * 0.15, 0.04); if (a > 0.5) k = 3; else { float s = line(vW.x * 1.1, 0.1); tone = s * 0.4 * (1.0 - far); } }
+          else if (g == 7) { tone = smoothstep(0.55, 1.0, sin(vW.x * 0.21 + sin(vW.z * 0.3) * 2.0) * 0.5 + 0.5) * 0.22; }
+          else if (g == 8) { float a = line(vW.x * 0.5 + step(0.5, fract(vW.z * 0.25)) * 0.5, 0.025) + line(vW.z * 0.5, 0.025); tone = min(1.0, a) * 0.8 * (1.0 - far); }
+        } else {
+          // shadow plate: solid in the dark, dots through the midtones, clean in the light
+          tone = lit < -0.12 ? 1.0 : smoothstep(0.34, -0.12, lit) * 0.92;
+          // white walls stay white: their shadow is a tint, never a screen of dark dots
+          if (k == 5) tone = tone > 0.5 ? 1.0 : 0.0;
+        }
+        if (uOne > -0.5) { k = int(uOne + 0.5); tone = 0.0; }
+        vec3 base = b ? inkB(k) : inkA(k);
+        vec3 deep = b ? inkB(3) : inkA(3);
+        vec3 key = b ? inkB(4) : inkA(4);
+        vec3 sky = b ? inkB(0) : inkA(0);
+        vec3 over = k == 3 ? mix(key, deep, 0.25) : k == 4 ? key : k == 5 ? mix(vec3(1.0, 0.98, 0.94), sky * 0.8 + deep * 0.2, 0.62) : mix(base * deep, deep, 0.42);
+        float sh = dots(f + 0.5 * uPitch, tone, uPitch, 0.785) * uPlates.z;
+        vec3 col = mix(base, over, k == 4 ? 0.0 : sh);
+        // distance turns everything into flat paper layers
+        float amt = b ? uFogAmt.y : uFogAmt.x;
+        float fog = clamp((vD - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
+        fog = 1.0 - pow(1.0 - fog, 1.6); float q = 5.0; float st = floor(fog * q) / q; float fr = fract(fog * q);
+        fog = (st + dots(f, fr, uPitch, 1.2) / q) * amt;
+        col = mix(col, sky, fog);
+        float night = b ? uNight.y : uNight.x;
+        float pool = uGlow.w > 0.0 ? clamp(1.0 - length(vW - uGlow.xyz) / uGlow.w, 0.0, 1.0) : 0.0;
+        float warm = dots(f, pool * 1.35, uPitch, 0.785) * night;
+        vec3 dim = mix(col, col * (deep * 0.7 + 0.24) + key * 0.12, night * (k == 1 ? 0.12 : 0.74));
+        col = mix(dim, mix(col, (b ? inkB(1) : inkA(1)), 0.22) * 1.05, warm);
+        // the plates arrive one by one when the world is first printed
+        float p1 = dots(f, uPlates.x * 1.2, uPitch * 2.0, 0.2); float p2 = k == 1 ? uPlates.y : 1.0;
+        col = mix(vec3(1.0, 0.98, 0.94), col, p1 * p2);
+        col *= 0.982 + 0.036 * grain(f * 0.5);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  })
+}
+
+/** Sky: a flat ink, a lighter band at the horizon, the real sun or moon, and the seam where the next state begins. */
+export function skyMaterial() {
+  return new ShaderMaterial({
+    depthWrite: false,
+    depthTest: false,
+    uniforms: {
+      ...shared,
+      uSeam: { value: 9 },
+      uSunPos: { value: new Vector3(0.5, 0.6, 0.16) },
+      uSunPosB: { value: new Vector3(0.5, 0.6, 0.16) },
+      uHorizon: { value: 0.4 },
+      uMoon: { value: new Vector2(0, 0) },
+    },
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }',
+    fragmentShader: /* glsl */ `
+      ${COMMON}
+      uniform float uSeam; uniform vec3 uSunPos; uniform vec3 uSunPosB; uniform float uHorizon; uniform vec2 uNight; uniform vec2 uMoon;
+      void main() {
+        vec2 f = gl_FragCoord.xy; vec2 uv = f / uRes; float asp = uRes.x / uRes.y;
+        bool b = dots(f, (uv.x - uSeam) * 9.0 + 0.5, uPitch * 1.6, 0.35) > 0.5;
+        vec3 sky = b ? uInksB[0] : uInksA[0]; vec3 hot = b ? uInksB[1] : uInksA[1]; vec3 deep = b ? uInksB[3] : uInksA[3]; vec3 key = b ? uInksB[4] : uInksA[4]; vec3 land = b ? uInksB[2] : uInksA[2];
+        vec3 s = b ? uSunPosB : uSunPos; float night = b ? uNight.y : uNight.x; float moon = b ? uMoon.y : uMoon.x;
+        float up = clamp((uv.y - uHorizon) / (1.0 - uHorizon), 0.0, 1.0);
+        vec3 top = mix(mix(sky, sky * mix(land, vec3(1.0), 0.55), 0.7), mix(key, deep, 0.35), night);
+        vec3 low = mix(mix(sky, vec3(1.0, 0.985, 0.95), 0.32), mix(deep, sky, 0.22), night);
+        float t = smoothstep(0.0, 0.95, up); float st = floor(t * 4.0) / 4.0;
+        vec3 col = mix(low, top, st + dots(f, fract(t * 4.0), uPitch, 0.785) * 0.25);
+        vec2 d = (uv - s.xy) * vec2(asp, 1.0) / min(1.0, asp * 1.25); float r = length(d);
+        float edge = 1.2 / uRes.y;
+        // rings of dots around the sun, like heat on a label
+        float ring = smoothstep(s.z * 2.7, s.z, r) * (1.0 - night * 0.55);
+        col = mix(col, mix(low, hot, 0.5), dots(f, ring * 0.62, uPitch, 0.785) * (moon > 0.5 ? 0.25 : 0.8) * uPlates.y);
+        vec3 disc = moon > 0.5 ? vec3(1.0, 0.985, 0.93) : hot;
+        col = mix(col, disc, (1.0 - smoothstep(s.z - edge, s.z + edge, r)) * uPlates.y);
+        if (night > 0.3) { vec2 c = floor(f / (uPitch * 2.4)); float h = grain(c * 3.1 + 7.0); if (h > 0.985 && up > 0.12) { float tw = 0.6 + 0.4 * sin(uTime * 2.0 + h * 900.0); col = mix(col, vec3(1.0, 0.98, 0.9), step(length(fract(f / (uPitch * 2.4)) - 0.5), 0.12) * tw * night); } }
+        float p1 = dots(f, uPlates.x * 1.2, uPitch * 2.0, 0.2);
+        col = mix(vec3(1.0, 0.98, 0.94), col, p1);
+        col *= 0.985 + 0.03 * grain(f * 0.5);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  })
+}
+
+/** A real photograph that arrives as print: dots in the state's inks grow, join, and turn into the picture itself. */
+export function photoMaterial() {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    uniforms: {
+      ...shared,
+      uMap: { value: null },
+      uMapSize: { value: new Vector2(1, 1) },
+      uFocal: { value: new Vector2(0.5, 0.5) },
+      uShow: { value: 0 },
+      uFrom: { value: new Vector2(0.5, 0.6) },
+      uUseB: { value: 0 },
+      uZoom: { value: 1 },
+    },
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */ `
+      ${COMMON}
+      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom;
+      vec2 cover(vec2 uv) {
+        float sa = uRes.x / uRes.y, ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
+        vec2 c = clamp(vec2(uFocal.x, 1.0 - uFocal.y), s * 0.5, 1.0 - s * 0.5); return c + (uv - 0.5) * s;
+      }
+      void main() {
+        vec2 f = gl_FragCoord.xy; vec2 uv = f / uRes; float asp = uRes.x / uRes.y;
+        float r = length((uv - uFrom) * vec2(asp, 1.0)) / length(vec2(max(asp, 1.0), 1.0));
+        float local = clamp(uShow * 2.5 - r * 1.05, 0.0, 1.5); // spreads out from the sun
+        if (local <= 0.0) discard;
+        vec3 pic = texture2D(uMap, cover(uv)).rgb;
+        float pitch = uPitch * 1.7; vec2 cell = pitch * vec2(1.0); float c = 0.7071; vec2 g = mat2(c, -c, c, c) * f / cell; vec2 mid = mat2(c, c, -c, c) * ((floor(g) + 0.5) * cell);
+        vec3 av = texture2D(uMap, cover(mid / uRes)).rgb; float lum = dot(av, vec3(0.3, 0.59, 0.11));
+        vec3 key = uUseB > 0.5 ? uInksB[4] : uInksA[4]; vec3 hot = uUseB > 0.5 ? uInksB[1] : uInksA[1]; vec3 deep = uUseB > 0.5 ? uInksB[3] : uInksA[3]; vec3 sky = uUseB > 0.5 ? uInksB[0] : uInksA[0];
+        float sat = max(av.r, max(av.g, av.b)) - min(av.r, min(av.g, av.b));
+        vec3 paper = lum > 0.62 ? sky : mix(sky, sat > 0.3 && av.r > av.b ? hot : mix(sky, deep, 0.6), 0.85);
+        float grow = smoothstep(0.0, 0.55, local);
+        float ground = dots(f, grow * 1.5, pitch, 0.785);
+        vec3 print = mix(paper, key, dots(f, (1.0 - lum) * 0.95, pitch, 0.785));
+        float real = smoothstep(0.62, 1.12, local);
+        float turn = dots(f, real * 1.55, pitch, 0.785);
+        gl_FragColor = vec4(mix(print, pic, turn), ground);
+      }`,
+  })
+}

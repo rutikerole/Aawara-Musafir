@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Claim, Source } from '../core/types'
-import { back, link } from './router'
+import { back } from './router'
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -83,19 +83,11 @@ export function Top({ title, up, right }: { title: ReactNode; up?: string; right
   return (
     <header className="top">
       {up && (
-        <a
-          {...link(up)}
-          className="up"
-          aria-label="Back"
-          onClick={(e) => {
-            e.preventDefault()
-            back(up)
-          }}
-        >
+        <button type="button" className="up" aria-label="Back" onClick={() => back(up)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" strokeWidth="3" />
           </svg>
-        </a>
+        </button>
       )}
       <h1>{title}</h1>
       {right}

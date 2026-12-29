@@ -21,8 +21,20 @@ export interface StateLook {
   inks: Inks
 }
 
-const s = (code: StateCode, name: string, own: string, lang: string, font: string, inks: [string, string, string, string, string]): StateLook => ({
-  code, name, own, lang, font, inks: { sky: inks[0], hot: inks[1], land: inks[2], deep: inks[3], key: inks[4] },
+const s = (
+  code: StateCode,
+  name: string,
+  own: string,
+  lang: string,
+  font: string,
+  inks: [string, string, string, string, string],
+): StateLook => ({
+  code,
+  name,
+  own,
+  lang,
+  font,
+  inks: { sky: inks[0], hot: inks[1], land: inks[2], deep: inks[3], key: inks[4] },
 })
 
 export const STATES: Record<StateCode, StateLook> = {
@@ -31,17 +43,17 @@ export const STATES: Record<StateCode, StateLook> = {
   KA: s('KA', 'Karnataka', 'ಕರ್ನಾಟಕ', 'kn', 'knda', ['#ffe070', '#dc2b2b', '#e58c3a', '#842c3c', '#24122b']),
   KL: s('KL', 'Kerala', 'കേരളം', 'ml', 'mlym', ['#d8f2ac', '#ffae00', '#2ba64c', '#0b5c4b', '#06262b']),
   TN: s('TN', 'Tamil Nadu', 'தமிழ்நாடு', 'ta', 'taml', ['#93d8ff', '#ff3a7d', '#f4b02c', '#1f5fa8', '#1a1242']),
-  AP: s('AP', 'Andhra Pradesh', 'ఆంధ్ర ప్రదేశ్', 'te', 'telu', ['#ffcfc0', '#d51c3a', '#c65c39', '#611f3e', '#1e0f26']),
+  AP: s('AP', 'Andhra Pradesh', 'ఆంధ్ర ప్రదేశ్', 'te', 'telu', ['#ffd9c2', '#e0142f', '#efb27a', '#6b1f45', '#1e0f26']),
   TG: s('TG', 'Telangana', 'తెలంగాణ', 'te', 'telu', ['#d9caff', '#ff8516', '#8c70d4', '#412b7d', '#170f35']),
   CG: s('CG', 'Chhattisgarh', 'छत्तीसगढ़', 'hi', 'deva', ['#ebf1bd', '#f25a24', '#83a03a', '#2f5d36', '#0f221b']),
   OD: s('OD', 'Odisha', 'ଓଡ଼ିଶା', 'or', 'orya', ['#ffcd84', '#f0421c', '#e59c4c', '#2a6d7c', '#142230']),
-  JH: s('JH', 'Jharkhand', 'झारखंड', 'hi', 'deva', ['#f9c8a4', '#e63e1a', '#ba552b', '#3d5d34', '#1e1611']),
+  JH: s('JH', 'Jharkhand', 'झारखंड', 'hi', 'deva', ['#ffc08f', '#ff4a17', '#c4562a', '#37583a', '#191310']),
   WB: s('WB', 'West Bengal', 'পশ্চিমবঙ্গ', 'bn', 'beng', ['#ffe250', '#e2222b', '#f8b400', '#274c92', '#10132c']),
   SK: s('SK', 'Sikkim', 'सिक्किम', 'ne', 'deva', ['#ffc3ca', '#ffcf33', '#92bbe0', '#304c89', '#101a3b']),
   AS: s('AS', 'Assam', 'অসম', 'as', 'beng', ['#e3f4c4', '#ff542f', '#3fa04b', '#146140', '#0a2520']),
-  ML: s('ML', 'Meghalaya', 'Meghalaya', 'kha', 'latn', ['#cad8e1', '#ffcb26', '#61937e', '#2b5762', '#0f222a']),
+  ML: s('ML', 'Meghalaya', 'Meghalaya', 'kha', 'latn', ['#d3e2e4', '#ffcb26', '#6fae8c', '#2a6460', '#0f2429']),
   AR: s('AR', 'Arunachal Pradesh', 'Arunachal Pradesh', 'en', 'latn', ['#ffd6b3', '#ff5726', '#4c9288', '#24526e', '#0e1a31']),
-  NL: s('NL', 'Nagaland', 'Nagaland', 'en', 'latn', ['#f7d6c0', '#d81028', '#71843a', '#3c2c2c', '#150b10']),
+  NL: s('NL', 'Nagaland', 'Nagaland', 'en', 'latn', ['#f7c9b0', '#ee2a2a', '#a8743f', '#4a2f4f', '#160b1c']),
   MN: s('MN', 'Manipur', 'ꯃꯅꯤꯄꯨꯔ', 'mni', 'mtei', ['#d0eaff', '#ff589e', '#4aa6a5', '#225c80', '#0e1d39']),
   MZ: s('MZ', 'Mizoram', 'Mizoram', 'lus', 'latn', ['#d5e5ff', '#ff7426', '#5b81d4', '#2c4092', '#121543']),
   TR: s('TR', 'Tripura', 'ত্রিপুরা', 'bn', 'beng', ['#fff1a2', '#e73028', '#72b23b', '#245f3d', '#11201a']),

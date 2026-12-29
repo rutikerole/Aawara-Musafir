@@ -65,7 +65,7 @@ export function fixture(): TripPack {
     days.push({
       day,
       date,
-      states: [s],
+      states: day === 9 || day === 19 ? [s, ORDER[i + 1] as never] : [s],
       title: `Day of ${s}`,
       base: `Town ${day + 1}`,
       covering: 'Six hours on foot.',

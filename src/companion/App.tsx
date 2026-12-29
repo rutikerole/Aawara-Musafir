@@ -4,11 +4,11 @@ import { isNight, now } from '../core/clock'
 import { askToPersist, layBallast } from '../core/db'
 import { rescueAll } from '../core/journal'
 import { fetchPack, packLink, savePack } from '../core/pack'
-import { Label, Matchstick } from '../ui/Walker'
 import { Toasts, toast } from '../ui/kit'
 import { go, link, usePath } from '../ui/router'
+import { Label, Matchstick } from '../ui/Walker'
 import { Fix } from './Fix'
-import { Help, Permits, Papers, Rules, TroubleView } from './Help'
+import { Help, Papers, Permits, Rules, TroubleView } from './Help'
 import { Journal, Page } from './Journal'
 import { BackupIn, Install, Keep, More, PackIn, RehearsalBar } from './Keep'
 import { MapView } from './MapView'
@@ -144,6 +144,14 @@ export default function Companion() {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', night ? '#0b1026' : inks.sky)
   }, [night, inks])
 
+  const tab = ([to, name, d]: (typeof TABS)[number]) => (
+    <a key={to} {...link(to)} aria-current={`/${a}` === to ? 'page' : undefined}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={d} fill="none" stroke="currentColor" strokeWidth="2.6" />
+      </svg>
+      {name}
+    </a>
+  )
   const open = a === 'help' || a === 'papers' || a === 'rules'
   return (
     <div className="app">
@@ -152,7 +160,15 @@ export default function Companion() {
       {trip === undefined ? (
         <main className="page" aria-busy="true" />
       ) : open ? (
-        a === 'papers' ? <Papers /> : a === 'rules' ? <Rules /> : path.split('/')[2] ? <TroubleView id={path.split('/')[2] ?? ''} /> : <Help code={day?.states.at(-1)} />
+        a === 'papers' ? (
+          <Papers />
+        ) : a === 'rules' ? (
+          <Rules />
+        ) : path.split('/')[2] ? (
+          <TroubleView id={path.split('/')[2] ?? ''} />
+        ) : (
+          <Help code={day?.states.at(-1)} />
+        )
       ) : trip === null ? (
         <Welcome />
       ) : (
@@ -164,18 +180,13 @@ export default function Companion() {
       )}
       {trip && (
         <nav className="tabs" aria-label="Main">
-          {TABS.map(([to, name, d]) => (
-            <a key={to} {...link(to)} aria-current={`/${a}` === to ? 'page' : undefined}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={d} fill="none" stroke="currentColor" strokeWidth="2.6" />
-              </svg>
-              {name}
-            </a>
-          ))}
+          {TABS.slice(0, 3).map(tab)}
           <button type="button" className="plus" onClick={() => setQuick(true)} aria-label="Log water, food, sleep, energy or money">
             +
           </button>
+          {TABS.slice(3).map(tab)}
           <a {...link('/help')} className="sos" aria-current={a === 'help' ? 'page' : undefined}>
+            <b aria-hidden="true">!</b>
             Help
           </a>
         </nav>

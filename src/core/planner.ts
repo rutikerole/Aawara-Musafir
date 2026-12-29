@@ -243,7 +243,11 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
   }))
   const inPlan = new Set(base.days.flatMap((d) => (d.type === 'trip' ? [d.src.day] : [])))
   const cuts = pack.cuts.filter((c) => c.decideByDay >= from - 1 && c.removesDays.every((d) => d >= from && inPlan.has(d)))
-  const slack = base.days.flatMap((d) => (d.type === 'trip' && d.src.slack && d.src.day >= from ? [d.src.day] : []))
+  // Slack is only slack if giving it up costs no state.
+  const elsewhere = (day: number, s: StateCode) => base.days.some((d) => d.type === 'trip' && d.src.day !== day && d.src.states.includes(s))
+  const slack = base.days.flatMap((d) =>
+    d.type === 'trip' && d.src.slack && d.src.day >= from && d.src.states.every((s) => elsewhere(d.src.day, s)) ? [d.src.day] : [],
+  )
 
   const make = (id: string, title: string, say: string, extra: PlanOp[], used: Cut[]): Repair => {
     const all = [...ops, ...lostOps, ...extra]
