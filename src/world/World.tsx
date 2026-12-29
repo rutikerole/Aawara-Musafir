@@ -6,7 +6,7 @@ import { link, usePath } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { Box } from './Box'
 import { Credits } from './Credits'
-import { Engine, PHOTO_FROM, PHOTO_TO, type PhotoRef } from './engine'
+import { Engine, PHOTO_FROM, type PhotoRef, stroll } from './engine'
 import { makeLabel } from './label'
 import { Prints } from './Prints'
 import { capUp, PHOTOS, photosOf, photoUrl } from './photos'
@@ -215,7 +215,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       const dt = Math.min(0.05, (t - t0) / 1000)
       t0 = t
       const u = (y / screens()) % 1
-      y += dt * innerHeight * (u > PHOTO_FROM && u < PHOTO_TO ? 0.13 : 0.23)
+      y += dt * innerHeight * stroll(u)
       window.scrollTo(0, y)
       if (y >= document.documentElement.scrollHeight - innerHeight - 2) setAuto(false)
       else id = requestAnimationFrame(step)

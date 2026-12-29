@@ -37,12 +37,19 @@ export const L = 64
 /** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
 export const PHOTO_FROM = 0.46
 export const PHOTO_TO = 0.9
-const walk = (u: number) =>
-  u < PHOTO_FROM
-    ? (u / PHOTO_FROM) * 0.58
-    : u < PHOTO_TO
-      ? 0.58 + ((u - PHOTO_FROM) / (PHOTO_TO - PHOTO_FROM)) * 0.05
-      : 0.63 + ((u - PHOTO_TO) / (1 - PHOTO_TO)) * 0.37
+/**
+ * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
+ * so its name lands together with the thing that makes it. `slow` is where he slows down.
+ */
+const walk = (u: number, slow = 0.42) => {
+  const line = [0, 0, 0.1, slow, PHOTO_FROM, 0.6, PHOTO_TO, 0.65, 1, 1]
+  let k = 2
+  while (k < 8 && u > (line[k] as number)) k += 2
+  const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
+  return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0)
+}
+/** Screens a second when he walks by himself: about the same stride everywhere, and time to look at a photograph. */
+export const stroll = (u: number) => (u < 0.1 || u > PHOTO_TO ? 0.115 : u < PHOTO_FROM ? 0.23 : 0.13)
 
 export interface PhotoRef {
   url: string
@@ -433,13 +440,14 @@ export class Engine {
     this.ensure()
     const i = Math.floor(this.pos)
     const u = this.pos - i
-    const x = (i + walk(u)) * L
+    const w = walk(u, SHOTS[this.wrap(i)].slow)
+    const x = (i + w) * L
     const v = Math.abs(((this.pos - before) * L) / Math.max(dt, 0.001))
     this.speed = mix(this.speed, v, 0.12)
     shared.uTime.value = reduced ? 3 : time
 
     // Which two prints share the frame: the seam is always the nearest border.
-    const nextSide = walk(u) > 0.5
+    const nextSide = w > 0.5
     const a = nextSide ? i : i - 1
     const A = this.wrap(a)
     const B = this.wrap(a + 1)
@@ -460,9 +468,9 @@ export class Engine {
 
     // Camera: every place has its own framing. A little closer on a phone, wider on a desk; leans in near the heart.
     const tall = this.cam.aspect < 1
-    const heart = 1 - Math.abs(clamp((walk(u) - 0.58) / 0.42, -1, 1))
+    const heart = 1 - Math.abs(clamp((w - 0.58) / 0.42, -1, 1))
     const breathe = reduced ? 0 : Math.sin(time * 0.23) * 0.25
-    const shot = this.shotAt(i, walk(u))
+    const shot = this.shotAt(i, w)
     this.cam.fov = tall ? 50 : 34
     // On a wide screen the words sit over the left of the picture, so he never comes close enough to wear them.
     const back = tall ? 14.6 * shot.far : 15.6 * Math.max(0.98, shot.far)

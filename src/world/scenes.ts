@@ -2591,7 +2591,7 @@ export const SCENES: Record<StateCode, Scene> = {
       .box(key, 0, 7, 2.7, 0.1, 1, 0.1)
       .box(key, 0, 7.5, 2.7, 0.55, 0.1, 0.1)
       .home()
-    k.beam(key, [-14, 6, -26], [-14, 13, -26], 0.09)
+    k.beam(key, [-5, ridge(-5) - 0.4, -26], [-5, 11.4, -26], 0.09)
     for (let i = 0; i < 3; i++)
       c.move(
         (q) => {
