@@ -75,3 +75,8 @@ Read this before every round of work.
 - **A thing he saved belongs to a date, not to a page.** Rooms were kept by the number of the day, so when the day moved, the room silently moved with it. The hotel knew nothing of that.
 - **The end needs a question too.** The last page congratulated anyone whose clock had passed the landing time. A cancelled flight looks exactly the same from inside a phone.
 - **"Now plus twenty minutes" is only true today.** A jeep picked the evening before was planned for the evening after. Whatever is worked out from the moment of the tap has to be asked: and if the tap comes a day early?
+- **A flaky test has a cause.** One console error was a request that the test itself had cut off. One wrong answer came from another program on the same port. Neither was "just flaky", and neither needed a softer rule: take a free port, and let the page come to rest before the line is cut.
+- **Numbers copied from the code into a test go stale in silence.** The photographs moved along the road by a few hundredths and three tests looked at an empty wall. Now the test asks the world where they hang.
+- **What a builder runs is not the whole suite.** A helper reported green after 51 of 168 browser tests. The three that failed were in the file it had not run.
+- **"It was cancelled" is not "I missed it".** Whoever missed a flight stands at the airport. Whoever hears of it in the city never goes there, and every step towards it must go.
+- **Midnight cuts a night in two.** "Is there a ride today" said no at 21:45, and the train left at 00:05. Ask for the next hours, not for the date.
