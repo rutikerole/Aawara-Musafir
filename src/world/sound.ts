@@ -20,7 +20,7 @@ interface Mix {
 const MIX: Record<StateCode, Mix> = {
   RJ: { wind: 0.7, bell: 0.3, root: 110 },
   GJ: { wind: 0.45, night: 0.5, root: 98 },
-  MP: { water: 0.4, birds: 0.7, bell: 0.2, root: 123.5 },
+  MP: { wind: 0.4, birds: 0.7, root: 123.5 },
   CG: { water: 1, birds: 0.3, root: 92.5 },
   TG: { city: 0.8, birds: 0.2, root: 116.5 },
   MH: { wind: 0.4, birds: 0.3, train: 0.7, root: 103.8 },

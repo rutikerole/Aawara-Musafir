@@ -85,7 +85,18 @@ export function wayAt(way: Shot['way'], w: number): [number, number] {
 export const SHOTS: Record<StateCode, Shot> = {
   RJ: { best: 0.27, at: -0.55, far: 1.45, up: 2.2, aim: 6.4, disc: 1.45, move: { far: 0.5, up: 3 } },
   GJ: { best: 0.31, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
-  MP: { at: -0.6, far: 1.15, up: 1.5, aim: 6, move: { turn: 12, far: 0.25 } },
+  MP: {
+    // The name is gone before the wall wakes up.
+    words: [0.03, 0.2],
+    best: 0.35,
+    disc: 0,
+    at: -0.42,
+    far: 1.05,
+    up: 1.5,
+    aim: 5,
+    stay: [0.22, 0.46, 0.5],
+    does: 'pay',
+  },
   // The roar and the name in the mist, then the falls, and he goes in under them.
   CG: {
     words: [0.05, 0.22],

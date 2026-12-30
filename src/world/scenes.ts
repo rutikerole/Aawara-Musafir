@@ -581,90 +581,592 @@ export const SCENES: Record<StateCode, Scene> = {
   },
   // Cenotaphs on the Betwa.
   MP(k, c) {
-    c.ground(-0.7, deep)
-    bank(k)
-    path(k)
-    k.box(land, 4, -0.7, -19, 34, 1.5, 9)
-    for (const [x, z, s] of [
-      [-7, -20, 0.85],
-      [1, -18, 1.15],
-      [9.5, -19.5, 1.0],
-      [17, -21, 0.8],
+    c.ground(0, land)
+    path(k, paper)
+    // A shelter of the hunters: one long wall of pale rock under a brow of dark rock, painted since before there were villages.
+    const RZ = -1.7
+    const wall: P2[] = soft(
+      [
+        [-36, -0.3],
+        [-36, 9.4],
+        [-29, 10.2],
+        [-23, 9],
+        [-16, 10.4],
+        [-9, 11],
+        [-2, 10.2],
+        [5, 11.4],
+        [11, 10.2],
+        [17, 10.6],
+        [24, 9],
+        [30, 10.4],
+        [36, 9.6],
+        [36, -0.3],
+      ],
+      3,
+    )
+    k.bright()
+      .cut(sky, 0, 0, RZ - 1, wall, 2)
+      .bright(false)
+    const brow = (x: number, y: number, w: number, h: number, z: number, ink: Ink) =>
+      k.cut(
+        ink,
+        x,
+        y,
+        z,
+        soft(
+          [
+            [-w, 0.3],
+            [-w * 0.5, -0.25],
+            [0, 0.12],
+            [w * 0.45, -0.3],
+            [w, 0.2],
+            [w * 1.04, h * 0.6],
+            [w * 0.6, h],
+            [0, h * 0.86],
+            [-w * 0.55, h * 1.06],
+            [-w * 1.05, h * 0.55],
+          ],
+          3,
+        ),
+        1.6,
+      )
+    for (const [x, y, w, h] of [
+      [-27, 10.2, 7.5, 3.4],
+      [-13, 10.8, 8, 3.6],
+      [2.4, 11.1, 8.4, 4],
+      [17.5, 10.6, 7.6, 3.4],
+      [30, 10.2, 6.4, 3.6],
     ] as const) {
-      k.place(x, 0.8, z, 0, s).box(land, 0, 0, 0, 5, 3.4, 4.4).box(deep, 0, 3.4, 0, 5.5, 0.3, 4.9).box(land, 0, 3.7, 0, 4, 1.7, 3.6)
-      for (const a of [-1.55, 0, 1.55])
-        k.cut(
-          key,
-          a,
-          0.2,
-          2.22,
-          [
-            [-0.55, 0],
-            [0.55, 0],
-            [0.55, 1.5],
-            [0, 2.2],
-            [-0.55, 1.5],
-          ],
-          0.05,
-        )
-      for (const [a, b] of [
-        [-2.1, 1.8],
-        [2.1, 1.8],
-        [-2.1, -1.8],
-        [2.1, -1.8],
-      ] as const)
-        k.turn(
-          land,
-          a,
-          3.7,
-          b,
-          [
-            [0.5, 0],
-            [0.5, 1.2],
-            [0.62, 1.25],
-            [0.45, 1.8],
-            [0.02, 2.4],
-          ],
-          8,
-        )
-      k.turn(
-        land,
-        0,
-        5.4,
-        0,
-        [
-          [1.15, 0],
-          [1.2, 1.2],
-          [0.95, 2.7],
-          [0.5, 4],
-          [0.12, 4.7],
-          [0.01, 5.3],
-        ],
-        8,
-      ).home()
+      brow(x, y, w, h, RZ - 0.1, deep)
+      brow(x + 0.3, y + 0.75, w * 0.98, h, RZ + 0.1, land)
     }
-    c.inst((q) => tree(q, 0, 0, 0, 1.1, deep, c.rnd), spread(12, c.rnd, -32, 32, -16, -27, 0.4, 0.8, 1.3, not(-11, 21)))
-    c.inst((q) => q.ball(key, 0, 0, 0, 0.8, 0.5), spread(14, c.rnd, -32, 32, -3.5, -12, -0.7, 0.5, 1.5))
-    boat(k, -4, -0.7, -7, key, 0.8)
-    front(c, 14, deep, 0.9)
-    const perch = [
-      [-7, 10.2, -20],
-      [1, 13.2, -18],
-      [9.5, 11.8, -19.5],
-    ] as const
-    // They keep watch from the domes, and leave when they have seen enough.
-    startle(
-      c,
+    /** The place where he will stand. */
+    const clear = (x: number) => x > -2.6 && x < 4.4
+    // Rain has drawn on it as well.
+    k.bright()
+    for (let i = 0; i < 26; i++) {
+      const [x, y, w] = [-31 + i * 2.5 + c.rnd(), 0.6 + ((i * 5) % 9) * 0.98, 0.9 + c.rnd() * 1.7]
+      k.cut(
+        paper,
+        x,
+        y,
+        RZ + 0.01,
+        [
+          [-w, 0],
+          [w * 0.2, 0.09],
+          [w, 0.02],
+          [w * 0.3, -0.05],
+        ],
+        0.03,
+      )
+    }
+    for (let i = 0; i < 15; i++) {
+      const [x, y, h] = [-31 + i * 4.3 + c.rnd() * 2, 0.2 + ((i * 4) % 7) * 1.1, 0.8 + c.rnd() * 1.3]
+      if (clear(x)) continue
+      k.cut(
+        land,
+        x,
+        y,
+        RZ + 0.01,
+        [
+          [0, 0],
+          [0.07, h * 0.4],
+          [0.32, h * 0.62],
+          [0.3, h],
+          [0.24, h * 0.66],
+          [-0.02, h * 0.42],
+        ],
+        0.03,
+      )
+    }
+    k.bright(false)
+    c.inst(
+      (q) => q.ball(deep, 0, 0, 0, 0.8, 0.7).ball(land, 0.8, -0.1, 0.1, 0.55, 0.7),
+      spread(17, c.rnd, -32, 32, -1.15, -1.4, 0, 0.35, 0.7, (x) => x > -4 && x < 5),
+    )
+    c.inst((q) => tree(q, 0, 0, 0, 2.6, deep, c.rnd), spread(12, c.rnd, -34, 34, -8, -12, 5.6, 0.8, 1.3))
+    // Nothing in the grass hides his feet where he stands.
+    c.inst((q) => q.ball(deep, 0, 0, 0, 0.8, 0.6), spread(14, c.rnd, -32, 32, 3.6, 8, 0, 0.5, 1.2, clear))
+    c.inst((q) => tufts(q, c.rnd, deep, 0.8), spread(26, c.rnd, -32, 32, 3.2, 7.5, 0, 0.7, 1.4, clear))
+    c.inst((q) => tufts(q, c.rnd, deep, 0.4), spread(20, c.rnd, -6, 9, 4.6, 8, 0, 0.7, 1.2))
+
+    // Everything on the wall is red earth and one finger thick.
+    const PZ = RZ + 0.06
+    const bone = (q: Kit, a: P2, b: P2, w = 0.12, ink: Ink = hot) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      const [nx, ny] = [(-(b[1] - a[1]) / l) * w * 0.5, ((b[0] - a[0]) / l) * w * 0.5]
+      q.add(
+        flatOf([
+          [a[0] + nx, a[1] + ny],
+          [b[0] + nx * 0.8, b[1] + ny * 0.8],
+          [b[0] - nx * 0.8, b[1] - ny * 0.8],
+          [a[0] - nx, a[1] - ny],
+        ]),
+        ink,
+      )
+    }
+    const line = (q: Kit, pts: P2[], w = 0.12) => {
+      for (let i = 1; i < pts.length; i++) bone(q, pts[i - 1] as P2, pts[i] as P2, w)
+    }
+    const round = (q: Kit, x: number, y: number, r: number) => q.add(new CircleGeometry(r, 10), hot, at(x, y, 0))
+    /** The painters left the ribs open. */
+    const ribs = (q: Kit, x0: number, x1: number, y: number, h: number, n: number) => {
+      for (let i = 0; i < n; i++) {
+        const x = mix(x0, x1, i / (n - 1))
+        q.add(
+          flatOf([
+            [x - 0.035, y - h],
+            [x + 0.035, y - h],
+            [x + 0.12, y + h],
+            [x + 0.05, y + h],
+          ]),
+          sky,
+          at(0, 0, 0.02),
+        )
+      }
+    }
+    const deer = (q: Kit, f: number) => {
+      q.add(
+        flatOf(
+          soft([
+            [-0.85, 0.86],
+            [-0.8, 1.2],
+            [-0.1, 1.08],
+            [0.5, 1.22],
+            [0.86, 1.66],
+            [1.22, 1.56],
+            [1.02, 1.36],
+            [0.78, 0.92],
+            [0.3, 0.8],
+            [-0.3, 0.86],
+          ]),
+        ),
+        hot,
+      )
+      ribs(q, -0.5, 0.45, 1, 0.12, 5)
+      line(
+        q,
+        [
+          [0.88, 1.6],
+          [0.72, 1.95],
+          [0.86, 2.3],
+        ],
+        0.07,
+      )
+      line(
+        q,
+        [
+          [0.92, 1.6],
+          [1.06, 1.94],
+          [0.96, 2.28],
+        ],
+        0.07,
+      )
+      for (const [x, d] of (f
+        ? [
+            [0.62, 0.62],
+            [0.5, 0.4],
+            [-0.66, -0.6],
+            [-0.74, -0.36],
+          ]
+        : [
+            [0.62, -0.1],
+            [0.5, 0.16],
+            [-0.66, 0.3],
+            [-0.74, 0.04],
+          ]) as P2[])
+        line(
+          q,
+          [
+            [x, 0.96],
+            [x + d * 0.7, 0.5],
+            [x + d * (f ? 1.35 : 0.2), f ? 0.22 : 0.02],
+          ],
+          0.09,
+        )
+    }
+    const bison = (q: Kit, f: number) => {
+      q.add(
+        flatOf(
+          soft([
+            [-1.6, 1.0],
+            [-1.55, 1.7],
+            [-0.7, 1.84],
+            [0.3, 2.35],
+            [1.0, 2.2],
+            [1.66, 1.72],
+            [1.86, 1.12],
+            [1.5, 0.98],
+            [1.05, 1.0],
+            [0.7, 0.74],
+            [-0.3, 0.86],
+            [-1.0, 0.92],
+          ]),
+        ),
+        hot,
+      )
+      ribs(q, -1.15, 0.6, 1.36, 0.3, 7)
+      line(
+        q,
+        [
+          [1.5, 1.72],
+          [1.95, 1.9],
+          [2.02, 2.3],
+        ],
+        0.1,
+      )
+      line(
+        q,
+        [
+          [1.34, 1.85],
+          [1.62, 2.2],
+          [1.5, 2.55],
+        ],
+        0.1,
+      )
+      line(
+        q,
+        [
+          [-1.55, 1.6],
+          [-2, f ? 1.9 : 1.5],
+          [-2.2, f ? 1.7 : 1.1],
+        ],
+        0.07,
+      )
+      for (const [x, d] of (f
+        ? [
+            [0.95, 0.55],
+            [0.7, 0.32],
+            [-1.1, -0.55],
+            [-1.3, -0.3],
+          ]
+        : [
+            [0.95, -0.15],
+            [0.7, 0.14],
+            [-1.1, 0.3],
+            [-1.3, 0.06],
+          ]) as P2[])
+        line(
+          q,
+          [
+            [x, 1.05],
+            [x + d * 0.7, 0.55],
+            [x + d * (f ? 1.3 : 0.3), f ? 0.16 : 0],
+          ],
+          0.17,
+        )
+    }
+    const tusker = (q: Kit, f: number) => {
+      q.add(
+        flatOf(
+          soft([
+            [-2, 1.3],
+            [-1.9, 2.4],
+            [-0.8, 2.9],
+            [0.5, 2.7],
+            [1.1, 3],
+            [1.8, 2.7],
+            [2.05, 1.9],
+            [2.3, 0.9],
+            [2.05, 0.75],
+            [1.7, 1.6],
+            [1.2, 1.7],
+            [0.8, 1.2],
+            [-0.6, 1.15],
+          ]),
+        ),
+        hot,
+      )
+      ribs(q, -1.4, 0.3, 1.95, 0.42, 7)
+      line(
+        q,
+        [
+          [1.8, 1.7],
+          [2.35, 1.6],
+          [2.75, 1.85],
+        ],
+        0.09,
+      )
+      for (const [x, d] of (f
+        ? [
+            [0.8, 0.4],
+            [0.3, 0.1],
+            [-1.2, -0.3],
+            [-1.6, -0.1],
+          ]
+        : [
+            [0.8, -0.1],
+            [0.3, 0.36],
+            [-1.2, 0.2],
+            [-1.6, -0.3],
+          ]) as P2[])
+        line(
+          q,
+          [
+            [x, 1.5],
+            [x + d * 0.6, 0.7],
+            [x + d, 0],
+          ],
+          0.36,
+        )
+    }
+    /** Two triangles and four strokes: nobody has ever needed more to say "somebody". */
+    const dancer = (q: Kit, f: number, tool = 0) => {
+      round(q, 0.06, 1.62, 0.17)
+      q.add(
+        flatOf([
+          [-0.32, 1.38],
+          [0.32, 1.38],
+          [0.09, 0.95],
+          [0.2, 0.72],
+          [-0.2, 0.72],
+          [-0.09, 0.95],
+        ]),
+        hot,
+      )
+      const s = f ? 1 : -1
+      line(
+        q,
+        [
+          [0.12, 0.76],
+          [0.42 + s * 0.1, 0.44],
+          [0.2 + s * 0.24, f ? 0.16 : 0],
+        ],
+        0.1,
+      )
+      line(
+        q,
+        [
+          [-0.12, 0.76],
+          [-0.36 + s * 0.1, 0.42],
+          [-0.3 + s * 0.24, f ? 0 : 0.16],
+        ],
+        0.1,
+      )
+      if (tool) {
+        // A bow, and an arrow that has been about to leave for ten thousand years.
+        line(
+          q,
+          [
+            [0.28, 1.34],
+            [0.6, 1.2],
+            [0.86, 1.28],
+          ],
+          0.09,
+        )
+        line(
+          q,
+          [
+            [-0.28, 1.34],
+            [-0.42, 1.12],
+            [0.2, 1.22],
+          ],
+          0.09,
+        )
+        line(
+          q,
+          [
+            [0.72, 1.95],
+            [1.0, 1.6],
+            [1.04, 1.24],
+            [0.92, 0.9],
+            [0.62, 0.62],
+          ],
+          0.06,
+        )
+        line(
+          q,
+          [
+            [0.1, 1.24],
+            [1.5, 1.28],
+          ],
+          0.045,
+        )
+      } else {
+        line(
+          q,
+          [
+            [0.28, 1.34],
+            [0.62, 1.44 + s * 0.12],
+            [0.86, 1.86 - s * 0.1],
+          ],
+          0.09,
+        )
+        line(
+          q,
+          [
+            [-0.28, 1.34],
+            [-0.62, 1.44 - s * 0.12],
+            [-0.86, 1.86 + s * 0.1],
+          ],
+          0.09,
+        )
+      }
+    }
+    // It wakes when he comes. First a shiver, then all of it runs, the way he is going.
+    const awake = (p: number) => ease(0.13, 0.19, p)
+    const run = (p: number) => ease(0.15, 0.5, p) * 40 + Math.max(0, p - 0.17) * 22
+    /** Two pictures in turn, as in a flick book. It is the oldest film there is. */
+    const cel = (t: number, p: number, i: number, rate = 5) => (awake(p) < 0.5 ? 0 : Math.floor(t * rate + i * 0.37 + run(p) * 0.9) % 2)
+    type Seat = [number, number, number, number]
+    const film = (n: number, make: (q: Kit, f: number) => void, seat: (i: number) => Seat, rate = 5) => {
+      for (const f of [0, 1])
+        c.swarm(
+          n,
+          (q) => {
+            q.bright()
+            make(q, f)
+          },
+          (i, t, p) => {
+            const [x0, y0, size, fast] = seat(i)
+            if (cel(t, p, i, rate) !== f) return [0, -20, PZ, 0, 0.001]
+            const lap = 62
+            const x = ((((x0 + 31 + run(p) * fast) % lap) + lap) % lap) - 31
+            // And in the end off the wall, over the brow and away. The rock keeps nothing back.
+            const off = clamp01((p - 0.405 - ((i * 7) % 11) * 0.0022) / 0.07)
+            const hop = awake(p) * Math.abs(Math.sin(t * rate * 1.57 + i)) * 0.14
+            return [
+              x + off * 5,
+              y0 + hop + off ** 1.5 * 15,
+              PZ + (off > 0 ? 1 : 0) + i * 0.0015,
+              0,
+              size * (1 + off * 0.35),
+              1,
+              Math.sin(i * 3.1) * 0.05 + Math.sin(Math.min(1, off * 1.6) * Math.PI * 0.5) * 0.75,
+            ]
+          },
+        )
+    }
+    film(20, deer, (i) => [-30 + i * 3.1, i % 2 ? 4.7 : 6.1, 0.82 + (i % 3) * 0.1, 1])
+    film(6, bison, (i) => [-29 + (i + Math.floor(i / 3)) * 7.75, 2.75 + (i % 2) * 0.3, 0.84, 1], 4)
+    film(2, tusker, (i) => [-5.75 + i * 31, 2.6, 0.8, 1], 3)
+    film(
       9,
-      key,
-      1.25,
-      (i) => {
-        const [x, y, z] = perch[i % 3] as (typeof perch)[number]
-        return [x - 0.9 + Math.floor(i / 3) * 0.9, y - (i > 2 ? 0.9 : 0), z + 0.6]
+      (q, f) => dancer(q, f, 1),
+      (i) => [-27 + (i % 5) * 4.1 + (i > 4 ? 31 : 0), 8.3 + (i % 2) * 0.3, 0.8, 1],
+      6,
+    )
+    film(12, dancer, (i) => [5.2 + i * 1.32, 1.5 + Math.sin(i * 0.9) * 0.12, 0.76, 0.97], 4)
+
+    // One of them does not run. He has a stick and a bundle, too, and comes the other way.
+    const [HAND, PALM] = [0.6, 1.36]
+    const other = (p: number) => HAND + 0.98 + (1 - ease(0.17, 0.3, p)) * 7
+    for (const f of [0, 1])
+      c.swarm(
+        1,
+        (q) => {
+          q.bright()
+          round(q, -0.05, 1.68, 0.2)
+          q.add(
+            flatOf([
+              [-0.34, 1.42],
+              [0.34, 1.42],
+              [0.1, 0.96],
+              [0.22, 0.74],
+              [-0.22, 0.74],
+              [-0.1, 0.96],
+            ]),
+            hot,
+          )
+          // bundle on his back, stick behind him
+          q.add(
+            flatOf(
+              soft([
+                [0.2, 0.86],
+                [0.62, 0.92],
+                [0.7, 1.36],
+                [0.28, 1.46],
+              ]),
+            ),
+            hot,
+          )
+          line(
+            q,
+            [
+              [0.3, 1.34],
+              [0.74, 1.12],
+              [0.86, 1.24],
+            ],
+            0.1,
+          )
+          line(
+            q,
+            [
+              [0.84, 1.75],
+              [0.98, 0],
+            ],
+            0.07,
+          )
+          const s = f ? 0.34 : -0.06
+          line(
+            q,
+            [
+              [-0.1, 0.78],
+              [-0.12 - s * 0.7, 0.4],
+              [-0.1 - s, 0],
+            ],
+            0.13,
+          )
+          line(
+            q,
+            [
+              [0.1, 0.78],
+              [0.14 + s * 0.6, 0.4],
+              [0.12 + s, 0],
+            ],
+            0.13,
+          )
+        },
+        (_, t, p) => {
+          const going = p > 0.17 && p < 0.3
+          const now = going ? Math.floor(t * 4 + p * 260) % 2 : 0
+          return now === f && p < 0.62 ? [other(p), 0.06, PZ + 0.05, 0, 1.06] : [0, -20, PZ, 0, 0.001]
+        },
+      )
+    c.move(
+      (q) => {
+        q.light([0.7, 0.7, 0])
+        line(
+          q,
+          [
+            [0, 0],
+            [-0.4, -0.02],
+            [-0.72, 0.02],
+          ],
+          0.11,
+        )
+        for (const a of [-0.5, -0.15, 0.2, 0.55])
+          line(
+            q,
+            [
+              [-0.7, 0.02],
+              [-0.7 - Math.cos(a) * 0.2, 0.02 + Math.sin(a) * 0.2],
+            ],
+            0.05,
+          )
       },
-      { x: 2, y: 9.5, z: -15, r: 11, high: 0.8 },
-      0.2,
-      1.6,
+      (m, _, p) => {
+        const up = ease(0.27, 0.31, p)
+        m.visible = p < 0.62
+        m.position.set(other(p) - 0.28, 1.5, PZ + 0.06)
+        m.rotation.z = (1 - up) * 1.25 + 0.16
+      },
+    )
+    // Where the two hands meet the red comes off the wall in rings, like the first sound in an empty room.
+    c.swarm(
+      104,
+      (q) => q.bright().add(new CircleGeometry(0.5, 9), hot),
+      (i, t, p) => {
+        const ring = i % 4
+        const u = Math.floor(i / 4) / 26
+        const on = ease(0.3, 0.325, p) * (1 - ease(0.42, 0.45, p))
+        const f = (t * 0.22 + ring / 4) % 1
+        const a = u * T + ring * 0.12
+        const r = 0.35 + f * 5.2
+        const y = PALM + Math.sin(a) * r
+        if (on < 0.01 || y < 0.1) return [0, -20, PZ, 0, 0.001]
+        return [HAND + Math.cos(a) * r, y, PZ - 0.03, 0, on * Math.sin(Math.min(1, f * 1.15) * Math.PI) * 0.3 + 0.001]
+      },
     )
   },
   // A horseshoe of falling water, a third of a kilometre wide, and one small boat that goes to look.

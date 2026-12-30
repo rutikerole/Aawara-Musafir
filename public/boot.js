@@ -4,7 +4,7 @@
   const S = {
     rajasthan: 'RJ|राजस्थान|24|#26102c|#ffb556',
     gujarat: 'GJ|ગુજરાત|46|#fff6df|#3b70d4',
-    'madhya-pradesh': 'MP|मध्य प्रदेश|21|#17221f|#f6dfae',
+    'madhya-pradesh': 'MP|मध्य प्रदेश|30|#17221f|#f6dfae',
     chhattisgarh: 'CG|छत्तीसगढ़|20|#0f221b|#ebf1bd',
     telangana: 'TG|తెలంగాణ|27|#170f35|#d9caff',
     maharashtra: 'MH|महाराष्ट्र|50|#1f1230|#ffd79a',
