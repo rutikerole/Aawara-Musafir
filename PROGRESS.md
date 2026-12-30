@@ -167,6 +167,20 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] H15 World: one Back after the box instead of two dead ones, also while he walks by himself. On a tall screen the name leaves the stage before the event. The last page is two taps away. "5 of 28" instead of "23 left". "Let it move" is in the box too.
 - [x] H16 World: the five weakest scenes have an event of their own now: turtles run for the sea, Hampi's gate stands up again, Konark's chariot takes off, an elephant smells his hat, deer leap over the bow. Two place names corrected to where such a thing is.
 
+### Round 7 (30 December, three new critics)
+
+- [x] J1 A waitlisted ticket: the question "Were you let on?" now stays until it is answered, also once the day's plan says "Sleep".
+- [x] J2 To-dos and their booking links move their date with the plan.
+- [x] J3 The Book row no longer asks for a flight from a town that cannot be reached in time, also several journeys ahead.
+- [x] J4 Ways out: a train without a free berth stands last, and the app looks one ride further ("then take this one, and the rest holds").
+- [x] J5 "I will reach a day late" asks first whether the traveller sits in that train.
+- [x] J6 The to-do list now has the payment after a permit is approved (twice), two more Tatkal openings and the call to the permit office.
+- [x] J7 The advice for the railway's own page names its trap: press Get Schedule again after changing the date.
+- [x] J8 World: a rope down from the fort instead of a slide through its wall; the last page's headline; captions with an edge; a smaller walker before photographs on phones and flat screens; the next print is fetched ahead on a slow line.
+- [x] J9 Map: the town by its name, no name under the buttons.
+- [ ] J10 World: Haryana, Himachal, Assam and Chhattisgarh are being rebuilt.
+- [ ] J11 Photographs: the five weakest are being replaced where something better exists.
+
 **Only the traveller**
 
 - [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.
@@ -193,6 +207,8 @@ Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. T
 **Round 4 (30 December, three new critics; the world critic had seen earlier scores).** World: first ten seconds 9 (about 6 on a thin line), originality 9, 3D and motion 8.5, photography 7.5, speed 8. Tired traveller: as planned 8.5, after a breakdown 6.5, overall 7.5; map far 8, close 5; reliability 8.5; first ten seconds of `/go` 8.5; speed 9. Truth: trip data 8.5, honesty 8.5, START-HERE 6.5.
 
 **Round 5 (30 December, new critics who saw no earlier score).** Tired traveller: as planned 9, after a breakdown 6.5, overall 7.5; map far 8, close 8.5; reliability 9.5; first ten seconds of `/go` 8.5; speed 8.5. All its faults are C1 to C11 above. World: first ten seconds 8.5, originality 9.5, 3D and motion 8.5, photography 9, speed 9. Truth: trip data 8, honesty 7, START-HERE 7, humanly possible 6. All answered.
+
+**Round 7 (30 December, three new critics who saw no earlier score).** World: first ten seconds 8.5, originality 9, 3D and motion 8, photography 8.5, speed 9. Tired traveller: as planned 9, after a breakdown 7.5, overall 8.2; map far 8.3, close 9; reliability 9.2; first ten seconds of `/go` 8.8; speed 9. Truth: trip data 9, honesty 8.5, START-HERE 7.5, humanly possible 6.5.
 
 **Round 6 (30 December, three new critics who saw no earlier score).** World: first ten seconds 9, originality 9, 3D and motion 8.5, photography 9, speed 9. Tired traveller: as planned 9, after a breakdown 7, overall 8; map far 9, close 9; reliability 9; first ten seconds of `/go` 9; speed 9.5. Truth: trip data 8.5, honesty 8, START-HERE 7.5, humanly possible 7.5 (a second rest day would cost a state). All faults are H1 to H16 above.
 

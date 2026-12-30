@@ -622,6 +622,7 @@
 .pr-photo .cap {
   position: static;
   padding: 10px 0 0;
+  box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .pr-photo:not(.in) img {
@@ -700,7 +701,8 @@
   .world-foot {
     left: auto;
   }
-  .prints .world-foot {
+  .prints .world-foot,
+  .prints .hint.still {
     right: calc(50% + 8px);
   }
   /* Name and slip stay in the top of the picture, so nothing ever covers the walker. */

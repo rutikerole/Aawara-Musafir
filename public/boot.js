@@ -85,10 +85,19 @@
   const slowly = el('span', '')
   slowly.textContent = 'He is on his way. The line is slow. Scroll, and turn the prints.'
   wait.append(boot.querySelector('svg').cloneNode(true), slowly)
-  const src = (small) => `/prints/${S[all[at]].slice(0, 2)}${wide ? (small ? '-ws' : '-w') : small ? '-s' : ''}.webp`
+  const src = (small, n = at) => `/prints/${S[all[n]].slice(0, 2)}${wide ? (small ? '-ws' : '-w') : small ? '-s' : ''}.webp`
+  const got = new Set()
+  const ahead = (n) => {
+    if (!on || !all[n] || got.has(n)) return
+    got.add(n)
+    new Image().src = src(true, n)
+  }
   print.onload = () => {
     // The print opens out of the flame, once.
     boot.classList.add('lit')
+    // The next one is fetched ahead, so that turning a page is not a page of darkness.
+    if (window.__boot.moved) ahead(at + 1)
+    else setTimeout(() => ahead(at + 1), 1200)
     // The small one came first. The sharp one takes its place without a blink, unless the walk itself needs the line more.
     if (!print.src.endsWith(src(true)) || performance.now() - asked > 600) return
     const next = new Image()
@@ -110,7 +119,7 @@
     eng.textContent = name === latin ? '' : latin
     if (on) {
       // Every state has its own match: dark, until its print is here.
-      boot.classList.remove('lit')
+      if (!got.has(n)) boot.classList.remove('lit')
       asked = performance.now()
       print.src = src(true)
     }
@@ -122,7 +131,7 @@
     if (Math.floor(p) !== at) place(Math.floor(p))
     const x = +S[all[at]].split('|')[2]
     const u = window.__boot.moved ? p - at - (at === first ? own / road() - at : 0) : 0
-    boot.style.setProperty('--x', `${Math.max(0, Math.min(100, x + u * 70))}%`)
+    boot.style.setProperty('--x', `${Math.max(0, Math.min(100, x + u * 45))}%`)
     boot.style.setProperty('--by', `${(-u * 5).toFixed(2)}%`)
     boot.style.setProperty('--big', 1 + Math.min(0.12, Math.abs(u) * 0.3))
   }

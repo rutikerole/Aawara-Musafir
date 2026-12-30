@@ -764,7 +764,8 @@ export class Engine {
     const shot = this.shotAt(i, w, u)
     // In front of a photograph every camera comes down to him: he stands low on the left, the place fills the rest.
     const near = photos[this.wrap(i)]?.length ? smooth(from - 0.05, from + 0.02, u) * (1 - smooth(to - 0.02, to + 0.06, u)) : 0
-    shot.far = mix(shot.far, tall ? 1.5 : 0.98, near)
+    // With little height the caption hangs down to his turban. There he stands further back.
+    shot.far = mix(shot.far, tall ? 1.5 : mix(1.5, 0.98, smooth(560, 760, this.high)), near)
     shot.up = mix(shot.up, 1.5, near)
     shot.at = mix(shot.at, this.side(photos[this.wrap(i)] ?? [], u, [from, to]), near)
     shot.lean *= 1 - near

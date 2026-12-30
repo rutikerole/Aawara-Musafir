@@ -61,6 +61,12 @@ export function Trust({ claim, sources, what }: { claim: Claim; sources: Source[
               <b>How to check:</b> {claim.howToCheck}
             </p>
           )}
+          {mine.some((s) => s.url.includes('enquiry.indianrail.gov.in')) && (
+            <p className="howto">
+              <b>On the railway's page:</b> open Train Schedule, type the number, choose your date, and press Get Schedule again. Without
+              that second press the old times stay on the screen under the new date.
+            </p>
+          )}
           <ul className="sources">
             {mine.map((s) => (
               <li key={s.id}>
