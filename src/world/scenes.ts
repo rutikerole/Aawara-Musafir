@@ -2577,115 +2577,346 @@ export const SCENES: Record<StateCode, Scene> = {
   HR(k, c) {
     c.ground(0, land)
     path(k, paper)
-    const X = -2.3
-    k.place(5.6 + X, 0, -4.6)
-      .box(paper, -1.6, 0, -0.6, 3.6, 3, 2.8)
-      .box(hot, -1.6, 3, -0.6, 4.1, 0.24, 3.3)
-      .box(key, -2.3, 0, 0.82, 1, 1.9, 0.05)
-      .box(deep, -0.9, 1.4, 0.82, 0.8, 0.7, 0.05)
-      .home()
-    // the pipe, as thick as his chest
-    k.place(X, 0, 0)
-      .cyl(key, 6.6, 0, -3.4, 0.36, 0.36, 2.7, 10)
-      .add(wheel(0.36, 1.9).rotateY(Math.PI / 2), hot, at(7.3, 2.62, -3.4))
-      .add(wheel(0.47, 0.22).rotateY(Math.PI / 2), key, at(8.2, 2.62, -3.4))
-      .add(wheel(0.5, 0.22).rotateY(Math.PI / 2), key, at(6.62, 2.62, -3.4))
-    // the tank that everyone here has bathed in
-    k.box(key, 10.6, 0, -1.72, 5.16, 1.13, 0.2)
-      .box(paper, 10.6, 0, -1.6, 5, 1.05, 0.2)
-      .box(paper, 10.6, 0, -5.1, 5, 1.05, 0.26)
-      .box(paper, 8.2, 0, -3.4, 0.26, 1.05, 3.6)
-      .box(paper, 13, 0, -3.4, 0.26, 1.05, 3.6)
-      .box(hot, 10.6, 0.62, -1.48, 5, 0.18, 0.04)
-      .home()
-    const flow = (p: number, t: number) =>
-      p < 0.15
-        ? 0
-        : p < 0.18
-          ? Math.abs(Math.sin(((p - 0.15) / 0.03) * Math.PI)) * 0.55
-          : p < 0.215
-            ? 0.02
-            : p < 0.235
-              ? Math.sin(((p - 0.215) / 0.02) * Math.PI) * 0.7
-              : ease(0.245, 0.275, p) * (1 + Math.sin(t * 11) * 0.025)
-    // Water, thrown further the harder it comes.
-    for (const [ink, wide, z, lag] of [
-      [key, 1.34, -0.12, 0],
-      [sky, 1.08, 0.1, 0],
-      [paper, 0.6, 0.42, 0.7],
-      [deep, 0.16, 0.6, 1.9],
-    ] as const)
-      c.move(
-        (q) => {
-          const top: P2[] = []
-          const low: P2[] = []
-          for (let i = 0; i <= 12; i++) {
-            const s = i / 12
-            top.push([s * (3.1 + wide * 0.45), 0.42 * wide + 0.24 * Math.sin(s * 3) - s * s * 2.1])
-            low.unshift([s * (3 - wide * 0.5), -0.42 * wide - s * s * 1.6])
-          }
-          q.cut(ink, 0, 0, 0, [...top, ...low], 0.66 * wide)
-        },
-        (m, t, p) => {
-          const f = flow(p, t + lag)
-          m.position.set(8.25 + X, 2.62 + Math.sin(t * 17 + lag) * 0.025 * f, -3.4 + z)
-          m.scale.set(0.001 + f * (1 + Math.sin(t * 9 + lag) * 0.03), 0.001 + Math.min(1, f * 1.5), 0.001 + Math.min(1, f * 1.3))
+    // An akhara: a pit of red earth under a tree, two wrestlers, and a village that has nothing better to do.
+    const X = 4.1
+    const Z = -2.9
+    k.place(X, 0, Z, 0, [4.7, 1, 2.5]).cyl(paper, 0, 0, 0, 1, 1.02, 0.16, 30).cyl(hot, 0, 0.13, 0, 0.955, 0.955, 0.05, 30).home()
+    // His own road up to the photographs, so that a pair of hands can be under him.
+    const spot = (p: number): P3 => {
+      const at = [0.1, 0.45, 0.2, 0.5, 0.36, 0.501, 0.41, 0.54, 0.475, 0.54, 0.5, 0.6, 9, 0.6]
+      let i = 2
+      while (i < at.length - 2 && p > (at[i] as number)) i += 2
+      const [a, u, b, v] = at.slice(i - 2, i + 2) as [number, number, number, number]
+      const w = u + (v - u) * clamp01((p - a) / (b - a))
+      const [y, z] = wayAt(SHOTS.HR.way, w)
+      return [(w - 0.5) * 64, y, z]
+    }
+    // Every pose is thirteen numbers: along, height of the hips, turned over, bent forward, then feet and hands as seen from the hips.
+    const HE = [
+      [0, 3, 1, 0, 0.75, -0.62, -1, 0.36, -1, 1.3, 0.66, 1.2, 0.36],
+      [0.205, 3.1, 1, 0, 0.8, -0.66, -1, 0.36, -1, 1.25, 0.66, 1.15, 0.36],
+      [0.232, 3.45, 0.74, 0, 0.95, -0.66, -0.74, 0.42, -0.74, 0.95, 0.12, 1.1, 0.34],
+      [0.256, 3.35, 1.12, 0, -0.08, -0.42, -1.12, 0.4, -1.12, -0.42, 1.76, 0.5, 1.76],
+      [0.278, 3.3, 1.1, 0, -0.18, -0.46, -1.1, 0.42, -1.1, -0.5, 1.74, 0.4, 1.76],
+      [0.297, 3.55, 0.92, 0, 0.7, -0.6, -0.92, 0.5, -0.92, 1.3, 0.62, 1.2, 0.36],
+      [0.318, 3.2, 1.16, 0, -0.05, -0.36, -1.16, 0.36, -1.16, -0.72, 1.72, 0.74, 1.74],
+      [0.332, 3, 1.16, 0, -0.05, -0.36, -1.16, 0.36, -1.16, -0.72, 1.72, 0.74, 1.74],
+      [0.36, 0.1, 0.66, 0, 0.3, -0.6, -0.66, 0.6, -0.66, -0.5, -0.5, 0.5, -0.5],
+      [0.385, 0.1, 1.16, 0, 0, -0.42, -1.16, 0.42, -1.16, -0.42, 1.8, 0.42, 1.8],
+      [0.476, 0.1, 1.16, 0, 0, -0.42, -1.16, 0.42, -1.16, -0.42, 1.8, 0.42, 1.8],
+      [0.49, 0.1, 0.7, 0, 0.1, -0.6, -0.7, 0.6, -0.7, -0.5, -0.4, 0.5, -0.4],
+      [0.52, 0.1, 1.16, 0, 0, -0.3, -1.16, 0.3, -1.16, -0.5, 0.1, 0.5, 0.1],
+    ]
+    const FLAT = -Math.PI / 2
+    const OTHER = [
+      [0, 5.15, 1, 0, 0.75, -0.62, -1, 0.36, -1, 1.3, 0.66, 1.2, 0.36],
+      [0.205, 5.2, 1, 0, 0.72, -0.62, -1, 0.36, -1, 1.3, 0.66, 1.2, 0.36],
+      [0.232, 4.55, 1.15, 0, 0.7, -0.5, -1.1, 0.2, -1.1, 0.9, 0.2, 0.7, 0.1],
+      [0.256, 2.95, 3.02, FLAT, 0.1, 0.35, -1.05, -0.25, -1.1, 0.95, 1.05, 0.2, 1.75],
+      [0.278, 2.9, 3.02, FLAT, 0, -0.2, -1.1, 0.45, -1, 0.2, 1.75, 0.95, 1],
+      [0.3, 5.1, 0.42, FLAT, 0, 0.75, -0.85, 0.35, -1, 0.7, 1.2, 0.35, 1.5],
+      [0.31, 5.2, 0.62, FLAT, 0, 0.9, -0.75, 0.6, -0.9, 0.9, 1.1, 0.6, 1.4],
+      [0.322, 5.25, 0.4, FLAT, 0, 0.1, -1.15, 0.2, -1.1, -0.1, 1.55, 0.2, 1.6],
+      [0.36, 5.25, 0.4, FLAT, 0, 0.1, -1.15, 0.2, -1.1, -0.1, 1.55, 0.2, 1.6],
+      [0.39, 5.35, 0.42, -0.35, 0.25, 0.95, -0.55, 1.05, -0.3, 0.3, 1.3, -0.55, -0.1],
+      [1, 5.35, 0.42, -0.35, 0.25, 0.95, -0.55, 1.05, -0.3, 0.3, 1.3, -0.55, -0.1],
+    ]
+    type Body = { hip: P2; turn: number; lean: number; at: (x: number, y: number) => P2; rot: number; limbs: [P2, P2, number][] }
+    /** Knee or elbow between two ends, bent to one side. */
+    const joint = ([ax, ay]: P2, [bx, by]: P2, l: number, side: number): P2 => {
+      const [dx, dy] = [bx - ax, by - ay]
+      const d = Math.hypot(dx, dy) || 0.01
+      const h = Math.sqrt(Math.max(0, l * l - (d * d) / 4)) * side
+      return [(ax + bx) / 2 - (dy / d) * h, (ay + by) / 2 + (dx / d) * h]
+    }
+    const pose = (who: number[][], face: number, t: number, p: number): Body => {
+      let i = 1
+      while (i < who.length - 1 && p > ((who[i] as number[])[0] as number)) i++
+      const [a, b] = [who[i - 1], who[i]] as [number[], number[]]
+      const f = ease(a[0] as number, b[0] as number, p)
+      const v = a.map((n, j) => mix(n, b[j] as number, f)) as [number, ...number[]]
+      const push = p < 0.21 ? 1 : 0
+      const his3 = spot(p)
+      const with3 = face > 0 ? ease(0.35, 0.36, p) : 0
+      // Whoever carries him goes where he goes, as far as the edge of the pit.
+      const x = mix(
+        (v[1] ?? 0) - (p < 0.35 || face < 0 ? 0.45 : 0) + push * (Math.sin(p * 60) * 0.22 + Math.sin(t * 1.3) * 0.08),
+        Math.min(4.3, his3[0]),
+        with3,
+      )
+      const hip: P2 = [
+        x,
+        (v[2] ?? 0) +
+          Math.sin(t * 2.6 + face) * 0.02 +
+          (p > 0.278 && p < 0.3 && face < 0 ? Math.sin(((p - 0.278) / 0.022) * Math.PI) * 0.7 : 0),
+      ]
+      const [turn, lean] = [v[3] ?? 0, v[4] ?? 0]
+      const [cs, sn] = [Math.cos(turn), Math.sin(turn)]
+      const at = (lx: number, ly: number): P2 => [hip[0] + lx * face * cs - ly * sn, hip[1] + lx * face * sn + ly * cs]
+      const kick = face < 0 && p > 0.235 && p < 0.298 ? Math.sin(t * 11) * 0.16 : 0
+      const feet = [at((v[5] ?? 0) + kick, v[6] ?? 0), at((v[7] ?? 0) - kick, v[8] ?? 0)]
+      const hands = [at((v[9] ?? 0) - kick, v[10] ?? 0), at((v[11] ?? 0) + kick, v[12] ?? 0)]
+      if (face > 0 && p > 0.356 && p < 0.5) {
+        const [hx, hy] = his3
+        const on = ease(0.356, 0.363, p) * clamp01((1.3 - Math.abs(hx - x)) * 4)
+        for (const [n, h] of hands.entries()) hands[n] = [mix(h[0], hx + (n ? 0.38 : -0.38), on), mix(h[1], Math.max(0.12, hy - 0.06), on)]
+      }
+      const chest = (s: number) => at(Math.sin(lean) * 0.86 + s * Math.cos(lean), Math.cos(lean) * 0.86 - s * Math.sin(lean))
+      const limbs: Body['limbs'] = []
+      for (const s of [0, 1]) {
+        const [foot, hand] = [feet[s], hands[s]] as [P2, P2]
+        const [h, sh] = [at(s ? 0.14 : -0.14, 0), chest(s ? 0.32 : -0.32)]
+        const knee = joint(h, foot, 0.62, face)
+        const flip = hand[1] > sh[1] + 0.3 ? (s ? -1 : 1) : -face
+        const elbow = joint(sh, hand, 0.52, flip)
+        limbs.push([h, knee, 0.42], [knee, foot, 0.3], [sh, elbow, 0.32], [elbow, hand, 0.24])
+      }
+      return { hip, turn, lean, at, rot: turn - lean * face, limbs }
+    }
+    // Both are rubbed with the earth they fight on; one of them has been here since four in the morning.
+    const LIMB = soft([
+      [-0.36, -0.05],
+      [0.36, -0.05],
+      [0.5, 0.3],
+      [0.36, 0.8],
+      [0.32, 1.05],
+      [-0.32, 1.05],
+      [-0.36, 0.8],
+      [-0.5, 0.3],
+    ])
+    const TRUNK = soft([
+      [-0.27, -0.16],
+      [0.27, -0.16],
+      [0.27, 0.25],
+      [0.5, 0.72],
+      [0.42, 0.98],
+      [0.14, 1.04],
+      [-0.14, 1.04],
+      [-0.42, 0.98],
+      [-0.5, 0.72],
+      [-0.27, 0.25],
+    ])
+    for (const [who, face, skin, cloth, z] of [
+      [OTHER, -1, key, sky, Z - 0.25],
+      [HE, 1, hot, key, Z + 0.35],
+    ] as const) {
+      // He steps out of the pit to the man who only wanted to look.
+      const deep3 = (p: number) => (face > 0 ? mix(z, -0.12, ease(0.332, 0.356, p)) : z)
+      c.swarm(
+        8,
+        (q) =>
+          q.cut(skin, 0, 0, 0, LIMB, 0.26).cut(
+            paper,
+            0,
+            0,
+            -0.2,
+            LIMB.map(([x, y]): P2 => [x * 1.42, (y - 0.5) * 1.1 + 0.5]),
+            0.05,
+          ),
+        (i, t, p) => {
+          const [a, b, r] = (pose(who, face, t, p).limbs[i] ?? [[0, 0], [0, 1], 1]) as [P2, P2, number]
+          const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+          return [a[0], a[1], deep3(p) + (i > 3 ? 0.24 : -0.2), 0, r, l / r, Math.atan2(a[0] - b[0], b[1] - a[1])]
         },
       )
-    c.move(
-      (q) =>
-        q.box(sky, 0, 0, 0, 4.7, 0.05, 3.3).box(paper, 0.6, 0.052, 0.4, 1.9, 0.01, 0.14).box(paper, -0.9, 0.052, -0.7, 1.3, 0.01, 0.12),
-      (m, t, p) => m.position.set(10.6 + X, 0.3 + ease(0.25, 0.36, p) * 0.7 + Math.sin(t * 3) * 0.02, -3.4),
-    )
-    // Splash, and steam: the water comes up from deep down and the morning is colder than it.
-    c.swarm(
-      44,
-      (q) => q.ball(paper, 0, 0, 0, 0.13, 1, 0),
-      (i, t, p) => {
-        const f = flow(p, t)
-        const s = (t * (0.9 + (i % 5) * 0.12) + i * 0.37) % 1
-        const a = i * 2.4
-        return [
-          11.4 + X + Math.cos(a) * s * 1.9,
-          1 + Math.sin(s * Math.PI) * (0.7 + (i % 6) * 0.24) * f,
-          -3.2 + Math.sin(a) * s * 1.3,
-          0,
-          0.001 + f * (1.3 - s),
-        ]
-      },
-    )
-    c.swarm(
-      26,
-      (q) => q.ball(paper, 0, 0, 0, 0.62, 0.72, 1),
-      (i, t, p) => {
-        const s = (t * 0.13 + i * 0.31) % 1
-        const f = ease(0.27, 0.4, p)
-        return [
-          9.2 + X + ((i * 1.7) % 4.4) + s * 1.8,
-          1.5 + s * 5.4,
-          -4.4 + (i % 4) * 0.6,
-          0,
-          0.001 + f * Math.sin(s * Math.PI) * (0.6 + (i % 3) * 0.3),
-        ]
-      },
-    )
-    // The field drinks: each furrow in turn, from the pump outwards, as far as he has come.
-    k.box(paper, 0, 0.02, -7.4, 64, 0.03, 0.7)
-    for (let i = 0; i < 9; i++) {
-      // Towards us first: that is where he, and everyone who looks, stands.
-      const z = i < 5 ? 1.75 + i * 1.62 : -6.3 - (i - 4) * 2.1
       c.move(
-        (q) => {
-          q.box(sky, 0, 0, 0, 1, 0.05, 0.86)
-          for (let j = 0; j < 7; j++) q.box(paper, -0.45 + j * 0.145, 0.052, j % 2 ? 0.2 : -0.16, 0.05, 0.01, 0.1)
-        },
+        (q) =>
+          q
+            .cut(skin, 0, 0, 0, TRUNK, 0.34)
+            .cut(
+              paper,
+              0,
+              0,
+              -0.24,
+              TRUNK.map(([x, y]): P2 => [x * 1.16, (y - 0.44) * 1.1 + 0.44]),
+              0.05,
+            )
+            .cut(
+              cloth,
+              0,
+              0,
+              0.2,
+              soft([
+                [-0.29, 0.1],
+                [0.29, 0.1],
+                [0.16, -0.1],
+                [0.06, -0.24],
+                [-0.06, -0.24],
+                [-0.16, -0.1],
+              ]),
+              0.06,
+            )
+            .ball(skin, 0.05 * face, 1.26, 0, 0.235, 1.08, 2)
+            .ball(paper, 0.05 * face, 1.26, -0.2, 0.29, 1.08, 2)
+            .cut(
+              key,
+              0.06 * face,
+              1.32,
+              0.06,
+              soft([
+                [-0.25, -0.04],
+                [0.23, 0.04],
+                [0.18, 0.22],
+                [-0.04, 0.28],
+                [-0.24, 0.18],
+              ]),
+              0.36,
+            )
+            // The moustache is part of the training.
+            .cut(
+              skin === hot ? key : paper,
+              0.13 * face,
+              1.16,
+              0.22,
+              soft([
+                [-0.15, 0.06],
+                [0, 0.02],
+                [0.15, 0.06],
+                [0.09, -0.03],
+                [-0.09, -0.03],
+              ]),
+              0.06,
+            ),
         (m, t, p) => {
-          const s = ease(0.28 + i * 0.016, 0.44 + i * 0.012, p)
-          m.position.set(8.3 + (s * 30 - 8.3 * s) * (i % 2 ? 1 : -1) * 0.3, 0.06 + Math.sin(t * 2 + i) * 0.01, z)
-          m.scale.set(0.001 + s * 74, 1, s > 0.01 ? 1 : 0.001)
+          const b = pose(who, face, t, p)
+          m.position.set(b.hip[0], b.hip[1], deep3(p))
+          m.rotation.z = b.rot
         },
       )
     }
+    // The ground knows first who has won.
+    const puff = cloud(c.rnd, 4, 1.5, 0.7)
+    c.swarm(
+      16,
+      (q) =>
+        q
+          .cut(hot, 0, 0, 0, puff, 0.05)
+          .bright()
+          .cut(
+            paper,
+            0.1,
+            0.02,
+            -0.08,
+            puff.map(([x, y]): P2 => [x * 1.14, y * 1.16]),
+            0.04,
+          ),
+      (i, t, p) => {
+        const f = (p - 0.298 - (i % 4) * 0.002) / 0.075
+        if (f <= 0 || f >= 1) return [X, -9, Z, 0, 0.001]
+        const s = ((i * 0.618) % 1) * 2 - 1
+        const d = 1 - (1 - f) ** 3
+        return [
+          5.4 + s * (0.8 + d * 2.6),
+          0.1 + d * (1 - s * s) * 1.7 + Math.sin(t * 2 + i) * 0.03,
+          Z + (i % 3) * 0.4,
+          0,
+          Math.sin(Math.sqrt(f) * Math.PI) * (0.7 + (i % 3) * 0.3),
+        ]
+      },
+    )
+    // The village sits round the pit. It jumps up as one man.
+    const seat = (i: number): P3 => {
+      const row = i % 2
+      return [
+        X - 7.4 + (i >> 1) * 1.62 + row * 0.8 + ((i * 7) % 3) * 0.12,
+        0,
+        Z - 3.1 - row * 1.35 - Math.sin(clamp01((i >> 1) / 9) * Math.PI) * 0.7,
+      ]
+    }
+    for (const [n, [cloth, turban]] of (
+      [
+        [paper, hot],
+        [deep, paper],
+        [paper, key],
+      ] as const
+    ).entries())
+      c.swarm(
+        7,
+        (q) =>
+          q
+            .cyl(cloth, 0, 0, 0, 0.3, 0.5, 0.95, 8)
+            .ball(key, 0, 1.2, 0, 0.21, 1.05, 1)
+            .ball(turban, 0, 1.4, 0, 0.27, 0.62, 1)
+            .beam(cloth, [-0.26, 0.8, 0.1], [-0.5, 0.42, 0.3], 0.1)
+            .beam(cloth, [0.26, 0.8, 0.1], [0.5, 0.42, 0.3], 0.1),
+        (i, t, p) => {
+          const [x, y, z] = seat(i * 3 + n)
+          const up = ease(0.298, 0.31, p) * (1 - ease(0.47, 0.49, p))
+          return [
+            x,
+            y + up * (0.45 + Math.abs(Math.sin(t * 5.5 + i * 2 + n)) * 0.45),
+            z,
+            Math.sin(i * 3 + n) * 0.3,
+            1,
+            1 + up * 0.18,
+            Math.sin(t * 2 + i) * 0.03,
+          ]
+        },
+      )
+    // The dhol, faster and faster.
+    c.move(
+      (q) => {
+        person(q, 0, 0, 0, hot, null, 1.2)
+        q.ball(paper, 0, 1.98, 0, 0.27, 0.62, 1)
+          .add(wheel(0.36, 0.1).rotateY(Math.PI / 2), paper, at(-0.5, 0.95, 0.42))
+          .add(wheel(0.4, 0.9).rotateY(Math.PI / 2), deep, at(0, 0.95, 0.42))
+          .add(wheel(0.36, 0.1).rotateY(Math.PI / 2), paper, at(0.5, 0.95, 0.42))
+      },
+      (m, t, p) => {
+        m.position.set(1.9, Math.abs(Math.sin(t * (p < 0.3 ? 4 : 7))) * 0.09, Z - 2.7)
+        m.rotation.z = Math.sin(t * (p < 0.3 ? 4 : 7)) * 0.06
+      },
+    )
+    // Marigolds for the winner, and for whoever happens to be sitting on his hands.
+    c.swarm(
+      54,
+      (q) => q.ball(hot, 0, 0, 0, 0.085, 0.7, 0).ball(land, 0.05, 0.03, 0, 0.05, 0.7, 0),
+      (i, t, p) => {
+        const on = ease(0.39 + (i % 9) * 0.004, 0.41 + (i % 9) * 0.004, p) * (1 - ease(0.5, 0.54, p))
+        const f = (t * (0.2 + (i % 5) * 0.03) + i * 0.618) % 1
+        return on < 0.01
+          ? [0, -9, 0, 0, 0.001]
+          : [2.5 + (((i * 37) % 54) / 54 - 0.5) * 5.2 + Math.sin(t + i) * 0.2, 8.4 - f * 8.4, -1.4 + (i % 7) * 0.32, i, on * 1.2, 1, t + i]
+      },
+    )
+    // The peepal over the pit, the flag of Hanuman, and a mace that nobody else can lift.
+    k.place(9.4, 0, -10.5)
+      .cyl(paper, 0, 0, 0, 2.3, 2.5, 0.7, 12)
+      .cyl(hot, 0, 0.7, 0, 2.35, 2.35, 0.12, 12)
+      .cyl(key, 0, 0.7, 0, 0.42, 0.85, 3.8, 8)
+      .beam(key, [0, 3.6, 0], [-2.5, 6.4, 0], 0.26)
+      .beam(key, [0, 3.6, 0], [2.4, 6.2, -0.3], 0.26)
+    for (const [x, y, z, r] of [
+      [-3.2, 6.7, 0.3, 2],
+      [-1.2, 8.2, 0, 2.3],
+      [1.5, 8, -0.4, 2.3],
+      [3.2, 6.4, 0, 1.9],
+      [0.2, 6.4, 0.9, 1.9],
+    ] as const)
+      k.ball(deep, x, y, z, r, 0.78, 2, 0.25)
+    k.home()
+      .beam(key, [2.9, 0, -8.2], [2.9, 8.4, -8.2], 0.07)
+      .cut(
+        hot,
+        2.95,
+        6.9,
+        -8.2,
+        [
+          [0, 0],
+          [0, 1.45],
+          [2.1, 0.55],
+        ],
+        0.05,
+        0,
+        1,
+        0.12,
+      )
+    k.place(8.1, 0, -4.3, 0, 1, -0.2)
+      .cyl(key, 0, 0, 0, 0.07, 0.07, 1.6, 6)
+      .ball(deep, 0, 2, 0, 0.55, 0.92, 2)
+      .cone(paper, 0, 2.45, 0, 0.14, 0.4, 6)
+      .home()
+    // Wheat, a village in the fog, trees.
     c.inst(
       (q) => {
         for (let i = 0; i < 4; i++)
@@ -2705,33 +2936,21 @@ export const SCENES: Record<StateCode, Scene> = {
             0.7,
           )
       },
-      spread(210, c.rnd, -32, 32, -7.9, -20, 0, 0.8, 1.2),
+      spread(190, c.rnd, -32, 32, -8.4, -20, 0, 0.8, 1.2, not(5.5, 13, -14, -8)),
     )
-    c.inst(
-      (q) => {
-        q.ball(paper, 0, 0.72, 0, 0.24, 0.75)
-          .beam(paper, [0.16, 0.8, 0], [0.32, 1.25, 0], 0.045)
-          .ball(paper, 0.34, 1.28, 0, 0.09)
-          .box(hot, 0.5, 1.24, 0, 0.24, 0.05, 0.05)
-          .beam(key, [0, 0, 0], [0, 0.6, 0], 0.025)
-      },
-      spread(8, c.rnd, -26, 0, -8, -14, 0, 0.9, 1.2),
-    )
-    // The line that brings the pump its power hangs over the fog instead of a sun.
-    for (const x of [-29, -10, 9, 28]) {
-      k.beam(key, [x, 0, -13], [x, 9.4, -13], 0.13).beam(key, [x - 1.5, 8.6, -13], [x + 1.5, 8.6, -13], 0.09)
-      for (const a of [-1.3, 0, 1.3]) k.ball(hot, x + a, 8.85, -13, 0.16)
-    }
-    for (const a of [-1.3, 0, 1.3])
-      for (let j = 0; j < 3; j++)
-        for (let i = 0; i < 8; i++) {
-          const y = (s: number) => 8.95 - Math.sin(s * Math.PI) * 1.5
-          k.beam(key, [-29 + j * 19 + a + (i / 8) * 19, y(i / 8), -13], [-29 + j * 19 + a + ((i + 1) / 8) * 19, y((i + 1) / 8), -13], 0.03)
-        }
-    for (let i = 0; i < 5; i++) k.ball(key, -5.6 + i * 0.7 + (i % 2) * 0.2, 7.62 - i * 0.05, -13, 0.17, 1.3)
-    c.inst((q) => acacia(q, 0, 0, 0, 1.7), spread(7, c.rnd, -32, 32, -20, -27, 0, 0.9, 1.4))
-    c.inst((q) => tree(q, 0, 0, 0, 1.2, deep, c.rnd), spread(10, c.rnd, -32, 32, -23, -29))
-    front(c, 12, deep, 0.7)
+    for (const [x, w, h] of [
+      [-21, 5, 3.2],
+      [-15.5, 4, 4.4],
+      [-5, 4.4, 3.4],
+      [0.6, 3.6, 4.6],
+      [17, 5, 3.4],
+      [23, 4, 4.8],
+    ] as const)
+      k.box(paper, x, 0, -19, w, h, 4)
+        .box(hot, x, h, -19, w + 0.3, 0.2, 4.3)
+        .box(key, x - w * 0.2, 0, -16.98, 0.9, 1.7, 0.05)
+    c.inst((q) => tree(q, 0, 0, 0, 1.2, deep, c.rnd), spread(12, c.rnd, -32, 32, -22, -28))
+    front(c, 9, deep, 0.7)
   },
   // Mustard in flower, a painted truck, and a golden dome that seems to float.
   PB(k, c) {

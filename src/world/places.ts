@@ -266,7 +266,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'Older than the story of it.',
   },
   HR: {
-    spot: 'Kurukshetra side',
+    spot: 'An akhara near Kurukshetra',
     lat: 29.96,
     lng: 76.85,
     look: 45,
@@ -278,7 +278,7 @@ export const PLACES: Record<StateCode, Place> = {
     haze: 0.85,
     wind: 0.7,
     weather: 'fog',
-    line: 'One pump, one field, one long morning.',
+    line: 'Never ask a wrestler who is next.',
   },
   PB: {
     spot: 'Between Amritsar and the Beas',
