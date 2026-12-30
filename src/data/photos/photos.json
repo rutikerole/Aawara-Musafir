@@ -876,21 +876,21 @@
   {
     "id": "hr-3",
     "state": "HR",
-    "place": "Jal Mahal, Narnaul",
-    "title": "The water palace, past the flowers",
-    "alt": "Red flowers hang close by; behind them, soft in the grey evening, a small domed palace stands in still water with one lamp lit.",
-    "w": 1650,
-    "h": 2200,
+    "place": "Sheikh Chehli's Tomb, Thanesar",
+    "title": "A dome for a Sufi teacher",
+    "alt": "A sandstone tomb with eight sides and a big pale dome stands on a wide terrace in low sun, small pavilions around it.",
+    "w": 2200,
+    "h": 1548,
     "focal": [
-      0.5,
-      0.38
+      0.72,
+      0.45
     ],
-    "author": "Vkvikas3",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Vkvikas3",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Jal_Mahal,_Narnaul,_Haryana_13.jpg",
-    "taken": "2018-08"
+    "author": "Sharad Kumar",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Sharad.iiita",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Sheikh_Chehli's_makbara_(Tomb).JPG",
+    "taken": "2010-05"
   },
   {
     "id": "jh-1",
