@@ -131,6 +131,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const [full, setFull] = useState<Photo | null>(null)
   const [loud, setLoud] = useState(false)
   const [auto, setAuto] = useState(false)
+  const walks = useRef(false)
+  walks.current = auto
   const [moved, setMoved] = useState(false)
   /** The line is slow and his flat print holds the place. It turns under the thumb already, and the buttons work. */
   const [flat, setFlat] = useState(() => flatPrint.shown)
@@ -310,6 +312,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       e.printAll()
     }
     began.current = () => {
+      // Sent off over the flat prints already: then the page is moving him, and nobody else may.
+      if (walks.current) return
       // The match is out, and he sets off by himself, for a good few steps. Then he waits for you.
       if (Math.abs(window.scrollY / screens() - start) > 0.01) return
       const t0 = performance.now()

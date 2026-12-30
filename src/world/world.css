@@ -11,7 +11,7 @@
   --own: system-ui;
   font-family: system-ui;
 }
-/* The buttons work from the first moment: they lie over the flat print. The words are the print's own. */
+/* The buttons work from the first moment, Let him walk too: they lie over the flat print, and it turns under the scroll. The words are the print's own. */
 .thin .world-ui {
   z-index: 21;
 }
@@ -19,9 +19,6 @@
 .thin .hint,
 .thin .cap {
   clip-path: inset(50%);
-}
-.thin .world-foot .pill {
-  visibility: hidden;
 }
 .world-canvas {
   position: fixed;

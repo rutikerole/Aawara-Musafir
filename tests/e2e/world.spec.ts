@@ -490,3 +490,59 @@ test.describe('the light version on a desk', () => {
     await expect(button).toBeVisible()
   })
 })
+
+test('on a slow line the match burns until the print is open, and he can be sent off before the walk has come', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    const dark: number[] = []
+    const seen = { dark, lit: 0, burnt: 0 }
+    Object.assign(window, { seen })
+    const look = () => {
+      const boot = document.querySelector('#boot.on')
+      const match = boot?.querySelector(':scope > svg')
+      const print = boot?.querySelector('.b-print')
+      if (match && print && !boot?.classList.contains('open')) {
+        const s = getComputedStyle(match)
+        const burns = s.display === 'none' ? 0 : Number(s.opacity)
+        // How far the print has opened out of the flame, in pixels. No circle at all: it is whole.
+        const cut = getComputedStyle(print)
+        const wide = cut.visibility === 'hidden' ? 0 : Number.parseFloat(/circle\(([\d.]+)/.exec(cut.clipPath)?.[1] ?? '9999')
+        if (boot?.classList.contains('lit')) seen.lit++
+        if (burns > 0.5) seen.burnt++
+        if (burns < 0.5 && wide < innerWidth * 0.6) dark.push(Math.round(performance.now()))
+      }
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  const line = await context.newCDPSession(page)
+  await line.send('Network.enable')
+  await line.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 300,
+    downloadThroughput: 50_000,
+    uploadThroughput: 50_000,
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  const go = page.getByRole('button', { name: 'Let him walk' })
+  await expect(go).toBeVisible({ timeout: 15_000 })
+  // The walk itself is still on its way.
+  await expect(page.locator('#boot.on.lit')).toHaveCount(1)
+  const seen = await page.evaluate(() => (window as never as { seen: { dark: number[]; lit: number; burnt: number } }).seen)
+  expect(seen.lit).toBeGreaterThan(5)
+  expect(seen.burnt).toBeGreaterThan(5)
+  expect(seen.dark).toEqual([])
+  // Faded out, not gone on burning over the picture.
+  expect(await page.locator('#boot > svg').evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(0)
+  const y = await page.evaluate(() => scrollY)
+  await go.click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y + 40)
+  // He goes on walking when the moving world takes over, and never jumps back.
+  await expect(page.locator('#boot')).toHaveCount(0, { timeout: 30_000 })
+  const then = await page.evaluate(() => scrollY)
+  expect(then).toBeGreaterThan(y + 40)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(then + 40)
+  await expect(page.getByRole('button', { name: 'Wait' })).toBeVisible()
+})
