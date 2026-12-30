@@ -1201,12 +1201,12 @@
     "state": "AR",
     "place": "Tawang Monastery",
     "title": "Last light on the monastery",
-    "alt": "A white monastery town covers a ridge under a pale orange sky, with a blue peak behind.",
+    "alt": "A white monastery town covers a ridge under a pale orange sky, with dark trees below and a blue slope behind.",
     "w": 2200,
-    "h": 1467,
+    "h": 1247,
     "focal": [
-      0.63,
-      0.57
+      0.57,
+      0.45
     ],
     "author": "Vikramjit Kakati",
     "authorUrl": "https://commons.wikimedia.org/wiki/User:Donvikro",

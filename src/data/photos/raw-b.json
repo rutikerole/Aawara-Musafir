@@ -480,7 +480,7 @@
     "lat": 27.586,
     "lng": 91.858,
     "title": "Last light on the monastery",
-    "alt": "A white monastery town covers a ridge under a pale orange sky, with a blue peak behind.",
+    "alt": "A white monastery town covers a ridge under a pale orange sky, with dark trees below and a blue slope behind.",
     "file": "File:Tawang Monastery (Tibetan Buddhist).jpg",
     "page": "https://commons.wikimedia.org/wiki/File:Tawang_Monastery_(Tibetan_Buddhist).jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Tawang_Monastery_%28Tibetan_Buddhist%29.jpg",
@@ -492,8 +492,8 @@
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "taken": "2015-01",
     "focal": [
-      0.63,
-      0.57
+      0.57,
+      0.45
     ],
     "tallCropOk": true,
     "horizon": 0.6,
@@ -505,7 +505,13 @@
       "#82928e"
     ],
     "seen": "The full monastery on its ridge against a January sky.",
-    "tiny": "Coordinates are approximate: the file carries none, so they are those of the named place."
+    "tiny": "Coordinates are approximate: the file carries none, so they are those of the named place.",
+    "cut": [
+      700,
+      800,
+      3000,
+      1700
+    ]
   },
   {
     "id": "ar-3",
