@@ -1850,7 +1850,9 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
             [c],
           ),
         )
-  for (const c of today) out.push(make(c.id, c.label, c.reconnect, cutOps(c), [c], []))
+  // No day is lost with these, and still he is ill today.
+  const ill = lostOps.filter((o) => o.kind === 'still')
+  for (const c of today) out.push(make(c.id, c.label, c.reconnect, cutOps(c), [c], ill))
   for (const set of combos(cuts)) {
     const gain = set.reduce((n, c) => n + c.removesDays.length, 0)
     if (gain < need || (set.length > 1 && set.some((c) => gain - c.removesDays.length >= need))) continue

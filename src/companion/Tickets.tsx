@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
 import { duration, prettyDate } from '../core/clock'
 import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
+import { outOfReach } from '../core/glance'
 import { oddFile } from '../core/journal'
 import { leaves, legOf, optionName, setOption, strays } from '../core/planner'
 import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
@@ -34,7 +35,7 @@ const GROUPS: [string, (b: BookingView, now: number) => boolean][] = [
   ['Just behind you', (b, now) => now >= b.arrives + RIDING],
 ]
 
-function Line({ b, now }: { b: BookingView; now: number }) {
+function Line({ b, now, wait }: { b: BookingView; now: number; wait?: boolean }) {
   return (
     <li>
       <a {...link(`/tickets/${b.leg.id}`)}>
@@ -44,7 +45,11 @@ function Line({ b, now }: { b: BookingView; now: number }) {
           </b>
           <span>{optionName(b.option)}</span>
           <span className={`say s-${b.urgency}`}>
-            {b.departs <= now && b.status !== 'booked' ? 'No ticket saved here' : b.say}
+            {b.departs <= now && b.status !== 'booked'
+              ? 'No ticket saved here'
+              : wait && !/booked|waitlisted/.test(b.status)
+                ? 'Wait. First choose how you go on'
+                : b.say}
             {b.ticket?.pnr && b.status !== 'to-book' && `, ${b.ticket.pnr}`}
           </span>
         </span>
@@ -115,6 +120,7 @@ export function Tickets() {
   // A late train is still his train, so a ticket stays in front for half a day after it should have arrived.
   const live = t.bookings.filter((b) => b.arrives + AFTER > t.now)
   const old = t.bookings.filter((b) => b.arrives + AFTER <= t.now)
+  const far = outOfReach(t)
   const count = (s: TicketStatus) => t.bookings.filter((b) => b.status === s).length
   const missing = live.filter((b) => b.departs > t.now && b.status === 'to-book' && b.urgency !== 'on-the-spot').length
   return (
@@ -171,7 +177,7 @@ export function Tickets() {
             <h3>{name}</h3>
             <ul className="tickets">
               {list.map((b) => (
-                <Line key={b.leg.id} b={b} now={t.now} />
+                <Line key={b.leg.id} b={b} now={t.now} wait={far.has(b.leg.id)} />
               ))}
             </ul>
           </section>
@@ -183,7 +189,7 @@ export function Tickets() {
           <summary>Behind you: {old.length}</summary>
           <ul className="tickets">
             {[...old].reverse().map((b) => (
-              <Line key={b.leg.id} b={b} now={t.now} />
+              <Line key={b.leg.id} b={b} now={t.now} wait={far.has(b.leg.id)} />
             ))}
           </ul>
         </details>

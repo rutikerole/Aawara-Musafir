@@ -55,7 +55,8 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       const planned = leaves(option, leg.date)
       const late = plan.delays[leg.id]
       const typed = plan.times[leg.id]?.dep
-      const own = typed ? istToMs(date, typed) : (departure(option, sits) ?? istToMs(date, '09:00'))
+      // A flight nobody gave me a time for may go until late. Until then it is still one to buy.
+      const own = typed ? istToMs(date, typed) : (departure(option, sits) ?? istToMs(date, option.mode === 'flight' ? '21:00' : '09:00'))
       const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
       const arrives = (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)

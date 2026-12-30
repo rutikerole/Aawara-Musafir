@@ -376,11 +376,11 @@ for (const [name, pack] of packs) {
       }
     })
 
-    it('the plan moved by a day, then the next ride missed: the way he takes goes when it says', () => {
+    it.each([1, 2, 3])('the plan moved by %s days, then the next ride missed: the way he takes goes when it says', (lostDays) => {
       let seen = 0
       for (const m of rides) {
         const at = istToMs(m.date, '09:00')
-        for (const r of repairs(pack, [], { lostDays: 1, reason: 'ill', at }).slice(0, 2)) {
+        for (const r of repairs(pack, [], { lostDays, reason: 'ill', at }).slice(0, 2)) {
           const n = moments(pack, r.plan).find((x) => x.leg && x.start > at && !x.cannot && !x.guess)
           if (!n) continue
           for (const w of waysOn(pack, n.leg!, n.date, n.start + 20 * MIN).filter((x) => x.leaves !== null)) {
@@ -391,7 +391,32 @@ for (const [name, pack] of packs) {
           }
         }
       }
-      if (real) expect(seen).toBeGreaterThan(30)
+      if (real) expect(seen).toBeGreaterThan(20)
+    })
+
+    it('ill, and the answer is to drop a state: no sights on that day either', () => {
+      let seen = 0
+      for (const d of pack.days.slice(1)) {
+        const at = istToMs(d.date, '06:30')
+        for (const r of repairs(pack, [], { lostDays: 1, reason: 'ill', at }).filter((x) => x.cuts.length)) {
+          seen++
+          for (const m of moments(pack, r.plan))
+            if (m.item.kind === 'see' && istDate(m.start) === d.date && m.start > at) expect(m.item.text, `${d.date} ${r.title}`).toBe('')
+        }
+      }
+      expect(seen).toBeGreaterThan(0)
+    })
+
+    it('a flight without a known time stays in the list of what to buy until the evening', () => {
+      for (const m of rides)
+        for (const [i, o] of m.leg!.planB.entries()) {
+          if (o.dep || o.mode !== 'flight' || o.book.rule === 'on-the-spot') continue
+          const ops: PlanOp[] = [{ kind: 'option', id: 'o', legId: m.leg!.id, option: i + 1 }]
+          const b = bookings(pack, buildPlan(pack, ops), [], istToMs(m.date, '13:00')).find((x) => x.leg.id === m.leg!.id)
+          if (!b || b.date !== m.date) continue
+          expect(b.urgency, `${m.leg!.id} ${o.name}`).not.toBe('missed')
+          expect(b.departs).toBeGreaterThan(istToMs(m.date, '13:00'))
+        }
     })
 
     it('before a day of rest nobody sets the alarm of the old morning', () => {

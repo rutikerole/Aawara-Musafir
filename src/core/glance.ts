@@ -102,6 +102,38 @@ export function nextToBook(
     .sort((a, b) => a.due - b.due || a.b.departs - b.b.departs)[0]
 }
 
+/** Rides ahead that he cannot be there for as things stand. No ticket for them, on any page, before he has chosen his way. */
+export function outOfReach(t: {
+  pack: TripPack
+  ops?: PlanOp[]
+  line: Moment[]
+  now: number
+  done: ReadonlySet<string>
+  focus: Focus
+}): Set<string> {
+  const { line, now, done } = t
+  const { stuck } = t.focus
+  const skip = new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : [])))
+  // He has no way to the next town yet. A seat from there that leaves before he can be there is not one to buy.
+  if (stuck?.leg && stuck.cannot) {
+    const from = Math.max(now, stuck.cannot.arrives)
+    const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, { at: stuck.cannot.at, aboard: stuck.cannot.option.number })
+    if (t.ops && there.length) for (const id of beyond(t.pack, t.ops, stuck, there)) skip.add(id)
+    // Nothing goes: two days is as far as I can look.
+    let ready = Math.min(...there.map((w) => eta(w, from)), from + 48 * HOUR)
+    // Then town by town: what he misses there he has to make up for before the next one counts.
+    for (const m of line) {
+      if (!m.leg || m.n <= stuck.n) continue
+      if (m.start >= ready) ready = m.end
+      else {
+        skip.add(m.leg.id)
+        ready = Math.min(...waysOn(t.pack, m.leg, m.date, ready).map((w) => eta(w, ready)), ready + 48 * HOUR)
+      }
+    }
+  }
+  return skip
+}
+
 /** When to wake up on board. If the plan's own step names an hour, that one: two alarm times for one night are worse than none. */
 export function alarmFor(line: Moment[], m: Moment, stop: number, now = 0): string {
   const said =
@@ -228,7 +260,8 @@ function beyond(pack: TripPack, ops: PlanOp[], stuck: Moment, ways: Way[]): stri
   /** Gone for good, or behind another journey that is gone and that no way makes good in time. */
   const missed = (l: Moment[], m: Moment): boolean => {
     const x = l.find((y) => y.leg?.id === m.leg?.id)
-    if (!x || (x.cannot && x.cannot.why !== 'unsure')) return Boolean(x)
+    // Not in the line any more: that way goes past it, and nobody needs its ticket.
+    if (!x || (x.cannot && x.cannot.why !== 'unsure')) return true
     const b = l.find((y) => y.leg && y.n < x.n && y.n > stuck.n && y.cannot && y.cannot.why !== 'unsure')
     if (!b?.leg || !b.cannot) return false
     const from = Math.max(b.cannot.arrives, stuck.cannot?.arrives ?? 0)
@@ -236,7 +269,9 @@ function beyond(pack: TripPack, ops: PlanOp[], stuck: Moment, ways: Way[]): stri
       (w) => w.leaves && eta(w, from) <= (byWhen(l, x) ?? x.start),
     )
   }
-  const near = (lines[0] ?? []).filter((m) => m.leg && m.n > stuck.n && m.start < stuck.start + 72 * HOUR)
+  const near = lines
+    .flatMap((l) => l.filter((m) => m.leg && m.n > stuck.n && m.start < stuck.start + 72 * HOUR))
+    .filter((m, i, all) => all.findIndex((x) => x.leg?.id === m.leg?.id) === i)
   const out = near.flatMap((m) => (lines.every((l) => missed(l, m)) ? [m.leg?.id ?? ''] : []))
   asked = { ops, key, out }
   return out
@@ -387,24 +422,7 @@ export function glance(t: {
     if (wake && !told && (hour < 3 || hour >= 10)) sleep.small += ` Alarm at ${wake}.`
   }
 
-  const skip = new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : [])))
-  // He has no way to the next town yet. A seat from there that leaves before he can be there is not one to buy.
-  if (stuck?.leg && stuck.cannot) {
-    const from = Math.max(now, stuck.cannot.arrives)
-    const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, { at: stuck.cannot.at, aboard: stuck.cannot.option.number })
-    if (t.ops && there.length) for (const id of beyond(t.pack, t.ops, stuck, there)) skip.add(id)
-    // Nothing goes: two days is as far as I can look.
-    let ready = Math.min(...there.map((w) => eta(w, from)), from + 48 * HOUR)
-    // Then town by town: what he misses there he has to make up for before the next one counts.
-    for (const m of line) {
-      if (!m.leg || m.n <= stuck.n) continue
-      if (m.start >= ready) ready = m.end
-      else {
-        skip.add(m.leg.id)
-        ready = Math.min(...waysOn(t.pack, m.leg, m.date, ready).map((w) => eta(w, ready)), ready + 48 * HOUR)
-      }
-    }
-  }
+  const skip = outOfReach(t)
   const next = nextToBook(t.bookings, now, skip)
   // The second half of a journey he took instead of the planned one: a ticket of its own, and nothing in the list knows of it.
   const half = secondTicket(line, now, done, stuck?.n)

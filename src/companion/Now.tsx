@@ -693,7 +693,11 @@ export function Now() {
   const dues = useDues()
   if (t.phase === 'before') return <Before />
   if (t.phase === 'after') return <After />
-  const { current, next, later, stuck } = t.focus
+  const { next, later, stuck } = t.focus
+  // The night is over when the first step of the morning is near, whatever the line about sleep still says.
+  const dawn = Number(istTime(t.now).slice(0, 2))
+  const up = t.focus.current?.item.kind === 'sleep' && dawn >= 3 && dawn < 10 && next && !next.leg && next.start - t.now <= 30 * 60_000
+  const current = up ? undefined : t.focus.current
   const lost = lostTrack(t.focus, t.now)
   // A train is not "nothing until 06:10": he has to stand there before.
   const until = next ? (byWhen(t.line, next) ?? next.start) : 0
@@ -796,7 +800,8 @@ export function Now() {
       <>
         <p className="when">Nothing for {duration(until - t.now)}</p>
         <h1 className="huge">
-          {late || ring !== null ? 'Sleep.' : 'You are free.'} Nothing until {istTime(until)}
+          {late || ring !== null || (hour >= 20 && until - t.now < 9 * 3600_000) ? 'Sleep.' : 'You are free.'} Nothing until{' '}
+          {istTime(until)}
         </h1>
         <p className="lead">Then: {next.item.text}</p>
       </>
