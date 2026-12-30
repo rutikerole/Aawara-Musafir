@@ -3259,58 +3259,151 @@ export const SCENES: Record<StateCode, Scene> = {
       deep,
       -2,
       0,
-      -24,
+      -29,
       [
         [-62, 0],
-        [-62, 5.2],
-        [-46, 6.2],
-        [-32, 4.6],
-        [-20, 5.6],
-        [-6, 4.8],
-        [8, 6],
-        [22, 5],
-        [34, 6],
-        [48, 4.8],
-        [62, 6],
+        [-62, 7.2],
+        [-46, 9.2],
+        [-32, 7.6],
+        [-20, 9.6],
+        [-6, 8.8],
+        [8, 11],
+        [22, 9],
+        [34, 11],
+        [48, 8.8],
+        [62, 11],
         [62, 0],
       ],
       3,
     )
-    k.cut(
-      paper,
-      -2,
-      4.2,
-      -23.8,
+    // The line to Shimla: a hundred tunnels, hardly a straight yard, and drivers who still take the right of way by hand.
+    const via: P2[] = [
+      [7.6, -44],
+      [7.4, -30],
+      [7, -21],
+      [6.6, -15],
+      [5.6, -9.4],
+      [3, -5],
+      [-1.6, -2.7],
+      [-8, -2.3],
+      [-18, -2.3],
+      [-34, -2.3],
+      [-60, -2.3],
+    ]
+    const road: [number, number, number][] = []
+    let long = 0
+    for (let i = 1; i < via.length - 2; i++)
+      for (let j = 0; j < 14; j++) {
+        const [a, b, d, e] = [-1, 0, 1, 2].map((o) => via[i + o]) as [P2, P2, P2, P2]
+        const f = j / 14
+        const at1 = (q: 0 | 1) =>
+          0.5 *
+          (2 * b[q] + (d[q] - a[q]) * f + (2 * a[q] - 5 * b[q] + 4 * d[q] - e[q]) * f * f + (3 * b[q] - a[q] - 3 * d[q] + e[q]) * f ** 3)
+        const [x, z] = [at1(0), at1(1)]
+        const was = road[road.length - 1]
+        if (was) long += Math.hypot(x - was[0], z - was[1])
+        road.push([x, z, long])
+      }
+    /** A point of the track by its length: x, z, and the way it runs there. */
+    const rail = (s: number): P3 => {
+      let i = 1
+      while (i < road.length - 1 && s > (road[i] as P3)[2]) i++
+      const [a, b] = [road[i - 1], road[i]] as [P3, P3]
+      const f = (s - a[2]) / (b[2] - a[2])
+      return [mix(a[0], b[0], f), mix(a[1], b[1], f), Math.atan2(a[1] - b[1], b[0] - a[0])]
+    }
+    const mouth = (road.find(([, z]) => z > -15) as P3)[2]
+    const train = (p: number, t: number) => mouth - 2.4 + (p < 0.232 ? 0 : (p - 0.232) * 178) + Math.sin(t * 0.7) * 0.06
+    for (let s = mouth - 3; s < long - 1; s += 1.1) {
+      const [x, z, ry] = rail(s)
+      k.place(x, 0, z, ry).box(sky, 0, 0, 0, 1.16, 0.06, 2).box(key, 0, 0.05, 0, 0.26, 0.05, 1.3)
+      for (const r of [-0.42, 0.42]) k.box(key, 0, 0.08, r, 1.18, 0.08, 0.08)
+    }
+    k.home()
+    // The hill, and the hole in it. In the night the snow came down and shut the door.
+    const HX = 6.75
+    const HZ = -16.4
+    const arch = (w: number, h: number): P2[] => [
+      [-w, 0],
+      [w, 0],
+      ...Array.from({ length: 9 }, (_, i): P2 => [Math.cos((i / 8) * Math.PI) * w, h + Math.sin((i / 8) * Math.PI) * w]),
+    ]
+    const hill: P2[] = [
+      [-7.4, 0],
+      [-6.6, 1.6],
+      [-5.2, 3],
+      [-4.4, 5],
+      [-2.4, 6.4],
+      [0.5, 7.4],
+      [4, 8.2],
+      [8, 10.4],
+      [13, 10.8],
+      [19, 12.4],
+      [26, 12],
+      [26, 0],
+    ]
+    k.cut(land, HX, 0, HZ, hill, 3, 0, 1, 0, [arch(1.75, 2.1)])
+      .cut(deep, HX, 0, HZ + 1.55, [...arch(2.5, 2.1)], 0.3, 0, 1, 0, [arch(1.68, 2.1)])
+      .cut(key, HX, 0, HZ - 1.6, arch(2.6, 2.2), 0.1)
+      .cut(
+        paper,
+        HX,
+        0,
+        HZ + 0.1,
+        [
+          ...hill.slice(0, -1).map(([x, y]): P2 => [x - 0.15, y + 0.35]),
+          [26, 10.6],
+          [19, 11],
+          [14, 9.2],
+          [10, 9.6],
+          [8, 8.6],
+          [5.4, 7.9],
+          [4, 6.6],
+          [2, 6.5],
+          [0.3, 5.7],
+          [-1.4, 5.8],
+          [-2.4, 4.9],
+          [-3.4, 4.5],
+          [-4.2, 2.9],
+          [-5.4, 1.7],
+          [-6.2, 0],
+        ],
+        3.6,
+      )
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 8) * Math.PI
+      k.box(i % 2 ? paper : sky, HX + Math.cos(a) * 2.1, 2.1 + Math.sin(a) * 2.1 - 0.25, HZ + 1.72, 0.55, 0.5, 0.06)
+    }
+    c.inst(
+      (q) => pine(q, 0, 0, 0, 6, true),
       [
-        [-32, 0.4],
-        [-20, 1.4],
-        [-6, 0.6],
-        [8, 1.8],
-        [22, 0.8],
-        [34, 1.8],
-        [34, 1.2],
-        [22, 0.1],
-        [8, 1.1],
-        [-6, 0],
-        [-20, 0.8],
-        [-32, -0.1],
+        ...[-3.1, 1.6, 4.9, 9, 13.6, 18.2].map((x, i): [number, number, number, number, number] => {
+          const n = hill.findIndex(([q]) => q > x)
+          const [a, b] = [hill[n - 1], hill[n]] as [P2, P2]
+          return [HX + x, mix(a[1], b[1], (x - a[0]) / (b[0] - a[0])) - 0.35, HZ, i, 0.62 + (i % 3) * 0.1]
+        }),
+        [-0.6, 0, -13.5, 2, 0.6],
+        [-2.9, 0, -11.5, 1, 0.75],
+        [10.6, 0, -11.8, 1, 0.8],
+        [13, 0, -8.6, 2, 1],
+        [24, 0, -7.4, 3, 1.15],
+        [28, 0, -10, 1, 1.2],
+        ...spread(11, c.rnd, -32, -5, -6.5, -15, 0, 0.8, 1.35),
       ],
-      3.6,
     )
-    // The line to Shimla crosses its valleys on galleries of stone, one row of arches on top of the other.
-    const DECK = 6.3
+    // Behind, the same line comes by once more, one loop further up, on its galleries of stone.
     for (const [y, tall, wide] of [
       [0, 3, 4.6],
       [3.1, 3.1, 2.3],
     ] as const) {
-      const n = Math.ceil(56 / wide)
-      for (let i = -n; i <= n; i++) {
+      for (let i = 0; i <= Math.ceil(32 / wide); i++) {
         const w = wide / 2
-        k.box(land, i * wide, y, -17, wide * 0.2, tall, 1.2).cut(
+        const x = 1.5 - i * wide
+        k.box(land, x, y, -22, wide * 0.2, tall, 1.2).cut(
           land,
-          i * wide + w,
+          x - w,
           y + tall - w * 0.95,
-          -17,
+          -22,
           [
             [-w, w * 0.95],
             [w, w * 0.95],
@@ -3325,112 +3418,176 @@ export const SCENES: Record<StateCode, Scene> = {
           1.1,
         )
       }
-      k.box(paper, 0, y + tall, -17, 116, 0.14, 1.5)
+      k.box(paper, -14.5, y + tall, -22, 34, 0.14, 1.5)
     }
-    // He is faster on foot, and he knows it.
-    const rail = (t: number, p: number) => -2.4 + (p - 0.1) * 9 + Math.sin(t * 0.3) * 0.4
-    c.move(
-      (q) => {
-        q.cut(
-          hot,
-          0,
-          0.5,
-          0,
-          soft(
-            [
-              [-0.6, 0.1],
-              [1.95, 0.1],
-              [2.05, 0.55],
-              [1.95, 1.02],
-              [-0.6, 1.02],
-            ],
-            3,
-          ),
-          0.95,
-        )
-          .box(hot, -1.35, 0.35, 0, 1.6, 1.75, 1.15)
-          .box(key, -1.3, 2.1, 0, 2, 0.14, 1.35)
-          .box(sky, -1.35, 1.25, 0, 0.9, 0.55, 1.18)
-          .box(key, 0.1, 0.28, 0, 4.5, 0.2, 1)
-          .cyl(key, 1.45, 1.5, 0, 0.26, 0.15, 0.75, 9)
-          .dome(paper, 0.45, 1.5, 0, 0.26)
-          .box(paper, 0.6, 0.98, 0, 2.4, 0.1, 1)
-          .cut(
-            key,
-            2.35,
-            0.12,
-            0,
-            [
-              [-0.3, 0],
-              [0.4, 0],
-              [-0.1, 0.5],
-              [-0.3, 0.5],
-            ],
-            1,
-          )
-          .ball(paper, 2.02, 1.2, 0, 0.17)
-        for (const x of [-1.5, -0.45, 0.6]) q.add(wheel(0.4, 1.12), key, at(x, 0.35, 0)).add(wheel(0.2, 1.16), paper, at(x, 0.35, 0))
-        q.box(paper, -0.45, 0.32, 0.6, 2.3, 0.09, 0.06)
-        for (let n = 0; n < 5; n++) {
-          const x = -4.65 - n * 4.5
-          q.box(hot, x, 0.35, 0, 4.2, 1.5, 1.15)
-            .box(paper, x, 1.85, 0, 4.4, 0.16, 1.35)
-            .box(paper, x, 0.72, 0, 4.24, 0.1, 1.18)
-            .box(key, x, 0.14, 0, 3.9, 0.24, 0.95)
-          for (let w = 0; w < 6; w++) q.box(n === 1 && w === 2 ? key : sky, x - 1.62 + w * 0.65, 1, 0.58, 0.42, 0.55, 0.05)
-        }
-      },
-      (m, t, p) => {
-        m.position.set(rail(t, p), DECK - 0.02, -17)
-        m.scale.setScalar(0.92)
+    // Something behind the snow is breathing. Then the door is open.
+    const BURST = 0.236
+    c.swarm(
+      64,
+      (q) => q.ball(paper, 0, 0, 0, 0.62, 0.86, 1).ball(paper, 0.42, 0.16, 0.12, 0.36, 0.9, 0),
+      (i, t, p) => {
+        const row = Math.floor(i / 11)
+        const u = ((i % 11) + (row % 2) * 0.5) / 10.5 - 0.5
+        const sit: P3 = [HX - 0.15 + u * (5.2 - row * 0.5), 0.2 + row * 0.66, HZ + 2.5 + (5 - row) * 0.22]
+        const f = clamp01((p - BURST - (i % 5) * 0.0012) / 0.066)
+        const beat = ease(0.17, BURST, p) * (1 - f) * 0.13
+        if (f === 0) return [sit[0], sit[1] + Math.sin(t * 24 + i * 2) * beat, sit[2] + Math.abs(Math.sin(t * 7)) * beat * 4, i, 1.12]
+        const wild = ((i * 0.618) % 1) * 2 - 1
+        const [vx, vy, vz] = [wild * 7 - 1.4, 8 + ((i * 7) % 10) * 1.1, 4 + ((i * 3) % 9) * 1.5]
+        const y = sit[1] + vy * f * 1.35 - 15 * f * f
+        return [sit[0] + vx * f, Math.max(0.05, y), sit[2] + vz * f, i + f * 9, 1.15 * (1 - f ** 5) + 0.001]
       },
     )
     c.swarm(
-      16,
-      (q) => q.ball(paper, 0, 0, 0, 0.6, 0.8).ball(paper, -0.5, 0.12, 0.1, 0.42, 0.8).ball(paper, 0.46, 0.2, 0.1, 0.36, 0.8),
+      18,
+      (q) => q.bright().ball(paper, 0, 0, 0, 1, 0.86, 1),
       (i, t, p) => {
-        const age = (t * 0.22 + i / 16) % 1
+        const f = (p - BURST) / 0.09
+        if (f <= 0 || f >= 1) return [HX, -9, HZ, 0, 0.001]
+        const a = i * 2.4
+        const d = 1 - (1 - f) ** 3
         return [
-          rail(t, p) + 1.35 - age * 9,
-          DECK + 2.2 + age * 3 + Math.sin(i * 2.4) * age * 0.5,
-          -17,
+          HX + Math.cos(a) * d * (2 + (i % 4)),
+          1.6 + Math.sin(a) * d * 1.8 + d * 1.8,
+          HZ + 3 + (i % 3) * 0.8 + Math.sin(t + i) * 0.1,
           i,
-          (0.3 + age * 1.25) * Math.min(1, (1 - age) * 4),
+          Math.sin(f ** 0.6 * Math.PI) * (1.1 + (i % 3) * 0.4),
         ]
       },
     )
+    // The engine: black boiler, red cab, one lamp, and a stoker who hangs out of the door with his arm bent.
+    const S = 0.95
+    c.move(
+      (q) => {
+        q.add(wheel(0.62, 2.5).rotateY(Math.PI / 2), deep, at(0.85, 1.12, 0))
+          .add(wheel(0.66, 0.16).rotateY(Math.PI / 2), key, at(2.14, 1.12, 0))
+          .add(wheel(0.47, 0.06).rotateY(Math.PI / 2), deep, at(2.24, 1.12, 0))
+          .add(wheel(0.27, 0.3).rotateY(Math.PI / 2), hot, at(2.2, 1.98, 0))
+          .add(wheel(0.2, 0.06).rotateY(Math.PI / 2), paper, at(2.37, 1.98, 0))
+          .cyl(key, 1.55, 1.6, 0, 0.3, 0.18, 0.95, 10)
+          .cyl(hot, 1.55, 2.4, 0, 0.32, 0.31, 0.12, 10)
+          .dome(hot, 0.5, 1.62, 0, 0.3)
+          .box(hot, 0.6, 0.42, 0, 3.4, 0.24, 1.24)
+          .box(hot, 2.3, 0.36, 0, 0.16, 0.42, 1.44)
+          .box(hot, -1.35, 0.5, 0, 1.5, 0.95, 1.3)
+          .box(key, -1.28, 2.32, 0, 1.95, 0.14, 1.55)
+          .box(paper, -1.28, 2.46, 0, 1.75, 0.1, 1.35)
+          .box(key, 0.1, 0.2, 0, 4.3, 0.24, 0.9)
+          .box(paper, 0.7, 0.52, 0, 3, 0.06, 1.3)
+          .box(key, -1.3, 1.4, 0, 1.3, 0.94, 0.2)
+        for (const [x, z] of [
+          [-2.05, 0.6],
+          [-0.65, 0.6],
+          [-2.05, -0.6],
+          [-0.65, -0.6],
+        ] as const)
+          q.box(hot, x, 1.4, z, 0.14, 0.95, 0.12)
+        for (const z of [-0.36, 0.36]) q.add(wheel(0.13, 0.2).rotateY(Math.PI / 2), key, at(2.45, 0.55, z))
+        // the plough
+        q.cut(
+          paper,
+          2.4,
+          0.02,
+          0,
+          [
+            [-0.1, 0],
+            [0.62, 0],
+            [0.12, 0.42],
+            [-0.1, 0.42],
+          ],
+          1.5,
+        )
+        for (const x of [-1.5, -0.4, 0.7, 1.6]) q.add(wheel(0.36, 1.18), key, at(x, 0.36, 0)).add(wheel(0.17, 1.24), paper, at(x, 0.36, 0))
+        q.beam(paper, [-1.5, 0.36, -0.66], [1.6, 0.36, -0.66], 0.05)
+        q.cyl(deep, -1.35, 0.95, -0.62, 0.2, 0.24, 0.72, 8)
+          .ball(key, -1.35, 1.86, -0.66, 0.2)
+          .ball(hot, -1.35, 2.0, -0.66, 0.22, 0.5)
+          .beam(deep, [-1.3, 1.5, -0.7], [-0.95, 1.36, -1.05], 0.09)
+          .beam(key, [-0.95, 1.36, -1.05], [-0.7, 1.55, -1.3], 0.07)
+      },
+      (m, t, p) => {
+        const [x, z, ry] = rail(train(p, t))
+        m.visible = p < 0.6
+        m.position.set(x, 0.1 + Math.abs(Math.sin(t * 9)) * 0.025, z)
+        m.rotation.y = ry
+        m.scale.setScalar(S)
+      },
+    )
+    c.swarm(
+      5,
+      (q) => {
+        q.box(hot, 0, 0.35, 0, 4.1, 0.8, 1.2)
+          .box(paper, 0, 1.12, 0, 4.14, 0.1, 1.24)
+          .box(key, 0, 1.15, 0, 3.9, 0.7, 1.04)
+          .box(hot, 0, 1.82, 0, 4.1, 0.24, 1.2)
+          .box(paper, 0, 2.04, 0, 4.35, 0.18, 1.36)
+          .box(key, 0, 0.12, 0, 3.9, 0.24, 0.9)
+        for (const z of [-0.56, 0.56]) for (let w = 0; w < 7; w++) q.box(hot, -2 + w * 0.667, 1.15, z, 0.14, 0.72, 0.09)
+        for (const x of [-1.4, 1.4]) q.add(wheel(0.3, 1.1), key, at(x, 0.32, 0))
+        // Everyone on the side of the view, waving.
+        for (const [x, a] of [
+          [-1.35, 0.4],
+          [-0.05, -0.3],
+          [1.32, 0.35],
+        ] as const)
+          q.ball(sky, x, 1.46, -0.56, 0.19).beam(sky, [x + 0.12, 1.3, -0.62], [x + 0.2 + a * 0.4, 1.78, -0.92], 0.055)
+      },
+      (i, t, p) => {
+        const s = train(p, t) - 4.4 - i * 4.25
+        const [x, z, ry] = rail(Math.max(0, s))
+        return p > 0.6 ? [0, -9, 0, 0, 0.001] : [x, 0.1 + Math.abs(Math.sin(t * 8 + i)) * 0.02, z, ry, S]
+      },
+    )
+    c.swarm(
+      26,
+      (q) => q.ball(paper, 0, 0, 0, 0.6, 0.85).ball(paper, -0.42, 0.1, -0.12, 0.44, 0.85).ball(paper, 0.4, 0.2, 0.1, 0.38, 0.8),
+      (i, t, p) => {
+        const age = (t * 0.3 + i / 26) % 1
+        const back = train(p, t) + 1.4 - age * 13
+        if (p > 0.6 || back < mouth - 0.6) return [0, -9, 0, 0, 0.001]
+        const [x, z] = rail(back)
+        return [x + Math.sin(i * 2.4) * age, 2.7 + age * 4.4, z - age * 0.8, i, (0.34 + age * 1.5) * Math.min(1, (1 - age) * 3)]
+      },
+    )
+    // The token for the next stretch: a hoop on his arm, then on the stoker's. Without it no train may go on.
+    c.move(
+      (q) =>
+        q
+          .add(ringG(0.52, 0.4, 0.1), paper, at(0, 0, -0.03))
+          .add(ringG(0.5, 0.42, 0.14), key, at(0, 0, 0.02))
+          .box(hot, 0, -0.62, 0.02, 0.24, 0.3, 0.14),
+      (m, t, p) => {
+        const [x, z, ry] = rail(train(p, t))
+        const arm: P3 = [x + (Math.cos(ry) * -0.7 + Math.sin(ry) * -1.3) * S, 1.5, z + (Math.cos(ry) * -1.3 - Math.sin(ry) * -0.7) * S]
+        const f = ease(0, 1, clamp01((1.5 - arm[0]) / 1.4))
+        const up = ease(0.27, 0.31, p)
+        const walked = Math.min(0, p < 0.1 ? p * 4.2 - 0.5 : p - 0.18) * 64
+        const own: P3 = [walked + 0.4 + up * 0.5, 0.86 + up * 0.74, 0.34]
+        const got = p < 0.3 ? 0 : f
+        m.visible = p > 0.02 && p < 0.6
+        m.position.set(mix(own[0], arm[0], got), mix(own[1], arm[1] - 0.42, got) + Math.sin(got * Math.PI) * 0.35, mix(own[2], arm[2], got))
+        m.rotation.set(0, 0, Math.sin(t * 1.6) * 0.08 + (got > 0 ? Math.sin(t * 7) * 0.22 : 0))
+      },
+    )
+    // The signal: down means come.
+    k.beam(key, [3.4, 0, -7.6], [3.4, 6.2, -7.6], 0.09).ball(hot, 3.4, 6.3, -7.6, 0.2).beam(key, [3.1, 0, -7.6], [3.1, 5, -7.6], 0.03)
+    c.move(
+      (q) => q.box(hot, -0.95, -0.2, 0, 1.9, 0.4, 0.07).box(paper, -1.45, -0.2, 0.02, 0.24, 0.4, 0.07).ball(paper, 0.18, 0, 0.05, 0.17),
+      (m, _t, p) => {
+        m.position.set(3.4, 5.4, -7.45)
+        const f = ease(0.185, 0.215, p)
+        m.rotation.z = f * 0.72 + Math.sin(f * Math.PI * 3) * 0.08 * (1 - f)
+      },
+    )
     // kath-kuni tower
-    k.place(6.5, 0, -11.5, -0.2, 1.05)
+    k.place(18.5, 0, -10.5, -0.2, 1.05)
     for (let i = 0; i < 9; i++) k.box(i % 2 ? key : land, 0, i * 0.55, 0, 3.4, 0.55, 3.2)
     k.box(land, 0, 4.95, 0, 4.9, 1.5, 4.6).box(key, 0, 4.9, 0, 5.1, 0.18, 4.8)
     for (let i = 0; i < 6; i++) k.box(i % 3 === 1 ? hot : key, -2 + i * 0.8, 5.25, 2.32, 0.4, 0.85, 0.05)
     k.roof(deep, 0, 6.4, 0, 4.9, 2.4, 4.6, 0.75).roof(paper, 0, 6.62, 0, 4.7, 2.35, 4.2, 0.55).home()
-    // Tall ones at the sides, young ones in the middle, so that nothing stands in front of the train.
-    const tall = spread(20, c.rnd, -32, 32, -8, -15, 0, 0.7, 1.2, not(-16, 14))
-    const young = spread(17, c.rnd, -17, 14, -8, -14.5, 0, 0.34, 0.6, not(2, 11))
-    c.inst((q) => pine(q, 0, 0, 0, 7, true), [...tall, ...young, ...spread(16, c.rnd, -32, 32, -19, -22, 0, 0.9, 1.3)])
-    // Every now and then a branch has had enough, and lets its snow go.
-    const shed = [...young, ...tall]
-    c.swarm(
-      shed.length * 3,
-      (q) => q.ball(paper, 0, 0, 0, 0.42, 0.7).ball(paper, 0.34, 0.1, 0, 0.28, 0.8).ball(paper, -0.3, 0.14, 0, 0.24, 0.8),
-      (n, t) => {
-        const [x, , z, , size] = shed[n % shed.length] as [number, number, number, number, number]
-        const part = Math.floor(n / shed.length)
-        const age = ((t + (n % shed.length) * 1.37) % 8.5) - part * 0.14
-        const from = size * (5.2 - part * 1.5)
-        const fall = Math.sqrt(from / 6)
-        if (age < 0 || age > fall + 0.9) return [0, -9, z]
-        const side = (part - 1) * 0.8 * size
-        if (age < fall) return [x + side, from - 6 * age * age, z + 1.3 * size, part, 0.8]
-        const puff = (age - fall) / 0.9
-        return [x + side * (1 + puff), 0.15 + puff * 0.35, z + 1.3 * size, part, (0.8 + puff * 1.1) * (1 - puff * puff)]
-      },
-    )
-    c.inst((q) => pine(q, 0, 0, 0, 5, false, key), spread(26, c.rnd, -32, 32, -25, -28, 4, 0.7, 1.1))
     c.inst(
       (q) => q.ball(paper, 0, 0, 0, 0.8, 0.45),
-      spread(26, c.rnd, -32, 32, 5, -7, 0, 0.5, 1.6, (_x, z) => z > -2 && z < 3),
+      spread(22, c.rnd, -32, 32, 5, -9, 0, 0.5, 1.5, (x, z) => (z > -5 && z < 2.4) || (x > -3 && x < 9 && z < 0)),
     )
   },
   // A thread of a bridge over green water, bells, lamps going downstream.

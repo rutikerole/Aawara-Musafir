@@ -231,7 +231,20 @@ export const SHOTS: Record<StateCode, Shot> = {
     ],
   },
   PB: { best: 0.3, disc: 0, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
-  HP: { disc: 0, at: -0.62, far: 1.2, up: 7, aim: 3, move: { up: -4, turn: 12 } },
+  HP: {
+    // The name is gone before the hill opens.
+    words: [0.03, 0.18],
+    best: 0.3,
+    disc: 0,
+    at: -0.7,
+    far: 1.08,
+    up: 3.4,
+    aim: 3.6,
+    // He holds out the hoop, and the engine takes it from his hand.
+    stay: [0.18, 0.47, 0.5],
+    does: 'pay',
+    thumb: [0.3, 0.44, { up: -1.3, aim: 0.8 }],
+  },
   UK: { best: 0.43, disc: 0, at: -0.5, far: 1.3, up: 2.6, aim: 6, move: { aim: 5, up: -1.4 } },
   SK: {
     best: 0.44,
