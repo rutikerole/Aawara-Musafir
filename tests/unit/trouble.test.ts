@@ -18,6 +18,7 @@ import {
   focusAt,
   inBy,
   isBerth,
+  landing,
   leaves,
   leavesFirst,
   legsInHand,
@@ -37,6 +38,7 @@ import {
   sleepsIn,
   sooner,
   spare,
+  stateAt,
   takeWay,
   waysOn,
   whereAt,
@@ -1437,5 +1439,45 @@ describe('the tenth reader, and the tenth check of the facts', () => {
     }
     expect(list('Book the one train')).toEqual(['x.moved'])
     expect(list('Try Tatkal for the one train')).toEqual([])
+  })
+
+  it('after a late train the bed for this hour is in the town he came to, never in one he has left', () => {
+    let named = 0
+    for (const [name, pack] of packs)
+      for (const m of moments(pack, buildPlan(pack, []))) {
+        if (!m.leg || !m.option || m.guess || m.cannot) continue
+        for (const h of [0, 3, 6, 9, 12]) {
+          const plan = buildPlan(pack, h ? setDelay([], m.leg.id, h * 60, 'way') : [])
+          const line = moments(pack, plan)
+          const came = line.find((x) => x.key === m.key)
+          if (!came || came.cannot) continue
+          for (const at of [came.end + HOUR, came.end + 3 * HOUR]) {
+            const last = line.filter((x) => x.leg && !x.cannot && x.end <= at + 0.5 * HOUR).at(-1)
+            const bed = bedNow(line, at)
+            if (last?.key !== m.key || !bed?.stay) continue
+            expect(apart(landing(m.leg, m.option), bed.stay), `${name} ${m.leg.id} +${h}h ${istTime(at)}`).toBe(false)
+            named++
+          }
+        }
+      }
+    if (existsSync(REAL)) expect(named).toBeGreaterThan(3)
+  })
+
+  it('before a flight without a known hour he is still in the state it leaves from, until he says he is on it', () => {
+    if (!existsSync(REAL)) return
+    const pack = JSON.parse(readFileSync(REAL, 'utf8')) as TripPack
+    let seen = 0
+    for (const leg of pack.legs)
+      leg.planB.forEach((o, i) => {
+        if (o.mode !== 'flight' || o.dep || (o.ends ?? leg.states.at(-1)) === leg.states[0]) return
+        const line = moments(pack, buildPlan(pack, setOption([], leg.id, i + 1)))
+        const m = line.find((x) => x.leg?.id === leg.id)
+        if (!m?.guess || m.cannot) return
+        const late = m.end - 1
+        const before = stateAt(line, m.start - 1)
+        expect(stateAt(line, late), leg.id).toBe(before)
+        seen++
+      })
+    expect(seen).toBeGreaterThan(0)
   })
 })

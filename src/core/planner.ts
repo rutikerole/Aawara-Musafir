@@ -1291,6 +1291,8 @@ export function stateAt(list: Moment[], at: number, done?: ReadonlySet<string>):
   const stop = brokenAt(list, (m) => !done?.has(m.key))?.n ?? Number.POSITIVE_INFINITY
   for (const m of list) {
     if (m.start > at) break
+    // Nobody knows its hour, and he has not said that he is on it: he is still where it leaves from.
+    if (m.guess && m.leg && m.option?.mode === 'flight' && !done?.has(m.key) && !list.some((x) => x.n > m.n && done?.has(x.key))) break
     if (m.n >= stop || (m.cannot && !done?.has(m.key))) continue
     if (m.item.state && !m.cannot) s = m.item.state
     // Half-way there he is in the next state. With a change on the way, the first half begins where the second train does.
@@ -1582,7 +1584,12 @@ export function bedNow(line: Moment[], at: number): TripDay | undefined {
   const step = line.find(
     (m) => !m.leg && m.n > came.n && m.start <= at + 45 * MIN && m.end > at && (m.item.kind === 'sleep' || ROOM_IN.test(m.item.text)),
   )
-  return step?.day.stay && !isBerth(step.day) ? step.day : undefined
+  // The page he set out from has a bed too, and that one is hundreds of kilometres behind him.
+  const there = came.leg && came.option ? landing(came.leg, came.option) : undefined
+  if (step?.day.stay && !isBerth(step.day) && !(there && apart(there, step.day.stay))) return step.day
+  // In the middle of the night after a late train: the bed of the town he came to, not the one of tomorrow.
+  const asleep = there && line.some((m) => m.key.endsWith('.sleep') && m.n > came.n && m.start <= at && m.end > at)
+  return asleep ? line.find((m) => m.day.stay?.lat != null && !isBerth(m.day) && !apart(there, m.day.stay))?.day : undefined
 }
 /** Leaves before the first choice does: a different plan for the day, not a rescue. */
 export function isEarlier(leg: Leg, o: LegOption): boolean {

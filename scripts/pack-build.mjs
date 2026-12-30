@@ -397,6 +397,13 @@ for (const l of legs)
     if (o.mode === 'train' && o.number && r === null) notes.push(`${at}: running days not understood (${o.runs})`)
   }
 for (const l of legs) l.planB = l.planB.filter((o) => !o.drop)
+// A line of the day about a ride says the same as the ride, so it rests on the same official pages.
+for (const d of days)
+  for (const t of d.timeline) {
+    const own = legs.find((l) => l.id === (t.legId ?? t.arrives))?.primary.sourceIds ?? []
+    const official = own.filter((id) => sources.some((x) => x.id === id && x.official))
+    if (t.confidence === 'verified' && official.length) t.sourceIds = [...new Set([...official, ...(t.sourceIds ?? [])])]
+  }
 // A traveller must be where the next day starts.
 const main = legs
   .filter((l) => !l.cutId)
