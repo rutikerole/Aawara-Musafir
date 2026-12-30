@@ -10,6 +10,7 @@ import { FileCard } from '../ui/FileView'
 import { shareOrSave, Top, toast, useTyped } from '../ui/kit'
 import { link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
+import { Ways } from './Fix'
 import { OptionCard } from './PlanView'
 import { setOps, useTrip } from './store'
 
@@ -241,6 +242,7 @@ export function Ticket({ legId }: { legId: string }) {
     )
   const all = [b.leg.primary, ...b.leg.planB]
   const me = ticketFor(b)
+  const ride = b.departs > t.now ? t.line.find((m) => m.leg?.id === legId) : undefined
   const save = (patch: Parameters<typeof saveTicket>[1]) => saveTicket(me, patch).then(() => true, sayWhy)
   const putBack = (id: string) => save((x) => ({ files: [...new Set([...x.files, id])], gone: (x.gone ?? []).filter((f) => f !== id) }))
   const type = (field: 'pnr' | 'note' | 'status', value: string) =>
@@ -368,6 +370,13 @@ export function Ticket({ legId }: { legId: string }) {
           A waitlisted online ticket that does not clear is cancelled by itself and the money comes back. You may not board with it. Book
           plan B now, not at the station.
         </p>
+      )}
+      {b.ticket?.status === 'cancelled' && ride && (
+        <section className="block stuck">
+          <h2>What still goes</h2>
+          <p>If they cancelled it, do not go there for it. Take one of these, and the plan moves with it.</p>
+          <Ways m={ride} after={t.now + 30 * 60_000} not={{ option: b.optionIndex, later: 0 }} />
+        </section>
       )}
       <section className="block">
         <h3>Which one did you take?</h3>

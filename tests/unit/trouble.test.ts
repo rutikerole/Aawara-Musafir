@@ -361,6 +361,55 @@ for (const [name, pack] of packs) {
       }
     })
 
+    it('missed again on the day after: "tomorrow" is one more day, not the same day as before', () => {
+      for (const m of rides) {
+        const w = waysOn(pack, m.leg!, m.date, m.start + 20 * MIN).find((x) => x.later === 1 && x.leaves !== null)
+        if (!w) continue
+        const once = takeWay([], m.leg!.id, w)
+        const r = moments(pack, buildPlan(pack, once)).find((x) => x.leg?.id === m.leg!.id)
+        if (!r || r.cannot) continue
+        for (const w2 of waysOn(pack, r.leg!, r.date, r.start + 20 * MIN).filter((x) => x.leaves !== null)) {
+          const r2 = moments(pack, buildPlan(pack, takeWay(once, m.leg!.id, w2))).find((x) => x.leg?.id === m.leg!.id)
+          if (!r2) continue
+          expect(r2.start, `${m.leg!.id} ${w.option} then ${w2.option}`).toBe(w2.leaves)
+        }
+      }
+    })
+
+    it('the plan moved by a day, then the next ride missed: the way he takes goes when it says', () => {
+      let seen = 0
+      for (const m of rides) {
+        const at = istToMs(m.date, '09:00')
+        for (const r of repairs(pack, [], { lostDays: 1, reason: 'ill', at }).slice(0, 2)) {
+          const n = moments(pack, r.plan).find((x) => x.leg && x.start > at && !x.cannot && !x.guess)
+          if (!n) continue
+          for (const w of waysOn(pack, n.leg!, n.date, n.start + 20 * MIN).filter((x) => x.leaves !== null)) {
+            const r2 = moments(pack, buildPlan(pack, takeWay(r.ops, n.leg!.id, w))).find((x) => x.leg?.id === n.leg!.id)
+            if (!r2) continue
+            seen++
+            expect(r2.start, `${m.date} ${r.title}, ${n.leg!.id} way ${w.option}`).toBe(w.leaves)
+          }
+        }
+      }
+      if (real) expect(seen).toBeGreaterThan(30)
+    })
+
+    it('before a day of rest nobody sets the alarm of the old morning', () => {
+      let seen = 0
+      for (const d of pack.days.slice(1)) {
+        const s = pack.days[pack.days.indexOf(d) - 1]!.timeline.find((x) => x.kind === 'sleep' && !x.ride)
+        if (!s || !/alarm at|alarm is at/i.test(s.text)) continue
+        const plan = buildPlan(pack, [{ kind: 'lost', id: 'r', beforeDay: d.day, reason: 'rest' }])
+        const l = moments(pack, plan)
+        const night = l.find((x) => x.item.kind === 'sleep' && x.day.day === d.day - 1 && x.item.at === s.at)
+        if (!night) continue
+        seen++
+        expect(night.item.text, `${d.day}`).not.toMatch(/alarm/i)
+        expect(night.item.text.length).toBeGreaterThan(4)
+      }
+      if (real) expect(seen).toBeGreaterThan(3)
+    })
+
     it('no sentence ends with "and"', () => {
       for (const m of rides)
         for (const w of waysOn(pack, m.leg!, m.date, m.start + 20 * MIN))

@@ -483,6 +483,8 @@ const say = (m: Moment, off: RegExp): Moment[] => {
     .replace(/[\s,]*\b(and|then)$/i, '.')
   return text ? [{ ...m, item: { ...m.item, text: text.charAt(0).toUpperCase() + text.slice(1) } }] : []
 }
+/** What a line about sleep says of the next morning. */
+const EARLY = /\s*[^.]*(\balarms?\b|\btrain (is|leaves|goes)\b|\blong day\b)[^.]*\.?/gi
 const ROOM_IN = /^check in\b[^.]*\.?/i
 const ROOM_OUT = /\bcheck out\b[^.]*\.?/i
 /** Hours late, he would check in and out in one minute, leave a bag and fetch it at once, and have breakfast in the afternoon. */
@@ -539,12 +541,18 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
     if (d.type !== 'trip') continue
     // A day rewritten by a cut has other steps, so a tick on the old third step must not tick the new one.
     const own = pack.days.includes(d.src) ? `${d.src.day}` : `${d.src.day}c`
+    const idle = plan.days[plan.days.indexOf(d) + 1]?.type === 'free'
     for (const [i, written0] of d.src.timeline.entries()) {
       let item = written0
       const key = `${own}.${i}`
       const leg = legOf(pack, item.legId)
       const here = last?.leg && last.option && landing(last.leg, last.option)
       // A chore after a journey that went a day later is for the day after that journey, not for the day he spends waiting.
+      // Tomorrow is a day of rest now. The alarm of the old morning, and the train it was for, are over.
+      if (idle && item.kind === 'sleep' && !item.ride) {
+        const text = item.text.replace(EARLY, '').trim()
+        if (text !== item.text) item = { ...item, text: text || 'Sleep.' }
+      }
       const wait = moved && item.anywhere && !leg && last?.leg && istToMs(d.date, item.at) < last.start ? (plan.later[last.leg.id] ?? 0) : 0
       const written = istToMs(addDays(d.date, wait), item.at)
       if (!leg && item.kind === 'see' && plan.still.some((at) => written >= at && istDate(at) === istDate(written))) continue
@@ -1123,7 +1131,7 @@ export function waysOn(
   after: number,
   not?: { option: number; later: number },
   /** Where he is, if not at the usual place, and the train he is sitting in. */
-  him: { at?: Spot; aboard?: string | null } = {},
+  him: { at?: Spot; aboard?: string | null; moved?: number } = {},
 ): Way[] {
   const out: Way[] = []
   const at = him.at ?? leg.primary.from
@@ -1134,7 +1142,7 @@ export function waysOn(
   for (const later of gone ? [gone - 1, gone, gone + 1] : [0, 1])
     for (const [option, o0] of [leg.primary, ...leg.planB].entries()) {
       const day = addDays(date, later)
-      const o = boards(o0, later)
+      const o = boards(o0, later + (him.moved ?? 0))
       // The one he missed goes again in a few minutes, until the last one of the day.
       const again = Boolean(o.till && later === gone && after + 10 * MIN < istToMs(day, o.till) && !(leg.latest && dark))
       if (not && not.option === option && not.later === later && !again) continue
@@ -1239,7 +1247,7 @@ export function choices(
     return me && next && !next.cannot && !next.guess ? next.start - me.end : null
   }
   const meant = stay(ops.filter((x) => !((x.kind === 'option' || x.kind === 'delay') && x.legId === leg.id)))
-  const list = waysOn(pack, leg, m.date, after, not, him).map((w): Choice => {
+  const list = waysOn(pack, leg, m.date, after, not, { ...him, moved: movedOf(ops, leg.id) }).map((w): Choice => {
     const own = takeWay(ops, leg.id, w)
     const left = meant !== null && meant > 12 * HOUR ? stay(own) : null
     const turn = left !== null && left < 4 * HOUR ? left : undefined
@@ -1285,9 +1293,11 @@ export const setOption = (ops: PlanOp[], legId: string, option: number, later = 
   ...ops.filter((x) => !((x.kind === 'option' || x.kind === 'delay') && x.legId === legId)),
   { kind: 'option', id: `opt-${legId}`, legId, option, later },
 ]
+const movedOf = (ops: PlanOp[], legId: string) => ops.reduce((n, x) => (x.kind === 'option' && x.legId === legId ? (x.later ?? 0) : n), 0)
 /** What he takes now. One without a timetable gets the hour at which he can sit in it, so that it does not count as gone or as moving before that. */
 export const takeWay = (ops: PlanOp[], legId: string, w: Pick<Way, 'option' | 'later' | 'about' | 'arrives'>): PlanOp[] =>
-  setOption(ops, legId, w.option, w.later).map((x) =>
+  // The ways count from the day it sits on now. Missed a second time, that day has moved already.
+  setOption(ops, legId, w.option, w.later + movedOf(ops, legId)).map((x) =>
     x.kind === 'option' && x.legId === legId && w.about !== undefined
       ? {
           ...x,
@@ -1570,7 +1580,17 @@ export function problemsIn(pack: TripPack, plan: Plan, tickets: TicketRow[] = []
   for (const [i, m] of travelled.entries()) {
     const gap = m.start - (travelled[i - 1]?.end ?? 0)
     const touched = (id?: string) => Boolean(id && ((plan.options[id] ?? 0) > 0 || (plan.later[id] ?? 0) > 0 || plan.delays[id]))
-    if (!m.cannot && m.leg && m.option?.dep && gap > 0 && gap < 25 * 60_000 && (touched(m.leg.id) || touched(travelled[i - 1]?.leg?.id)))
+    // The same berth goes on: there is nothing to change.
+    const sits = travelled[i - 1]?.on === m
+    if (
+      !sits &&
+      !m.cannot &&
+      m.leg &&
+      m.option?.dep &&
+      gap > 0 &&
+      gap < 25 * 60_000 &&
+      (touched(m.leg.id) || touched(travelled[i - 1]?.leg?.id))
+    )
       out.push({
         day: m.day.day,
         date: m.date,

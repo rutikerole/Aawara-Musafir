@@ -206,6 +206,14 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
   - the verdict names every night whose berth is not safe yet
   - two seat figures without a public source are gone, opening hours on a holiday are not called checked any more
 - [ ] K20 Round 9, the world: five scenes and five photographs are being replaced
+- [x] K21 A third doubter, two troubles at once. Fixed, each with a test:
+  - missed again after the plan had moved by a day: the new ride was entered one day too early (the worst one, it could strand)
+  - a cab to a station and then a train: the train has its own hour now, and is named
+  - the first ticket is asked for before the second; no "nothing to book" while a way still has to be chosen
+  - trains without a general coach stand last when no berth is free; the alarm follows the time on paper
+  - beds and ways start where the person really is; no old alarm before a day of rest
+  - a cancelled ticket shows what still goes; a waitlisted one warns eight hours before, not half an hour
+  - the "where are you" question also offers "I got there, not further"
 - [x] K18 Round 9, the tired traveller. Fixed, with tests:
   - a flight taken a day later had no way to the airport, so the alarm rang too late for it (serious)
   - "book it now" for a ride that no way out of the trouble reaches (serious)

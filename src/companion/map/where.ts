@@ -163,9 +163,22 @@ export function sceneAt(t: Told): Scene {
     const p = at(w.spot)
     since = line.filter((m) => m.leg && (done.has(m.key) || m.start <= now) && !m.cannot).at(-1)?.n ?? -1
     // The last step of the plan that has begun in this town is where he stands now.
+    // The taxi to a ride that now goes on another day: he turned back, and that day it is called again.
+    const again = (m: Moment) => {
+      const next = m.item.kind === 'move' ? line.find((x) => x.leg && x.n > m.n) : undefined
+      const [to, gate] = [at(m.item), at(next?.leg?.primary.from)]
+      return Boolean(next && next.start > now && next.start - m.start > 12 * 3_600_000 && to && gate && far(to, gate) < 3)
+    }
     const step = line
       .filter(
-        (m) => m.n > since && !m.leg && !m.item.anywhere && (m.start <= now || done.has(m.key)) && !m.cannot && (!stuck || m.n < stuck.n),
+        (m) =>
+          !again(m) &&
+          m.n > since &&
+          !m.leg &&
+          !m.item.anywhere &&
+          (m.start <= now || done.has(m.key)) &&
+          !m.cannot &&
+          (!stuck || m.n < stuck.n),
       )
       .map((m) => ({ m, p: at(m.item) }))
       .filter((x) => x.p && (!p || far(p, x.p) < TOWN_KM))

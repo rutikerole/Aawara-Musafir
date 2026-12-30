@@ -70,3 +70,4 @@ Read this before every round of work.
 - **No answer is not a yes.** A question that goes away by itself after a few hours has decided for him.
 - **Ask a second doubter after fixing what the first one found.** One of the new faults came from the fix itself: a rule for tomorrow's alarm looked at the whole trip.
 - **When tests time out, measure first.** The machine was busy with something else, and still the measuring showed that half of all work went into turning the same few dates back and forth.
+- **Count from one place.** One function counted days from where a ride stands now, the next one stored them as counted from where it was planned. Right the first time, a day wrong the second. After a repair, break it again.

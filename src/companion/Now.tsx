@@ -295,7 +295,7 @@ function Waitlisted({ m }: { m: Moment }) {
           It says CNF or RAC
         </button>
         <h3>{m.start > t.now ? 'What still goes' : 'No, it left without me. What still goes'}</h3>
-        <Ways m={m} after={t.now + 30 * 60_000} not={{ option: t.plan.options[leg.id] ?? 0, later: t.plan.later[leg.id] ?? 0 }} />
+        <Ways m={m} after={t.now + 30 * 60_000} not={{ option: t.plan.options[leg.id] ?? 0, later: 0 }} />
       </section>
     </>
   )
@@ -571,7 +571,7 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
     <>
       {booked && (
         <p className="warn block">
-          {t.focus.stuck
+          {t.focus.stuck && istDate(t.focus.stuck.start) <= nightDate(t.now)
             ? `You may not reach ${booked.area} tonight. Choose your way first. If it gets too late, ring your room there.`
             : `You do not reach ${booked.area} tonight. If you have a room there, ring them now: many move it to another night if you call.`}
         </p>
@@ -622,6 +622,9 @@ function WhereAreYou({ m }: { m: Moment }) {
   const keys = caughtUp(t.line, t.now, t.done).map((x) => x.key)
   const then = whereAt(t.line, t.now, new Set([...t.done, ...keys]))
   const town = then.riding ? `on the way to ${goalOf(then.riding)}` : `in ${then.spot?.name}`
+  // There and back again by now, or still on this side: the same town, and two different answers.
+  const round = !then.riding && !apart(then.spot, m.cannot.at)
+  const between = keys.length > 1 && (then.riding || apart(then.spot, m.leg.primary.to))
   return (
     <section className="block stuck" id="ride">
       <h2>Where are you now?</h2>
@@ -636,8 +639,19 @@ function WhereAreYou({ m }: { m: Moment }) {
           if (await tickAll(keys.map((k) => `do.${k}`))) toast('Good. The plan goes on from here.')
         }}
       >
-        I am {town}, as planned
+        {round ? `I was in ${m.leg.to}, and now I am ${town}` : `I am ${town}, as planned`}
       </button>
+      {between && (
+        <button
+          type="button"
+          className="btn wide tall"
+          onClick={async () => {
+            if (await toggleCheck(`do.${m.key}`, true)) toast('Good. Now the way on from there.')
+          }}
+        >
+          I got to {m.leg.to}, not further
+        </button>
+      )}
       <button type="button" className="btn wide tall" aria-expanded={here} onClick={() => setHere(!here)}>
         I am still near {m.cannot.at.name}
       </button>
@@ -706,7 +720,13 @@ export function Now() {
   const riding = whereAt(t.line, t.now, t.done).riding
   // After midnight, tonight is still last night's page.
   const tonight = t.plan.days.find((d) => d.date === nightDate(t.now))
-  const wait = main?.leg && main.start - t.now < 10 * 3600_000 && t.bookings.find((b) => b.leg.id === main.leg?.id)?.status === 'waitlisted'
+  // The chart is made hours before the train goes. That is when he has to look, not half an hour before it.
+  const charted = main?.leg ? main : moving ? undefined : t.line.find((m) => m.leg && m.start > t.now)
+  const wait =
+    charted?.leg &&
+    !charted.cannot &&
+    charted.start - t.now < (main === charted ? 10 : 8) * 3600_000 &&
+    t.bookings.find((b) => b.leg.id === charted.leg?.id)?.status === 'waitlisted'
   // It left with him or without him. Until he has said which, no berth is his and no town at the other end either.
   const left = t.line.filter((m) => m.leg && !m.cannot && m.start <= t.now && t.now < m.end + 18 * 3600_000).at(-1)
   const asked =
@@ -747,7 +767,7 @@ export function Now() {
   const hurry = soonest - t.now < 3 * 3600_000 ? soonest - t.now : undefined
   let head: ReactNode
   if (asked) head = <Waitlisted m={asked} />
-  else if (wait && main) head = <Waitlisted m={main} />
+  else if (wait && charted) head = <Waitlisted m={charted} />
   else if (lost)
     head = (
       <>

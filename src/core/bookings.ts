@@ -95,7 +95,7 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
           departs - at < 4 * DAY || opens !== null ? 'now' : 'soon',
           opens !== null ? 'Tatkal is open now' : 'You can book this now',
         ]
-      if (ticket?.status === 'cancelled' && departs > at) say = `You cancelled this one. ${say}`
+      if (ticket?.status === 'cancelled' && departs > at) say = `This ticket is cancelled. Other ways are on its page. ${say}`
       if (wrongDay && departs > at) say = `Your ticket is for ${prettyDate(wrongDay)}. ${say}`
       out.push({
         wrongDay,

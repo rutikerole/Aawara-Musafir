@@ -16,6 +16,7 @@ import {
   moments,
   nightAt,
   type PlanOp,
+  repairs,
   setOption,
   sleepsIn,
   throughTo,
@@ -401,4 +402,26 @@ describe.skipIf(!real)('the packed streets of the real trip', () => {
   it('stays small', () => {
     expect(JSON.stringify(pack.streets).length).toBeLessThan(900_000)
   })
+})
+
+/** Ill at nine, the taxi to the airport was written for a quarter to nine. He is in bed, and the map must say so. */
+it.each(packs)('%s: on a day of rest the map does not stand at the station he did not go to', (_, pack) => {
+  const line = moments(pack, buildPlan(pack, []))
+  for (const m of line) {
+    if (!m.leg || !m.option?.dep || m.day.day < 2) continue
+    const at = m.start - 90 * MIN
+    if (whereAt(line, at, none).riding) continue
+    for (const r of repairs(pack, [], { lostDays: 1, reason: 'ill', at }).slice(0, 1)) {
+      const now = at + 3 * HOUR
+      const t = told(pack, now, r.ops)
+      const next = t.line.find((x) => x.leg && x.start > now)
+      const from = m.option.from
+      if (!next || next.start - now < 14 * HOUR || t.focus.stuck || from.lat == null || from.lng == null) continue
+      const bed = nightAt(pack, t.plan, t.line, now, none)
+      const s = sceneAt(t).start
+      if (bed?.kind !== 'bed' || !bed.day?.stay?.lat || !bed.day.stay.lng || !s) continue
+      if (kmBetween([from.lng, from.lat], [bed.day.stay.lng, bed.day.stay.lat]) < 8) continue
+      expect(kmBetween(s.at, [from.lng, from.lat]), `${m.leg.id} ${m.date}`).toBeGreaterThan(3)
+    }
+  }
 })
