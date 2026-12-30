@@ -1,3 +1,4 @@
+import { stat } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { fixture } from '../fixture'
 import { expect, ist, open, test } from './kit'
@@ -159,4 +160,32 @@ test('once "Sleep" is ticked it says sleep until morning, not "wash and charge" 
     await page.goto('/go')
     await expect(head).toHaveText(/^Sleep\. Nothing until \d\d:\d\d$/)
   }
+})
+
+test('any picture becomes a photo that the permit forms take, without signal', async ({ page, context }) => {
+  await open(page, '2026-12-30T19:00')
+  await page.goto('/permits')
+  await context.setOffline(true)
+  // A picture as a phone takes it: big, and full of small detail.
+  const big = await page.evaluate(async () => {
+    const c = document.createElement('canvas')
+    c.width = 3000
+    c.height = 4000
+    const g = c.getContext('2d') as CanvasRenderingContext2D
+    for (let i = 0; i < 9000; i++) {
+      g.fillStyle = `hsl(${(i * 37) % 360} 50% ${40 + (i % 40)}%)`
+      g.fillRect((i * 997) % 3000, (i * 613) % 4000, 90, 90)
+    }
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.95))
+    return [...new Uint8Array(await (b as Blob).arrayBuffer())]
+  })
+  await page.setInputFiles('.form-photo input[type=file]', { name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(big) })
+  await expect(page.locator('.form-photo canvas')).toBeVisible()
+  await page.getByLabel('Closer').fill('2')
+  const down = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save it for the form' }).click()
+  const { size } = await stat(await (await down).path())
+  expect(size).toBeGreaterThan(20_000)
+  expect(size).toBeLessThan(50_000)
+  await expect(page.locator('.form-photo')).toContainText(/Saved as permit-photo.jpg, \d\d KB/)
 })

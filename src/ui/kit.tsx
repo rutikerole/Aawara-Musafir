@@ -161,6 +161,14 @@ export function Toasts() {
   )
 }
 
+export function saveAs(blob: Blob, name: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
+}
+
 export async function shareOrSave(blob: Blob, name: string, title: string) {
   const file = new File([blob], name, { type: blob.type || 'application/octet-stream' })
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
@@ -171,11 +179,7 @@ export async function shareOrSave(blob: Blob, name: string, title: string) {
       if ((e as Error).name === 'AbortError') return 'cancelled'
     }
   }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
+  saveAs(blob, name)
   return 'saved'
 }
 

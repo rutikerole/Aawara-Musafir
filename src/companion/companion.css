@@ -661,6 +661,18 @@ input:not([type="checkbox"]):not([type="file"]) {
   font-size: 1.1rem;
   font-weight: 600;
 }
+.form-photo canvas {
+  display: block;
+  width: 206px;
+  height: auto;
+  margin: 14px auto;
+  border: 2.5px solid var(--fg);
+}
+.form-photo input[type="range"] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--fg);
+}
 ::placeholder {
   color: var(--soft);
   opacity: 1;

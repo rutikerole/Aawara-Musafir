@@ -10,6 +10,7 @@ import data from '../data/help.json'
 import { FileCard } from '../ui/FileView'
 import { Call, Top, Trust, toast, useTyped } from '../ui/kit'
 import { link } from '../ui/router'
+import { FormPhoto } from './FormPhoto'
 import { TripContext, useLive, useTrip } from './store'
 
 export const HELP = data as unknown as {
@@ -191,6 +192,11 @@ export function Permits() {
             </a>
           )}
           {p.documents && <p className="dim">Have ready: {p.documents.join(', ')}.</p>}
+          {p.photoSpec && (
+            <p>
+              <b>Photo:</b> {p.photoSpec}
+            </p>
+          )}
           {p.entryPointsOnArrival && (
             <p>
               <b>On arrival:</b> {p.entryPointsOnArrival}
@@ -208,6 +214,7 @@ export function Permits() {
           )}
         </section>
       ))}
+      <FormPhoto />
     </main>
   )
 }
