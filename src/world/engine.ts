@@ -775,7 +775,7 @@ export class Engine {
     const see = new Vector3(cx + breathe, mix(Math.min(aim, lift(0.8)), lift(tall ? 0.46 : 0.6), near), -14)
     // Where his road climbs or leads into the picture, the camera goes with him.
     for (const q of [eye, see]) {
-      q.y += wy * 0.92
+      q.y += wy * (0.92 - (place.keeps ?? 0))
       q.z += wz * 0.88
     }
     if (shot.turn) {

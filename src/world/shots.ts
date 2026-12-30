@@ -33,6 +33,8 @@ export interface Shot {
   exit?: [number, number][]
   /** What the camera does under his thumb: from and to on the scroll, and what is added by then. */
   thumb?: [number, number, Partial<Record<'far' | 'up' | 'aim' | 'at', number>>]
+  /** How much of his climb the camera leaves to him alone, 0..0.92. */
+  keeps?: number
   /** Size of the sun or the moon here. 1 if not given, 0 for a sky without one. */
   disc?: number
   /** When his name lands and when it goes, on the scroll. Some places show themselves first and say who they are later. */
@@ -274,20 +276,29 @@ export const SHOTS: Record<StateCode, Shot> = {
     up: 1.7,
     aim: 4,
     disc: 0,
-    // Up to the pit, and then up.
+    // Up to the pit, on to a flat hand, over a wrestler's head and down on the other side.
     road: [
       [0.1, 0.45],
-      [0.2, 0.5],
-      [0.36, 0.501],
+      [0.2, 0.476],
+      [0.344, 0.476],
+      [0.36, 0.4825],
+      [0.485, 0.55],
+      [0.5, 0.564],
     ],
-    stay: [0.41, 0.475, 0.54],
+    stay: [0.392, 0.455, 0.516],
     does: 'sit',
-    thumb: [0.33, 0.41, { at: 0.35, up: 2.4, far: 0.2, aim: -1 }],
+    // The camera stays below, so that up there he has nothing behind him but the sky.
+    keeps: 0.92,
+    thumb: [0.31, 0.39, { at: 0.42, up: -0.7, far: 0.22, aim: 1.4 }],
     way: [
-      [0.503, 0, 0],
-      [0.527, 2.95, 0],
-      [0.553, 2.95, 0],
-      [0.57, 0, 0],
+      [0.485, 0, 0],
+      [0.491, 1.7, 0],
+      [0.5, 3.7, 0],
+      [0.511, 4.5, 0],
+      [0.521, 4.5, 0],
+      [0.532, 3.7, 0],
+      [0.541, 1.7, 0],
+      [0.547, 0, 0],
     ],
   },
   PB: { best: 0.3, disc: 0, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },

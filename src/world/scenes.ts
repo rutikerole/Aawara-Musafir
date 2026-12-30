@@ -3675,16 +3675,15 @@ export const SCENES: Record<StateCode, Scene> = {
     const X = 4.1
     const Z = -2.9
     k.place(X, 0, Z, 0, [4.7, 1, 2.5]).cyl(paper, 0, 0, 0, 1, 1.02, 0.16, 30).cyl(hot, 0, 0.13, 0, 0.955, 0.955, 0.05, 30).home()
-    // His own road up to the photographs, so that a pair of hands can be under him.
+    // Where he is, so that a hand can be under him: he steps on it, goes over the wrestler's head, and off on the other side.
     const spot = (p: number): P3 => {
-      const at = [0.1, 0.45, 0.2, 0.5, 0.36, 0.501, 0.41, 0.54, 0.475, 0.54, 0.5, 0.6, 9, 0.6]
-      let i = 2
-      while (i < at.length - 2 && p > (at[i] as number)) i += 2
-      const [a, u, b, v] = at.slice(i - 2, i + 2) as [number, number, number, number]
-      const w = u + (v - u) * clamp01((p - a) / (b - a))
+      const w = walkAt('HR', p)
       const [y, z] = wayAt(SHOTS.HR.way, w)
       return [(w - 0.5) * 64, y, z]
     }
+    /** Where the wrestler plants his feet for that, and how much bigger than other people wrestlers are. */
+    const C = 1.02
+    const G = 1.3
     // Every pose is thirteen numbers: along, height of the hips, turned over, bent forward, then feet and hands as seen from the hips.
     const HE = [
       [0, 3, 1, 0, 0.75, -0.62, -1, 0.36, -1, 1.3, 0.66, 1.2, 0.36],
@@ -3694,12 +3693,15 @@ export const SCENES: Record<StateCode, Scene> = {
       [0.278, 3.3, 1.1, 0, -0.18, -0.46, -1.1, 0.42, -1.1, -0.5, 1.74, 0.4, 1.76],
       [0.297, 3.55, 0.92, 0, 0.7, -0.6, -0.92, 0.5, -0.92, 1.3, 0.62, 1.2, 0.36],
       [0.318, 3.2, 1.16, 0, -0.05, -0.36, -1.16, 0.36, -1.16, -0.72, 1.72, 0.74, 1.74],
-      [0.332, 3, 1.16, 0, -0.05, -0.36, -1.16, 0.36, -1.16, -0.72, 1.72, 0.74, 1.74],
-      [0.36, 0.1, 0.66, 0, 0.3, -0.6, -0.66, 0.6, -0.66, -0.5, -0.5, 0.5, -0.5],
-      [0.385, 0.1, 1.16, 0, 0, -0.42, -1.16, 0.42, -1.16, -0.42, 1.8, 0.42, 1.8],
-      [0.476, 0.1, 1.16, 0, 0, -0.42, -1.16, 0.42, -1.16, -0.42, 1.8, 0.42, 1.8],
-      [0.49, 0.1, 0.7, 0, 0.1, -0.6, -0.7, 0.6, -0.7, -0.5, -0.4, 0.5, -0.4],
-      [0.52, 0.1, 1.16, 0, 0, -0.3, -1.16, 0.3, -1.16, -0.5, 0.1, 0.5, 0.1],
+      [0.328, 3, 1.16, 0, -0.05, -0.36, -1.16, 0.36, -1.16, -0.72, 1.72, 0.74, 1.74],
+      [0.345, 3, 0.62, 0, -0.35, -0.62, -0.62, 0.66, -0.62, -1.2, -0.5, 0.75, 0.3],
+      [0.36, 3, 0.62, 0, -0.35, -0.62, -0.62, 0.66, -0.62, -1.2, -0.5, 0.75, 0.3],
+      [0.392, 3, 1.16, 0, 0, -0.46, -1.16, 0.46, -1.16, -0.52, 0.2, 0.52, 0.2],
+      [0.455, 3, 1.16, 0, 0, -0.46, -1.16, 0.46, -1.16, -0.52, 0.2, 0.52, 0.2],
+      [0.485, 3, 0.62, 0, 0.3, -0.66, -0.62, 0.62, -0.62, -0.75, 0.3, 1.2, -0.5],
+      [0.505, 3, 0.62, 0, 0.3, -0.66, -0.62, 0.62, -0.62, -0.75, 0.3, 1.2, -0.5],
+      [0.54, 3, 1.16, 0, 0, -0.42, -1.16, 0.42, -1.16, -0.16, 1.62, 0.16, 1.62],
+      [1, 3, 1.16, 0, 0, -0.42, -1.16, 0.42, -1.16, -0.16, 1.62, 0.16, 1.62],
     ]
     const FLAT = -Math.PI / 2
     const OTHER = [
@@ -3731,39 +3733,41 @@ export const SCENES: Record<StateCode, Scene> = {
       const v = a.map((n, j) => mix(n, b[j] as number, f)) as [number, ...number[]]
       const push = p < 0.21 ? 1 : 0
       const his3 = spot(p)
-      const with3 = face > 0 ? ease(0.35, 0.36, p) : 0
-      // Whoever carries him goes where he goes, as far as the edge of the pit.
-      const x = mix(
-        (v[1] ?? 0) - (p < 0.35 || face < 0 ? 0.45 : 0) + push * (Math.sin(p * 60) * 0.22 + Math.sin(t * 1.3) * 0.08),
-        Math.min(4.3, his3[0]),
-        with3,
-      )
+      const near = face > 0 ? ease(0.326, 0.344, p) * (1 - ease(0.512, 0.56, p)) : 0
+      const along = (v[1] ?? 0) - (p < 0.35 || face < 0 ? 0.45 : 0) + push * (Math.sin(p * 60) * 0.22 + Math.sin(t * 1.3) * 0.08)
+      const x = mix(X + (along - X) * G, C, near)
       const hip: P2 = [
         x,
-        (v[2] ?? 0) +
+        (v[2] ?? 0) * G +
           Math.sin(t * 2.6 + face) * 0.02 +
-          (p > 0.278 && p < 0.3 && face < 0 ? Math.sin(((p - 0.278) / 0.022) * Math.PI) * 0.7 : 0),
+          (p > 0.278 && p < 0.3 && face < 0 ? Math.sin(((p - 0.278) / 0.022) * Math.PI) * 0.9 : 0),
       ]
       const [turn, lean] = [v[3] ?? 0, v[4] ?? 0]
       const [cs, sn] = [Math.cos(turn), Math.sin(turn)]
-      const at = (lx: number, ly: number): P2 => [hip[0] + lx * face * cs - ly * sn, hip[1] + lx * face * sn + ly * cs]
+      const at = (lx: number, ly: number): P2 => [hip[0] + (lx * face * cs - ly * sn) * G, hip[1] + (lx * face * sn + ly * cs) * G]
       const kick = face < 0 && p > 0.235 && p < 0.298 ? Math.sin(t * 11) * 0.16 : 0
       const feet = [at((v[5] ?? 0) + kick, v[6] ?? 0), at((v[7] ?? 0) - kick, v[8] ?? 0)]
       const hands = [at((v[9] ?? 0) - kick, v[10] ?? 0), at((v[11] ?? 0) + kick, v[12] ?? 0)]
-      if (face > 0 && p > 0.356 && p < 0.5) {
+      if (face > 0 && p > 0.334 && p < 0.52) {
+        // One flat hand, always out at the side or high above: there is air between the two of them all the way over.
         const [hx, hy] = his3
-        const on = ease(0.356, 0.363, p) * clamp01((1.3 - Math.abs(hx - x)) * 4)
-        for (const [n, h] of hands.entries()) hands[n] = [mix(h[0], hx + (n ? 0.38 : -0.38), on), mix(h[1], Math.max(0.12, hy - 0.06), on)]
+        const held = ease(0.334, 0.345, p) * (1 - ease(0.506, 0.52, p))
+        const [left, right] = [held * (1 - ease(-0.1, 0.5, hx - C)), held * ease(-0.5, 0.1, hx - C)]
+        const under: P2 = [Math.max(C - 2.1, Math.min(C + 2.1, hx + 0.05)), Math.max(0.12, hy - 0.1)]
+        for (const [n, on] of [left, right].entries()) {
+          const h = hands[n] as P2
+          hands[n] = [mix(h[0], under[0], on), mix(h[1], under[1], on)]
+        }
       }
       const chest = (s: number) => at(Math.sin(lean) * 0.86 + s * Math.cos(lean), Math.cos(lean) * 0.86 - s * Math.sin(lean))
       const limbs: Body['limbs'] = []
       for (const s of [0, 1]) {
         const [foot, hand] = [feet[s], hands[s]] as [P2, P2]
         const [h, sh] = [at(s ? 0.14 : -0.14, 0), chest(s ? 0.32 : -0.32)]
-        const knee = joint(h, foot, 0.62, face)
-        const flip = hand[1] > sh[1] + 0.3 ? (s ? -1 : 1) : -face
-        const elbow = joint(sh, hand, 0.52, flip)
-        limbs.push([h, knee, 0.42], [knee, foot, 0.3], [sh, elbow, 0.32], [elbow, hand, 0.24])
+        const knee = joint(h, foot, 0.62 * G, s ? 1 : face)
+        const flip = hand[1] > sh[1] + 0.3 * G ? (s ? -1 : 1) : -face
+        const elbow = joint(sh, hand, 0.52 * G, flip)
+        limbs.push([h, knee, 0.42 * G], [knee, foot, 0.3 * G], [sh, elbow, 0.32 * G], [elbow, hand, 0.24 * G])
       }
       return { hip, turn, lean, at, rot: turn - lean * face, limbs }
     }
@@ -3795,7 +3799,7 @@ export const SCENES: Record<StateCode, Scene> = {
       [HE, 1, hot, key, Z + 0.35],
     ] as const) {
       // He steps out of the pit to the man who only wanted to look.
-      const deep3 = (p: number) => (face > 0 ? mix(z, -0.12, ease(0.332, 0.356, p)) : z)
+      const deep3 = (p: number) => (face > 0 ? mix(z, -0.75, ease(0.326, 0.344, p) * (1 - ease(0.512, 0.56, p))) : z)
       c.swarm(
         8,
         (q) =>
@@ -3875,6 +3879,7 @@ export const SCENES: Record<StateCode, Scene> = {
           const b = pose(who, face, t, p)
           m.position.set(b.hip[0], b.hip[1], deep3(p))
           m.rotation.z = b.rot
+          m.scale.set(G, G, 1)
         },
       )
     }
@@ -3900,7 +3905,7 @@ export const SCENES: Record<StateCode, Scene> = {
         const s = ((i * 0.618) % 1) * 2 - 1
         const d = 1 - (1 - f) ** 3
         return [
-          5.4 + s * (0.8 + d * 2.6),
+          5.7 + s * (0.8 + d * 3),
           0.1 + d * (1 - s * s) * 1.7 + Math.sin(t * 2 + i) * 0.03,
           Z + (i % 3) * 0.4,
           0,
@@ -3966,11 +3971,19 @@ export const SCENES: Record<StateCode, Scene> = {
       54,
       (q) => q.ball(hot, 0, 0, 0, 0.085, 0.7, 0).ball(land, 0.05, 0.03, 0, 0.05, 0.7, 0),
       (i, t, p) => {
-        const on = ease(0.39 + (i % 9) * 0.004, 0.41 + (i % 9) * 0.004, p) * (1 - ease(0.5, 0.54, p))
+        const on = ease(0.38 + (i % 9) * 0.004, 0.4 + (i % 9) * 0.004, p) * (1 - ease(0.5, 0.54, p))
         const f = (t * (0.2 + (i % 5) * 0.03) + i * 0.618) % 1
         return on < 0.01
           ? [0, -9, 0, 0, 0.001]
-          : [2.5 + (((i * 37) % 54) / 54 - 0.5) * 5.2 + Math.sin(t + i) * 0.2, 8.4 - f * 8.4, -1.4 + (i % 7) * 0.32, i, on * 1.2, 1, t + i]
+          : [
+              C + 0.3 + (((i * 37) % 54) / 54 - 0.5) * 5.6 + Math.sin(t + i) * 0.2,
+              8.4 - f * 8.4,
+              -1.9 + (i % 7) * 0.3,
+              i,
+              on * 1.2,
+              1,
+              t + i,
+            ]
       },
     )
     // The peepal over the pit, the flag of Hanuman, and a mace that nobody else can lift.
@@ -4005,11 +4018,75 @@ export const SCENES: Record<StateCode, Scene> = {
         1,
         0.12,
       )
-    k.place(8.1, 0, -4.3, 0, 1, -0.2)
-      .cyl(key, 0, 0, 0, 0.07, 0.07, 1.6, 6)
-      .ball(deep, 0, 2, 0, 0.55, 0.92, 2)
-      .cone(paper, 0, 2.45, 0, 0.14, 0.4, 6)
-      .home()
+    // Then he goes back to his mace and swings it round his head, as he does a thousand times before breakfast.
+    c.move(
+      (q) =>
+        q
+          .cyl(key, 0, -0.1, 0, 0.07, 0.07, 1.7, 6)
+          .ball(deep, 0, 2, 0, 0.55, 0.92, 2)
+          .cone(paper, 0, 2.45, 0, 0.14, 0.4, 6)
+          .add(new CircleGeometry(0.66, 20), paper, at(0, 2, -0.5)),
+      (m, t, p) => {
+        const has = p > 0.545
+        const [hx, hy] = pose(HE, 1, t, p).at(0, 1.6)
+        m.position.set(has ? hx : 7.6, has ? hy : 0, has ? Z + 0.75 : -4.3)
+        m.rotation.z = has ? -t * 2.1 : -0.2
+      },
+    )
+    // And down the road the next ones, who are not asked either: push-ups, all together, since four.
+    const BOYS = 7
+    const boy = (i: number): P3 => [13.6 + i * 2.55, 0.16, -2.6 - (i % 2) * 0.9]
+    const dip = (t: number) => 0.5 + 0.5 * Math.sin(t * 3.4)
+    k.box(hot, 22.3, 0, -3, 20, 0.05, 3)
+    const LONG = soft([
+      [0, -0.08],
+      [0.9, -0.17],
+      [1.5, -0.15],
+      [1.95, -0.2],
+      [2.02, 0.14],
+      [1.5, 0.12],
+      [0.95, 0.2],
+      [0, 0.1],
+    ])
+    for (const [n, skin] of ([key, deep] as const).entries()) {
+      c.swarm(
+        Math.ceil((BOYS - n) / 2),
+        (q) =>
+          q
+            .cut(
+              paper,
+              0,
+              0,
+              -0.1,
+              LONG.map(([x, y]): P2 => [x * 1.05 - 0.04, y * 1.5]),
+              0.05,
+            )
+            .cut(skin, 0, 0, 0, LONG, 0.3)
+            .cut(
+              hot,
+              0,
+              0,
+              0.03,
+              [
+                [0.82, -0.18],
+                [1.18, -0.18],
+                [1.14, 0.18],
+                [0.84, 0.2],
+              ],
+              0.32,
+            )
+            .ball(skin, 2.24, 0.12, 0, 0.2, 1.05, 1),
+        (i, t) => [...boy(i * 2 + n), 0, 1, 1, 0.1 + dip(t) * 0.27],
+      )
+      c.swarm(
+        Math.ceil((BOYS - n) / 2),
+        (q) => q.box(skin, 0, 0, 0.14, 0.15, 1, 0.15).box(skin, 0.12, 0, -0.14, 0.15, 1, 0.15),
+        (i, t) => {
+          const [x, y, z] = boy(i * 2 + n)
+          return [x + 1.76, 0.05, z, 0, 1, y + 0.08 + Math.sin(0.1 + dip(t) * 0.27) * 1.76]
+        },
+      )
+    }
     // Wheat, a village in the fog, trees.
     c.inst(
       (q) => {
