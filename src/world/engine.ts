@@ -82,6 +82,17 @@ const BORDERS: Record<string, number> = {
   ODWB: CUTS.wheel,
   NLMN: CUTS.burn,
   PBHP: CUTS.snow,
+  GJMP: CUTS.moon,
+  TGMH: CUTS.wall,
+  KAKL: CUTS.palm,
+  KLTN: CUTS.kolam,
+  WBJH: CUTS.smoke,
+  UPHR: CUTS.stairs,
+  HRPB: CUTS.cloth,
+  HPUK: CUTS.ice,
+  UKSK: CUTS.flags,
+  ARNL: CUTS.shawl,
+  MNTR: CUTS.petals,
 }
 const MIDNIGHT = istToMs('2027-01-14', '00:00')
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))

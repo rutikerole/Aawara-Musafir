@@ -30,7 +30,25 @@ export const shared = {
   uCut: { value: 0 },
 }
 /** Borders with an idea of their own. Everywhere else two prints meet in dots. */
-export const CUTS = { salt: 1, falls: 2, wave: 3, wheel: 4, burn: 5, snow: 6 } as const
+export const CUTS = {
+  salt: 1,
+  falls: 2,
+  wave: 3,
+  wheel: 4,
+  burn: 5,
+  snow: 6,
+  moon: 7,
+  wall: 8,
+  palm: 9,
+  kolam: 10,
+  smoke: 11,
+  stairs: 12,
+  cloth: 13,
+  ice: 14,
+  flags: 15,
+  shawl: 16,
+  petals: 17,
+} as const
 
 const OTHER = new Color()
 /** The inks of a place, and on the way to others, 0..1, if it changes while he is there. */
@@ -59,6 +77,8 @@ vec3 inkB(int i) { return i == 0 ? uInksB[0] : i == 1 ? uInksB[1] : i == 2 ? uIn
 float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
 float jag(float y) { float i = floor(y); return mix(grain(vec2(i, 3.0)), grain(vec2(i + 1.0, 3.0)), fract(y)); }
 // How far this dot is past the cut, in heights of the screen. y is up, t runs.
+/** Stones in rows, each row set off by half a stone: the middle of the one this point is in. */
+vec2 brick(vec2 q) { float r = floor(q.y / 0.075); float o = 0.5 * mod(r, 2.0); return vec2((floor(q.x / 0.13 + o) + 0.5 - o) * 0.13, (r + 0.5) * 0.075); }
 float past(vec2 f) {
   vec2 q = vec2(f.x - uSeam.x * uRes.x, f.y) / uRes.y; float y = q.y;
   if (abs(q.x) > 0.34) return q.x;
@@ -74,6 +94,18 @@ float past(vec2 f) {
   if (uCut < 3.5) return q.x + 0.045 * sin(uTime * 0.9) + 0.03 * sin(y * 11.0 + uTime * 1.3) + 0.012 * sin(y * 29.0 - uTime * 2.1); // the last wave
   if (uCut < 4.5) return length(vec2(q.x + 1.0, y - 0.42)) - 1.0; // the rim of a wheel
   if (uCut < 5.5) return q.x + (jag(y * 9.0 - uTime * 0.25) - 0.5) * 0.12 + (jag(y * 31.0) - 0.5) * 0.035 + (jag(y * 80.0) - 0.5) * 0.012; // burnt paper
+  if (uCut > 6.5) {
+    if (uCut < 7.5) return length(vec2(q.x + 0.86, y - 0.6)) - 0.86; // the full moon goes out of the picture and takes its salt along
+    if (uCut < 8.5) { vec2 b = brick(q); return b.x + (grain(b * 9.0) - 0.5) * 0.2; } // a hill fort goes up, stone by stone
+    if (uCut < 9.5) { float k = y * 7.0 - q.x * 7.0; return q.x + abs(fract(k) - 0.5) * 0.36 - 0.09; } // the fingers of a palm leaf
+    if (uCut < 11.5) return q.x; // what lies on it is all in rim()
+    if (uCut < 12.5) return q.x - (0.2 - floor(y * 10.0) * 0.044); // down the steps
+    if (uCut < 13.5) return q.x + 0.035 * sin(y * 7.0 + uTime * 0.9) + 0.014 * sin(y * 17.0 - uTime * 1.4); // a turban cloth in the wind
+    if (uCut < 14.5) return q.x + abs(fract(y * 3.3 + 0.2) - 0.5) * 0.26 + abs(fract(y * 8.7) - 0.5) * 0.12 - 0.1; // the ice on the river breaks
+    if (uCut < 15.5) { float n = floor(y * 9.0); float t = abs(fract(y * 9.0) - 0.5) * 2.0; return q.x + 0.05 - (1.0 - t) * (0.15 + 0.02 * sin(uTime * 3.0 + n * 1.7)); }
+    if (uCut < 16.5) return q.x + abs(fract(y * 7.0) - 0.5) * 0.11; // woven, with a loom's straight edges
+    { float t = abs(fract(y * 6.0) - 0.5) * 2.0; return q.x + 0.05 - 0.15 * (1.0 - pow(t, 1.8)); }
+  }
   { float s = 0.075; vec2 g = vec2(q.x, y + uTime * 0.05) / s; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 w = (floor(g) + 0.5) * s; vec2 d = (fract(g) - 0.5); // flakes as big as fists
     float r = clamp((q.x + 0.12) * 4.2, 0.0, 1.0) * 0.78; return q.x > 0.13 ? q.x : r - length(d); }
 }
@@ -82,6 +114,38 @@ bool second(vec2 f) { return uCut > 0.5 ? past(f) > 0.0 : dots(f, (f.x / uRes.x 
 vec3 rim(vec3 col, vec2 f) {
   if (uCut < 0.5) return col;
   float d = past(f); vec3 white = vec3(1.0, 0.985, 0.94);
+  if (uCut > 6.5) {
+    vec2 q = vec2(f.x - uSeam.x * uRes.x, f.y) / uRes.y; float y = q.y;
+    if (abs(q.x) > 0.3) return col;
+    if (uCut < 7.5) return d > 0.0 || d < -0.07 ? col : d > -0.045 ? white : dots(f, (d + 0.07) / 0.025, uPitch, 0.785) > 0.5 ? white : col;
+    if (uCut < 8.5) { vec2 e = abs(q - brick(q)); if (abs(d) > 0.13) return col; return e.x > 0.061 || e.y > 0.0335 ? uInksB[4] : d > 0.0 && e.y > 0.026 && q.y > brick(q).y ? uInksB[1] : col; }
+    if (uCut < 9.5) { float k = fract(y * 7.0 - q.x * 7.0); return d > 0.0 || d < -0.17 ? col : d > -0.012 ? uInksB[4] : abs(k - 0.5) < 0.035 ? uInksB[0] : k > 0.5 ? uInksB[2] : uInksB[3]; }
+    if (uCut < 10.5) { // one line that never ends, and a dot in every eye
+      float w = 0.062 * sin(y * 25.133); float l = min(abs(q.x - w), abs(q.x + w)) / sqrt(1.0 + 2.4 * pow(cos(y * 25.133), 2.0));
+      float inside = step(abs(q.x), abs(w));
+      if (l < 0.0085) return white;
+      vec2 c = vec2(q.x, (fract(y * 8.0) - 0.5) / 8.0); if (length(c) < 0.017) return uInksB[1];
+      return inside > 0.5 ? uInksB[3] : col;
+    }
+    if (uCut < 11.5) { // what comes out of the chimneys and stays
+      float in1 = -1.0; float lit = 0.0; float yy = y - uTime * 0.02; float row = floor(yy / 0.1);
+      for (int j = -1; j <= 1; j++) { float n = row + float(j); float g = grain(vec2(n, 3.0)); float h = grain(vec2(n, 7.0));
+        for (int k = 0; k < 2; k++) { vec2 c = k == 0 ? vec2((g - 0.5) * 0.1, (n + 0.5) * 0.1) : vec2((h > 0.5 ? 1.0 : -1.0) * (0.07 + 0.07 * g), (n + 0.2 + 0.6 * h) * 0.1); float r = k == 0 ? 0.085 + 0.03 * h : 0.05 + 0.05 * g; vec2 v = vec2(q.x, yy) - c; float a = r - length(v); if (a > in1) { in1 = a; lit = dot(v, vec2(-0.6, 0.8)) / r; } } }
+      if (in1 < 0.0) return col;
+      return in1 < 0.006 ? uInksB[4] : dots(f, lit * 0.9 + 0.55, uPitch * 1.3, 0.785) > 0.5 ? mix(white, uInksB[0], 0.35) : uInksB[3];
+    }
+    if (uCut < 12.5) { // stone steps with a lamp on every one
+      float n = floor(y * 10.0); float r = fract(y * 10.0) * 0.1; float edge = 0.2 - n * 0.044;
+      vec2 l = vec2(q.x - edge - 0.022, r - 0.016); float fl = length(l * vec2(1.0, 0.62) - vec2(0.0, 0.004));
+      if (d > 0.0) return d < 0.05 && n < 9.0 ? (fl < 0.0062 ? white : fl < 0.0135 ? uInksA[1] : col) : col;
+      return d > -0.008 ? uInksA[4] : r > 0.086 && d > -0.05 ? white : col;
+    }
+    if (uCut < 13.5) { if (d > 0.0 || d < -0.15) return col; float n = floor(-d / 0.03); vec3 c = n < 0.5 ? uInksB[1] : n < 1.5 ? white : n < 2.5 ? uInksB[2] : n < 3.5 ? uInksB[3] : uInksA[1]; return dots(f, 0.5 + 0.5 * sin(y * 24.0 + d * 30.0 + uTime * 0.9), uPitch, 0.785) > 0.82 ? c * 0.78 : c; }
+    if (uCut < 14.5) { if (d > 0.0 || d < -0.085) return col; float k = fract(y * 8.7 + d * 6.0); return d > -0.007 ? uInksB[3] : d > -0.04 ? white : k > 0.5 ? mix(white, uInksB[2], 0.35) : mix(white, uInksA[3], 0.28); }
+    if (uCut < 15.5) { float n = mod(floor(y * 9.0), 5.0); if (abs(q.x + 0.053) < 0.004) return uInksB[4]; if (d > 0.0 || q.x < -0.05) return col; if (d > -0.007) return uInksB[4]; return n < 0.5 ? uInksB[1] : n < 1.5 ? white : n < 2.5 ? vec3(0.86, 0.25, 0.2) : n < 3.5 ? uInksA[2] : uInksB[3]; }
+    if (uCut < 16.5) { if (d > 0.0 || d < -0.17) return col; float u = -d; float dia = abs(fract(y * 7.0) - 0.5) / 7.0 + abs(u - 0.1); return u < 0.022 ? uInksB[4] : u < 0.045 ? uInksB[1] : u < 0.056 ? white : u > 0.158 ? white : u > 0.145 ? uInksB[1] : dia < 0.018 ? white : dia < 0.034 ? uInksB[1] : uInksB[4]; }
+    { if (d > 0.0 || q.x < -0.12) return col; if (q.x < -0.055) return dots(f, (q.x + 0.12) / 0.06, uPitch, 0.785) > 0.5 ? white : col; float t = abs(fract(y * 6.0 + 0.5) - 0.5) * 2.0; float back = q.x + 0.08 - 0.12 * (1.0 - pow(t, 1.8)); return back < 0.0 ? (back > -0.007 ? uInksA[4] : dots(f, 0.35 - q.x * 5.0, uPitch, 0.785) > 0.5 ? white : uInksA[1]) : d > -0.007 ? uInksA[4] : dots(f, 0.2 + (q.x + 0.05) * 7.0, uPitch, 0.785) > 0.5 ? uInksA[1] : white; }
+  }
   if (uCut < 1.5 || uCut > 5.5) return col;
   if (uCut < 2.5) return d > 0.0 && d < 0.02 ? white : col;
   if (uCut < 3.5) return (d < 0.0 && d > -0.016) || (d < -0.03 && d > -0.036) ? white : col;
