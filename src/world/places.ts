@@ -400,7 +400,7 @@ export const PLACES: Record<StateCode, Place> = {
     haze: 0.5,
     wind: 0.6,
     weather: 'sparks',
-    line: 'Sit. The fire is for guests.',
+    line: 'Hit the drum. The whole village jumps.',
   },
   MN: {
     spot: 'Loktak lake',

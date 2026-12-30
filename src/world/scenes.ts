@@ -24,7 +24,7 @@ import {
   tree,
   tufts,
 } from './props'
-import { SHOTS, walkAt, wayAt } from './shots'
+import { beatOf, SHOTS, walkAt, wayAt } from './shots'
 
 export interface Mover {
   /** t: seconds. p: how far he is through this place, 0..1, so a thing can wait for him. */
@@ -6363,169 +6363,469 @@ export const SCENES: Record<StateCode, Scene> = {
   },
   // Dusk on the ridge: crossed horns on the gables, a log drum, a fire.
   NL(k, c) {
-    c.glow(10.6, 1.2, -7.4, 17)
-    c.ground(0, land)
+    // One log, hollowed out, as long as a bus: when it is struck the whole village leaves the ground.
+    const [FX, FZ] = [3.6, -10.4]
+    c.glow(FX - 0.6, 2.2, FZ + 4.6, 26)
+    c.ground(0, deep)
     path(k, sky)
-    k.cut(
-      key,
-      0,
-      -0.1,
-      -20,
-      [
-        [-32, 0],
-        [-32, 2.4],
-        [-18, 1.7],
-        [-6, 2.6],
-        [10, 1.6],
-        [22, 2.9],
-        [32, 2],
-        [32, 0],
-      ],
-      6,
-    )
-    const morung = (x: number, y: number, z: number, s: number) => {
-      k.place(x, y, z, 0, s)
-      k.cut(
-        land,
-        0,
-        0,
-        0,
-        [
-          [-3.4, 0],
-          [3.4, 0],
-          [3.4, 1.6],
-          [0, 6.6],
-          [-3.4, 1.6],
-        ],
-        0.4,
-      ).cut(
-        key,
-        0,
-        0,
-        -2.4,
-        [
-          [-4.3, 0.9],
-          [0, 7.4],
-          [4.3, 0.9],
-          [3.7, 0.7],
-          [0, 6.4],
-          [-3.7, 0.7],
-        ],
-        5,
-      )
-      k.cut(
-        paper,
-        0,
-        6.5,
-        0.5,
-        [
-          [-0.12, 0],
-          [-1.9, 2.3],
-          [-1.6, 2.35],
-          [0.12, 0.35],
-          [1.6, 2.35],
-          [1.9, 2.3],
-          [0.12, 0],
-        ],
-        0.14,
-      )
-      k.cut(
-        key,
-        0,
-        0,
-        0.24,
-        [
-          [-0.8, 0],
-          [0.8, 0],
-          [0.8, 2],
-          [-0.8, 2],
-        ],
-        0.05,
-      )
-      for (const a of [-2.3, 2.3])
-        k.cut(
-          hot,
-          a,
-          0.35,
-          0.25,
-          [
-            [-0.45, 0],
-            [0.45, 0],
-            [0.55, 1.5],
-            [-0.55, 1.5],
-          ],
-          0.05,
-        ).ball(paper, a, 1.35, 0.32, 0.2)
-      for (let i = 0; i < 5; i++) k.box(i % 2 ? hot : paper, -1.6 + i * 0.8, 2.5, 0.26, 0.42, 0.42, 0.04, 0, Math.PI / 4)
-      k.home()
+    const jump = (t: number, p: number, late = 0) => {
+      const [hop] = beatOf(t - late, p)
+      return hop * (0.35 + ease(0.23, 0.42, p) * 1.75 - ease(0.47, 0.52, p) * 1.3)
     }
-    morung(6, 0, -13, 1.25)
-    morung(17, 0.8, -17, 1.05)
-    morung(-11, 1, -18, 1.1)
-    k.place(-3.4, 0, -9.4, 0.15)
-      .cut(
-        key,
-        0,
-        0.55,
-        0,
-        [
-          [-3, 0],
-          [3, 0],
-          [3.5, 0.7],
-          [3, 1],
-          [-3, 1],
-          [-3.6, 0.5],
-        ],
-        1.1,
-      )
-      .cut(
-        hot,
-        0,
-        1.2,
-        0,
-        [
-          [-2.4, 0],
-          [2.4, 0],
-          [2.4, 0.16],
-          [-2.4, 0.16],
-        ],
-        1.14,
-      )
-      .box(key, -2, 0, 0, 0.3, 0.6, 1.2)
-      .box(key, 2, 0, 0, 0.3, 0.6, 1.2)
-      .home()
-    // fire
-    for (let i = 0; i < 5; i++) k.beam(key, [10.6 + Math.cos(i * 1.26) * 0.8, 0, -7.6 + Math.sin(i * 1.26) * 0.8], [10.6, 0.7, -7.6], 0.09)
-    for (let i = 0; i < 4; i++)
+    // Trodden earth, pale in the firelight.
+    k.place(FX, 0, -5.4, 0, [13, 1, 6.6]).cyl(land, 0, 0, 0, 1, 1, 0.03, 36).home()
+    k.place(FX, 0, -5.4, 0, [11.4, 1, 5.4]).cyl(sky, 0, 0.02, 0, 1, 1, 0.03, 36).home()
+
+    // The light of the fire on the smoke: whoever stands before it is a clean dark shape.
+    const blaze = (r: number, n: number, w: number): P2[] =>
+      Array.from({ length: n * 2 }, (_, i): P2 => {
+        const a = (i / (n * 2)) * T
+        const q = i % 2 ? r : r * w
+        return [Math.cos(a) * q, Math.sin(a) * q]
+      })
+    for (const [n, [ink, r]] of (
+      [
+        [hot, 8],
+        [land, 7],
+        [sky, 5.6],
+      ] as const
+    ).entries())
       c.move(
-        (q) => q.cone(i % 2 ? hot : paper, 0, 0, 0, 0.5 - i * 0.06, 1.7 - i * 0.2, 6),
-        (m, t) => {
-          m.position.set(10.6 + Math.sin(i * 2) * 0.24, 0.2, -7.6 + i * 0.04)
-          m.scale.set(1, 0.8 + Math.abs(Math.sin(t * (5 + i) + i)) * 0.5, 1)
-          m.rotation.z = Math.sin(t * 4 + i) * 0.14
+        (q) => q.bright().add(flatOf(soft(blaze(r, 22 - n * 3, 0.93), 2)), ink),
+        (m, t, p) => {
+          m.position.set(FX, 2.6, FZ - 1 + n * 0.12)
+          m.rotation.z = Math.sin(t * 0.4 + n) * 0.1
+          m.scale.setScalar(0.86 + jump(t, p) * 0.09 + Math.sin(t * 3 + n) * 0.012)
         },
       )
-    for (const [x, z] of [
-      [8.3, -8],
-      [12.8, -8.2],
-      [9.4, -9.4],
-      [12, -9.6],
+    // Fire is not cones: long torn tongues, each bending its own way.
+    const TONGUE: P2[] = soft(
+      [
+        [-0.5, 0],
+        [0.5, 0],
+        [0.62, 0.7],
+        [0.3, 1.3],
+        [0.42, 1.9],
+        [0.04, 2.9],
+        [-0.02, 1.9],
+        [-0.36, 1.5],
+        [-0.64, 0.7],
+      ],
+      3,
+    )
+    for (const [ink, n, w, h, z] of [
+      [hot, 7, 1.15, 1.5, 0],
+      [land, 6, 0.86, 1.12, 0.14],
+      [paper, 5, 0.6, 0.76, 0.28],
     ] as const)
-      k.place(x, 0, z)
-        .cone(x > 10 ? hot : key, 0, 0, 0, 0.5, 1.05, 7)
-        .ball(key, 0, 1.2, 0, 0.18)
-        .home()
-    c.inst(
+      c.swarm(
+        n,
+        (q) => q.bright().add(flatOf(TONGUE), ink),
+        (i, t, p) => {
+          const u = (i / (n - 1)) * 2 - 1
+          const lick = 0.75 + Math.abs(Math.sin(t * (3.1 + (i % 3)) + i * 1.9)) * 0.4 + jump(t, p) * 0.34
+          return [
+            FX + u * 1.5 * w,
+            0.35,
+            FZ + z + 0.3,
+            0,
+            w * 1.7,
+            (h / w / 1.7) * lick * (1.15 - u * u * 0.55),
+            Math.sin(t * 2.4 + i) * 0.1 - u * 0.12,
+          ]
+        },
+      )
+    for (let i = 0; i < 6; i++)
+      k.beam(
+        key,
+        [FX + Math.cos(i * 1.05) * 2, 0.05, FZ + 0.6 + Math.sin(i * 1.05) * 0.8],
+        [FX - Math.cos(i * 1.05) * 0.5, 0.8, FZ + 0.5],
+        0.15,
+      )
+    // Sparks go up with every blow.
+    c.swarm(
+      40,
+      (q) => q.bright().add(new CircleGeometry(0.09, 6), hot),
+      (i, t) => {
+        const f = (t * (0.16 + (i % 5) * 0.03) + i * 0.618) % 1
+        return [FX + Math.sin(i * 7 + f * 3) * (0.8 + f * 3), 1.5 + f * 9, FZ + 0.5, 0, 1.3 * (1 - f)]
+      },
+    )
+
+    const stroke = (q: Kit, ink: Ink, pts: P2[], w: number, z = 0) => {
+      for (let i = 1; i < pts.length; i++) {
+        const [a, b] = [pts[i - 1], pts[i]] as [P2, P2]
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+        const [nx, ny] = [(-(b[1] - a[1]) / l) * w * 0.5, ((b[0] - a[0]) / l) * w * 0.5]
+        q.add(
+          flatOf([
+            [a[0] + nx, a[1] + ny],
+            [b[0] + nx, b[1] + ny],
+            [b[0] - nx, b[1] - ny],
+            [a[0] - nx, a[1] - ny],
+          ]),
+          ink,
+          at(0, 0, z),
+        )
+      }
+    }
+    /** A round of hornbill feathers: white, with one black band. */
+    const crown = (q: Kit, y: number, s: number) => {
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI * (0.02 + (i / 8) * 0.96)
+        const [cs, sn] = [Math.cos(a), Math.sin(a)]
+        stroke(
+          q,
+          paper,
+          [
+            [cs * 0.16 * s, y + sn * 0.16 * s],
+            [cs * 0.74 * s, y + sn * 0.74 * s],
+          ],
+          0.17 * s,
+          -0.04 - i * 0.002,
+        )
+        stroke(
+          q,
+          key,
+          [
+            [cs * 0.5 * s, y + sn * 0.5 * s],
+            [cs * 0.58 * s, y + sn * 0.58 * s],
+          ],
+          0.18 * s,
+          -0.02,
+        )
+      }
+      q.add(new CircleGeometry(0.2 * s, 14), key, at(0, y, 0)).add(
+        flatOf([
+          [-0.22 * s, y + 0.05],
+          [0.22 * s, y + 0.05],
+          [0.2 * s, y + 0.16],
+          [-0.2 * s, y + 0.16],
+        ]),
+        hot,
+        at(0, 0, 0.02),
+      )
+    }
+    // Feet well off the ground, knees up, spears high.
+    for (const f of [0, 1])
+      c.swarm(
+        5,
+        (q) => {
+          q.light([0, 0, 1])
+          const m = f ? -1 : 1
+          stroke(
+            q,
+            key,
+            [
+              [0.1, 0.86],
+              [0.5 * m, 0.74],
+              [0.34 * m, 0.22],
+            ],
+            0.2,
+          )
+          stroke(
+            q,
+            key,
+            [
+              [-0.1, 0.86],
+              [-0.2 * m, 0.42],
+              [-0.62 * m, 0.3],
+            ],
+            0.2,
+          )
+          for (const [x, y] of [
+            [0.34 * m, 0.34],
+            [-0.52 * m, 0.33],
+          ] as const)
+            stroke(
+              q,
+              paper,
+              [
+                [x, y - 0.1],
+                [x, y + 0.1],
+              ],
+              0.23,
+              0.02,
+            )
+          q.add(
+            flatOf([
+              [-0.3, 1.52],
+              [0.3, 1.52],
+              [0.2, 1.05],
+              [0.3, 0.72],
+              [-0.3, 0.72],
+              [-0.2, 1.05],
+            ]),
+            key,
+          )
+            .add(
+              flatOf([
+                [-0.3, 1.52],
+                [-0.12, 1.52],
+                [0.26, 0.98],
+                [0.18, 0.86],
+              ]),
+              hot,
+              at(0, 0, 0.02),
+            )
+            .add(
+              flatOf([
+                [-0.3, 0.94],
+                [0.3, 0.94],
+                [0.34, 0.68],
+                [-0.34, 0.68],
+              ]),
+              hot,
+              at(0, 0, 0.02),
+            )
+          stroke(
+            q,
+            key,
+            [
+              [-0.26, 1.44],
+              [-0.62, 1.6],
+              [-0.66, 2.08],
+            ],
+            0.15,
+          )
+          stroke(
+            q,
+            key,
+            [
+              [0.26, 1.44],
+              [0.62, 1.58],
+              [0.7, 2.02],
+            ],
+            0.15,
+          )
+          stroke(
+            q,
+            key,
+            [
+              [0.7 * m, 0.95],
+              [0.7 * m, 3],
+            ],
+            0.06,
+          )
+          stroke(
+            q,
+            paper,
+            [
+              [0.7 * m, 2.8],
+              [0.7 * m, 3.25],
+            ],
+            0.14,
+            0.01,
+          )
+          crown(q, 1.82, 1)
+        },
+        (i, t, p) => {
+          const n = i * 2 + f
+          return [
+            -4.6 + n * 1.78,
+            0.1 + jump(t, p, (n % 3) * 0.05) * (1 + (n % 4) * 0.13),
+            -5.6 - (n % 2) * 0.8,
+            0,
+            1.08,
+            1,
+            Math.sin(t * 2 + n) * 0.06,
+          ]
+        },
+      )
+
+    // The drum. A buffalo's head at one end, and four men who know what they are doing.
+    const Z = -1.35
+    c.move(
       (q) => {
-        q.box(deep, 0, 0, 0, 2.2, 1.3, 1.6)
+        const log = (ink: Ink, r: number, x0: number, l: number) =>
+          q.add(new CylinderGeometry(r, r, l, 14).rotateZ(Math.PI / 2), ink, at(x0 + l / 2, 1.02, 0))
+        log(land, 0.72, 1.05, 7.4)
+        for (const x of [1.05, 2.9, 4.75, 6.6, 8.2]) log(hot, 0.76, x, 0.26)
+        for (let i = 0; i < 12; i++)
+          q.cut(
+            i % 2 ? key : paper,
+            1.72 + i * 0.56,
+            1.02,
+            0.74,
+            [
+              [-0.16, 0],
+              [0, -0.24],
+              [0.16, 0],
+              [0, 0.24],
+            ],
+            0.04,
+          )
+        q.box(key, 4.6, 1.7, 0, 6.2, 0.07, 0.2)
+        for (const x of [1.9, 7.4]) q.box(key, x, 0, 0, 0.42, 0.5, 1.5)
+        q.cut(
+          land,
+          8.95,
+          0.62,
+          0.1,
+          soft([
+            [-0.6, 0],
+            [-0.6, 0.86],
+            [0.1, 1],
+            [0.72, 0.3],
+            [0.86, -0.12],
+            [0.5, -0.24],
+            [0.1, -0.02],
+          ]),
+          0.7,
+        )
+        for (const m of [-1, 1])
+          q.cut(
+            paper,
+            8.85,
+            1.5,
+            0.1 + m * 0.3,
+            soft([
+              [-0.1, 0],
+              [0.14, 0],
+              [0.5, 0.42],
+              [0.36, 1.05],
+              [0.24, 0.5],
+            ]),
+            0.1,
+          )
+        q.ball(key, 9.2, 1.22, 0.48, 0.08)
+      },
+      (m, t, p) => m.position.set(0, jump(t, p) * 0.06, Z),
+    )
+    c.swarm(
+      4,
+      (q) => {
+        q.cyl(hot, 0, 0, 0, 0.24, 0.32, 1.35, 8).box(key, 0, 0.72, 0, 0.62, 0.12, 0.62).box(paper, 0, 0.98, 0, 0.58, 0.07, 0.58)
+        q.light([0, 0, 1])
+        crown(q, 1.62, 0.86)
+      },
+      (i, t, p) => [2.5 + i * 1.65, 0.45 + jump(t, p, 0.03) * 0.5, Z - 1.25, 0, 1.05],
+    )
+    c.swarm(
+      8,
+      (q) => q.beam(key, [0, 0, 0], [0.62, 0, 0], 0.075).beam(land, [0.5, 0, 0], [1.05, 0, 0], 0.085),
+      (i, t, p) => {
+        const [hop, arm] = beatOf(t - 0.03, p)
+        const n = i >> 1
+        return [
+          2.5 + n * 1.65 + (i % 2 ? 0.24 : -0.24),
+          1.72 + hop * 0.5 * ease(0.2, 0.42, p),
+          Z - 0.95,
+          0,
+          0.9,
+          1,
+          (i % 2 ? 0 : Math.PI) + (i % 2 ? 1 : -1) * (-0.35 + arm * 1.7),
+        ]
+      },
+    )
+    // Not even the pigs are asked.
+    for (const [i, x] of [-2.2, 11.4].entries())
+      c.move(
+        (q) => {
+          q.ball(key, 0, 0.62, 0, 0.62, 0.68, 2).ball(key, 0.62, 0.66, 0, 0.32, 0.9, 1).cyl(hot, 0.92, 0.5, 0, 0.13, 0.13, 0.24, 8)
+          for (const a of [-0.34, 0.3]) q.box(key, a, 0, 0.16, 0.13, 0.4, 0.13).box(key, a, 0, -0.16, 0.13, 0.4, 0.13)
+          q.cone(key, 0.5, 0.9, 0.14, 0.12, 0.28, 4)
+        },
+        (m, t, p) => {
+          const h = jump(t, p, 0.08)
+          m.position.set(x, h * 0.75, -2.5)
+          m.rotation.z = h * 0.16 * (i ? -1 : 1)
+        },
+      )
+
+    // Two great houses with crossed horns, dark against the evening. Their roofs know the drum as well.
+    for (const [x, z, s] of [
+      [13.6, -15, 1.25],
+      [-10.4, -15.4, 1.2],
+    ] as const)
+      c.move(
+        (q) => {
+          q.place(0, 0, 0, 0, s)
+            .cut(
+              key,
+              0,
+              0,
+              0,
+              [
+                [-4.3, 0.9],
+                [-3.4, 0.9],
+                [-3.4, 0],
+                [3.4, 0],
+                [3.4, 0.9],
+                [4.3, 0.9],
+                [0, 7.4],
+              ],
+              4,
+            )
+            .cut(
+              deep,
+              0,
+              0,
+              2.02,
+              [
+                [-3, 0],
+                [3, 0],
+                [3, 1.7],
+                [0, 6],
+                [-3, 1.7],
+              ],
+              0.1,
+            )
+            .cut(
+              paper,
+              0,
+              6.5,
+              2.2,
+              [
+                [-0.12, 0],
+                [-1.9, 2.3],
+                [-1.6, 2.35],
+                [0.12, 0.35],
+                [1.6, 2.35],
+                [1.9, 2.3],
+                [0.12, 0],
+              ],
+              0.14,
+            )
+            .box(hot, 0, 0, 2.1, 1.5, 2, 0.06)
+          for (let i = 0; i < 5; i++) q.box(i % 2 ? hot : paper, -1.6 + i * 0.8, 2.5, 2.1, 0.42, 0.42, 0.04, 0, Math.PI / 4)
+          q.home()
+        },
+        (m, t, p) => m.position.set(x, jump(t, p, 0.1) * 0.12, z),
+      )
+    c.inst(
+      (q) =>
+        q
+          .box(deep, 0, 0, 0, 2.2, 1.3, 1.6)
           .roof(key, 0, 1.3, 0, 2.2, 0.9, 1.6)
           .box(hot, 0.4, 0.5, 0.82, 0.4, 0.4, 0.04)
-          .box(paper, -0.5, 0.5, 0.82, 0.36, 0.4, 0.04)
-      },
-      spread(22, c.rnd, -32, 32, -20.5, -23.5, 2.1, 0.7, 1.1).map(([x, y, z, , s]) => [x, y, z, 0, s]),
+          .box(hot, -0.5, 0.5, 0.82, 0.36, 0.4, 0.04),
+      [-31, -26, -21, 20.5, 24.4, 28.4, 31].map((x, i): [number, number, number, number, number] => [x, 0, -12.5 - (i % 3) * 1.8, 0, 1.25]),
     )
-    c.inst((q) => pine(q, 0, 0, 0, 5.6, false, key), spread(26, c.rnd, -32, 32, -17, -25, 1, 0.8, 1.4, not(-1, 21, -21)))
-    front(c, 18, key, 1.1)
+    c.inst(
+      (q) => pine(q, 0, 0, 0, 5.6, false, key),
+      spread(26, c.rnd, -32, 32, -18, -26, 0, 0.8, 1.4, (x) => x > -6 && x < 11),
+    )
+    // Whoever heard it in the next village is on the way already, with a torch.
+    c.swarm(
+      9,
+      (q) => {
+        person(q, 0, 0, 0, hot, null, 1.1)
+        q.beam(key, [-0.2, 1, 0.1], [-0.55, 1.9, 0.1], 0.05).bright()
+        q.add(new CircleGeometry(0.62, 14), land, at(-0.58, 2.2, 0.02)).add(
+          flatOf(TONGUE.map(([x, y]): P2 => [x * 0.42, y * 0.34])),
+          paper,
+          at(-0.58, 1.86, 0.12),
+        )
+      },
+      (i, t, p) => [
+        14.4 + i * 2.05 - ease(0.45, 0.95, p) * 3 - ((t * 0.12) % 0.5),
+        Math.abs(Math.sin(t * 3 + i * 1.3)) * 0.07,
+        -2.6 - (i % 2) * 0.9,
+        0,
+        0.95 + (i % 3) * 0.05,
+      ],
+    )
   },
   // Round islands that drift, thin boats, pink light.
   MN(k, c) {

@@ -26,6 +26,9 @@ export interface Pose {
   push: number
   /** 0 .. 1 leaning back on a rope. */
   pull: number
+  /** 0 .. 1 with a mallet in his hand, and how high he has raised it, 0 .. 1. */
+  drum: number
+  raised: number
 }
 /** The same cut-out figure as the logo, jointed at hip, knee and shoulder. Units: 1.9 tall. */
 export interface WalkerRig {
@@ -106,6 +109,10 @@ export function makeWalker(): WalkerRig {
   const arm = part([['43,41 50,41 51,47 42,65 25,64 25,56 36,56', K, 0.12]], 46, 44, body)
   // The stick is its own piece: when he sits down it stays upright and his hand slides down it.
   const stick = part([['22,33 26,33 17,134 13,134', INK.deep, 0.07]], 46, 44, arm)
+  const malletK = new Kit()
+  malletK.beam(INK.key, [0.36, -0.3, 0.1], [1.02, -0.08, 0.1], 0.05).beam(INK.hot, [0.92, -0.12, 0.1], [1.28, 0, 0.1], 0.13)
+  const mallet = new Mesh(malletK.build(), mat)
+  arm.add(mallet)
   const puffK = new Kit()
   for (const [px, py, pz, r] of [
     [0, 0, 0, 0.3],
@@ -150,7 +157,7 @@ export function makeWalker(): WalkerRig {
     group,
     figure: root,
     line,
-    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay, push, pull }) {
+    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay, push, pull, drum, raised }) {
       const a = Math.sin(stride * Math.PI * 2)
       const g = Math.max(riding ? 0 : going, push * 0.9) * (1 - sit) * (1 - climb) * (1 + push * 0.45)
       const rock = riding ? Math.sin(time * 0.9) * 0.05 : 0
@@ -189,9 +196,11 @@ export function makeWalker(): WalkerRig {
         climb * (1.75 + a * 0.22) +
         pay * 0.7 +
         push * 0.62 +
-        pull * 0.5
+        pull * 0.5 +
+        drum * (0.28 + raised * 1.25)
       // Both hands belong to the rope, and an outstretched hand holds a coin, not a stick.
-      stick.visible = climb < 0.4 && push < 0.4 && pull < 0.4
+      stick.visible = climb < 0.4 && push < 0.4 && pull < 0.4 && drum < 0.4
+      mallet.visible = drum > 0.4
       stick.rotation.z = -pay * 0.7
       stick.position.y = sit * 0.84
       const cloud = sneeze < 0.8 ? 0 : (sneeze - 0.8) / 1.5

@@ -29,6 +29,8 @@ export interface Shot {
   pushes?: [number, number]
   /** He leans back and hauls on a rope: from and to on the scroll. */
   pulls?: [number, number]
+  /** He beats a drum: from and to on the scroll. The drum throws him up a little further every time. */
+  drums?: [number, number]
   /** The way down again, behind the photographs. */
   down?: [number, number]
   /** His pace after the photographs, like `road`. */
@@ -405,25 +407,17 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.2, 0.3, { at: 0.34, aim: 1 }],
   },
   NL: {
-    best: 0.38,
+    // The name is gone before he strikes.
+    words: [0.03, 0.18],
+    best: 0.406,
     disc: 0,
-    at: -0.5,
-    far: 0.9,
-    up: 1.4,
-    aim: 4.6,
-    slow: 0.53,
-    move: { far: -0.05, turn: -15, at: 0.1 },
-    // Guests sit by the fire.
-    stay: [0.2, 0.47, 0.634],
-    does: 'sit',
-    way: [
-      [0.53, 0, 0],
-      [0.6, 0, -4.4],
-      [0.627, 0, -6],
-      [0.645, 0, -6],
-      [0.71, 0, -4],
-      [0.82, 0, 0],
-    ],
+    at: -0.52,
+    far: 0.98,
+    up: 1.5,
+    aim: 4.8,
+    stay: [0.19, 0.48, 0.5],
+    drums: [0.2, 0.48],
+    thumb: [0.24, 0.4, { far: 0.3, up: 0.3, aim: 0.8 }],
   },
   MN: { disc: 0, at: -0.45, far: 1.14, up: 9, aim: 0.2, move: { up: 5, far: 0.25 } },
   TR: {
@@ -475,4 +469,13 @@ export function walkAt(c: StateCode, u: number): number {
   while (k < line.length - 2 && u > (line[k] as number)) k += 2
   const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
   return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0)
+}
+/**
+ * One beat for everyone who hears the same drum: how high they are, 0..1, and how high the stick is, 0..1.
+ * It goes on by itself, and a thumb that scrolls makes it quicker.
+ */
+export function beatOf(t: number, u: number): [number, number] {
+  const f = (((t * 0.95 + u * 26) % 1) + 1) % 1
+  const hop = f < 0.72 ? Math.sin((f / 0.72) * Math.PI) : 0
+  return [hop, f < 0.82 ? Math.min(1, f / 0.5) : 1 - (f - 0.82) / 0.18]
 }
