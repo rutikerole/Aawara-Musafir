@@ -635,27 +635,33 @@
   {
     "id": "mn-2",
     "state": "MN",
-    "licence": "CC BY 2.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-    "role": "place",
-    "place": "Loktak Lake, near Moirang",
-    "lat": 24.51457,
-    "lng": 93.794182,
-    "title": "A house with its own island",
-    "alt": "A tin-roofed house with two pointed ends stands on stilts on a small green island, with rings of floating grass and pale hills behind it.",
-    "width": 4288,
-    "height": 2848,
-    "author": "Sharada Prasad CS",
-    "authorUrl": "https://www.flickr.com/people/11124467@N02",
-    "taken": "2008-07",
-    "file": "File:A home on Loktak Lake Moirang Manipur India.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:A_home_on_Loktak_Lake_Moirang_Manipur_India.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/2/22/A_home_on_Loktak_Lake_Moirang_Manipur_India.jpg",
-    "focal": [
-      0.5,
-      0.5
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "role": "land",
+    "place": "Loktak Lake, from the air",
+    "lat": 24.53,
+    "lng": 93.8,
+    "title": "Every ring here is floating grass",
+    "alt": "A dark blue lake seen from high up, dotted with green rings, with a belt of floating green and a small island packed with tin roofs.",
+    "width": 3024,
+    "height": 4032,
+    "author": "Ishani Nath",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Ishani_Nath",
+    "taken": "2022-04",
+    "cut": [
+      0,
+      1180,
+      2850,
+      2560
     ],
-    "tiny": "Coordinates are the camera's, from the page."
+    "file": "File:The Phumdis on Loktak Lake.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Phumdis_on_Loktak_Lake.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d1/The_Phumdis_on_Loktak_Lake.jpg",
+    "focal": [
+      0.6,
+      0.7
+    ],
+    "tiny": "Taken through the window of a plane; the wing is cut away. Coordinates are those of the lake."
   },
   {
     "id": "mn-3",

@@ -1313,21 +1313,21 @@
   {
     "id": "mn-2",
     "state": "MN",
-    "place": "Loktak Lake, near Moirang",
-    "title": "A house with its own island",
-    "alt": "A tin-roofed house with two pointed ends stands on stilts on a small green island, with rings of floating grass and pale hills behind it.",
+    "place": "Loktak Lake, from the air",
+    "title": "Every ring here is floating grass",
+    "alt": "A dark blue lake seen from high up, dotted with green rings, with a belt of floating green and a small island packed with tin roofs.",
     "w": 2200,
-    "h": 1461,
+    "h": 1976,
     "focal": [
-      0.5,
-      0.5
+      0.6,
+      0.7
     ],
-    "author": "Sharada Prasad CS",
-    "authorUrl": "https://www.flickr.com/people/11124467@N02",
-    "licence": "CC BY 2.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-    "page": "https://commons.wikimedia.org/wiki/File:A_home_on_Loktak_Lake_Moirang_Manipur_India.jpg",
-    "taken": "2008-07"
+    "author": "Ishani Nath",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Ishani_Nath",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Phumdis_on_Loktak_Lake.jpg",
+    "taken": "2022-04"
   },
   {
     "id": "mn-3",
