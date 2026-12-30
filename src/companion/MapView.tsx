@@ -945,6 +945,13 @@ export function MapView() {
     if (chosen !== undefined) card.current?.scrollTo(0, 0)
   }, [chosen])
   const { stuck } = t.focus
+  /** The hotel he has saved for that night. Its street is not known, only the part of the town. */
+  const inn = (g: { id: string }) => {
+    const day = g.id === 'bed' ? (ahead?.day ?? (night?.kind === 'bed' ? night.day?.day : undefined)) : undefined
+    const bed = day === undefined ? undefined : t.beds.get(day)
+    const date = t.plan.days.find((d) => d.type === 'trip' && d.src.day === day)?.date
+    return bed?.name && (!bed.date || bed.date === date) ? bed : undefined
+  }
   const tonight =
     night?.kind === 'ride'
       ? `on the ${night.m.option?.mode === 'bus' ? 'bus' : night.m.option?.mode === 'flight' ? 'plane' : 'train'} to ${shortName(throughTo(night.m).leg?.to ?? goalOf(night.m))}`
@@ -1134,7 +1141,8 @@ export function MapView() {
                       />
                       <span className="what">
                         {g.head && <small>{g.head}</small>}
-                        <b>{shortName(g.name)}</b>
+                        <b>{inn(g)?.name ?? shortName(g.name)}</b>
+                        {inn(g) && <small>{shortName(g.name)}</small>}
                       </span>
                       {about && (
                         <span className="far">
@@ -1144,7 +1152,7 @@ export function MapView() {
                       )}
                       {r && !about && !g.vague && (
                         <span className="far">
-                          <b>{near ? 'Here' : r.foot ? `${minutes(r.km * 1000)} min` : kmText(r.km)}</b>
+                          <b>{near ? (inn(g) ? 'Near' : 'Here') : r.foot ? `${minutes(r.km * 1000)} min` : kmText(r.km)}</b>
                           {!near && (
                             <small>
                               <Arrow deg={r.deg} />

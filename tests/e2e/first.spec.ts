@@ -322,3 +322,33 @@ test('before the alarm has rung there is nothing to tick off: sleepy taps never 
   await at(page, '2027-01-06T06:20')
   await expect(thumb.getByRole('button', { name: 'Done', exact: true })).toBeVisible()
 })
+
+test('a train that is in on paper: "still on it" is one tap, and the plan counts with the delay', async ({ page }) => {
+  await withPack(page, '2027-01-05T20:40', (p) => {
+    // The next one leaves the same night.
+    const leg = p.legs[6]!
+    Object.assign(leg, { date: '2027-01-05' })
+    Object.assign(leg.primary, { dep: '23:30', arr: '05:00', arrDayOffset: 1 })
+  })
+  await page.getByRole('button', { name: /^Still on the 90006\?/ }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toContainText('How late is it now?')
+  await sheet.getByRole('button', { name: '1 h', exact: true }).click()
+  await expect(page.locator('main')).toContainText('1 h late')
+  await expect(page.locator('main')).toContainText('21:00')
+})
+
+test('the button of the first task is in sight on a small phone, however long its text', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const why = `Class CC, about Rs 1,255. Look once. ${'Then there is a lot more to say about it, for whoever wants to know. '.repeat(8)}The last word.`
+  await withPack(page, '2026-12-30T09:00', (p) =>
+    Object.assign(p, { todo: [{ id: 'long', title: 'Book the first train', why, by: '2026-12-30T18:00' }] }),
+  )
+  const box = await page.getByRole('button', { name: 'Done, next one' }).boundingBox()
+  const tabs = await page.locator('.tabs').boundingBox()
+  expect(box!.y + box!.height).toBeLessThanOrEqual(tabs!.y)
+  // Nothing is lost: the rest is one tap away.
+  await expect(page.getByText('The last word.')).toBeHidden()
+  await page.locator('main details.more summary').first().click()
+  await expect(page.getByText('The last word.')).toBeVisible()
+})

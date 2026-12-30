@@ -20,6 +20,7 @@ import {
   plainName,
   secondPart,
   sleepsIn,
+  spare,
   takeWay,
   throughTo,
   type Way,
@@ -470,6 +471,15 @@ export function glance(t: {
           small: `${leg.loose && o.mode !== 'cab' ? 'No timetable: ask when it goes. ' : ''}${by === null ? `From ${o.from.name}.` : by <= now ? `Be at ${o.from.name} now.` : `Be at ${o.from.name} by ${istTime(by)}.`}${have}`,
           tone: by !== null && by - now < HOUR ? 'now' : 'plain',
         }
+    // What he came with is late, and it eats the time to change. He has to know that hours before, not on the platform.
+    const before = line.findLast((m) => m.leg && !m.cannot && m.n < leg.n)
+    if (before?.delay && before.end > now - HOUR && by !== null && !leg.loose && !leg.guess && spare(before, leg) < 50 * MIN) {
+      const after = waysOn(t.pack, leg.leg, leg.date, leg.start + 10 * MIN)
+        .filter((w) => w.o !== leg.option && w.leaves && w.leaves < leg.start + 6 * HOUR && !w.o.full && w.o.mode !== 'cab')
+        .sort((a, b) => (a.leaves ?? 0) - (b.leaves ?? 0))[0]
+      ride.small = `Tight: you come in at about ${istTime(before.end)}. ${ride.small}${after?.leaves ? ` Too late for it? The ${after.o.number ?? RIDE[after.o.mode]} at ${istTime(after.leaves)}: tap It broke.` : ' Look at the other ways: tap It broke.'}`
+      ride.tone = 'now'
+    }
     ride.big = cap(ride.big)
   } else if (stuck?.leg)
     ride = {
@@ -528,7 +538,9 @@ export function glance(t: {
           : night.early
             ? `Your flight leaves at ${istTime(night.early.start)}. Stay close to the airport.`
             : mine
-              ? (stay?.area ?? '')
+              ? stay?.area
+                ? `${stay.area}.`
+                : ''
               : saved && booked
                 ? `Your room is for ${prettyDate(booked)}, not for tonight. Ask them for tonight too.`
                 : stay

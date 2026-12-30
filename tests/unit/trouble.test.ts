@@ -32,8 +32,11 @@ import {
   reservedOnly,
   setCalled,
   setDelay,
+  setOption,
   settle,
+  sleepsIn,
   sooner,
+  spare,
   takeWay,
   waysOn,
   whereAt,
@@ -782,7 +785,10 @@ for (const [name, pack] of packs) {
       expect(dueList(pack, buildPlan(pack, []), at, { ...have, checks }).some((d) => d.id.startsWith(x.id))).toBe(false)
       const slide = repairs(pack, [], { lostDays: 1, reason: 'rest', at }).find((r) => r.id === 'slide')!
       const moved = dueList(pack, slide.plan, at, { ...have, checks }).find((d) => d.id === `${x.id}.moved`)
-      expect(moved?.why).toContain(`now ${prettyDate(addDays(x.parts.find((p) => p.date)!.date!, 1))}`)
+      const part = x.parts.find((p) => p.date)!
+      // On the new day another train may have to go. Then the old ticket is one to give back.
+      const same = (slide.plan.options[part.leg!] ?? 0) === (buildPlan(pack, []).options[part.leg!] ?? 0)
+      expect(moved?.why).toContain(same ? `now ${prettyDate(addDays(part.date!, 1))}` : 'not needed now, so cancel it')
       // Settled for the new day too.
       const both = new Set([...checks, ...moved!.ticks])
       expect(dueList(pack, slide.plan, at, { ...have, checks: both }).some((d) => d.id === `${x.id}.moved`)).toBe(false)
@@ -1087,7 +1093,8 @@ describe('the ninth reader, tired', () => {
       // Only where the ride of the lost day came in on the evening before, and he had a bed.
       if (!next || !on || !came || came.cannot || isBerth(d) || !((slide.plan.later[came.leg!.id] ?? 0) > 0)) continue
       // A train that does not run on the new day has no way to its station either.
-      if (first && line.find((x) => x.leg?.id === first.leg!.id)?.cannot) continue
+      const goes = first && line.find((x) => x.leg?.id === first.leg!.id)
+      if (goes && (goes.cannot || goes.option !== first.option)) continue
       // In another train the towns pass at other hours.
       if (came.option !== plain.find((x) => x.leg?.id === came.leg!.id)?.option) continue
       for (const m of plain.filter((x) => x.day === next && !x.leg && MOVE.includes(x.item.kind) && (!first || x.n < first.n))) {
@@ -1266,5 +1273,81 @@ describe('the tenth reader, and the tenth check of the facts', () => {
     const by = texts([{ kind: 'option', id: `opt-${leg.id}`, legId: leg.id, option: 1, later: 0 }])
     expect(by.join('|')).not.toContain('Auto to the main station')
     expect(by).toContain('Leave the bag there.')
+  })
+
+  it('a ride that comes in late and eats the time to change is said on the first screen, hours before', () => {
+    let seen = 0
+    for (const [name, pack] of packs) {
+      const line0 = moments(pack, buildPlan(pack, []))
+      for (const m of line0) {
+        const next = line0.find((x) => x.leg && x.n > m.n)
+        if (!m.leg || m.guess || m.cannot || !next?.leg || next.guess || next.loose || next.cannot) continue
+        // As late as it can be while the next one still counts as caught.
+        for (const mins of [60, 120, 180, 240, 360, 480]) {
+          const ops = setDelay([], m.leg.id, mins, 'way')
+          const plan = buildPlan(pack, ops)
+          const line = moments(pack, plan)
+          const me = line.find((x) => x.key === m.key)!
+          const then = line.find((x) => x.leg && x.n > me.n)!
+          if (then.cannot || then.loose || then.start !== next.start || spare(me, then) >= 50 * MIN) continue
+          const now = m.start + 10 * MIN
+          const g = glance({
+            pack,
+            ops,
+            line,
+            now,
+            done: new Set([m.key]),
+            focus: focusAt(line, now, new Set([m.key])),
+            night: nightAt(pack, plan, line, now, new Set([m.key])),
+            bookings: bookings(pack, plan, [], now),
+            beds: new Map(),
+            dues: [],
+          })
+          if (!g.ride.small.startsWith('Be at') && !g.ride.small.startsWith('Tight')) continue
+          expect(g.ride.small, `${name} ${m.leg.id} ${mins} min late`).toContain('Tight: you come in at about')
+          expect(g.ride.small).toContain('It broke')
+          seen++
+        }
+      }
+    }
+    if (existsSync(REAL)) expect(seen).toBeGreaterThan(0)
+  })
+
+  it('a train that is in on paper can still be said to be late, for hours; off it, no more', () => {
+    for (const [name, pack] of packs)
+      for (const m of moments(pack, buildPlan(pack, []))) {
+        if (m.option?.mode !== 'train' || m.guess || m.cannot || m.own) continue
+        const line = moments(pack, buildPlan(pack, []))
+        const now = inBy(m) + 2 * HOUR
+        // Another ride has left since: then that one is the one he means.
+        if (line.some((x) => x.leg && x.n > m.n && x.start <= now)) continue
+        expect(legsInHand(line, now, none).gone?.key, `${name} ${m.leg?.id}`).toBe(m.key)
+        expect(legsInHand(line, now, new Set([offKey(m)])).gone?.key).not.toBe(m.key)
+      }
+  })
+
+  it('a plan for lost days brings the train that does run, and nobody ill has to tap for it', () => {
+    let seen = 0
+    for (const [name, pack] of packs)
+      for (const d of pack.days.slice(3, 24))
+        for (const lostDays of [1, 2])
+          for (const r of repairs(pack, [], { lostDays, reason: 'ill', at: istToMs(d.date, '08:00') }).slice(0, 2)) {
+            // What is left to tap brings a trouble of its own: that one is his to decide.
+            for (const p of r.problems.filter((x) => x.fix)) {
+              const ops = setOption(r.ops, p.legId!, p.fix!.option, r.plan.later[p.legId!] ?? 0)
+              const then = problemsIn(pack, buildPlan(pack, ops), [], istToMs(d.date, '08:00')).filter((x) => x.legId === p.legId)
+              expect(then.length, `${name} ${d.date} ${lostDays} ${r.title}: ${p.text}`).toBeGreaterThan(0)
+            }
+            if (/because the first choice does not run that day/.test(r.say)) seen++
+          }
+    if (existsSync(REAL)) expect(seen).toBeGreaterThan(0)
+  })
+
+  it('no room is looked for near "boarding point on your ticket"', () => {
+    const spot = { name: 'Big Town, boarding point on your ticket', lat: 1, lng: 1 }
+    expect(sleepsIn({ kind: 'bed', spot } as Parameters<typeof sleepsIn>[0])).toBe('A room in Big Town')
+    expect(sleepsIn({ kind: 'bed', spot: { ...spot, name: 'Small Junction' } } as Parameters<typeof sleepsIn>[0])).toBe(
+      'A room near Small Junction',
+    )
   })
 })

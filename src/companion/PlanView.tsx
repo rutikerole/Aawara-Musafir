@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { STATES } from '../atlas/states'
 import { addDays, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { fogHit, isEarlier, leaves, legsOn, nightAt, notesOn, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
@@ -10,6 +11,12 @@ import { setOps, undoOps, useTrip } from './store'
 
 export function PlanView() {
   const t = useTrip()
+  const road = useRef<HTMLOListElement>(null)
+  // On day 21 nobody wants to thumb past twenty rows. Back from a day, the page stays where it was.
+  useEffect(() => {
+    const here = road.current?.querySelector('li.here')
+    if (here && window.scrollY < 10 && here.getBoundingClientRect().top > window.innerHeight * 0.6) here.scrollIntoView({ block: 'center' })
+  }, [])
   /** The rides moved, and nothing he wanted to see there is left. */
   const empty = (src: TripDay) =>
     src.timeline.some((x) => x.kind === 'see') &&
@@ -81,7 +88,7 @@ export function PlanView() {
           })}
         </section>
       )}
-      <ol className="road">
+      <ol className="road" ref={road}>
         {t.plan.days.map((d, i) => {
           const past = d.date < t.today
           const here = d.date === t.today

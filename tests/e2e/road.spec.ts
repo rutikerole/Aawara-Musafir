@@ -607,6 +607,12 @@ test('his hotel is saved for the night and stays after a restart', async ({ page
   await expect(page.locator('.glance li', { hasText: 'Sleep' })).toContainText('Hotel Sample')
   await expect(page.locator('section#bed')).toContainText('Hotel Sample')
   await expect(page.getByRole('link', { name: /Call the hotel/ })).toHaveAttribute('href', 'tel:0000000000')
+  // The map calls it by its name too. Only the part of the town is known, so it never says that he stands in front of it.
+  await page.goto('/map')
+  await page.getByRole('button', { name: 'Today' }).click()
+  await page.getByRole('button', { name: 'Streets' }).click()
+  await expect(page.locator('main')).toContainText('Hotel Sample')
+  await expect(page.locator('main')).toContainText('Station road 3')
 })
 
 test('ill for a day: tonight he sleeps where he already is', async ({ page }) => {
@@ -721,14 +727,28 @@ test('a rescue with a change: it says where to get off, and finds a bed there an
 })
 
 test('a train that does not run on its new day is stopped before he walks to the station', async ({ page }) => {
-  // Day 6 goes on Mondays and Tuesdays only. One day lost makes it a Wednesday.
-  await open(page, '2027-01-04T08:00')
+  // Day 6 goes on Mondays and Tuesdays only. One day lost makes it a Wednesday. The other one was sold out when I looked, so that one is his to decide.
+  const p = fixture()
+  for (const l of p.legs) if (l.primary.runs) for (const o of l.planB) o.full = true
+  await open(page, '2027-01-04T08:00', p)
   await page.goto('/fix?why=rest')
   await page.locator('.repair', { hasText: 'Move everything by 1 day' }).getByRole('button', { name: 'Change the plan to this' }).click()
   await expect(page.locator('.toast')).toContainText('Plan changed')
   await clockTo(page, '2027-01-05T19:00')
   await expect(page.locator('.stuck')).toContainText('does not run on Wed')
   await expect(page.locator('.stuck').getByRole('button', { name: 'Take this' }).first()).toBeVisible()
+})
+
+test('if another train does run on the new day, the plan has it in already, and says so', async ({ page }) => {
+  await open(page, '2027-01-04T08:00')
+  await page.goto('/fix?why=rest')
+  const slide = page.locator('.repair', { hasText: 'Move everything by 1 day' })
+  await expect(slide).toContainText('because the first choice does not run that day')
+  await slide.getByRole('button', { name: 'Change the plan to this' }).click()
+  await expect(page.locator('.toast')).toContainText('Plan changed')
+  await clockTo(page, '2027-01-05T19:00')
+  await expect(page.locator('main')).not.toContainText('does not run on Wed')
+  await expect(page.locator('.stuck')).toHaveCount(0)
 })
 
 test('the map goes from the country to the day to the street, and back', async ({ page }) => {
@@ -792,4 +812,13 @@ test('without the world on the phone and without signal there is still a way on'
   await expect(page.getByRole('link', { name: "Open the musafir's box" })).toBeVisible()
   // The browser complains about the files it could not get. Only about those.
   for (const e of quiet.splice(0)) expect(e).toMatch(/Failed to (load|fetch)|World|dynamically imported|NetworkError|ERR_INTERNET/)
+})
+
+test('the road opens at today, and a day looked at does not lose the place', async ({ page }) => {
+  await open(page, '2027-01-20T09:00')
+  await page.goto('/plan')
+  await expect(page.locator('.road li.here')).toBeInViewport()
+  await page.clock.setSystemTime(ist('2026-12-31T09:00'))
+  await page.goto('/plan')
+  expect(await page.evaluate(() => scrollY)).toBe(0)
 })

@@ -28,9 +28,11 @@ import {
   inBy,
   isBerth,
   leaves,
+  legsInHand,
   lostTrack,
   type Moment,
   type Night,
+  nearTown,
   nightAt,
   nightDate,
   notesOn,
@@ -586,7 +588,7 @@ function Before() {
           <p className="lead">
             <When d={d} />
           </p>
-          <TodoBody d={d} />
+          <TodoBody d={d} brief />
           <button type="button" className="btn main wide tall" onClick={() => finish([d], 'Done. Here is the next one.')}>
             Done, next one
           </button>
@@ -872,7 +874,7 @@ function split(text: string): [string, string] {
 
 export function Now() {
   const t = useTrip()
-  const [broke, setBroke] = useState(false)
+  const [broke, setBroke] = useState<boolean | 'still'>(false)
   const dues = useDues()
   const slow = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && (m.delay ?? 0) >= 120)
   const minute = Math.floor(t.now / 300_000)
@@ -1009,6 +1011,10 @@ export function Now() {
     seat.chart < until
       ? seat
       : undefined
+  // On paper it is in, and he has not said that he is there. These weeks that often means that he still sits in it.
+  const rolling = !moving && !asked && !lost ? legsInHand(t.line, t.now, t.done).gone : undefined
+  const maybeOn =
+    rolling?.option?.mode === 'train' && t.now >= rolling.end && t.now < inBy(rolling) + 3 * 3600_000 && !rolling.on ? rolling : undefined
   let head: ReactNode
   if (called && !moving) head = <Called m={called} />
   else if (asked) head = <Waitlisted m={asked} />
@@ -1024,7 +1030,7 @@ export function Now() {
     head = (
       <>
         <p className="when">Nothing more today</p>
-        <h1 className="huge">Take a room near {room}</h1>
+        <h1 className="huge">Take a room {nearTown(room)}</h1>
         <p className="lead">None was planned here. Ask to see it first, then eat, wash and charge everything.</p>
       </>
     )
@@ -1070,7 +1076,8 @@ export function Now() {
           {ring !== null || (until - t.now > 3 * 3600_000 && (late || (hour >= 20 && until - t.now < 9 * 3600_000)))
             ? 'Sleep.'
             : 'You are free.'}{' '}
-          Nothing until {istTime(until)}
+          Nothing until {until - t.now > 20 * 3600_000 ? `${dayWord(istDate(until), t.today)}, ` : ''}
+          {istTime(until)}
         </h1>
         <p className="lead">Then: {next.item.text}</p>
       </>
@@ -1180,6 +1187,11 @@ export function Now() {
         <p className="lead ring">
           {hour < 6 && !first && !/^You are there/.test(title) && 'Sleep on. '}Alarm at <b>{alarm}</b>.
         </p>
+      )}
+      {maybeOn && (
+        <button type="button" className="quiet still" onClick={() => setBroke('still')}>
+          Still on the {maybeOn.option?.number ?? 'train'}? Say how late it is.
+        </button>
       )}
       <ul className="glance" aria-label="In short">
         <Line word="Next" row={g.ride} to="/plan" id="ride" />
@@ -1385,6 +1397,7 @@ export function Now() {
       <BackupNudge />
       {broke && (
         <Broke
+          still={broke === 'still'}
           onClose={() => setBroke(false)}
           onDay={async (r, leg) => {
             // Said once is said. Whoever is ill and puts the phone away must not be sent up to a temple at noon.

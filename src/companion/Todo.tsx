@@ -83,17 +83,32 @@ function Part({ p }: { p: DuePart }) {
 }
 
 /** Why, which tickets, and the page to do it on. */
-export function TodoBody({ d }: { d: Due }) {
+export function TodoBody({ d, brief }: { d: Due; brief?: boolean }) {
   const { today, now } = useTrip()
   const clock = istTime(now)
+  // On the first screen the button has to be in sight. Two sentences, and the rest on a tap.
+  const cut = brief && d.why.length > 260 ? d.why.slice(0, 200).search(/[.!] (?=[A-Z][^.!]*$)/) : -1
+  const first = cut > 0 ? d.why.slice(0, cut + 1) : d.why
+  const more = cut > 0 ? d.why.slice(cut + 2) : ''
   const shut = d.url?.includes('irctc.co.in') && (clock >= '23:45' || clock < '00:20')
   return (
     <>
       {/* irctc.com/internet-ticketing.php, seen 30 December 2026 */}
       {shut && <p className="warn">IRCTC rests every night from 23:45 to 00:20. Do the next thing on the list first.</p>}
       {/* Half of it is behind him, so the advice about where to begin is too. The parts that are left speak for themselves. */}
-      {!d.parts.some((p) => p.date && p.date < today) && <p>{d.why}</p>}
-      {d.parts.length > 0 && (
+      {!d.parts.some((p) => p.date && p.date < today) && (
+        <>
+          <p>{first}</p>
+          {more && (
+            <details className="more">
+              <summary>{more.slice(0, more.lastIndexOf(' ', 38))} …</summary>
+              <p>{more}</p>
+            </details>
+          )}
+        </>
+      )}
+      {/* One thing with one part: the big button below says the same. */}
+      {d.parts.length > (brief ? 1 : 0) && (
         <div className="parts">
           {d.parts.map((p) => (
             <Part key={p.key} p={p} />

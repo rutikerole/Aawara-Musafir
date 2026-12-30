@@ -35,10 +35,10 @@ export const test = base.extend<{ quiet: string[] }>({
   ],
 })
 export const ist = (s: string) => new Date(`${s}:00+05:30`)
-export async function open(page: Page, when: string) {
+export async function open(page: Page, when: string, trip?: ReturnType<typeof fixture>) {
   await page.clock.setSystemTime(ist(when))
   await page.goto('/go')
-  await page.setInputFiles('input[type=file] >> nth=0', PACK)
+  await page.setInputFiles('input[type=file] >> nth=0', trip ? { ...PACK, buffer: Buffer.from(JSON.stringify(trip)) } : PACK)
   await expect(page.locator('.tabs')).toBeVisible()
 }
 /** Waits until the service worker holds the whole companion. */

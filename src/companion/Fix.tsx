@@ -27,6 +27,7 @@ import {
   setDelay,
   setSecond,
   sooner,
+  spare,
   takeWay,
   throughTo,
   whereAt,
@@ -347,7 +348,7 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
     else if (next?.cannot) toast('Then the next one is gone. Here is what still goes.')
     else if (next && me)
       toast(
-        next.start - me.end < (me.option?.mode === 'flight' && next.option?.mode !== 'flight' ? 160 : 45) * 60_000
+        spare(me, next) < 50 * 60_000
           ? `Tight. Only ${duration(next.start - me.end)} before the next one leaves. Look at the other ways too.`
           : `Still fine. You have ${duration(next.start - me.end)} before the next one leaves.`,
       )
@@ -366,7 +367,16 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
 }
 
 /** Something went wrong. First: which train, and what happened to it. Then only what is still possible. */
-export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Why, missed?: string) => void }) {
+export function Broke({
+  onClose,
+  onDay,
+  still,
+}: {
+  onClose: () => void
+  onDay: (why: Why, missed?: string) => void
+  /** He has just said that he still sits in it. */
+  still?: boolean
+}) {
   const t = useTrip()
   const { gone, next } = legsInHand(t.line, t.now, t.done)
   // What leaves first comes first. A ride that broke further on has its own place on the first page.
@@ -374,9 +384,9 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
   const ahead = stuck && next && next.n < stuck.n ? next : (stuck ?? next)
   const [which, setWhich] = useState<'gone' | 'ahead'>(
     // On paper it is in. As long as he has not said so, he may still sit in it.
-    gone && (t.now < gone.end || !ahead || t.done.has(gone.key)) ? 'gone' : 'ahead',
+    gone && (still || t.now < gone.end || !ahead || t.done.has(gone.key)) ? 'gone' : 'ahead',
   )
-  const [what, setWhat] = useState<'missed' | 'late' | null>(null)
+  const [what, setWhat] = useState<'missed' | 'late' | null>(still ? 'late' : null)
   const m = which === 'gone' ? gone : ahead
   const name = (x: Moment) => (x.option?.number ? x.option.number : (x.option?.name ?? 'it'))
   const here = m && { option: t.plan.options[m.leg?.id ?? ''] ?? 0, later: 0 }
