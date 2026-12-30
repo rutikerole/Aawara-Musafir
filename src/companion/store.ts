@@ -86,6 +86,8 @@ export interface Trip {
 export interface Bed {
   name: string
   phone: string
+  /** The night it is booked for. */
+  date?: string
 }
 export const TripContext = createContext<Trip | null>(null)
 export function useTrip(): Trip {

@@ -1835,6 +1835,12 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
     }
   }
   const need = Math.max(1, ask.lostDays)
+  // The words of a cut were written for one lost day in the first plan. After two, or two cuts, its weekdays are wrong.
+  const moved = base.days.some((d) => d.type === 'trip' && d.movedBy !== 0 && d.src.day >= from)
+  const words = (set: Cut[], gain: number) =>
+    set.length === 1 && gain === need && need === 1 && !moved && !made.length
+      ? (set[0]?.reconnect ?? '')
+      : `${set.map((c) => c.label).join(', ')}, and go on from there. The days and trains below are the new ones.`
   const spare = ask.lostDays > 1 ? slack[0] : undefined
   if (spare)
     for (const c of cuts)
@@ -1861,7 +1867,7 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
       make(
         set.map((c) => c.id).join('+'),
         set.map((c) => c.label).join(' + '),
-        set.map((c) => c.reconnect).join(' '),
+        words(set, gain),
         set.map((c) => ({ kind: 'cut', id: `cut-${c.id}-${ask.at}`, cutId: c.id })),
         set,
       ),

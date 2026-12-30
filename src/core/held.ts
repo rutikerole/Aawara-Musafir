@@ -1,0 +1,62 @@
+import type { BookingView } from './bookings'
+import { istToMs } from './clock'
+import type { TicketRow } from './db'
+import { legOf, type Moment, optionName, type Plan, strays } from './planner'
+import type { TripPack } from './types'
+
+export interface Room {
+  name: string
+  phone: string
+  /** The night it is booked for. Rooms saved before this was kept are for the date the plan had at first. */
+  date?: string
+}
+export interface LooseRoom {
+  day: number
+  room: Room
+  /** The night he booked. */
+  was: string
+  /** The night he really comes, if he still does. */
+  now: string | null
+}
+/** Rooms booked for a night that the plan has moved or dropped. A hotel does not know that. */
+export function looseRooms(pack: TripPack, plan: Plan, beds: ReadonlyMap<number, Room>, today: string): LooseRoom[] {
+  return [...beds].flatMap(([day, room]) => {
+    const was = room.date ?? pack.days.find((d) => d.day === day)?.date
+    const own = plan.days.find((d) => d.type === 'trip' && d.src.day === day)
+    const now = own?.date ?? null
+    return was && was !== now && was >= today ? [{ day, room, was, now }] : []
+  })
+}
+
+export interface LooseTicket {
+  row: TicketRow
+  name: string
+  at: number
+}
+/** Tickets he still holds for rides he will not be on, the next one first. Before it leaves there may be money back. */
+export function looseTickets(
+  pack: TripPack,
+  bookings: BookingView[],
+  tickets: TicketRow[],
+  line: Moment[],
+  now: number,
+  done: ReadonlySet<string>,
+): LooseTicket[] {
+  const dead = new Set(line.flatMap((m) => (m.leg && m.cannot && !/unsure|lost/.test(m.cannot.why) && !done.has(m.key) ? [m.leg.id] : [])))
+  const rows = [
+    ...strays(tickets, new Set(bookings.map((b) => b.leg.id))),
+    ...bookings.flatMap((b) => [
+      ...b.others,
+      ...(b.ticket && /booked|waitlisted/.test(b.ticket.status) && (b.wrongDay || dead.has(b.leg.id)) ? [b.ticket] : []),
+    ]),
+  ]
+  return rows
+    .flatMap((row) => {
+      const leg = legOf(pack, row.legId)
+      const o = leg && [leg.primary, ...leg.planB][row.option]
+      // The date on a ticket is the day it leaves, so the option's own shift must not be counted twice.
+      const at = o?.dep && row.date ? istToMs(row.date, o.dep) : row.date ? istToMs(row.date, '23:59') : 0
+      return at > now ? [{ row, name: o ? `${optionName(o)}, ${leg?.from} to ${leg?.to}` : row.title, at }] : []
+    })
+    .sort((a, b) => a.at - b.at)
+}

@@ -71,3 +71,5 @@ Read this before every round of work.
 - **Ask a second doubter after fixing what the first one found.** One of the new faults came from the fix itself: a rule for tomorrow's alarm looked at the whole trip.
 - **When tests time out, measure first.** The machine was busy with something else, and still the measuring showed that half of all work went into turning the same few dates back and forth.
 - **Count from one place.** One function counted days from where a ride stands now, the next one stored them as counted from where it was planned. Right the first time, a day wrong the second. After a repair, break it again.
+- **Ask what a deadline belongs to.** "Before 15:00" was the closing hour of a telephone. It had been copied to the form, which is open all night, and the whole morning was arranged around it.
+- **A thing he saved belongs to a date, not to a page.** Rooms were kept by the number of the day, so when the day moved, the room silently moved with it. The hotel knew nothing of that.

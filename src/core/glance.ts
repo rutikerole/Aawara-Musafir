@@ -287,7 +287,7 @@ export function glance(t: {
   focus: Focus
   night: Night | null
   bookings: BookingView[]
-  beds: ReadonlyMap<number, { name: string }>
+  beds: ReadonlyMap<number, { name: string; date?: string }>
   dues: Due[]
 }): Glance {
   const { line, now, done, night } = t
@@ -390,7 +390,10 @@ export function glance(t: {
     }
   } else {
     const stay = night.day?.stay
-    const mine = night.day && t.beds.get(night.day.day)
+    const saved = night.day && t.beds.get(night.day.day)
+    // A room for another night is no room for this one.
+    const booked = saved && (saved.date ?? t.pack.days.find((d) => d.day === night.day?.day)?.date)
+    const mine = booked === nightDate(now) ? saved : undefined
     // A flight of tomorrow says nothing about tonight.
     const open = night.unsure?.option && leaves(night.unsure.option, night.unsure.date) === nightDate(now) ? night.unsure : undefined
     const flies = open?.option?.mode === 'flight' ? open : undefined

@@ -14,7 +14,7 @@ export interface Saved {
   ops: PlanOp[]
   opsPast: PlanOp[][]
   checks: { id: string; at: number }[]
-  beds: Record<string, { name: string; phone: string }>
+  beds: Record<string, { name: string; phone: string; date?: string }>
 }
 export interface Carried extends Saved {
   /** What he has to know, in words for him. */
@@ -196,7 +196,7 @@ export function carry(from: TripPack, to: TripPack, s: Saved): Carried {
     const a = was?.stay
     const b = now?.stay
     const there = a && b && sameTown({ name: was.base, lat: a.lat, lng: a.lng }, { name: now.base, lat: b.lat, lng: b.lng })
-    if (now && there) beds[now.day] = bed
+    if (now && there) beds[now.day] = bed.date || was?.date === now.date ? bed : { ...bed, date: was?.date }
     else {
       news.push(
         `Your hotel ${[bed.name, bed.phone].filter(Boolean).join(', ')}${was ? ` for ${prettyDate(was.date)}` : ''} does not fit the new plan. Cancel it, or call them.`,

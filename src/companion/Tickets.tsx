@@ -4,7 +4,7 @@ import { duration, prettyDate } from '../core/clock'
 import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
 import { outOfReach } from '../core/glance'
 import { oddFile } from '../core/journal'
-import { leaves, legOf, optionName, setOption, strays } from '../core/planner'
+import { leaves, legOf, offKey, optionName, setOption, strays, whereAt } from '../core/planner'
 import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
@@ -25,14 +25,15 @@ const AFTER = 12 * 3600_000
 /** Late trains are normal, so for two hours after its time it still counts as the one he is on. */
 const RIDING = 2 * 3600_000
 
-const GROUPS: [string, (b: BookingView, now: number) => boolean][] = [
-  ['On this one now', (b, now) => b.departs <= now && now < b.arrives + RIDING],
+/** `left`: he has said that he is there, or that he got there another way. */
+const GROUPS: [string, (b: BookingView, now: number, left: boolean) => boolean][] = [
+  ['On this one now', (b, now, left) => b.departs <= now && now < b.arrives + RIDING && !left],
   ['Book now', (b, now) => b.departs > now && b.urgency === 'now'],
   ['Book next', (b, now) => b.departs > now && b.urgency === 'soon'],
   ['Later', (b, now) => b.departs > now && b.urgency === 'later'],
   ['Buy there', (b, now) => b.departs > now && b.urgency === 'on-the-spot'],
   ['Have it', (b, now) => b.departs > now && b.urgency === 'done'],
-  ['Just behind you', (b, now) => now >= b.arrives + RIDING],
+  ['Just behind you', (b, now, left) => now >= b.arrives + RIDING || (left && b.departs <= now)],
 ]
 
 function Line({ b, now, wait }: { b: BookingView; now: number; wait?: boolean }) {
@@ -121,6 +122,9 @@ export function Tickets() {
   const live = t.bookings.filter((b) => b.arrives + AFTER > t.now)
   const old = t.bookings.filter((b) => b.arrives + AFTER <= t.now)
   const far = outOfReach(t)
+  const { riding } = whereAt(t.line, t.now, t.done)
+  const over = (b: BookingView) =>
+    riding?.leg?.id !== b.leg.id && t.line.some((m) => m.leg?.id === b.leg.id && (t.done.has(m.key) || t.done.has(offKey(m))))
   const count = (s: TicketStatus) => t.bookings.filter((b) => b.status === s).length
   const missing = live.filter((b) => b.departs > t.now && b.status === 'to-book' && b.urgency !== 'on-the-spot').length
   return (
@@ -171,7 +175,7 @@ export function Tickets() {
         </details>
       )}
       {GROUPS.map(([name, test]) => {
-        const list = live.filter((b) => test(b, t.now))
+        const list = live.filter((b) => test(b, t.now, over(b)))
         return list.length ? (
           <section key={name} className="block">
             <h3>{name}</h3>

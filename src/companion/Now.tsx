@@ -16,6 +16,7 @@ import {
   secondKey,
   secondTicket,
 } from '../core/glance'
+import { looseRooms, looseTickets } from '../core/held'
 import { inr } from '../core/money'
 import {
   apart,
@@ -46,7 +47,7 @@ import { Call, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Second, Ways } from './Fix'
-import { type Bed, saved, setOps, tickAll, toggleCheck, useLive, useTrip } from './store'
+import { type Bed, saved, setOps, tickAll, toggleCheck, useChecks, useLive, useTrip } from './store'
 import { TodoBody, TodoList, useDues, When } from './Todo'
 import './now.css'
 
@@ -71,9 +72,21 @@ export function ShowDriver({ day, onClose }: { day: TripDay; onClose: () => void
   )
 }
 
+const setBed = (day: number, bed: Bed | null) =>
+  saved(() =>
+    db.transaction('rw', db.kv, async () => {
+      const all = { ...((await db.kv.get('beds'))?.v as Record<string, Bed> | undefined) }
+      if (bed) all[day] = bed
+      else delete all[day]
+      await db.kv.put({ k: 'beds', v: all })
+    }),
+  )
+
 /** Where he really sleeps: the plan only knows the area. Saved once, then the hotel is one tap away. */
 function MyBed({ day }: { day: number }) {
-  const bed = useTrip().beds.get(day)
+  const { beds, plan } = useTrip()
+  const bed = beds.get(day)
+  const date = plan.days.find((d) => d.type === 'trip' && d.src.day === day)?.date
   const [open, set] = useState(false)
   if (!open)
     return (
@@ -96,13 +109,9 @@ function MyBed({ day }: { day: number }) {
         e.preventDefault()
         const f = new FormData(e.currentTarget)
         const mine = { name: String(f.get('name')).trim(), phone: String(f.get('phone')).trim() }
-        const ok = await saved(() =>
-          db.transaction('rw', db.kv, async () => {
-            const all = { ...((await db.kv.get('beds'))?.v as Record<string, Bed> | undefined) }
-            if (mine.name || mine.phone) all[day] = { name: mine.name || 'My hotel', phone: mine.phone }
-            else delete all[day]
-            await db.kv.put({ k: 'beds', v: all })
-          }),
+        const ok = await setBed(
+          day,
+          mine.name || mine.phone ? { name: mine.name || 'My hotel', phone: mine.phone, ...(date ? { date } : {}) } : null,
         )
         if (ok) set(false)
       }}
@@ -294,7 +303,7 @@ function Waitlisted({ m }: { m: Moment }) {
           It says CNF or RAC
         </button>
         <h3>{m.start > t.now ? 'What still goes' : 'No, it left without me. What still goes'}</h3>
-        <Ways m={m} after={t.now + 30 * 60_000} not={{ option: t.plan.options[leg.id] ?? 0, later: 0 }} />
+        <Ways m={m} after={t.now + (m.start > t.now ? 30 : 5) * 60_000} not={{ option: t.plan.options[leg.id] ?? 0, later: 0 }} />
       </section>
     </>
   )
@@ -613,10 +622,51 @@ function Line({ word, when, row, to, id }: { word: string; when?: string; row: R
   )
 }
 
+/** Rooms and tickets for a plan that is no longer his. Said here, because tomorrow there is less money back. */
+function InVain() {
+  const t = useTrip()
+  const rooms = looseRooms(t.pack, t.plan, t.beds, t.today)
+  const tickets = looseTickets(t.pack, t.bookings, t.tickets, t.line, t.now, t.done).filter((x) => x.at - t.now < 4 * 86_400_000)
+  if (!rooms.length && !tickets.length) return null
+  return (
+    <section className="block stuck">
+      <h2>Not for you any more</h2>
+      {tickets.slice(0, 3).map((x) => (
+        <p key={x.row.id}>
+          You still hold {x.name}, {prettyDate(istDate(x.at))}, {istTime(x.at)}. Cancel it for the refund.{' '}
+          <a {...link(x.row.legId && t.bookings.some((b) => b.leg.id === x.row.legId) ? `/tickets/${x.row.legId}` : '/tickets')}>Open it</a>
+        </p>
+      ))}
+      {rooms.map((r) => (
+        <div key={r.day}>
+          <p>
+            <b>{r.room.name}</b> is booked for {prettyDate(r.was)}.{' '}
+            {r.now ? `You come on ${prettyDate(r.now)}.` : 'You do not come there any more.'} Ring them today.
+          </p>
+          {r.room.phone && <Call number={r.room.phone}>Call the hotel</Call>}
+          <p className="row wrap">
+            {r.now && (
+              <button type="button" className="btn" onClick={() => setBed(r.day, { ...r.room, date: r.now ?? undefined })}>
+                They moved it
+              </button>
+            )}
+            <button type="button" className="btn" onClick={() => setBed(r.day, null)}>
+              I cancelled it
+            </button>
+          </p>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 /** Three days late, or a flight he never spoke of again. Before anything else is true, he has to say where he is. */
 function WhereAreYou({ m }: { m: Moment }) {
   const t = useTrip()
-  const [here, setHere] = useState(false)
+  const checks = useChecks()
+  const mark = `here.${m.key}.${t.today}`
+  const here = checks.has(mark)
+  const setHere = (on: boolean) => toggleCheck(mark, on)
   if (!m.leg || !m.cannot) return null
   const keys = caughtUp(t.line, t.now, t.done).map((x) => x.key)
   const then = whereAt(t.line, t.now, new Set([...t.done, ...keys]))
@@ -731,7 +781,9 @@ export function Now() {
     charted.start - t.now < (main === charted ? 10 : 8) * 3600_000 &&
     t.bookings.find((b) => b.leg.id === charted.leg?.id)?.status === 'waitlisted'
   // It left with him or without him. Until he has said which, no berth is his and no town at the other end either.
-  const left = t.line.filter((m) => m.leg && !m.cannot && m.start <= t.now && t.now < m.end + 18 * 3600_000).at(-1)
+  const left = t.line
+    .filter((m) => m.leg && !m.cannot && m.start <= t.now && t.now < m.end + 30 * 3600_000)
+    .findLast((m) => t.bookings.find((b) => b.leg.id === m.leg?.id)?.status === 'waitlisted')
   const asked =
     left?.leg &&
     !t.done.has(left.key) &&
@@ -808,7 +860,8 @@ export function Now() {
       </>
     )
   else if (!current && (t.day?.type === 'free' || rest) && !(next && istDate(next.start) === t.today)) {
-    const off = t.day?.type === 'free' || quiet
+    // Whoever sat in a train today had no day of rest, whatever the calendar calls it.
+    const off = quiet
     head = (
       <>
         <h1 className="huge">{off ? 'Rest day' : 'That was the last thing today'}</h1>
@@ -954,6 +1007,7 @@ export function Now() {
           </p>
         </section>
       )}
+      <InVain />
       {moving && <TicketStrip legId={current?.leg?.id} />}
       {main && !wait && !asked && (
         <p className="row wrap proof">

@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { kmBetween } from '../../src/atlas/project'
 import { bookings } from '../../src/core/bookings'
 import { istDate, istTime, istToMs } from '../../src/core/clock'
+import type { TicketRow } from '../../src/core/db'
 import { alarmFor, getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
+import { looseRooms, looseTickets } from '../../src/core/held'
 import {
   buildPlan,
   byWhen,
   choices,
   focusAt,
   inBy,
+  leaves,
   legsInHand,
   type Moment,
   moments,
@@ -417,6 +420,60 @@ for (const [name, pack] of packs) {
           expect(b.urgency, `${m.leg!.id} ${o.name}`).not.toBe('missed')
           expect(b.departs).toBeGreaterThan(istToMs(m.date, '13:00'))
         }
+    })
+
+    it('a room booked for a night that moved or went is named, and is no bed for the new night', () => {
+      const d = pack.days.find((x) => x.stay && !/berth/i.test(x.stay.area) && x.day > 3)!
+      const beds = new Map([[d.day, { name: 'Hotel Test', phone: '' }]])
+      const calm = buildPlan(pack, [])
+      expect(looseRooms(pack, calm, beds, pack.startDate)).toEqual([])
+      const plan = buildPlan(pack, [{ kind: 'lost', id: 'r', beforeDay: d.day, reason: 'rest' }])
+      const [room] = looseRooms(pack, plan, beds, pack.startDate)
+      expect(room?.was).toBe(d.date)
+      expect(room?.now).toBe(plan.days.find((x) => x.type === 'trip' && x.src.day === d.day)?.date)
+      const cut = pack.cuts.find((c) => c.removesDays.length)!
+      const gone = new Map([[cut.removesDays[0]!, { name: 'Hotel Gone', phone: '' }]])
+      const without = buildPlan(pack, [{ kind: 'cut', id: 'c', cutId: cut.id }])
+      expect(looseRooms(pack, without, gone, pack.startDate)[0]?.now).toBeNull()
+      // He rang them, and they moved it.
+      expect(looseRooms(pack, plan, new Map([[d.day, { name: 'x', phone: '', date: room!.now! }]]), pack.startDate)).toEqual([])
+    })
+
+    it('a booked ticket for a ride that he cannot catch, or no longer takes, is named until it leaves', () => {
+      let seen = 0
+      for (const m of rides) {
+        if (!m.option?.dep || !m.leg!.planB.length) continue
+        const row = {
+          id: `${m.leg!.id}.0`,
+          legId: m.leg!.id,
+          option: 0,
+          title: 't',
+          date: m.date,
+          status: 'booked',
+          pnr: '',
+          note: '',
+          files: [],
+        } as unknown as TicketRow
+        const at = m.start - 5 * HOUR
+        const now = (ops: PlanOp[], t: number) => {
+          const plan = buildPlan(pack, ops)
+          const line = moments(pack, plan)
+          return looseTickets(pack, bookings(pack, plan, [row], t), [row], line, t, new Set<string>())
+        }
+        expect(now([], at), m.leg!.id).toEqual([])
+        const other = now([{ kind: 'option', id: 'o', legId: m.leg!.id, option: 1 }], at)
+        if (leaves(m.leg!.primary, m.date) !== m.date) continue
+        expect(other.length, m.leg!.id).toBe(1)
+        expect(now([{ kind: 'option', id: 'o', legId: m.leg!.id, option: 1 }], m.start + HOUR)).toEqual([])
+        seen++
+      }
+      expect(seen).toBeGreaterThan(1)
+    })
+
+    it('the words for two lost days name no weekday of the first plan', () => {
+      for (const d of pack.days.slice(1, -2))
+        for (const r of repairs(pack, [], { lostDays: 2, reason: 'ill', at: istToMs(d.date, '07:00') }))
+          if (r.cuts.length > 1) expect(r.say).not.toMatch(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|as planned/)
     })
 
     it('before a day of rest nobody sets the alarm of the old morning', () => {
