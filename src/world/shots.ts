@@ -25,6 +25,8 @@ export interface Shot {
   road?: [number, number][]
   /** He climbs here instead of walking: from and to on the scroll. */
   climbs?: [number, number]
+  /** He puts his shoulder to something: from and to on the scroll. */
+  pushes?: [number, number]
   /** The way down again, behind the photographs. */
   down?: [number, number]
   /** His pace after the photographs, like `road`. */
@@ -200,7 +202,21 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { up: -9, aim: 4, far: -0.35 },
   },
   OD: { at: -0.62, far: 0.86, up: 2, aim: 5, short: { far: 0.75, aim: 3 }, move: { turn: -20, far: 0.3 } },
-  WB: { at: -0.5, far: 1.4, up: 2.2, aim: 6, move: { at: 0.7, far: -0.25 } },
+  WB: {
+    best: 0.33,
+    at: -0.66,
+    far: 1.22,
+    up: 2,
+    aim: 5.4,
+    disc: 1.2,
+    // Up to the taxi, and then on with it, a hand's breadth at a time.
+    road: [
+      [0.1, 0.42],
+      [0.2, 0.46],
+      [0.4, 0.53],
+    ],
+    pushes: [0.19, 0.43],
+  },
   JH: { best: 0.4, disc: 0, at: -0.6, far: 1, up: 2.6, aim: 5, move: { turn: 16 } },
   BR: {
     best: 0.36,

@@ -14,7 +14,7 @@
     'tamil-nadu': 'TN|தமிழ்நாடு|22|#1a1242|#93d8ff',
     'andhra-pradesh': 'AP|ఆంధ్ర ప్రదేశ్|25|#1e0f26|#ffd9c2',
     odisha: 'OD|ଓଡ଼ିଶା|20|#142230|#ffcd84',
-    'west-bengal': 'WB|পশ্চিমবঙ্গ|62|#10132c|#ffe250',
+    'west-bengal': 'WB|পশ্চিমবঙ্গ|19|#10132c|#ffe250',
     jharkhand: 'JH|झारखंड|21|#fff6df|#37583a',
     bihar: 'BR|बिहार|49|#241a1c|#e9ddcb',
     'uttar-pradesh': 'UP|उत्तर प्रदेश|27|#1f1434|#ffd2ac',

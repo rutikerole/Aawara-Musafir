@@ -22,6 +22,8 @@ export interface Pose {
   climb: number
   /** 0 .. 1 holding out a hand. */
   pay: number
+  /** 0 .. 1 with his whole weight against something heavy. */
+  push: number
 }
 /** The same cut-out figure as the logo, jointed at hip, knee and shoulder. Units: 1.9 tall. */
 export interface WalkerRig {
@@ -146,9 +148,9 @@ export function makeWalker(): WalkerRig {
     group,
     figure: root,
     line,
-    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay }) {
+    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay, push }) {
       const a = Math.sin(stride * Math.PI * 2)
-      const g = (riding ? 0 : going) * (1 - sit) * (1 - climb)
+      const g = Math.max(riding ? 0 : going, push * 0.9) * (1 - sit) * (1 - climb) * (1 + push * 0.45)
       const rock = riding ? Math.sin(time * 0.9) * 0.05 : 0
       group.position.set(x, y + rock, z)
       group.rotation.y = turn
@@ -162,7 +164,14 @@ export function makeWalker(): WalkerRig {
       // The breath in, the breath held, and then all of it at once.
       const draw = sneeze < 0 ? 0 : sneeze < 0.75 ? (sneeze / 0.75) ** 2 : Math.max(0, 1 - (sneeze - 0.75) / 0.07)
       const burst = sneeze < 0.75 ? 0 : Math.min(1, (sneeze - 0.75) / 0.07) * Math.max(0, 1 - Math.max(0, sneeze - 0.95) / 0.7)
-      body.rotation.z = -0.05 * g + (g < 0.1 ? Math.sin(time * 1.1) * 0.008 : 0) + look * 0.2 + draw * 0.17 - burst * 0.5 + climb * 0.1
+      body.rotation.z =
+        -0.05 * g +
+        (g < 0.1 ? Math.sin(time * 1.1) * 0.008 : 0) +
+        look * 0.2 +
+        draw * 0.17 -
+        burst * 0.5 +
+        climb * 0.1 -
+        push * (0.46 + a * 0.03)
       arm.rotation.z =
         Math.sin(stride * Math.PI * 2 + 0.6) * 0.16 * g -
         0.02 -
@@ -170,9 +179,10 @@ export function makeWalker(): WalkerRig {
         draw * 0.17 +
         burst * 0.5 +
         climb * (1.75 + a * 0.22) +
-        pay * 0.7
+        pay * 0.7 +
+        push * 0.62
       // Both hands belong to the rope, and an outstretched hand holds a coin, not a stick.
-      stick.visible = climb < 0.4
+      stick.visible = climb < 0.4 && push < 0.4
       stick.rotation.z = -pay * 0.7
       stick.position.y = sit * 0.84
       const cloud = sneeze < 0.8 ? 0 : (sneeze - 0.8) / 1.5

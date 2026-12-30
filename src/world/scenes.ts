@@ -2093,40 +2093,161 @@ export const SCENES: Record<StateCode, Scene> = {
           ]
         },
       )
+    // The wall along the strand, red as half of this city.
+    k.box(hot, 0, 0, -3.1, 64.02, 1.42, 0.3).box(paper, 0, 1.42, -3.1, 64.02, 0.12, 0.44)
+    for (let i = 0; i < 17; i++) k.box(hot, -32 + i * 4, 0, -3, 0.44, 1.62, 0.5).box(paper, -32 + i * 4, 1.62, -3, 0.56, 0.12, 0.62)
+    // His own road up to the photographs. While he pushes, the taxi is exactly as fast as he is.
+    const mine = (p: number) => {
+      const w = p < 0.1 ? p * 4.2 : p < 0.2 ? 0.42 + (p - 0.1) * 0.4 : p < 0.4 ? 0.46 + (p - 0.2) * 0.35 : 0.53 + (p - 0.4) * 0.7
+      return (w - 0.5) * 64
+    }
+    const REACH = 3.02
+    /** It overtakes him, dies in front of him, is pushed, and is gone the moment it can do without him. Along, across, nose up. */
+    const cab = (p: number, t: number): P3 => {
+      const come = clamp01((p - 0.02) / 0.14)
+      const stop = mine(0.2) + REACH
+      const go = clamp01((p - 0.405) / 0.075)
+      const x = p < 0.2 ? stop - (1 - come) ** 1.7 * 24 : mine(Math.min(p, 0.405)) + REACH + go ** 2.3 * 34
+      const heave = p > 0.2 && p < 0.405 ? Math.sin(t * 3.1) * 0.012 : 0
+      const jump = go > 0 && go < 0.6 ? Math.sin((go / 0.6) * Math.PI) * 0.17 : 0
+      return [
+        x,
+        -1.9 + 1.75 * ease(stop - 8, stop - 1, x),
+        heave + jump - (come < 1 && come > 0.7 ? Math.sin((come - 0.7) * 10.4) * 0.05 : 0),
+      ]
+    }
+    const BODY = soft(
+      [
+        [-1.92, 0.36],
+        [-2.0, 0.72],
+        [-1.78, 0.98],
+        [-1.1, 1.06],
+        [-0.8, 1.5],
+        [-0.4, 1.7],
+        [0.34, 1.68],
+        [0.72, 1.45],
+        [0.98, 1.08],
+        [1.72, 0.98],
+        [1.98, 0.74],
+        [1.94, 0.36],
+      ],
+      3,
+    )
     c.move(
       (q) => {
-        q.box(land, 0, 0.32, 0, 3.4, 0.62, 1.5)
+        q.cut(land, 0, 0, 0, BODY, 1.42)
           .cut(
-            land,
-            -0.1,
-            0.9,
+            key,
+            0,
+            0,
             0,
             [
-              [-1.2, 0],
-              [1.15, 0],
-              [0.75, 0.68],
-              [-0.8, 0.68],
+              [-0.98, 1.08],
+              [-0.72, 1.44],
+              [-0.42, 1.56],
+              [-0.12, 1.57],
+              [-0.12, 1.08],
             ],
-            1.3,
+            1.47,
           )
           .cut(
-            sky,
-            -0.1,
-            0.96,
+            key,
+            0,
+            0,
             0,
             [
-              [-0.95, 0],
-              [0.9, 0],
-              [0.62, 0.5],
-              [-0.65, 0.5],
+              [0.02, 1.08],
+              [0.02, 1.57],
+              [0.3, 1.55],
+              [0.6, 1.4],
+              [0.82, 1.08],
             ],
-            1.36,
+            1.47,
           )
-          .box(deep, 0, 0.52, 0, 3.42, 0.1, 1.54)
-        for (const x of [-1.05, 1.05]) q.add(wheel(0.36, 1.6), key, at(x, 0.36, 0))
+          .box(deep, 0, 0.84, 0, 3.8, 0.13, 1.46)
+          .box(paper, 1.98, 0.36, 0, 0.16, 0.16, 1.5)
+          .box(paper, -1.98, 0.36, 0, 0.16, 0.16, 1.5)
+          .ball(paper, 1.9, 0.78, 0.52, 0.16)
+          .ball(hot, -1.95, 0.76, 0.55, 0.1)
+          .box(key, 0, 0.26, 0, 3.4, 0.16, 1.2)
+        for (const x of [-1.2, 1.24]) q.add(wheel(0.47, 1.45), key, at(x, 0.38, 0))
+        // Three who paid for the whole way. One of them has reached the sports page.
+        q.ball(hot, 0.42, 1.24, 0.72, 0.16)
+          .box(paper, -0.42, 1.1, 0.77, 0.4, 0.3, 0.04)
+          .ball(sky, -0.42, 1.42, 0.72, 0.13)
+          .ball(sky, -0.76, 1.22, 0.72, 0.12)
+        // And what they own.
+        q.box(key, 0, 1.68, 0, 1.7, 0.08, 1.2)
+          .box(deep, -0.4, 1.76, 0.1, 0.95, 0.46, 0.8)
+          .box(paper, -0.4, 1.95, 0.1, 0.98, 0.07, 0.83)
+          .add(wheel(0.23, 0.95), paper, at(0.42, 1.98, 0.1))
+          .add(wheel(0.1, 0.98), hot, at(0.42, 1.98, 0.1))
+        // Up there sits an uncle under his umbrella. He has all day.
+        q.cone(paper, -0.42, 2.2, 0.1, 0.36, 0.95, 9)
+          .box(paper, -0.24, 2.2, 0.1, 0.62, 0.2, 0.5)
+          .ball(key, -0.42, 3.2, 0.1, 0.19)
+          .beam(paper, [-0.4, 2.85, 0.25], [0.02, 2.95, 0.4], 0.08)
+          .beam(key, [0.02, 2.6, 0.4], [0.02, 3.85, 0.4], 0.035)
+          .dome(key, 0.02, 3.62, 0.4, 0.92, 0.5, 10)
       },
-      // It passes when he does, however fast the thumb is.
-      (m, _, p) => m.position.set(21 - clamp01((p - 0.12) / 0.36) * 50, 0, -1.0),
+      (m, t, p) => {
+        const [x, z, up] = cab(p, t)
+        m.visible = p > 0.02 && p < 0.49
+        m.position.set(x, Math.max(0, up) * 1.2, z)
+        m.rotation.z = up
+        m.scale.setScalar(1.14)
+      },
+    )
+    // The hubs turn, so that everyone can see how slowly.
+    c.swarm(
+      2,
+      (q) => q.add(wheel(0.24, 0.06), paper).box(key, 0, -0.2, 0.02, 0.09, 0.4, 0.07).box(key, 0, -0.045, 0.02, 0.4, 0.09, 0.07),
+      (i, t, p) => {
+        const [x, z, up] = cab(p, t)
+        const lx = (i ? 1.24 : -1.2) * 1.14
+        if (p <= 0.02 || p >= 0.49) return [x, -9, z, 0, 0.001]
+        return [x + lx, Math.max(0, up) * 1.2 + 0.43 + lx * Math.sin(up), z + 0.84, 0, 1.1, 1, -x / 0.5]
+      },
+    )
+    // The driver helps, too: with one arm.
+    c.move(
+      (q) => q.beam(sky, [0, 0, 0], [0.42, 0.24, 0.16], 0.09).ball(key, 0.5, 0.3, 0.18, 0.11),
+      (m, t, p) => {
+        const [x, z, up] = cab(p, t)
+        m.visible = p > 0.15 && p < 0.49
+        m.position.set(x + 0.55, 1.3 + Math.max(0, up) * 1.2, z + 0.84)
+        m.rotation.z = Math.sin(t * 5) * 0.4 - 0.1
+        m.scale.setScalar(1.14)
+      },
+    )
+    // Steam from the bonnet while it is dead. One bang from behind when it is not.
+    c.swarm(
+      14,
+      (q) => q.bright().ball(paper, 0, 0, 0, 0.5, 0.85).ball(paper, 0.36, 0.12, 0.05, 0.3, 0.9),
+      (i, t, p) => {
+        const [x, z] = cab(p, t)
+        const on = ease(0.13, 0.16, p) * (1 - ease(0.395, 0.41, p))
+        const f = (t * 0.42 + i / 14) % 1
+        return [x + 1.7 + Math.sin(i * 2.4 + f * 3) * 0.3, 1.15 + f * 2.6, z + 0.1, i, on * Math.sin(f ** 0.6 * Math.PI) * 0.95 + 0.001]
+      },
+    )
+    c.swarm(
+      26,
+      (q) => q.bright().ball(paper, 0, 0, 0, 0.5, 0.9).ball(paper, 0.34, 0.16, 0.06, 0.32, 0.9),
+      (i, t, p) => {
+        const f = clamp01((p - 0.402 - (i % 5) * 0.002) / 0.07)
+        if (f <= 0 || f >= 1) return [0, -9, 0, 0, 0.001]
+        const a = i * 2.4
+        const d = 1 - (1 - f) ** 2.4
+        // Behind him and over him, never across him: he should be seen standing there with his arms out.
+        return [
+          mine(0.405) + 1.1 + Math.cos(a) * d * (0.8 + (i % 4) * 0.5) + (i % 3) * d,
+          0.6 + d * (0.5 + (i % 6) * 0.42) + Math.sin(t + i) * 0.03,
+          -0.9 - (i % 3) * 0.35,
+          i,
+          Math.sin(f ** 0.5 * Math.PI) * (0.9 + (i % 3) * 0.35),
+        ]
+      },
     )
     c.move(
       (q) => {
@@ -2150,7 +2271,6 @@ export const SCENES: Record<StateCode, Scene> = {
       },
       (m, t) => m.position.set(-12 + ((t * 0.7) % 34), -0.95 + Math.sin(t) * 0.05, -12),
     )
-    boat(k, -9, -0.9, -7.5, key, 0.85, land)
     // The other bank: steps down to the water, and a city that never got round to tidying up.
     k.box(land, 0, -0.95, -34.5, 140, 0.5, 2.6).box(deep, 0, -0.95, -36.4, 140, 1.5, 2)
     const flat = (x: number, w: number, h: number, ink: Ink, z = -38) => {
@@ -2220,7 +2340,6 @@ export const SCENES: Record<StateCode, Scene> = {
     for (let i = -1; i <= 1; i++) k.box(key, i * 1.4, 0.3, 1.82, 0.6, 1.4, 0.04)
     k.home()
     birds(c, 13, -24)
-    front(c, 6, key, 0.7)
   },
   // Red earth, elephants at the edge of the forest, a steel town glowing behind.
   JH(k, c) {
