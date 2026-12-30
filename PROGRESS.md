@@ -199,6 +199,13 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] K13 Trip data: one bus from "Checked" to "One source", permit offices on optional holidays, helpline hours, an old bus list named as what it is, a cab to order in time.
 - [x] K14 The five weakest scenes are rebuilt around one event each: a painted man gives him his hand, the river stands up, he pushes the taxi, five women draw one line around him, every chilli heap answers one sneeze.
 - [x] K15 Five weak photographs replaced: prayer flags in the snow, green folds of a valley, both decks of a root bridge, a potter, painted riders on rock.
+- [x] K19 Round 9, the truth of the trip. Fixed:
+  - a permit form asks for a local contact, and neither the guide nor the list said so: the bed there is booked first now (serious)
+  - the one office that closes today stands before everything that can wait, in the guide and in the app
+  - several things late at once stand by their hour, with a test
+  - the verdict names every night whose berth is not safe yet
+  - two seat figures without a public source are gone, opening hours on a holiday are not called checked any more
+- [ ] K20 Round 9, the world: five scenes and five photographs are being replaced
 - [x] K18 Round 9, the tired traveller. Fixed, with tests:
   - a flight taken a day later had no way to the airport, so the alarm rang too late for it (serious)
   - "book it now" for a ride that no way out of the trouble reaches (serious)

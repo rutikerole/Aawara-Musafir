@@ -158,9 +158,9 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       rank,
     })
   }
-  // Same hour: in the order they were written, which is the order to do them in.
+  // Several late at once: by the hour they were meant for. Same hour: in the order they were written.
   return out
     .map((d, i) => [d, i] as const)
-    .sort(([a, i], [b, j]) => a.rank - b.rank || i - j)
+    .sort(([a, i], [b, j]) => a.rank - b.rank || (a.due ?? 0) - (b.due ?? 0) || i - j)
     .map(([{ rank: _, ...d }]) => d)
 }
