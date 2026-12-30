@@ -243,6 +243,9 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
   - old arrival times go when a ride is late; nothing speaks of a train that has left
   - map and headline agree: on the platform before a train, in bed after the last arrival
   - to-dos of a state that was dropped go with it
+- [x] K22 Round 10, the tired traveller. Fixed: a new ride taken after "I am on it" no longer counts as done; the last flight of the evening is offered after a missed one; a night train caught from a waiting room has its alarm; ill on board says where to get down; "current booking" instead of Tatkal in the last hours; a tight change is called tight; tonight on the far map, and the walker always inside "Today"
+- [ ] K23 Round 10, the world: Nagaland, Kerala, Meghalaya, Jharkhand, the ending, a direct link on a slow line; weak photographs
+- [ ] K24 Round 10, the truth of the trip (critic c still reading)
 
 **Only the traveller**
 

@@ -2,7 +2,20 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { INDIA, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
 import { istDate, istTime, istToMs, prettyDate } from '../core/clock'
-import { arrival, departure, focusAt, landing, legsOn, lostTrack, nightAt, nightDate, optionOf, sits } from '../core/planner'
+import {
+  arrival,
+  departure,
+  focusAt,
+  goalOf,
+  isBerth,
+  landing,
+  legsOn,
+  lostTrack,
+  nightAt,
+  nightDate,
+  optionOf,
+  sits,
+} from '../core/planner'
 import type { StateCode, TripDay } from '../core/types'
 import { toast } from '../ui/kit'
 import { link } from '../ui/router'
@@ -709,7 +722,11 @@ export function MapView() {
   const frame = (list: Dot[], part?: number, most?: number, least?: number): View => frameOf(pane(), list, part, most, least)
   /** The whole of one day in one look: where he is, what is in it, where he sleeps. */
   const whole = (s: Stop): View => {
-    const day = [s, ...(from && s.here ? [dot(from)] : []), ...spots.filter((p) => p.date === s.date)]
+    // On board he is somewhere between two towns. A picture of the day without him in it is of no use.
+    const r = s.here && !ahead ? scene.riding : undefined
+    const [a, b] = r ? [dot(r.from), dot(r.to)] : []
+    const him = r && a && b ? [{ x: a.x + (b.x - a.x) * r.part, y: a.y + (b.y - a.y) * r.part }] : []
+    const day = [s, ...him, ...(from && s.here ? [dot(from)] : []), ...spots.filter((p) => p.date === s.date)]
     const v = frame(day, 0.62, 260, 2.4)
     // So far out that he sees whole states: then the next town belongs in it too.
     const next = stops[stops.indexOf(s) + 1]
@@ -853,6 +870,13 @@ export function MapView() {
   useEffect(() => {
     if (chosen !== undefined) card.current?.scrollTo(0, 0)
   }, [chosen])
+  const { stuck } = t.focus
+  const tonight =
+    night?.kind === 'ride'
+      ? `on the ${night.m.option?.mode === 'bus' ? 'bus' : night.m.option?.mode === 'flight' ? 'plane' : 'train'} to ${shortName(goalOf(night.m))}`
+      : night?.kind === 'bed'
+        ? shortName(night.day && !isBerth(night.day) ? night.day.base : night.spot.name)
+        : ''
   const sel = pick?.type === 'stop' ? pick.stop : pick?.type === 'spot' ? pick.spot : null
   const farOff = sel && me ? kmBetween(me.at, sel.at) : null
   const street = ground.town && from && mine ? streetAt(ground.town, from) : undefined
@@ -913,6 +937,7 @@ export function MapView() {
               {scene.next && `. ${scene.next}`}
             </small>
           )}
+          {t.phase === 'during' && !ahead && !stuck && tonight && <small className="tonight">Tonight: {tonight}</small>}
         </p>
       )}
       <div className="map-dock" ref={dock}>

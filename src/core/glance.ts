@@ -449,7 +449,7 @@ export function glance(t: {
       small:
         b.status === 'waitlisted'
           ? `Waitlisted. ${goes}`
-          : b.departs - now < 3 * HOUR
+          : b.departs - now < (b.option.mode === 'train' ? 4 : 3) * HOUR
             ? b.say
             : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)
               ? `${tatkal}, in ${duration(opens - now)}. ${opens - now < 14 * HOUR ? '' : goes}`.trim()

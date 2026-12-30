@@ -157,6 +157,7 @@ export interface Spot {
 }
 /** Where he stands when this way of travelling is over. */
 export const landing = (leg: Leg, o: LegOption): Spot => (o.onward ? (o.onward.to ?? leg.primary.to) : o.to)
+export const goalOf = (m: Moment) => (m.leg && m.option ? landing(m.leg, m.option).name : (m.leg?.to ?? ''))
 /** More than this is another town. Stations, stands and airports of one city lie closer. */
 const FAR_KM = 40
 /** Two places that cannot be the same town. If either is unknown, nobody can say so. */

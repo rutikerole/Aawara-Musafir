@@ -38,6 +38,8 @@ export interface BookingView {
 }
 
 const DAY = 86_400_000
+/** Before that Tatkal is still sold. After it only what is left over, as "current booking". */
+const CHART = 4 * 3600_000
 export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: number): BookingView[] {
   const out: BookingView[] = []
   for (const d of plan.days as PlanDay[]) {
@@ -71,6 +73,8 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
         [urgency, say] = ['done', status === 'booked' ? 'Booked' : 'No ticket needed']
       else if (departs < at) [urgency, say] = ['missed', 'This one has left']
       else if (status === 'waitlisted') [urgency, say] = ['now', 'Waitlisted. Line up plan B before the chart is made.']
+      else if (option.mode === 'train' && left < CHART && option.book.rule !== 'on-the-spot')
+        [urgency, say] = ['now', 'The chart is made by now. Look for "current booking" in IRCTC, or ask at the counter']
       else if (left < (option.mode === 'flight' ? 3 : 2) * 3600_000 && option.book.rule !== 'on-the-spot')
         [urgency, say] = [
           'now',

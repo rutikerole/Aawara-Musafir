@@ -1,16 +1,19 @@
 import { useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { secondKey } from '../core/glance'
 import {
   buildPlan,
   type Choice,
   choices,
+  goalOf,
   landing,
   leaves,
   legsInHand,
   type Moment,
   moments,
   notesOn,
+  offKey,
   optionName,
   plainName,
   repairs,
@@ -20,6 +23,8 @@ import {
   setDelay,
   setSecond,
   takeWay,
+  throughTo,
+  whereAt,
 } from '../core/planner'
 import { ticketOf } from '../core/tickets'
 import { Call, Sheet, Top, Trust, toast } from '../ui/kit'
@@ -27,6 +32,11 @@ import { go, link } from '../ui/router'
 import { setOps, tickAll, useChecks, useTrip } from './store'
 
 type Why = 'late' | 'rest' | 'ill'
+
+const forget = async (m: Moment, checks: ReadonlySet<string>) => {
+  const said = [m.key, offKey(m), secondKey(m)].map((k) => `do.${k}`).filter((k) => checks.has(k))
+  if (said.length) await tickAll(said, false)
+}
 
 /** Other ways to travel a leg, only those that still leave. Taking one changes the whole plan. */
 export function Ways({
@@ -67,6 +77,8 @@ export function Ways({
     const own = takeWay(t.ops, leg.id, w)
     const ops = w.mend && w.breaks?.leg ? takeWay(own, w.breaks.leg.id, w.mend) : own
     if (!(await setOps(ops))) return
+    // "I am on it" was said of the one that is gone. The new one has not been boarded yet, and needs its own second ticket.
+    await forget(m, checks)
     const line = moments(t.pack, buildPlan(t.pack, ops))
     const stuck = line.find((x) => x.cannot && x.start > t.now && x.start < t.now + 3 * 86_400_000)
     toast(
@@ -180,6 +192,7 @@ export function Ways({
 /** He is in the town where he changes, and the second train is gone. Only what leaves from there, or what he types in. */
 export function Second({ m, onTaken }: { m: Moment; onTaken?: () => void }) {
   const t = useTrip()
+  const checks = useChecks()
   const c = m.change
   if (!m.leg || !m.option || !c) return null
   const leg = m.leg
@@ -188,6 +201,8 @@ export function Second({ m, onTaken }: { m: Moment; onTaken?: () => void }) {
   const take = async (on: SecondLeg) => {
     const ops = setSecond(t.ops, t.plan, leg.id, on)
     if (!(await setOps(ops))) return
+    // The ticket he had was for the one that is gone.
+    if (checks.has(`do.${secondKey(m)}`)) await tickAll([`do.${secondKey(m)}`], false)
     const stuck = moments(t.pack, buildPlan(t.pack, ops)).find((x) => x.cannot && x.start > t.now && x.start < t.now + 3 * 86_400_000)
     toast(
       stuck?.leg
@@ -274,7 +289,12 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
     const next = me && line.find((x) => x.leg && x.start > m.start && x.leg.id !== m.leg?.id)
     if (next?.cannot?.why === 'dark') toast(`Too late in the day to start for ${next.leg?.to}. Here is what to do.`)
     else if (next?.cannot) toast('Then the next one is gone. Here is what still goes.')
-    else if (next && me) toast(`Still fine. You have ${duration(next.start - me.end)} before the next one leaves.`)
+    else if (next && me)
+      toast(
+        next.start - me.end < 45 * 60_000
+          ? `Tight. Only ${duration(next.start - me.end)} before the next one leaves. Look at the other ways too.`
+          : `Still fine. You have ${duration(next.start - me.end)} before the next one leaves.`,
+      )
     else toast('Changed.')
     onClose()
   }
@@ -405,6 +425,10 @@ export function Fix() {
   const why = (['late', 'rest', 'ill'].includes(q.get('why') ?? '') ? q.get('why') : 'late') as Why
   const missed = t.pack.legs.find((l) => l.id === q.get('leg'))
   const [days, setDays] = useState(1)
+  const checks = useChecks()
+  const { riding } = whereAt(t.line, t.now, t.done)
+  const last = riding && throughTo(riding)
+  const off = riding?.change && riding.change.at > t.now ? riding.change : null
   const [more, setMore] = useState(false)
   // Worked out once per question, so the list does not reshuffle while he reads it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not reorder the choices
@@ -426,7 +450,21 @@ export function Fix() {
         <section className="block">
           <h3>First you, then the plan</h3>
           <ol className="steps">
-            <li>Sit or lie down. Keep this room or take one now: you do not travel today.</li>
+            {riding && last ? (
+              <>
+                <li>
+                  Stay where you are and lie down. You get down at {off ? off.spot.name : goalOf(last)}, about{' '}
+                  {istTime(off ? off.at : last.end)}. Take a room near it, and no other ride today.
+                </li>
+                {riding.option?.mode === 'train' && (
+                  <li>
+                    Tell the ticket examiner. For a doctor on the train call <a href="tel:139">139</a> and press 1.
+                  </li>
+                )}
+              </>
+            ) : (
+              <li>Sit or lie down. Keep this room or take one now: you do not travel today.</li>
+            )}
             <li>Drink a little every few minutes. Water with ORS, if you have it.</li>
             <li>Send one message to your person at home.</li>
           </ol>
@@ -502,6 +540,8 @@ export function Fix() {
             className={i === 0 ? 'btn wide main' : 'btn wide'}
             onClick={async () => {
               if (!(await setOps(r.ops))) return
+              const gone = missed && t.line.find((m) => m.leg?.id === missed.id)
+              if (gone) await forget(gone, checks)
               // Ill, he stays in bed. The sights and the packed lunch of today are off.
               const rides = moments(t.pack, r.plan)
               if (why === 'ill' && !rides.some((m) => m.leg && !m.cannot && m.end > t.now && istDate(m.start) === t.today))

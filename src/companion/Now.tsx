@@ -21,9 +21,9 @@ import {
   apart,
   byWhen,
   caughtUp,
+  goalOf,
   inBy,
   isBerth,
-  landing,
   lostTrack,
   type Moment,
   type Night,
@@ -191,7 +191,6 @@ function TicketStrip({ legId }: { legId?: string }) {
 }
 
 /** Where this journey ends for him, which is not always where the plan's own train goes. */
-const goalOf = (m: Moment) => (m.leg && m.option ? landing(m.leg, m.option).name : (m.leg?.to ?? ''))
 /** Nobody publishes this time. He looks it up once, and from then on the plan counts with it. */
 /** The timetable is one thing, the last weeks are another. Once he has told me how late it is, that counts. */
 const lately = (m: Moment) => {
@@ -325,9 +324,9 @@ function Departure({ m }: { m: Moment }) {
           <b>{istTime(m.start)}</b>
         </div>
         <div>
-          <small>Arrives</small>
+          <small>{m.change && m.change.at > now ? `In ${goalOf(throughTo(m))}` : 'Arrives'}</small>
           <b>
-            {o.arr || m.delay ? istTime(throughTo(m).end) : '?'}
+            {o.arr || m.delay || (o.dep && o.durationMin) ? istTime(throughTo(m).end) : '?'}
             {istDate(throughTo(m).end) !== istDate(m.start) ? <sup>+1</sup> : null}
           </b>
           {lately(throughTo(m)) && <small>Lately {throughTo(m).option?.lately}</small>}
@@ -702,7 +701,7 @@ export function Now() {
   // A train is not "nothing until 06:10": he has to stand there before.
   const until = next ? (byWhen(t.line, next) ?? next.start) : 0
   // What comes tomorrow is not something to do now.
-  const rest = !current && next && !next.guess && istDate(until) !== t.today && until - t.now > 8 * 3600_000
+  const rest = !current && next && !next.guess && istDate(until - 4 * 3600_000) !== t.today && until - t.now > 8 * 3600_000
   // Nothing for hours: he is free, and that is the news. What comes then stands below it.
   const free = !current && !rest && next && !next.guess && next.start - t.now > 2.5 * 3600_000
   const main = current ?? (rest || free ? undefined : next)
@@ -759,7 +758,9 @@ export function Now() {
   const hour = Number(istTime(t.now).slice(0, 2))
   const late = hour >= 22 || hour < 5
   const [title, more] = split(headline(main, getUp(t.line, t.now, t.done), g.wake))
-  const ring = ringsAt(t.line, t.now, t.done)
+  // In the evening the Sleep row says it, but not when he sleeps on board: then the ride before that sleep needs its own alarm.
+  const nap = !current && night?.kind === 'ride' && night.m.start > t.now && (hour >= 20 || hour < 3) ? (byWhen(t.line, night.m) ?? 0) : 0
+  const ring = ringsAt(t.line, t.now, t.done) ?? (nap - t.now > 1.5 * 3600_000 ? nap - 45 * 60_000 : null)
   const alarm = ring !== null && !lost && !asked && !`${title} ${more} ${g.sleep.small}`.includes(istTime(ring)) ? istTime(ring) : ''
   // He is there, the next ride is gone, and another one leaves soon. Then the bag can wait.
   const left0 = stuck?.leg && stuck.cannot && stuck.cannot.arrives <= t.now && !moving ? stuck : undefined

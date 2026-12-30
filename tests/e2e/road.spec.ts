@@ -620,6 +620,29 @@ test('a flight nobody has a time for: it asks, never invents, and then counts wi
   await expect(page.locator('h1')).toContainText('On the way to Town 9')
 })
 
+test('he said he was on it, and then it left without him: the new one is still ahead', async ({ page }) => {
+  await open(page, '2027-01-13T14:10')
+  const on = page.getByRole('button', { name: /^I am on it/ })
+  if (await on.count()) await on.click()
+  await missed(page, 'Slow train by Halfway')
+  await clockTo(page, '2027-01-13T17:00')
+  await expect(page.locator('h1')).toContainText('On the way to Halfway')
+  await expect(page.locator('main')).not.toContainText('That was the last thing today')
+})
+
+test('ill on board: it says where to get down, not to keep a room', async ({ page }) => {
+  await open(page, '2027-01-13T14:10')
+  await missed(page, 'Slow train by Halfway')
+  await clockTo(page, '2027-01-13T17:00')
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page
+    .getByRole('button', { name: /I am ill/ })
+    .or(page.getByRole('link', { name: /I am ill/ }))
+    .click()
+  await expect(page.locator('main')).toContainText('You get down at Halfway')
+  await expect(page.locator('main')).not.toContainText('Keep this room')
+})
+
 test('a rescue with a change: it says where to get off, and finds a bed there and not at the end', async ({ page }) => {
   await open(page, '2027-01-13T14:10')
   await missed(page, 'Slow train by Halfway')

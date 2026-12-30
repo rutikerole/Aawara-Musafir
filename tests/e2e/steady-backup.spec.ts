@@ -96,8 +96,10 @@ test('the tab dies while a backup is coming in: the words are there, he is told,
   await open(p, '2027-01-05T21:00')
   await p.goto('/keep')
   await p.getByLabel('Bring a backup back').setInputFiles(file)
+  // As slow as a cheap phone, or this machine is done with all forty before anybody can close the tab.
+  await (await other.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: 12 })
   await p.getByRole('button', { name: 'Bring it back' }).click()
-  await expect.poll(() => files(p)).toBeGreaterThan(0)
+  await expect.poll(() => files(p), { intervals: [10] }).toBeGreaterThan(0)
   await p.close()
   const q = await other.newPage()
   await q.goto('/keep')

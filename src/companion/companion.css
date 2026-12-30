@@ -2134,3 +2134,10 @@ input.title:not([type="checkbox"]) {
 .map-card:has(.map-print) > p {
   padding-right: 104px;
 }
+
+/* On the smallest phone that line would lie on Kashmir. */
+@media (max-height: 700px) {
+  .map-count .tonight {
+    display: none;
+  }
+}
