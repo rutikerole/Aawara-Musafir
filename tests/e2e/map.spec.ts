@@ -94,6 +94,8 @@ test('from far away the map names where the next ride ends, and where the bed of
     if (await country.count()) await country.click()
     await expect.poll(() => scale(page)).toBeLessThan(1)
     await expect.poll(names, time).toContain(next)
+    // A mark for several days never lies on the number of another one.
+    await expect(page.locator('canvas').first(), time).toHaveAttribute('data-hidden', '')
   }
 })
 

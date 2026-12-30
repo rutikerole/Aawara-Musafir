@@ -485,8 +485,8 @@ export function MapView() {
         const [x, y] = S(...(seat as At))
         if (x > 0 && y > 0 && x < W && y < H) walker(g, x, y, ink.night ? '#fdf0d0' : ink.key, ink.mark)
       }
-    } else
-      c.dataset.names = far(g, {
+    } else {
+      const drawn = far(g, {
         v,
         W,
         H,
@@ -511,6 +511,9 @@ export function MapView() {
         scale: free().scale,
         boxes: free().boxes,
       })
+      c.dataset.names = drawn.names
+      c.dataset.hidden = drawn.hidden
+    }
 
     // Scale: the only honest way to say near or far. In a town it also speaks of minutes.
     const lat = scene.start?.at[0] ?? 22
@@ -1419,7 +1422,7 @@ function far(
     scale: At
     boxes: Box[]
   },
-): string {
+): { names: string; hidden: string } {
   const { v, W, H, S, ink, stops, spots, seat, here, me } = o
   const { night, key, blank, mark, fg } = ink
   // The count in the corner is there first.
@@ -1430,11 +1433,9 @@ function far(
     // No name under a button.
     ...o.boxes,
   ]
-  const free = (x: number, y: number, w: number, h: number) => {
-    if (taken.some(([a, b, c2, d]) => x < a + c2 && x + w > a && y < b + d && y + h > b)) return false
-    taken.push([x, y, w, h])
-    return true
-  }
+  const open = (x: number, y: number, w: number, h: number) =>
+    !taken.some(([a, b, c2, d]) => x < a + c2 && x + w > a && y < b + d && y + h > b)
+  const free = (x: number, y: number, w: number, h: number) => open(x, y, w, h) && taken.push([x, y, w, h]) > 0
   const said: [string, number, number][] = []
   const word = (
     s: string,
@@ -1484,6 +1485,8 @@ function far(
   if (w0) taken.push([w0[0] - 16, w0[1] - 46, 36, 54])
   const order = [...stops].sort((a, b) => Number(b.here) - Number(a.here))
   const piled = heaps(stops, v.k)
+  /** Marks that lie on a single day after all: for the tests. */
+  const hidden: string[] = []
   for (const h of piled) {
     let [x, y] = S(h.reduce((n, s) => n + s.x, 0) / h.length, h.reduce((n, s) => n + s.y, 0) / h.length)
     const [a, b] = [h[0]?.day ?? 0, h.at(-1)?.day ?? 0]
@@ -1510,7 +1513,8 @@ function far(
     ].filter(([a, b]) => {
       const left = x + (a as number) - w / 2
       const off = x > 0 && x < W && (left < 4 || left + w > W - 4)
-      return !off && free(left, y + (b as number) - 13, w, 26)
+      // Only a look. Whoever takes every place he tries has none left to choose from.
+      return !off && open(left, y + (b as number) - 13, w, 26)
     })
     const single = stops.filter((s) => !piled.some((q) => q.includes(s))).map((s) => S(s.x, s.y))
     const hides = ([a, b]: number[]) =>
@@ -1519,6 +1523,8 @@ function far(
     if (spot) {
       x += spot[0] as number
       y += spot[1] as number
+      taken.push([x - w / 2, y - 13, w, 26])
+      if (hides([0, 0])) hidden.push(says)
     }
     g.beginPath()
     g.roundRect(x - w / 2, y - 13, w, 26, 13)
@@ -1686,5 +1692,5 @@ function far(
     g.stroke()
   }
   // For the tests: which towns have their name.
-  return said.map((q) => q[0]).join('|')
+  return { names: said.map((q) => q[0]).join('|'), hidden: hidden.join('|') }
 }
