@@ -43,10 +43,13 @@
       .b-call a { flex: 1; padding: 16px 0; background: #fff6df; color: #1a1020; font-weight: 700; text-decoration: none; border-radius: 3px }
       #boot.under > .b-go { display: none }
       @keyframes b-show { to { opacity: 1 } }
-      .b-print { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x) 50%; transform: translateX(var(--by, 0)) scale(var(--big, 1)) }
+      .b-print { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x) 50% }
       #boot:not(.lit) > .b-print { visibility: hidden }
       #boot.on.lit > .b-print { animation: b-lit 1s cubic-bezier(0.5, 0, 0.2, 1) both }
       @keyframes b-lit { from { clip-path: circle(0 at 50% 48%) } to { clip-path: circle(120vmax at 50% 48%) } }
+      /* The next one slides on to the pile. */
+      #boot.on.lit > .b-print.turn { animation: b-turn 0.38s cubic-bezier(0.2, 0.75, 0.25, 1) }
+      @keyframes b-turn { from { transform: translateX(var(--from)) rotate(3deg) } }
       .b-words { position: absolute; top: calc(80px + env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); right: 20px }
       .b-own { font: 800 clamp(3.6rem, min(21vw, 19vh), 9.5rem) / 1.26 system-ui, sans-serif; letter-spacing: -0.015em; margin: -0.12em 0 0; white-space: nowrap; color: var(--rim); -webkit-text-stroke: 0.09em transparent; paint-order: stroke fill; stroke-linejoin: round }
       .b-own.long { font-size: min(11vw, 9.5rem) }
@@ -62,9 +65,11 @@
       #boot.open { pointer-events: none; -webkit-mask: radial-gradient(circle at center, transparent var(--hole), #000 calc(var(--hole) + 4%)) 0 0 / 11px 11px; mask: radial-gradient(circle at center, transparent var(--hole), #000 calc(var(--hole) + 4%)) 0 0 / 11px 11px; animation: b-open 0.8s ease-in forwards }
       #boot.open > * { animation: none }
       @keyframes b-open { to { --hole: 104% } }
+      /* On a short phone it stays below his boots. */
+      @media (max-height: 760px) and (orientation: portrait) { .b-wait { bottom: calc(80px + env(safe-area-inset-bottom)); padding: 4px 12px 5px 6px; font-size: 1rem; max-width: 17rem } .b-wait svg { height: 40px } }
       @media (min-width: 900px) { .b-words { left: 40px; top: 84px } .b-own { font-size: clamp(3.6rem, 14vh, 9rem) } .b-wait { right: 40px; bottom: 112px } }
       @media (max-height: 500px) and (orientation: landscape) { .b-words { top: 74px; display: flex; align-items: flex-start; gap: 18px } .b-wait { bottom: 14px } }
-      @media (prefers-reduced-motion: reduce) { .b-wait svg, #boot.on > svg .b-fire, #boot.on.lit > .b-print, #boot.lit > svg { animation: none } }
+      @media (prefers-reduced-motion: reduce) { .b-wait svg, #boot.on > svg .b-fire, #boot.on.lit > .b-print, #boot.on.lit > .b-print.turn, #boot.lit > svg { animation: none } }
       noscript p { position: relative; z-index: 30 }
     </style>
   </head>

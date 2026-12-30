@@ -31,12 +31,12 @@ const work = async (list, wide) => {
     const raw = await page.screenshot({ type: 'png' })
     if (wide) {
       await sharp(raw).webp({ quality: 64, effort: 6, smartSubsample: true }).toFile(`public/prints/${c}-w.webp`)
-      await sharp(raw).resize(528, 240).webp({ quality: 70, effort: 6 }).toFile(`public/prints/${c}-ws.webp`)
+      await sharp(raw).resize(800, 364).webp({ quality: 46, effort: 6, smartSubsample: true }).toFile(`public/prints/${c}-ws.webp`)
       continue
     }
     stands[c] = Math.round(x)
     await sharp(raw).resize(900, 1200).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(`public/prints/${c}.webp`)
-    await sharp(raw).resize(300, 400).webp({ quality: 74, effort: 6 }).toFile(`public/prints/${c}-s.webp`)
+    await sharp(raw).resize(480, 640).webp({ quality: 46, effort: 6, smartSubsample: true }).toFile(`public/prints/${c}-s.webp`)
   }
   await b.close()
 }

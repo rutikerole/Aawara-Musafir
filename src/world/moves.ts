@@ -35,15 +35,26 @@ export const chosenStill = () => {
 
 /** The first paint lies over everything until something better is really there. */
 const boot = () => document.getElementById('boot')
-const early = () => (window as { __boot?: { show: () => void; hide: () => void; moved: boolean } }).__boot
+const early = () =>
+  (window as { __boot?: { show: () => void; hide: () => void; moved: boolean; at: () => number; go: (n: number) => void } }).__boot
+/** The walk has taken over: whatever still fades out on top has no say any more. */
+let over = false
 export const flatPrint = {
   /** True when the line was slow and the flat print of the place is on the screen already. */
   get shown() {
-    return Boolean(boot()?.classList.contains('on'))
+    return !over && Boolean(boot()?.classList.contains('on'))
   },
   /** True when somebody has turned the prints already, while the walk was still on its way. */
   get moved() {
     return Boolean(this.shown && early()?.moved)
+  },
+  /** Which state's print lies on top, while one does. */
+  get at() {
+    return this.shown ? (early()?.at() ?? 0) : -1
+  },
+  /** Lays another state's print on top. */
+  go(n: number) {
+    early()?.go(n)
   },
   /** The match takes over: a quick line never shows the flat print. */
   under() {
@@ -53,6 +64,11 @@ export const flatPrint = {
   show() {
     boot()?.classList.remove('under')
     early()?.show()
+  },
+  /** The walk is under it now, and the page belongs to him. */
+  still() {
+    over = true
+    early()?.hide()
   },
   open() {
     boot()?.classList.add('open')

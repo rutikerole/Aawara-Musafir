@@ -20,6 +20,9 @@
 .thin .cap {
   clip-path: inset(50%);
 }
+.thin .world-foot .pill {
+  padding: 0 12px;
+}
 .world-canvas {
   position: fixed;
   inset: 0;
@@ -224,6 +227,19 @@
   color: #1f1230;
   padding: 8px 14px 9px;
   animation: nudge 2.4s 2s ease-in-out infinite;
+}
+.hint > span {
+  display: block;
+}
+/* On a short phone there is room for one line between his boots and the buttons. */
+@media (max-height: 760px) and (orientation: portrait) {
+  .world:not(.prints) .hint {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    padding: 5px 12px 6px;
+  }
+  .world:not(.prints) .hint > span {
+    display: none;
+  }
 }
 @keyframes nudge {
   0%,

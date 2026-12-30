@@ -1,3 +1,4 @@
+import type { BrowserContext, Page } from '@playwright/test'
 import { expect, test } from './kit'
 
 test('the match lights by itself and he walks', async ({ page }) => {
@@ -599,6 +600,101 @@ for (const [w, h] of [
       expect(got.pictures).toBeGreaterThan(40)
       expect(got.wrong).toEqual([])
       for (const [q, at] of Object.entries(got.places)) expect(at, q).toHaveLength(1)
+    })
+  })
+}
+
+const thinLine = async (page: Page, context: BrowserContext) => {
+  const line = await context.newCDPSession(page)
+  await line.send('Network.enable')
+  await line.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 300,
+    downloadThroughput: 50_000,
+    uploadThroughput: 50_000,
+  })
+  return line
+}
+/** How far two things on the screen lie over each other from top to bottom, in pixels. */
+const under = (top: { bottom: number }, low: { y: number }) => top.bottom - low.y
+
+test('on a slow line one swipe turns one print, whole and with him in it, and the word about scrolling never comes back', async ({
+  page,
+  context,
+}) => {
+  const line = await thinLine(page, context)
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('#boot.on.lit')).toHaveCount(1, { timeout: 10_000 })
+  const swipe = async (by: number) => {
+    // A finger that flicks: the page rolls on after it, and still only one print is turned.
+    await line.send('Input.synthesizeScrollGesture', { x: 190, y: 420, yDistance: by, speed: 2400 })
+    await page.waitForTimeout(500)
+  }
+  const top = () =>
+    page.evaluate(() => {
+      const el = document.querySelector<HTMLImageElement>('#boot > .b-print:last-of-type') as HTMLImageElement
+      const r = el.getBoundingClientRect()
+      return { src: new URL(el.src).pathname.slice(8, 10), left: Math.round(r.left), right: Math.round(r.right - innerWidth) }
+    })
+  await expect.poll(top).toEqual({ src: 'RJ', left: 0, right: 0 })
+  await swipe(-300)
+  expect(await page.locator('.b-own').textContent()).toBe('ગુજરાત')
+  await expect.poll(top).toEqual({ src: 'GJ', left: 0, right: 0 })
+  await swipe(-300)
+  await expect(page.locator('.b-slip b')).toHaveText('Madhya Pradesh')
+  await swipe(300)
+  await expect(page.locator('.b-slip b')).toHaveText('Gujarat')
+  // The walk comes, in the place whose print lay on top.
+  await expect(page.locator('#boot')).toHaveCount(0, { timeout: 30_000 })
+  expect(await page.evaluate(() => Math.floor((window as never as { __world: { at: number } }).__world.at))).toBe(1)
+  await expect(page.locator('.hint')).toHaveCount(0)
+  // On to the first photograph: its caption and its maker are not covered by anything.
+  await page.evaluate(() => scrollTo(0, 1.58 * innerHeight * 4))
+  await expect(page.locator('.open-pic')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.hint')).toHaveCount(0)
+})
+
+test('the word about scrolling goes as soon as he moves on', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+  await expect(page.locator('.hint')).toBeVisible()
+  await page.mouse.wheel(0, 500)
+  await expect(page.locator('.hint')).toHaveCount(0)
+  await page.evaluate(() => scrollTo(0, 0.58 * innerHeight * 4))
+  await expect(page.locator('.open-pic')).toBeVisible()
+  await expect(page.locator('.hint')).toHaveCount(0)
+})
+
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test.describe(`the first screen of all on ${w} by ${h}`, () => {
+    test.use({ viewport: { width: w, height: h } })
+    test('shows him whole, from turban to boots', async ({ page }) => {
+      await page.goto('/')
+      await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+      const hint = page.locator('.hint')
+      await expect(hint).toBeVisible()
+      // He sets off by himself for a few seconds, and the slip nods now and then: looked at all the while.
+      for (let k = 0; k < 16; k++) {
+        const him = await page.evaluate(() => (window as never as { __world: { him: { top: number; bottom: number } } }).__world.him)
+        const slip = (await hint.boundingBox()) as { y: number }
+        const name = (await page.locator('.arrive .slip').boundingBox()) as { y: number; height: number }
+        expect(under(him, slip), 'the slip lies on his boots').toBeLessThanOrEqual(0)
+        expect(under({ bottom: name.y + name.height }, { y: him.top }), 'the name lies on his turban').toBeLessThanOrEqual(0)
+        await page.waitForTimeout(400)
+      }
+    })
+    test('shows him whole on the flat print of a slow line, too', async ({ page, context }) => {
+      await thinLine(page, context)
+      await page.goto('/', { waitUntil: 'commit' })
+      await expect(page.locator('#boot.on.lit')).toHaveCount(1, { timeout: 10_000 })
+      const slip = (await page.locator('.b-wait').boundingBox()) as { y: number }
+      // The print and the walk are the same picture, so the walk says where he stands in it.
+      await expect(page.locator('#boot')).toHaveCount(0, { timeout: 30_000 })
+      const him = await page.evaluate(() => (window as never as { __world: { him: { bottom: number } } }).__world.him)
+      expect(under(him, slip)).toBeLessThanOrEqual(0)
     })
   })
 }

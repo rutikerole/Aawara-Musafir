@@ -134,7 +134,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const [auto, setAuto] = useState(false)
   const walks = useRef(false)
   walks.current = auto
-  const [moved, setMoved] = useState(false)
+  const [moved, setMoved] = useState(() => flatPrint.moved)
+  /** Where the page is while he walks by himself. */
+  const road = useRef(0)
   /** The line is slow and his flat print holds the place. It turns under the thumb already, and the buttons work. */
   const [flat, setFlat] = useState(() => flatPrint.shown)
   const thin = flat && !struck
@@ -241,6 +243,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const jump = useCallback((n: number, u = 0.12) => {
     // Walking by himself he would pull the page straight back to where he was.
     setAuto(false)
+    if (flatPrint.shown) return flatPrint.go(n)
     window.scrollTo(0, (n + u) * innerHeight * SEG)
     eng.current?.to(n + u, true)
     eng.current?.printAgain()
@@ -304,23 +307,24 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     }
     let start = first ? first + 0.14 : 0.085
     let rest = -1
-    const here = () => window.scrollY / screens()
-    // Whoever turned the prints on a slow line keeps his place, before and after the walk has come.
-    if (flatPrint.moved) start = here()
+    // A flat print shows the best moment of its place, and one swipe turns one print. The walk begins where the pile lies open.
+    const here = () => {
+      const n = flatPrint.at
+      return n < 0 ? window.scrollY / screens() : n + bestOf(STROLL[n] as StateCode)
+    }
+    if (flatPrint.shown) start = here()
     let goes = 0.17
     lit.current = (printed) => {
       if (!e) return
       if (!printed) return e.printNow()
       // A few steps, not past the moment he came for.
       goes = 0.03
-      if (flatPrint.moved) start = here()
-      else {
-        // The flat print shows its best moment. The live one starts in the same one, fully inked.
-        const n = first ?? 0
-        start = n + bestOf(STROLL[n] as StateCode)
-        rest = start
-        window.scrollTo(0, start * screens())
-      }
+      // The flat print shows its best moment. The live one starts in the same one, fully inked.
+      start = here()
+      rest = start
+      flatPrint.still()
+      window.scrollTo(0, start * screens())
+      road.current = window.scrollY
       e.to(start, true)
       e.printAll()
     }
@@ -341,7 +345,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       }
       requestAnimationFrame(go)
     }
-    if (!flatPrint.moved) window.scrollTo(0, start * screens())
+    if (!flatPrint.shown) window.scrollTo(0, start * screens())
     const slow = () => setFlat(flatPrint.shown)
     window.addEventListener('aw-flat', slow)
     import('./World3D')
@@ -353,7 +357,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         clear(e)
         e.onFrame = onFrame
         window.__world = e
-        if (flatPrint.moved) start = here()
+        if (flatPrint.shown) start = here()
         await e.start(start, true)
         if (!left) setReady(true)
       })
@@ -361,10 +365,12 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     const scroll = () => {
       const y = here()
       e?.to(y)
-      if (!e) setI(Math.min(STROLL.length - 1, Math.floor(y)))
+      // Whoever has turned a print has understood, and needs no word about scrolling.
+      if (flatPrint.moved) setMoved(true)
+      if (!e || flatPrint.shown) setI(Math.min(STROLL.length - 1, Math.floor(y)))
       // Whoever goes back to the very top is told again what this is.
       if (y < 0.03) setMoved(false)
-      else if (Math.abs(y - start) > 0.05) setMoved(true)
+      else if (!flatPrint.shown && Math.abs(y - start) > 0.05) setMoved(true)
     }
     window.addEventListener('scroll', scroll, { passive: true })
     // Back means back to the state he was in before the jump, not away from here.
@@ -390,14 +396,14 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     if (!auto) return
     let id = 0
     let t0 = performance.now()
-    let y = window.scrollY
+    road.current = window.scrollY
     const step = (t: number) => {
       const dt = Math.min(0.05, (t - t0) / 1000)
       t0 = t
-      const at = Math.min(STROLL.length - 1, Math.floor(y / screens()))
-      y += dt * innerHeight * stroll(STROLL[at] as StateCode, y / screens() - at)
-      window.scrollTo(0, y)
-      if (y >= document.documentElement.scrollHeight - innerHeight - 2) setAuto(false)
+      const at = Math.min(STROLL.length - 1, Math.floor(road.current / screens()))
+      road.current += dt * innerHeight * stroll(STROLL[at] as StateCode, road.current / screens() - at)
+      window.scrollTo(0, road.current)
+      if (road.current >= document.documentElement.scrollHeight - innerHeight - 2) setAuto(false)
       else id = requestAnimationFrame(step)
     }
     id = requestAnimationFrame(step)
@@ -502,10 +508,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           )}
         </figcaption>
 
-        {!moved && (
+        {!moved && shot === -1 && (
           <p className="hint">
-            28 states. One person walking.
-            <br />
+            <span>28 states. One person walking.</span>
             <b>Scroll, and he walks.</b>
           </p>
         )}
@@ -555,7 +560,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           onEnd={() => {
             setBox(false)
             setAuto(false)
-            toEnd()
+            if (flatPrint.shown) jump(STROLL.length - 1)
+            else toEnd()
           }}
         />
       )}

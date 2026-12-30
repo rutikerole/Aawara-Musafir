@@ -74,12 +74,15 @@
   }
   const all = Object.keys(S)
   const wide = innerWidth > innerHeight
-  /** One state is four screens of road, as in the walk itself. */
-  const road = () => innerHeight * 4
+  /** Where the page is put for a state: one is four screens of road, as in the walk itself. */
+  const spot = (n) => (n + (n ? 0.14 : 0.085)) * innerHeight * 4
   let at = -1
   let asked = 0
   let on = false
+  /** Where the thumb took hold of this print, when it last moved, and whether this swipe has turned one already. */
   let own = 0
+  let last = 0
+  let turned = false
   const print = el('img', 'b-print')
   print.alt = ''
   print.fetchPriority = 'high'
@@ -93,21 +96,22 @@
   words.append(big, slip)
   const wait = el('p', 'b-wait')
   const slowly = el('span', '')
-  slowly.textContent = 'He is on his way. The line is slow. Scroll, and turn the prints.'
+  slowly.textContent = 'He is coming on a slow line. Scroll, and turn the prints.'
   wait.append(boot.querySelector('svg').cloneNode(true), slowly)
   const src = (small, n = at) => `/prints/${S[all[n]].slice(0, 2)}${wide ? (small ? '-ws' : '-w') : small ? '-s' : ''}.webp`
   const got = new Set()
   const ahead = (n) => {
     if (!on || !all[n] || got.has(n)) return
-    got.add(n)
-    new Image().src = src(true, n)
+    const i = new Image()
+    i.onload = () => got.add(n)
+    i.src = src(true, n)
   }
   print.onload = () => {
     // The print opens out of the flame, once.
     boot.classList.add('lit')
+    got.add(at)
     // The next one is fetched ahead, so that turning a page is not a page of darkness.
-    if (window.__boot.moved) ahead(at + 1)
-    else setTimeout(() => ahead(at + 1), 1200)
+    ahead(at + 1)
     // The small one came first. The sharp one takes its place without a blink, unless the walk itself needs the line more.
     if (!print.src.endsWith(src(true)) || performance.now() - asked > 600) return
     const next = new Image()
@@ -127,6 +131,7 @@
     big.style.setProperty('--rim', rim)
     big.classList.toggle('long', name.length > 9)
     eng.textContent = name === latin ? '' : latin
+    boot.style.setProperty('--x', `${S[all[n]].split('|')[2]}%`)
     if (on) {
       // Every state has its own match: dark, until its print is here.
       if (!got.has(n)) boot.classList.remove('lit')
@@ -134,17 +139,38 @@
       print.src = src(true)
     }
   }
-  /** Under the thumb the print moves along, and at the border the next one comes. */
-  const turn = () => {
-    const p = Math.max(0, Math.min(all.length - 0.001, scrollY / road()))
-    if (Math.abs(scrollY - own) > 24) window.__boot.moved = true
-    if (Math.floor(p) !== at) place(Math.floor(p))
-    const x = +S[all[at]].split('|')[2]
-    const u = window.__boot.moved ? p - at - (at === first ? own / road() - at : 0) : 0
-    boot.style.setProperty('--x', `${Math.max(0, Math.min(100, x + u * 45))}%`)
-    boot.style.setProperty('--by', `${(-u * 5).toFixed(2)}%`)
-    boot.style.setProperty('--big', 1 + Math.min(0.12, Math.abs(u) * 0.3))
+  /** Another print is laid on the pile, whole and with him in it. The one before stays under it until it lies there. */
+  const lay = (n) => {
+    if (n === at || !all[n]) return
+    const under = got.has(n) && got.has(at) ? print.cloneNode() : null
+    const back = n < at
+    if (under) print.before(under)
+    place(n)
+    print.classList.remove('turn')
+    boot.style.setProperty('--from', back ? '-104%' : '104%')
+    if (!under) return
+    void print.offsetWidth
+    print.classList.add('turn')
+    setTimeout(() => under.remove(), 420)
   }
+  /** One swipe turns one print, however hard it was. Whoever keeps rolling, or lets him walk, gets the next after most of a screen. */
+  const turn = () => {
+    const now = performance.now()
+    if (now - last > 160) {
+      own = before
+      turned = false
+    }
+    last = now
+    before = scrollY
+    const d = scrollY - own
+    if (Math.abs(d) > (turned ? innerHeight * 0.8 : 56)) {
+      window.__boot.moved = true
+      own = scrollY
+      turned = true
+      lay(Math.max(0, Math.min(all.length - 1, at + Math.sign(d))))
+    }
+  }
+  let before = 0
   const first = all.indexOf(slug)
   place(first)
   boot.append(print, words, wait)
@@ -158,10 +184,9 @@
     if (!scrollY) {
       history.scrollRestoration = 'manual'
       document.body.style.minHeight = `${all.length * 400 + 200}lvh`
-      scrollTo(0, (first + (first ? 0.14 : 0.085)) * road())
+      scrollTo(0, spot(first))
     }
-    own = scrollY
-    turn()
+    own = before = scrollY
     addEventListener('scroll', turn, { passive: true })
     dispatchEvent(new Event('aw-flat'))
   }
@@ -171,6 +196,15 @@
   window.__boot = {
     moved: false,
     show,
+    /** Which state's print lies on top, and another one asked for by name. */
+    at: () => at,
+    go: (n) => {
+      scrollTo(0, spot(n))
+      own = before = scrollY
+      last = performance.now()
+      turned = true
+      lay(n)
+    },
     hide: () => {
       clearTimeout(id)
       removeEventListener('scroll', turn)
