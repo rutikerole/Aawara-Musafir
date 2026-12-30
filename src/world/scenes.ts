@@ -3524,7 +3524,7 @@ export const SCENES: Record<StateCode, Scene> = {
     /** How far the light has come, in steps, counted from his lamp. */
     const reach = (p: number) => ease(0.32, 0.47, p) ** 1.4 * 76
     const lit = (x: number, z: number, p: number) => clamp01((reach(p) - Math.hypot(x - AFLOAT[0], (z - AFLOAT[2]) * 0.8)) / 3.5)
-    c.glow(...AFLOAT, (p) => 6 + ease(0.31, 0.47, p) * 34)
+    c.glow(...AFLOAT, (p) => 6 + ease(0.3, 0.42, p) * 34)
 
     k.box(land, 0, -1.1, -15, 130, 0.62, 4)
     const ROWS = 9
