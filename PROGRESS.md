@@ -291,6 +291,16 @@ Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. T
 
 **Round 5 (30 December, new critics who saw no earlier score).** Tired traveller: as planned 9, after a breakdown 6.5, overall 7.5; map far 8, close 8.5; reliability 9.5; first ten seconds of `/go` 8.5; speed 8.5. All its faults are C1 to C11 above. World: first ten seconds 8.5, originality 9.5, 3D and motion 8.5, photography 9, speed 9. Truth: trip data 8, honesty 7, START-HERE 7, humanly possible 6. All answered.
 
+**Round 13 (30 December, evening, three new critics who saw no earlier score).** World: first ten seconds 8.5, originality 9, 3D and motion 8.5, photography 8.5, speed 9. Tired traveller: as planned 8.5, after a breakdown 7.5, overall 8; map far 8.5, close 9; reliability 8.5; first ten seconds of `/go` 8.5; speed 9. Truth: trip data 8.5, honesty 8.5, START-HERE 6.5, humanly possible 6. Answered in K36 to K41.
+
+**Round 11.** World 9, 9, 9, 8.5, 9. Tired traveller 9 / 7.5 / 8, map 8 / 9, reliability 9.5, first ten 9, speed 9.5. Truth 9, 9, 7.5, 7.
+
+**Round 10.** World 9, 9.5, 8.8, 8.8, 9.2. Tired traveller 9 / 7 / 8, map 8.5 / 9, 9, 9, 9. Truth 8.5, 8.5, 7, 7.
+
+**Round 9.** World 9, 9.5, 8.5, 8.5, 9. Tired traveller 8.5 / 7 / 7.5, map 8.5 / 9, 9.5, 8.5, 9.5. Truth 9, 8, 7, 7.
+
+**Round 12.** World 8.5, 9, 8.5, 9, 9 (first ten seconds, originality, 3D and motion, photography, speed). Tired traveller 8.5 / 8 / 8.3, map 7.5 / 9, reliability 8.5, first ten 9, speed 9. Truth: trip data 8.5, honesty 8, START-HERE 8, humanly possible 6.5.
+
 **Round 7 (30 December, three new critics who saw no earlier score).** World: first ten seconds 8.5, originality 9, 3D and motion 8, photography 8.5, speed 9. Tired traveller: as planned 9, after a breakdown 7.5, overall 8.2; map far 8.3, close 9; reliability 9.2; first ten seconds of `/go` 8.8; speed 9. Truth: trip data 9, honesty 8.5, START-HERE 7.5, humanly possible 6.5.
 
 **Round 8 (30 December, three new critics who saw no earlier score).** World: first ten seconds 8.5, originality 9, 3D and motion 8.5, photography 9, speed 8.5. Tired traveller: as planned 8.5, after a breakdown 7.5, overall 8; map far 8.5, close 9; reliability 9; first ten seconds of `/go` 8; speed 9. Truth: trip data 9, honesty 8.5, START-HERE 8.5, humanly possible 7.

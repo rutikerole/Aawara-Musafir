@@ -80,3 +80,6 @@ Read this before every round of work.
 - **What a builder runs is not the whole suite.** A helper reported green after 51 of 168 browser tests. The three that failed were in the file it had not run.
 - **"It was cancelled" is not "I missed it".** Whoever missed a flight stands at the airport. Whoever hears of it in the city never goes there, and every step towards it must go.
 - **Midnight cuts a night in two.** "Is there a ride today" said no at 21:45, and the train left at 00:05. Ask for the next hours, not for the date.
+- **One fact, one tap.** "Done" in the list and "booked" on the ticket were two records of the same thing. He told the app once, and it asked him again the next day, with "Buy it now".
+- **A list of duties has to fit into the hours that are left.** Every step of the guide was right, and together they needed a morning of nine hours. Lay the list on a clock before calling it a guide.
+- **What disappears needs a word.** A flight that could no longer be caught simply was not in the list. He saw it on the board of the airport and trusted the app less.
