@@ -31,6 +31,10 @@ export interface Shot {
   pulls?: [number, number]
   /** He beats a drum: from and to on the scroll. The drum throws him up a little further every time. */
   drums?: [number, number]
+  /** He sits among oarsmen and rows: from and to on the scroll. */
+  rows?: [number, number]
+  /** Every paddle goes up in the air, his too: from and to on the scroll. */
+  wins?: [number, number]
   /** The way down again, behind the photographs. */
   down?: [number, number]
   /** His pace after the photographs, like `road`. */
@@ -195,7 +199,34 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.83, 0, 0],
     ],
   },
-  KL: { at: -0.4, far: 0.86, up: 1.5, aim: 4.2, move: { up: -0.8, turn: 14 } },
+  KL: {
+    // The name is gone before the long boat is beside him.
+    words: [0.02, 0.17],
+    best: 0.4,
+    disc: 0,
+    at: -0.3,
+    far: 1.1,
+    up: 3.4,
+    aim: 3.6,
+    road: [
+      [0.12, 0.2],
+      [0.24, 0.3],
+      [0.47, 0.66],
+    ],
+    exit: [
+      [0.9, 0.74],
+      [0.95, 0.94],
+    ],
+    rows: [0.215, 0.95],
+    wins: [0.45, 0.62],
+    way: [
+      [0.27, 0, 0],
+      [0.3, 0.78, -1.3],
+      [0.93, 0.78, -1.3],
+      [0.97, 0, 0],
+    ],
+    thumb: [0.2, 0.36, { at: 0.24, far: 0.12 }],
+  },
   TN: {
     // The name is gone before the camera goes up to where the gods sit.
     words: [0.03, 0.19],
@@ -470,6 +501,8 @@ export function walkAt(c: StateCode, u: number): number {
   const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
   return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0)
 }
+/** One stroke for every paddle on the water, 0..1. The first half is the reach through the air, the second the pull. */
+export const rowOf = (t: number, u: number) => (((t * 0.8 + u * 30) % 1) + 1) % 1
 /**
  * One beat for everyone who hears the same drum: how high they are, 0..1, and how high the stick is, 0..1.
  * It goes on by itself, and a thumb that scrolls makes it quicker.

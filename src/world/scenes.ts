@@ -24,7 +24,7 @@ import {
   tree,
   tufts,
 } from './props'
-import { beatOf, SHOTS, walkAt, wayAt } from './shots'
+import { beatOf, rowOf, SHOTS, walkAt, wayAt } from './shots'
 
 export interface Mover {
   /** t: seconds. p: how far he is through this place, 0..1, so a thing can wait for him. */
@@ -2162,92 +2162,281 @@ export const SCENES: Record<StateCode, Scene> = {
   },
   // Backwaters. He goes by canoe.
   KL(k, c) {
-    c.ground(-0.2, deep)
+    // A snake boat, thirty metres of it, comes up from behind with one seat empty. After that he rows like the rest.
+    c.ground(-0.2, sky)
     c.ride()
-    k.box(land, 0, -0.3, -15.5, 64.02, 0.75, 5)
+    const wx = (p: number) => (walkAt('KL', p) - 0.5) * 64
+    const SEAT = 1
+    const Z = -1.7
+    const own = (p: number) => wx(p) - SEAT - (1 - ease(0.07, 0.2, p)) * 27
+    const cheer = (p: number) => ease(0.45, 0.475, p) * (1 - ease(0.6, 0.66, p))
+    // The far bank: one light line under the palms, so that everything on the water is seen.
+    k.bright().box(land, 0, -0.3, -16, 64.02, 1.1, 5).box(paper, 0, -0.3, -13.3, 64.02, 0.5, 0.8).bright(false)
     c.inst(
       (q) => palm(q, 0, 0, 0, 7.6, 0.8, land),
-      [
-        ...Array.from({ length: 13 }, (_, i): [number, number, number, number, number] => [
-          -30 + i * 5 + c.rnd() * 2,
-          0.4,
-          -14 - c.rnd() * 2.6,
-          i % 3 ? 0.2 : 2.9,
-          0.85 + c.rnd() * 0.4,
-        ]),
-      ],
+      Array.from({ length: 13 }, (_, i): [number, number, number, number, number] => [
+        -30 + i * 5 + c.rnd() * 2,
+        0.7,
+        -15 - c.rnd() * 2.4,
+        i % 3 ? 0.2 : 2.9,
+        0.85 + c.rnd() * 0.4,
+      ]),
     )
-    c.move(
-      (q) => {
-        q.place(0, 0, 0, 0, 1.15).cut(
-          key,
-          0,
-          0,
-          0,
-          [
-            [-6.4, 1.6],
-            [-5, 0.1],
-            [5, 0.1],
-            [6.6, 1.9],
-            [5, 0.75],
-            [-5, 0.7],
-          ],
-          2.2,
-        )
-        q.cut(
-          hot,
-          0,
-          0.7,
-          0,
-          [
-            [-4.6, 0],
-            [4.4, 0],
-            [4.2, 1.4],
-            [3, 2.3],
-            [0.4, 2.7],
-            [-2.6, 2.4],
-            [-4.3, 1.5],
-          ],
-          2,
-        )
-        for (const x of [-3, -1.5, 0, 1.5])
-          q.cut(
-            key,
-            x,
-            0.95,
-            1.01,
-            [
-              [-0.42, 0],
-              [0.42, 0],
-              [0.42, 0.75],
-              [0, 1.05],
-              [-0.42, 0.75],
-            ],
-            0.05,
-          )
-        q.box(hot, 3, 0.75, 1.02, 1.5, 0.3, 0.06).home()
-        person(q, 6, 1.2, 0, paper, null, 0.9)
-        q.beam(key, [6.3, 3.4, 0.2], [7.2, -0.3, 0.2], 0.04)
-      },
-      (m, t) => m.position.set(9 - ((t * 0.32) % 18), -0.2 + Math.sin(t * 0.8) * 0.05, -9),
-    )
-    // Chinese net on the left bank
-    k.place(-13, 0, -12).beam(key, [0, 0, 0], [3.8, 5.4, 0], 0.09).beam(key, [0, 0, 0], [-3, 3.8, 0], 0.07)
-    for (const [a, b] of [
-      [-2.2, -1.5],
-      [2.2, -1.5],
-      [-2.2, 1.5],
-      [2.2, 1.5],
-    ] as const)
-      k.beam(key, [3.8, 5.4, 0], [3.8 + a, 2.2, b], 0.045)
-    k.box(sky, 3.8, 1.9, 0, 4, 0.08, 2.7).home()
-    hut(k, 14, 0.4, -15, paper, hot, 1.15)
-    hut(k, 20, 0.4, -16, land, deep, 1)
+    hut(k, 14, 0.7, -16, paper, hot, 1.15)
+    hut(k, -17, 0.7, -16, paper, hot, 1)
+    // Whole villages stand on the bank.
+    for (const [n, ink] of [hot, paper, deep].entries())
+      c.swarm(
+        14,
+        (q) => q.cyl(ink, 0, 0, 0, 0.2, 0.36, 1.1, 6).ball(key, 0, 1.32, 0, 0.2, 1, 1),
+        (i, t, p) => {
+          const j = i * 3 + n
+          const near = Math.max(0, 1 - Math.abs(-31 + j * 1.5 - wx(p)) / 12)
+          return [
+            -31 + j * 1.5 + Math.sin(j * 5) * 0.5,
+            0.32 + Math.abs(Math.sin(t * 5 + j * 1.7)) * 0.5 * near,
+            -13.2 - (j % 2) * 0.5,
+            0,
+            1,
+          ]
+        },
+      )
+    // Light on the water, and lilies left behind.
+    for (let i = 0; i < 46; i++) k.box(i % 3 ? land : paper, -32 + c.rnd() * 60, -0.19, 5 - c.rnd() * 16, 1.4 + c.rnd() * 3, 0.02, 0.07)
     c.inst(
       (q) => q.cyl(land, 0, 0, 0, 0.55, 0.55, 0.05, 9).ball(hot, 0.1, 0.12, 0, 0.13),
-      spread(46, c.rnd, -32, 32, 5, -8, -0.18, 0.6, 1.3),
+      spread(20, c.rnd, -32, 26, 5, 2.4, -0.18, 0.7, 1.3),
     )
-    birds(c, 8, -20, paper)
+
+    const HULL: P2[] = soft(
+      [
+        [-14.6, 5.4],
+        [-14.2, 5.5],
+        [-13, 3.1],
+        [-11, 1.35],
+        [-8.4, 0.72],
+        [8, 0.6],
+        [11.6, 0.95],
+        [14, 1.7],
+        [14.1, 1.45],
+        [11.6, 0.2],
+        [8.6, -0.32],
+        [-8.6, -0.32],
+        [-11.4, 0.1],
+        [-13.6, 2.2],
+      ],
+      1,
+    )
+    const N = 18
+    /** One boat with all its men: where it is, how far back, and the colour of its shirts. */
+    const crew = (at0: (p: number, t: number) => number, z: number, shirt: Ink, s: number, seat: number | null, wins: boolean) => {
+      const up = (p: number) => (wins ? cheer(p) : 0)
+      const sway = (t: number, p: number) => Math.sin(rowOf(t, p) * T) * 0.05
+      c.move(
+        (q) => {
+          q.cut(key, 0, 0, 0, HULL, 1.1).bright()
+          for (let i = 0; i < 9; i++) q.box(hot, -8 + i * 2, 0.28, 0.57, 1.1, 0.12, 0.04)
+          // Brass and flags on the stern, as high as a house.
+          for (let i = 0; i < 5; i++) q.ball(hot, -11.6 - i * 0.62, 1.25 + i * 0.86, 0.6, 0.19, 1, 1)
+          q.beam(key, [-12.9, 3, 0], [-12.9, 6.9, 0], 0.05).cut(
+            shirt === hot ? hot : paper,
+            -12.9,
+            5.6,
+            0,
+            [
+              [0, 1.2],
+              [-2.1, 0.75],
+              [0, 0.2],
+            ],
+            0.04,
+          )
+          q.cyl(hot, -10.6, 4.2, 0, 0.1, 1.25, 0.65, 12)
+            .cyl(paper, -10.6, 4.08, 0, 1.25, 1.25, 0.14, 12)
+            .beam(key, [-10.6, 1, 0], [-10.6, 4.5, 0], 0.05)
+        },
+        (m, t, p) => {
+          m.position.set(at0(p, t), sway(t, p), z)
+          m.scale.setScalar(s)
+        },
+      )
+      // Shoulders all go forward together, and all come back.
+      c.swarm(
+        N * 2,
+        (q) => {
+          q.bright()
+            .cut(
+              shirt,
+              0,
+              0,
+              0,
+              [
+                [-0.27, 0],
+                [0.27, 0],
+                [0.25, 0.82],
+                [-0.25, 0.82],
+              ],
+              0.4,
+            )
+            .ball(key, 0.05, 1.12, 0, 0.23, 1.1, 1)
+            .box(shirt === hot ? paper : hot, 0.05, 1.14, 0, 0.48, 0.11, 0.48)
+            .beam(key, [0, 0.7, 0.24], [0.55, 0.42, 0.42], 0.09)
+        },
+        (i, t, p) => {
+          const n = i >> 1
+          const x = -8 + n
+          const near = i % 2
+          if (seat !== null && Math.abs(x - seat) < 1.5) return [0, -40, 0, 0, 0.001]
+          return [
+            at0(p, t) + x * s,
+            (0.5 + (near ? 0 : 0.28)) * s + sway(t, p),
+            z + (near ? 0.3 : -0.35) * s,
+            0,
+            1.12 * s,
+            1,
+            -0.16 - Math.cos(rowOf(t, p) * T) * 0.26 * (1 - up(p)),
+          ]
+        },
+      )
+      // The paddles.
+      c.swarm(
+        N * 2,
+        (q) =>
+          q
+            .light([0, 0, 1])
+            .beam(key, [0, 0.35, 0], [0, -0.9, 0], 0.05)
+            .cut(
+              hot,
+              0,
+              -1.75,
+              0,
+              [
+                [-0.1, 1],
+                [-0.2, 0.7],
+                [-0.17, 0.1],
+                [0, 0],
+                [0.17, 0.1],
+                [0.2, 0.7],
+                [0.1, 1],
+              ],
+              0.05,
+            ),
+        (i, t, p) => {
+          const n = i >> 1
+          const x = -8 + n
+          const near = i % 2
+          if (seat !== null && Math.abs(x - seat) < 1.5) return [0, -40, 0, 0, 0.001]
+          const f = rowOf(t, p) * T
+          const u = up(p)
+          return [
+            at0(p, t) + (x + 0.55) * s,
+            (mix(1.12 + Math.max(0, Math.sin(f)) * 0.5, 1.9 + Math.sin(t * 6 + n) * 0.16, u) + (near ? 0 : 0.2)) * s,
+            z + (near ? 0.78 : -0.8) * s,
+            0,
+            s,
+            1,
+            mix(Math.cos(f) * 0.62, Math.PI + Math.sin(t * 6 + n) * 0.14, u),
+          ]
+        },
+      )
+      // White water where every blade goes in.
+      c.swarm(
+        N * 2,
+        (q) => q.bright().ball(paper, 0, 0, 0, 0.2, 1, 1),
+        (i, t, p) => {
+          const f = ((((rowOf(t, p) - 0.5) * 2) % 1) + 1) % 1
+          const on = rowOf(t, p) > 0.5 ? 1 - up(p) : 0
+          return [
+            at0(p, t) + (-7.8 + (i >> 1) + 0.6 - f * 1.3 + (i % 2) * 0.2) * s,
+            -0.15 + Math.sin(f * Math.PI) * (0.35 + (i % 3) * 0.2),
+            z + 0.95 * s,
+            0,
+            0.001 + on * (1 - f * 0.6) * (0.8 + (i % 2) * 0.5),
+          ]
+        },
+      )
+      // Four men steer, standing.
+      c.swarm(
+        4,
+        (q) => {
+          person(q, 0, 0, 0, shirt, null, 1)
+          q.beam(key, [0.3, 1.5, 0.3], [-1.5, -1.7, 0.7], 0.06)
+        },
+        (i, t, p) => [
+          at0(p, t) + (-9.1 - i * 0.85) * s,
+          (0.7 + i * i * 0.13) * s + sway(t, p),
+          z,
+          0,
+          s * 0.92,
+          1,
+          Math.sin(rowOf(t, p) * T) * 0.08,
+        ],
+      )
+      // The bow opens the water.
+      for (const m of [0, 1])
+        c.swarm(
+          7,
+          (q) => q.bright().ball(paper, 0, 0, 0, 0.3, 0.7, 1),
+          (i, t, p) => {
+            const f = (t * 1.3 + i / 7 + m * 0.5) % 1
+            return [
+              at0(p, t) + (10.6 - f * 3.4) * s,
+              -0.2 + Math.sin(f * 3) * 0.4,
+              z + (0.5 + f * 0.9) * s,
+              0,
+              (1 - f) * 1.2 * (1 - up(p) * 0.7) + 0.001,
+            ]
+          },
+        )
+    }
+    // The others were ahead. Were.
+    crew((p) => wx(p) + 15 - ease(0.17, 0.335, p) * 34, -8.6, paper, 1, null, false)
+    crew(own, Z, hot, 1, SEAT, true)
+    // His own little boat stays where he left it.
+    c.move(
+      (q) =>
+        q
+          .cut(
+            key,
+            0,
+            -0.38,
+            0,
+            [
+              [-3.4, 0.95],
+              [-2.5, 0.25],
+              [2.4, 0.25],
+              [3.6, 1.15],
+              [2.6, 0.55],
+              [-2.4, 0.55],
+            ],
+            1.1,
+          )
+          .box(hot, -1.7, 0.1, 0, 0.8, 0.08, 1),
+      (m, t, p) => {
+        m.visible = p > 0.215
+        m.position.set(wx(0.215) - ease(0.215, 0.3, p) * 1.5, Math.sin(t * 0.9) * 0.05, 0)
+        m.rotation.z = Math.sin(t * 1.4) * 0.04
+      },
+    )
+    // They have won. The bank throws everything it has.
+    c.swarm(
+      46,
+      (q) => q.light([0, 0, 1]).add(new CircleGeometry(0.13, 5), hot),
+      (i, t, p) => {
+        const f = (t * 0.22 + i * 0.618) % 1
+        return [
+          wx(p) - 7 + ((i * 5.3) % 17) + Math.sin(t * 2 + i) * 0.4,
+          8 - f * 8.2,
+          Z + 1.2 - (i % 4),
+          0,
+          cheer(p) * (0.8 + (i % 3) * 0.35) + 0.001,
+          1,
+          t * 2 + i,
+        ]
+      },
+    )
+    // Steps down to the water, where the next country begins.
+    k.box(land, 30.6, -0.3, -1.6, 2.84, 0.3, 6).box(paper, 30.9, -0.2, -1.6, 2.2, 0.22, 5.4)
+    birds(c, 8, -20, key)
   },
   // A gateway tower crowded with painted gods.
   TN(k, c) {

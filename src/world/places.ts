@@ -162,7 +162,7 @@ export const PLACES: Record<StateCode, Place> = {
     ground: GROUND.water,
     haze: 0.7,
     wind: 0.8,
-    line: 'Here the road is water.',
+    line: 'One seat is free in the snake boat. Row.',
   },
   TN: {
     spot: 'Madurai',

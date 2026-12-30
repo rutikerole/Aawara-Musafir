@@ -30,7 +30,7 @@ import { Pictures } from './pictures'
 import { PLACES } from './places'
 import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
 import { type Mover, SCENES, type SceneCtx, type SwarmPath } from './scenes'
-import { beatOf, photosAt, SHOTS, type Shot, walkAt, wayAt } from './shots'
+import { beatOf, photosAt, rowOf, SHOTS, type Shot, walkAt, wayAt } from './shots'
 import { sunAt } from './sun'
 import { makeWalker, type WalkerRig } from './walker'
 import { Weather } from './weather'
@@ -833,18 +833,20 @@ export class Engine {
     const held = (r?: [number, number]) => (r ? smooth(r[0], r[0] + 0.03, u) * (1 - smooth(r[1] - 0.03, r[1], u)) : 0)
     const climb = Math.max(held(place.climbs), held(place.down))
     const drums = held(place.drums)
+    const row = held(place.rows)
+    const afloat = Boolean(b?.ride) && !(place.rows && u > place.rows[0])
     const [hop, stick] = drums ? beatOf(reduced ? 4 : time, u) : [0, 0]
     this.walker.pose({
       x,
-      y: wy + (b?.ride ? 0.12 : 0) + hop * drums * smooth(0.24, 0.42, u) * 1.15,
+      y: wy + (afloat ? 0.12 : 0) + hop * drums * smooth(0.24, 0.42, u) * 1.15,
       z: wz,
       // He turns into his road, and half towards a camera that walks round him, so his outline stays his own.
       turn: Math.atan2(wz - ahead, 0.006 * L) * 0.85 * (1 - still) + ((shot.turn * Math.PI) / 180) * 0.6,
       stride: this.stride,
       going: clamp(this.speed / 1.6),
-      riding: b?.ride ?? false,
+      riding: afloat,
       time,
-      sit: place.does === 'sit' ? still : 0,
+      sit: place.does === 'sit' ? still : row,
       look: place.does === 'look' ? still : 0,
       climb,
       pay: place.does === 'pay' ? smooth(0.27, 0.31, u) * (1 - smooth(0.4, 0.44, u)) : 0,
@@ -852,6 +854,9 @@ export class Engine {
       pull: held(place.pulls),
       drum: drums,
       raised: stick,
+      row,
+      stroke: rowOf(reduced ? 4 : time, u),
+      win: held(place.wins),
       sneeze: place.does === 'sneeze' && u > 0.26 && u < 0.46 ? (thumb < 2.4 && Math.abs(this.goal - this.pos) > 0.004 ? thumb : nose) : -1,
     })
     const tm = reduced ? 4 : time
