@@ -13,6 +13,10 @@ export interface Pose {
   riding: boolean
   /** Somebody else has his turban. */
   bare: boolean
+  /** How big his turban is. 1 as he came. */
+  crown: number
+  /** 0 .. 1 clapping his hands over his head, in time with the others. */
+  dance: number
   time: number
   /** 0 standing .. 1 on the ground with his legs crossed. */
   sit: number
@@ -202,6 +206,8 @@ export function makeWalker(): WalkerRig {
       going,
       riding,
       bare,
+      crown,
+      dance,
       time,
       sit,
       look,
@@ -259,13 +265,18 @@ export function makeWalker(): WalkerRig {
         pull * 0.5 +
         drum * (0.28 + raised * 1.25) +
         row * (1 - rest) * (Math.max(0, Math.sin(stroke * Math.PI * 2)) * 0.45 + 0.1) * (1 - win) +
-        win * (1 - rest) * 1.5
+        win * (1 - rest) * 1.5 +
+        dance * (1.2 + Math.sin(time * Math.PI * 3) * 0.5)
       // Both hands belong to the rope, and an outstretched hand holds a coin, not a stick.
-      stick.visible = climb < 0.4 && push < 0.4 && pull < 0.4 && drum < 0.4 && row < 0.4
+      stick.visible = climb < 0.4 && push < 0.4 && pull < 0.4 && drum < 0.4 && row < 0.4 && dance < 0.4
       holds(paddle, row > 0.4 && rest < 0.9)
       const dip = Math.cos(stroke * Math.PI * 2) * 0.62
       paddle.rotation.z = dip + (Math.PI - 0.25 - dip) * win - arm.rotation.z - body.rotation.z
       turban.visible = !bare
+      // It grows on his head, not on his hips: what lies on his brow stays there.
+      const wound = crown ** 0.72
+      turban.scale.set(wound, crown, crown)
+      turban.position.set(2 * S * (1 - wound), 60 * S * (1 - crown), 0)
       holds(mallet, drum > 0.4)
       stick.rotation.z = -pay * 0.7
       stick.position.y = sit * 0.84

@@ -28,9 +28,9 @@ import { dice, Kit } from './kit'
 import { heights } from './moves'
 import { Pictures } from './pictures'
 import { PLACES } from './places'
-import { edgeMaterial, INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
+import { CUTS, edgeMaterial, INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
 import { type Mover, SCENES, type SceneCtx, type SwarmPath } from './scenes'
-import { beatOf, photosAt, rowOf, SHOTS, type Shot, walkAt, wayAt } from './shots'
+import { beatOf, photosAt, rowOf, SHOTS, type Shot, walkAt, wayAt, wordsAt } from './shots'
 import { sunAt } from './sun'
 import { makeWalker, type WalkerRig } from './walker'
 import { Weather } from './weather'
@@ -74,6 +74,15 @@ interface Built {
   dispose: () => void
 }
 
+/** The best crossings have a cut of their own. */
+const BORDERS: Record<string, number> = {
+  RJGJ: CUTS.salt,
+  MPCG: CUTS.falls,
+  GAKA: CUTS.wave,
+  ODWB: CUTS.wheel,
+  NLMN: CUTS.burn,
+  PBHP: CUTS.snow,
+}
 const MIDNIGHT = istToMs('2027-01-14', '00:00')
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (a: number, b: number, x: number) => {
@@ -350,6 +359,16 @@ export class Engine {
       }
     this.woven = new BufferAttribute(idx, 1)
     return this.woven
+  }
+
+  /** Which of its other inks a place is taking on, and how far it has come with that, 0..1. */
+  private stage(c: StateCode, g: number): [number, number] {
+    const list = SHOTS[c].inks ?? []
+    for (let n = list.length - 1; n >= 0; n--) {
+      const [from, to] = list[n] as [number, number, unknown]
+      if (g > from) return [n, smooth(from, to, g)]
+    }
+    return [0, 0]
   }
 
   private knows = (code: StateCode) => this.mapped === 'all' || this.mapped === code
@@ -646,7 +665,7 @@ export class Engine {
     const alt = (s.alt * Math.PI) / 180
     // Light on things: true direction, kept a little to the front so faces towards us are never all shadow.
     out.set(Math.sin(a) * Math.cos(alt), Math.max(0.24, Math.sin(alt)) + 0.18, -Math.cos(a) * Math.cos(alt) * 0.55 + 0.42).normalize()
-    const night = smooth(2, -7, s.alt)
+    const night = Math.max(smooth(2, -7, s.alt), (p.dusk ?? 0) * smooth(0.56, 0.84, gone))
     // The disc keeps its true side of the sky and its true height, folded into the frame.
     const moon = Boolean(p.moon) || (s.alt < -4 && !turns)
     const low = turns && s.alt < 0 ? horizon + 0.02 + s.alt * 0.03 : clamp(horizon + 0.02 + s.alt * 0.0125, horizon + 0.02, 0.86)
@@ -665,8 +684,11 @@ export class Engine {
     const tall = this.cam.aspect < 1
     const r = screen.z * Math.min(1, this.cam.aspect * 1.25)
     const top = 1 - this.clear.bottom
-    if (tall) screen.y = Math.min(screen.y, top - r * 1.1)
-    else {
+    if (tall) {
+      // The moon goes on rising when the words have left.
+      const free = moon ? smooth(wordsAt(code)[1], wordsAt(code)[1] + 0.12, gone) : 0
+      screen.y = Math.min(screen.y, mix(top - r * 1.1, 0.86, free))
+    } else {
       const under = smooth(-0.04, 0.02, screen.y + r - top)
       screen.x = mix(screen.x, Math.min(0.88, Math.max(screen.x, this.clear.right + (r / this.cam.aspect) * 1.2)), under)
     }
@@ -724,10 +746,21 @@ export class Engine {
     const a = nextSide ? i : i - 1
     const A = this.wrap(a)
     const B = this.wrap(a + 1)
-    if (this.inked !== A + B) {
-      this.inked = A + B
-      setInks('uInksA', STATES[A].inks)
-      setInks('uInksB', STATES[B].inks)
+    const ga = nextSide ? u : 1
+    const gb = nextSide ? 0 : u
+    const [na, ka] = this.stage(A, ga)
+    const [nb, kb] = this.stage(B, gb)
+    const inked = `${A}${na}${ka.toFixed(3)}${B}${nb}${kb.toFixed(3)}`
+    if (this.inked !== inked) {
+      this.inked = inked
+      const put = (slot: 'uInksA' | 'uInksB', c: StateCode, n: number, k: number) => {
+        const list = SHOTS[c].inks ?? []
+        const was = list[n - 1]?.[2]
+        setInks(slot, was ? { sky: was[0], hot: was[1], land: was[2], deep: was[3], key: was[4] } : STATES[c].inks, list[n]?.[2], k)
+      }
+      put('uInksA', A, na, ka)
+      put('uInksB', B, nb, kb)
+      shared.uCut.value = BORDERS[A + B] ?? 0
     }
     this.lay(0, a, x, nextSide ? u : 1)
     this.lay(1, a + 1, x, nextSide ? 0 : u)
@@ -735,9 +768,6 @@ export class Engine {
     const skyU = this.sky.material.uniforms as Record<string, { value: never }>
     const pa = PLACES[A]
     const pb = PLACES[B]
-    // 0 before he comes, 1 once he has left: some places change while he is there.
-    const ga = nextSide ? u : 1
-    const gb = nextSide ? 0 : u
     const thick = (p: typeof pa, g: number) => mix(p.haze, p.lifts ?? p.haze, smooth(0.16, 0.46, g))
     const ha = thick(pa, ga)
     const hb = thick(pb, gb)
@@ -844,12 +874,19 @@ export class Engine {
     const row = held(place.rows)
     const afloat = Boolean(b?.ride) && !(place.rows && u > place.rows[0])
     const [hop, stick] = drums ? beatOf(reduced ? 4 : time, u) : [0, 0]
+    // Four claps to the round, and on the fourth he turns with all the others.
+    const dance = held(place.dances)
+    const step = (reduced ? 0 : time) * Math.PI * 1.5
+    const spin = dance * smooth(0.72, 1, (step / (Math.PI * 4)) % 1) * Math.PI * 2
+    const cloth = place.crowned
     this.walker.pose({
+      crown: cloth ? 1 + (cloth[2] - 1) * smooth(cloth[0], cloth[1], u) * (1 - smooth(0.47, 0.52, u)) : 1,
+      dance,
       x,
-      y: wy + (afloat ? 0.12 : 0) + hop * drums * smooth(0.24, 0.42, u) * 1.15,
+      y: wy + (afloat ? 0.12 : 0) + hop * drums * smooth(0.24, 0.42, u) * 1.15 + Math.abs(Math.sin(step)) * 0.34 * dance,
       z: wz,
       // He turns into his road, and half towards a camera that walks round him, so his outline stays his own.
-      turn: Math.atan2(wz - ahead, 0.006 * L) * 0.85 * (1 - still) + ((shot.turn * Math.PI) / 180) * 0.6,
+      turn: Math.atan2(wz - ahead, 0.006 * L) * 0.85 * (1 - still) + ((shot.turn * Math.PI) / 180) * 0.6 + spin,
       stride: this.stride,
       going: clamp(this.speed / 1.6),
       riding: afloat,
@@ -871,7 +908,7 @@ export class Engine {
     })
     const tm = reduced ? 4 : time
     // Each of the two prints shows only its own things. What the cut leaves out of the picture is not drawn at all.
-    const soft = SEAM / (2 * across) + 0.06
+    const soft = SEAM / (2 * across) + 0.06 + (shared.uCut.value ? 0.36 / this.cam.aspect : 0)
     for (const [n, q] of this.built) {
       const side = n === a ? 0 : n === a + 1 ? 1 : -1
       q.group.visible = side === 0 ? seam > -soft : side === 1 ? seam < 1 + soft : false
@@ -889,7 +926,7 @@ export class Engine {
         s.m.instanceMatrix.needsUpdate = true
       }
     }
-    this.weather.update(here.weather, x, dt, time, reduced)
+    this.weather.update((nextSide ? ga : gb) > 0.56 ? (here.then ?? here.weather) : here.weather, x, dt, time, reduced)
 
     // Photographs open out of the sun.
     const code = this.wrap(i)

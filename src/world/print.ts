@@ -26,16 +26,25 @@ export const shared = {
   /** 0..1, one per plate: light inks, hot, shadow. Used when the world prints itself in. */
   uPlates: { value: new Vector3(1, 1, 1) },
   uCam: { value: new Vector3() },
+  /** How the border in the picture is cut: 0 in dots, or in a way that belongs to these two places. See CUTS. */
+  uCut: { value: 0 },
 }
+/** Borders with an idea of their own. Everywhere else two prints meet in dots. */
+export const CUTS = { salt: 1, falls: 2, wave: 3, wheel: 4, burn: 5, snow: 6 } as const
 
-export function setInks(slot: 'uInksA' | 'uInksB', i: Inks) {
+const OTHER = new Color()
+/** The inks of a place, and on the way to others, 0..1, if it changes while he is there. */
+export function setInks(slot: 'uInksA' | 'uInksB', i: Inks, to: readonly string[] = [], much = 0) {
   const list = [i.sky, i.hot, i.land, i.deep, i.key, '#fffaf0']
-  for (const [n, c] of list.entries()) shared[slot].value[n]?.set(c).convertLinearToSRGB()
+  for (const [n, c] of list.entries()) {
+    const ink = shared[slot].value[n]?.set(c).convertLinearToSRGB()
+    if (much > 0 && to[n]) ink?.lerp(OTHER.set(to[n]).convertLinearToSRGB(), much)
+  }
 }
 
 const COMMON = /* glsl */ `
 precision highp float;
-uniform vec3 uInksA[6]; uniform vec3 uInksB[6]; uniform vec2 uSeam; uniform float uPitch; uniform vec2 uRes; uniform vec3 uPlates; uniform float uTime;
+uniform vec3 uInksA[6]; uniform vec3 uInksB[6]; uniform vec2 uSeam; uniform float uPitch; uniform vec2 uRes; uniform vec3 uPlates; uniform float uTime; uniform float uCut;
 float dots(vec2 frag, float tone, float pitch, float a) {
   float c = cos(a), s = sin(a);
   vec2 p = mat2(c, -s, s, c) * frag / pitch;
@@ -47,8 +56,43 @@ float dots(vec2 frag, float tone, float pitch, float a) {
 vec3 inkA(int i) { return i == 0 ? uInksA[0] : i == 1 ? uInksA[1] : i == 2 ? uInksA[2] : i == 3 ? uInksA[3] : i == 4 ? uInksA[4] : uInksA[5]; }
 vec3 inkB(int i) { return i == 0 ? uInksB[0] : i == 1 ? uInksB[1] : i == 2 ? uInksB[2] : i == 3 ? uInksB[3] : i == 4 ? uInksB[4] : uInksB[5]; }
 // Two prints meet in one upright cut through the picture, a band of dots, the same for the ground, the hills and the sky.
-bool second(vec2 f) { return dots(f, (f.x / uRes.x - uSeam.x) * uSeam.y + 0.5, uPitch * 1.6, 0.35) > 0.5; }
 float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+float jag(float y) { float i = floor(y); return mix(grain(vec2(i, 3.0)), grain(vec2(i + 1.0, 3.0)), fract(y)); }
+// How far this dot is past the cut, in heights of the screen. y is up, t runs.
+float past(vec2 f) {
+  vec2 q = vec2(f.x - uSeam.x * uRes.x, f.y) / uRes.y; float y = q.y;
+  if (abs(q.x) > 0.34) return q.x;
+  if (uCut < 1.5) { // the sand breaks up into plates of salt
+    vec2 c = vec2(f.x, f.y) / uRes.y * 11.0; vec2 i = floor(c); float m = 9.0; vec2 w = c;
+    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 o = i + vec2(a, b); o += 0.5 + 0.42 * sin(vec2(dot(o, vec2(12.7, 31.1)), dot(o, vec2(26.9, 18.3)))); float d = length(c - o); if (d < m) { m = d; w = o; } }
+    return w.x / 11.0 - uSeam.x * uRes.x / uRes.y + (grain(w * 7.0) - 0.5) * 0.16;
+  }
+  if (uCut < 2.5) { // it comes down in strands, like water
+    float n = floor(q.x * 44.0 + 100.0); float a = (fract(q.x * 44.0 + 100.0) - 0.5) * 2.0;
+    return (n - 99.5) / 44.0 + (y - 0.5) * 0.46 + (grain(vec2(n, 1.0)) - 0.5) * 0.12 + sin(uTime * 2.0 + n * 2.4) * 0.014 - (1.0 - sqrt(1.0 - a * a * 0.98)) * 0.012;
+  }
+  if (uCut < 3.5) return q.x + 0.045 * sin(uTime * 0.9) + 0.03 * sin(y * 11.0 + uTime * 1.3) + 0.012 * sin(y * 29.0 - uTime * 2.1); // the last wave
+  if (uCut < 4.5) return length(vec2(q.x + 1.0, y - 0.42)) - 1.0; // the rim of a wheel
+  if (uCut < 5.5) return q.x + (jag(y * 9.0 - uTime * 0.25) - 0.5) * 0.12 + (jag(y * 31.0) - 0.5) * 0.035 + (jag(y * 80.0) - 0.5) * 0.012; // burnt paper
+  { float s = 0.075; vec2 g = vec2(q.x, y + uTime * 0.05) / s; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 w = (floor(g) + 0.5) * s; vec2 d = (fract(g) - 0.5); // flakes as big as fists
+    float r = clamp((q.x + 0.12) * 4.2, 0.0, 1.0) * 0.78; return q.x > 0.13 ? q.x : r - length(d); }
+}
+bool second(vec2 f) { return uCut > 0.5 ? past(f) > 0.0 : dots(f, (f.x / uRes.x - uSeam.x) * uSeam.y + 0.5, uPitch * 1.6, 0.35) > 0.5; }
+// What the cut itself looks like: foam, a studded rim, glowing edges.
+vec3 rim(vec3 col, vec2 f) {
+  if (uCut < 0.5) return col;
+  float d = past(f); vec3 white = vec3(1.0, 0.985, 0.94);
+  if (uCut < 1.5 || uCut > 5.5) return col;
+  if (uCut < 2.5) return d > 0.0 && d < 0.02 ? white : col;
+  if (uCut < 3.5) return (d < 0.0 && d > -0.016) || (d < -0.03 && d > -0.036) ? white : col;
+  if (uCut < 4.5) {
+    if (d > 0.0 || d < -0.075) return col;
+    vec2 q = vec2((f.x - uSeam.x * uRes.x) / uRes.y + 1.0, f.y / uRes.y - 0.42); float a = atan(q.y, q.x) * 26.0 + uSeam.x * 22.0;
+    float stud = length(vec2((fract(a) - 0.5) / 26.0, d + 0.0375)); return stud < 0.011 ? uInksA[1] : d > -0.008 || d < -0.067 ? uInksA[4] : white;
+  }
+  if (d < 0.0 && d > -0.05) { float g = 1.0 + d / 0.05; return d > -0.012 ? mix(uInksA[4], vec3(0.05, 0.03, 0.04), 0.5) : mix(col, vec3(1.0, 0.55, 0.12), dots(f, g, uPitch, 0.785)); }
+  return col;
+}
 `
 
 export function printMaterial(opt: { ground?: number } = {}) {
@@ -114,6 +158,9 @@ export function printMaterial(opt: { ground?: number } = {}) {
           else if (g == 6) { float a = line(vW.x * 0.11 + sin(vW.z * 0.2) * 0.12, 0.03) + line(vW.z * 0.15, 0.04); if (a > 0.5) k = 3; else { float s = line(vW.x * 1.1, 0.1); tone = s * 0.4 * (1.0 - far); } }
           else if (g == 7) { tone = smoothstep(0.55, 1.0, sin(vW.x * 0.21 + sin(vW.z * 0.3) * 2.0) * 0.5 + 0.5) * 0.22; }
           else if (g == 8) { float a = line(vW.x * 0.5 + step(0.5, fract(vW.z * 0.25)) * 0.5, 0.025) + line(vW.z * 0.5, 0.025); tone = min(1.0, a) * 0.8 * (1.0 - far); }
+          else if (g == 9) { // grass in the shade of leaves: soft islands, and blades here and there
+            float w = sin(vW.x * 0.55 + sin(vW.z * 0.8) * 1.4) * sin(vW.z * 0.95 + sin(vW.x * 0.37) * 1.7); tone = smoothstep(0.12, 0.42, w) * 0.5 * (1.0 - far);
+            vec2 c = vec2(vW.x * 2.6 + vW.z * 0.6, vW.z * 1.5); float on = step(0.72, grain(c)); vec2 q = fract(c) - 0.5; tone = max(tone, on * step(abs(q.x + q.y * 0.3), 0.07) * step(abs(q.y), 0.36) * (1.0 - far)); }
         } else {
           // shadow plate: solid in the dark, dots through the midtones, clean in the light
           tone = lit < -0.12 ? 1.0 : smoothstep(0.34, -0.12, lit) * 0.92;
@@ -142,6 +189,7 @@ export function printMaterial(opt: { ground?: number } = {}) {
         // the plates arrive one by one when the world is first printed
         float p1 = dots(f, uPlates.x * 1.2, uPitch * 2.0, 0.2); float p2 = k == 1 ? uPlates.y : 1.0;
         col = mix(vec3(1.0, 0.98, 0.94), col, p1 * p2);
+        col = rim(col, f);
         col *= 0.982 + 0.036 * grain(f * 0.5);
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -201,6 +249,7 @@ export function skyMaterial() {
         if (night > 0.3) { vec2 c = floor(f / (uPitch * 2.4)); float h = grain(c * 3.1 + 7.0); if (h > 0.985 && up > 0.12) { float tw = 0.6 + 0.4 * sin(uTime * 2.0 + h * 900.0); col = mix(col, vec3(1.0, 0.98, 0.9), step(length(fract(f / (uPitch * 2.4)) - 0.5), 0.12) * tw * night); } }
         float p1 = dots(f, uPlates.x * 1.2, uPitch * 2.0, 0.2);
         col = mix(vec3(1.0, 0.98, 0.94), col, p1);
+        col = rim(col, f);
         col *= 0.985 + 0.03 * grain(f * 0.5);
         gl_FragColor = vec4(col, 1.0);
       }`,

@@ -47,6 +47,12 @@ export interface Shot {
   keeps?: number
   /** Size of the sun or the moon here. 1 if not given, 0 for a sky without one. */
   disc?: number
+  /** Other inks for the same print: from, to on the scroll, and the five of them. A place may be another one when he leaves. */
+  inks?: [number, number, [string, string, string, string, string]][]
+  /** He dances with everybody: from and to on the scroll. */
+  dances?: [number, number]
+  /** Cloth winds itself round his head: from and to on the scroll, and how big his turban is then. */
+  crowned?: [number, number, number]
   /** When his name lands and when it goes, on the scroll. Some places show themselves first and say who they are later. */
   words?: [number, number]
   /** From when to when the photographs are open, on the scroll. */
@@ -59,7 +65,7 @@ export interface Shot {
   way?: [number, number, number][]
 }
 /** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
-export const photosAt = (c: StateCode): [number, number] => SHOTS[c].photos ?? [0.5, 0.9]
+export const photosAt = (c: StateCode): [number, number] => SHOTS[c].photos ?? [0.5, 0.86]
 /** When the name of the place is on the screen. */
 export const wordsAt = (c: StateCode): [number, number] => {
   // Read once, it leaves before the thing happens that he came for.
@@ -69,7 +75,7 @@ export const bestOf = (c: StateCode) => SHOTS[c].best ?? 0.445
 /** Screens a second when he walks by himself: about the same stride everywhere, and time to look at a photograph. */
 export const stroll = (c: StateCode, u: number) => {
   const [from, to] = photosAt(c)
-  return u < 0.1 || u > to ? 0.115 : u < from ? 0.23 : 0.13
+  return u < 0.1 || u > to ? 0.105 : u < from ? 0.23 : 0.13
 }
 const line = (way: [number, number, number][], w: number, k: 1 | 2) => {
   const first = way[0] as [number, number, number]
@@ -94,8 +100,32 @@ export function wayAt(way: Shot['way'], w: number): [number, number] {
   return [y, z]
 }
 export const SHOTS: Record<StateCode, Shot> = {
-  RJ: { best: 0.27, at: -0.55, far: 1.45, up: 2.2, aim: 6.4, disc: 1.45, move: { far: 0.5, up: 3 } },
-  GJ: { best: 0.31, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
+  RJ: {
+    // The name has been read when the ground begins to move.
+    words: [0.02, 0.15],
+    best: 0.4,
+    at: -0.62,
+    far: 1.45,
+    up: 1.9,
+    aim: 6.4,
+    disc: 1.45,
+    thumb: [0.12, 0.25, { far: 0.85, aim: 2.2, at: 0.1 }],
+    stay: [0.3, 0.47, 0.44],
+    does: 'look',
+  },
+  GJ: {
+    // The name is gone before anybody comes.
+    words: [0.02, 0.13],
+    best: 0.38,
+    at: -0.4,
+    far: 1.05,
+    up: 1.9,
+    aim: 5.6,
+    disc: 2.1,
+    stay: [0.2, 0.47, 0.47],
+    dances: [0.25, 0.46],
+    thumb: [0.12, 0.28, { up: 4.4, far: 0.34, aim: -1.6, at: 0.4 }],
+  },
   MP: {
     words: [0.02, 0.12],
     // The name is gone before the wall wakes up.
@@ -302,14 +332,16 @@ export const SHOTS: Record<StateCode, Shot> = {
   },
   BR: {
     words: [0.02, 0.17],
-    best: 0.36,
+    best: 0.4,
+    // Brown, all of it, until he sits down and understands.
+    inks: [[0.245, 0.35, ['#ffd9a0', '#ff4f2e', '#ffc42e', '#1f7f86', '#2a1645']]],
     disc: 0,
     at: 0.1,
     far: 1.6,
     up: 3,
     aim: 6.4,
     slow: 0.34,
-    move: { far: -0.45, up: -1.6, at: -0.2 },
+    move: { far: -0.3, up: -1.6, at: -0.2 },
     // There is one empty place in the row under the tree. He takes it.
     stay: [0.21, 0.44, 0.418],
     does: 'sit',
@@ -370,7 +402,22 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.547, 0, 0],
     ],
   },
-  PB: { words: [0.02, 0.2], best: 0.3, disc: 0, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
+  PB: {
+    words: [0.02, 0.17],
+    // Five turbans round one head.
+    best: 0.36,
+    inks: [[0.56, 0.84, ['#ffd3b0', '#ff2a7a', '#ffc900', '#33428f', '#1a1a2f']]],
+    disc: 0,
+    at: -0.56,
+    far: 0.8,
+    up: 1.2,
+    aim: 4.6,
+    stay: [0.25, 0.47, 0.47],
+    does: 'look',
+    crowned: [0.32, 0.42, 3.1],
+    move: { turn: -10, far: 0.3 },
+    thumb: [0.2, 0.3, { far: 0.2, aim: 0.8, at: 0.2 }],
+  },
   HP: {
     words: [0.02, 0.16],
     // The name is gone before the hill opens.
@@ -483,6 +530,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     words: [0.02, 0.12],
     // The words are gone before the hill looks at him.
     best: 0.44,
+    inks: [[-1, -0.5, ['#fff1a2', '#e73028', '#8fcb47', '#2c8157', '#0d1c17']]],
     at: -0.5,
     far: 0.68,
     up: 1.3,
@@ -533,7 +581,7 @@ export function walkAt(c: StateCode, u: number): number {
     : []
   // He may stop in the middle of his own pace, so the halt is sorted into it.
   const own = [...road, ...rest].sort((a, b) => a[0] - b[0])
-  const line = [0, 0, ...own.flat(), from, end, ...(exit?.flat() ?? [to, end + 0.05]), 1, 1]
+  const line = [0, 0, ...own.flat(), from, end, ...(exit?.flat() ?? [to, end + 0.05, to + 0.06, end + 0.07]), 1, 1]
   let k = 2
   while (k < line.length - 2 && u > (line[k] as number)) k += 2
   const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]

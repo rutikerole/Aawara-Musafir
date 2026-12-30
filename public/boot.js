@@ -3,7 +3,7 @@
 ;(() => {
   const S = {
     rajasthan: 'RJ|राजस्थान|24|#26102c|#ffb556',
-    gujarat: 'GJ|ગુજરાત|46|#fff6df|#3b70d4',
+    gujarat: 'GJ|ગુજરાત|54|#fff6df|#3b70d4',
     'madhya-pradesh': 'MP|मध्य प्रदेश|30|#17221f|#f6dfae',
     chhattisgarh: 'CG|छत्तीसगढ़|22|#0f221b|#ebf1bd',
     telangana: 'TG|తెలంగాణ|26|#170f35|#d9caff',
@@ -19,7 +19,7 @@
     bihar: 'BR|बिहार|49|#241a1c|#e9ddcb',
     'uttar-pradesh': 'UP|उत्तर प्रदेश|23|#fff6df|#7c4b7a',
     haryana: 'HR|हरियाणा|40|#1d2418|#e8f2d8',
-    punjab: 'PB|ਪੰਜਾਬ|25|#1a1a2f|#bfe8ff',
+    punjab: 'PB|ਪੰਜਾਬ|32|#1a1a2f|#bfe8ff',
     'himachal-pradesh': 'HP|हिमाचल प्रदेश|20|#0b1731|#d0e8f8',
     uttarakhand: 'UK|उत्तराखण्ड|22|#fff6df|#1d6071',
     sikkim: 'SK|सिक्किम|24|#101a3b|#ffc3ca',
@@ -28,7 +28,7 @@
     'arunachal-pradesh': 'AR|Arunachal Pradesh|46|#0e1a31|#ffd6b3',
     nagaland: 'NL|Nagaland|29|#fff6df|#4a2f4f',
     manipur: 'MN|ꯃꯅꯤꯄꯨꯔ|32|#0e1d39|#d0eaff',
-    tripura: 'TR|ত্রিপুরা|25|#11201a|#fff1a2',
+    tripura: 'TR|ত্রিপুরা|26|#11201a|#fff1a2',
     mizoram: 'MZ|Mizoram|23|#fff6df|#2c4092',
   }
   // Asked at once: later nobody knows which script this is.

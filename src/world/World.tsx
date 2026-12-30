@@ -313,7 +313,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       return n < 0 ? window.scrollY / screens() : n + bestOf(STROLL[n] as StateCode)
     }
     if (flatPrint.shown) start = here()
-    let goes = 0.17
+    // In the first place of all he goes on until it has got up.
+    let goes = first ? 0.17 : 0.255
     lit.current = (printed) => {
       if (!e) return
       if (!printed) return e.printNow()
@@ -336,7 +337,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       const t0 = performance.now()
       const from = start
       const go = (t: number) => {
-        const k = Math.min(1, (t - t0) / 6500)
+        const k = Math.min(1, (t - t0) / (first ? 6500 : 8500))
         const y = from + goes * (1 - (1 - k) ** 1.6)
         if (!eng.current || Math.abs(window.scrollY / screens() - start) > 0.01) return
         start = y

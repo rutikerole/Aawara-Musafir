@@ -26,6 +26,10 @@ export interface Place {
   moon?: boolean
   /** The hour it has become by the time he leaves: a sunrise or a sunset that happens while he walks. */
   till?: number
+  /** How dark it has become by the time his photographs are closed, 0..1. The lamps are for that hour. */
+  dusk?: number
+  /** The weather that comes up while he looks at them. */
+  then?: Place['weather']
   /** How thick the haze is once it has lifted. */
   lifts?: number
   /** What the walker does here, in a few words, printed small. */
@@ -47,7 +51,7 @@ export const PLACES: Record<StateCode, Place> = {
     haze: 0.55,
     wind: 0.8,
     weather: 'dust',
-    line: 'The sand keeps no footprints.',
+    line: 'Walk softly here. The dune is asleep.',
   },
   GJ: {
     spot: 'Dhordo, the white Rann',
@@ -291,6 +295,7 @@ export const PLACES: Record<StateCode, Place> = {
     hour: 12.4,
     ground: GROUND.rows,
     haze: 0.45,
+    dusk: 0.92,
     wind: 1,
     weather: 'petals',
     line: 'Yellow, as far as hunger goes.',
@@ -425,10 +430,9 @@ export const PLACES: Record<StateCode, Place> = {
     wide: 60,
     lift: 8,
     hour: 8,
-    ground: GROUND.stone,
+    ground: GROUND.moss,
     haze: 0.75,
     wind: 0.5,
-    weather: 'fog',
     line: 'They say ten million gods slept here. One woke in time.',
   },
   MZ: {
