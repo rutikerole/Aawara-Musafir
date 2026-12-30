@@ -95,3 +95,6 @@ Read this before every round of work.
 - **"Done" is not one answer.** Done with trying is not the same as having got it. Where a thing can fail, the button has two ends.
 - **An animation that sets the scroll position fights the thumb.** It looked like a slow beginning, and it was the page being pulled back sixty times a second. The first touch ends every movement of our own.
 - **What helps you arrive hides what you came for.** The name of the place lay on the lizard. Say it, give five seconds to read it, and step aside.
+- **"The rest of the plan holds" must begin where he stands.** The best answer after a missed ride was a whole plan that was right on paper, and it still had him in the ride that had left. Every plan that is offered is now asked first: where does it say he is, one minute from now?
+- **A fault that sits in the best-looking card is the worst one.** The first card is the one a tired man takes without reading. Test that one on every ride, not only the list below it.
+- **Check the longest word, not a typical one.** The button fitted in 27 states.
