@@ -839,6 +839,7 @@ export class Engine {
       climb,
       pay: place.does === 'pay' ? smooth(0.27, 0.31, u) * (1 - smooth(0.4, 0.44, u)) : 0,
       push: held(place.pushes),
+      pull: held(place.pulls),
       sneeze: place.does === 'sneeze' && u > 0.26 && u < 0.46 ? (thumb < 2.4 && Math.abs(this.goal - this.pos) > 0.004 ? thumb : nose) : -1,
     })
     const tm = reduced ? 4 : time

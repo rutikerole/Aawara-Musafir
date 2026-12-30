@@ -25,7 +25,7 @@
     sikkim: 'SK|सिक्किम|26|#101a3b|#ffc3ca',
     meghalaya: 'ML|Meghalaya|30|#0f2429|#d3e2e4',
     assam: 'AS|অসম|15|#0a2520|#e3f4c4',
-    'arunachal-pradesh': 'AR|Arunachal Pradesh|28|#0e1a31|#ffd6b3',
+    'arunachal-pradesh': 'AR|Arunachal Pradesh|43|#0e1a31|#ffd6b3',
     nagaland: 'NL|Nagaland|37|#fff6df|#4a2f4f',
     manipur: 'MN|ꯃꯅꯤꯄꯨꯔ|32|#0e1d39|#d0eaff',
     tripura: 'TR|ত্রিপুরা|26|#11201a|#fff1a2',

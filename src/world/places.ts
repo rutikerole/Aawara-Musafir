@@ -385,7 +385,7 @@ export const PLACES: Record<StateCode, Place> = {
     haze: 0.6,
     wind: 0.6,
     snowline: 4000,
-    line: 'First light in the country, and he is awake for it.',
+    line: 'First light in the country. Somebody has to pull it up.',
   },
   NL: {
     spot: 'Kohima, towards Japfü',

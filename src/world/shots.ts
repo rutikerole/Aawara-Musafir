@@ -27,6 +27,8 @@ export interface Shot {
   climbs?: [number, number]
   /** He puts his shoulder to something: from and to on the scroll. */
   pushes?: [number, number]
+  /** He leans back and hauls on a rope: from and to on the scroll. */
+  pulls?: [number, number]
   /** The way down again, behind the photographs. */
   down?: [number, number]
   /** His pace after the photographs, like `road`. */
@@ -389,7 +391,19 @@ export const SHOTS: Record<StateCode, Shot> = {
     does: 'pay',
     move: { up: -5, aim: 3.2 },
   },
-  AR: { best: 0.42, at: -0.55, far: 1, up: 5, aim: 2.8, lean: 1.5, slow: 0.47, move: { turn: -22 } },
+  AR: {
+    // The name is gone before the sun comes to where it stood.
+    words: [0.03, 0.21],
+    best: 0.445,
+    disc: 0,
+    at: -0.58,
+    far: 1.05,
+    up: 2.2,
+    aim: 5.4,
+    stay: [0.22, 0.475, 0.5],
+    pulls: [0.23, 0.47],
+    thumb: [0.2, 0.3, { at: 0.34, aim: 1 }],
+  },
   NL: {
     best: 0.38,
     disc: 0,

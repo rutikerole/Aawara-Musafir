@@ -1,4 +1,4 @@
-import { CircleGeometry, type Object3D, RingGeometry, Shape, ShapeGeometry, Vector2 } from 'three'
+import { CircleGeometry, type Object3D, RingGeometry, Shape, ShapeGeometry, Vector2, Vector3 } from 'three'
 import type { StateCode } from '../core/types'
 import type { Kit, P2, P3 } from './kit'
 import type { Ink } from './print'
@@ -2656,7 +2656,7 @@ export const SCENES: Record<StateCode, Scene> = {
     // Sixteen spokes, as on the temple. They open from the hub like a fan, and it rolls.
     c.move(
       (q) => {
-        q.bright()
+        q.light([0, 0, 1])
         const ray = (a: number, r0: number, r1: number, w0: number, w1: number, ink: Ink) => {
           const [cs, sn] = [Math.cos(a), Math.sin(a)]
           const pt = (r: number, w: number): P2 => [cs * r - sn * w, sn * r + cs * w]
@@ -6139,23 +6139,135 @@ export const SCENES: Record<StateCode, Scene> = {
   AR(k, c) {
     c.ground(0, land)
     path(k)
-    for (let i = 0; i < 6; i++)
+    // The first light in the country does not come by itself. It hangs on a rope behind the ridge,
+    // three farmers have been pulling since four, and it takes one more pair of hands.
+    const [PX, PY, PZ] = [4.4, 13.2, -20]
+    const R = 3.3
+    /** How far it is up, 0..1: in five heaves, with a breath after each. */
+    const up = (p: number) => {
+      const f = clamp01((p - 0.255) / 0.18) * 5
+      const n = Math.min(4, Math.floor(f))
+      return (n + ease(0.1, 0.8, f - n)) / 5
+    }
+    const sunY = (p: number) => mix(-1.6, 8.4, up(p))
+    const held = (p: number) => ease(0.235, 0.26, p) * (1 - ease(0.45, 0.47, p))
+    c.glow(PX, 5, PZ + 2, (p) => 5 + up(p) * 34)
+
+    // Far ridges, low enough to leave the sky to the sun.
+    for (let i = 0; i < 5; i++)
       k.cut(
-        i % 2 ? deep : land,
+        i % 2 ? land : deep,
         0,
         0,
-        -23 - i * 1.6,
-        [
-          [-32, 0],
-          [-32, 1.2 + i * 0.95],
-          [-18, 0.7 + i * 0.95],
-          [-4, 1 + i * 0.95],
-          [12, 0.5 + i * 0.95],
-          [32, 1.4 + i * 0.95],
-          [32, 0],
-        ],
-        1.6,
+        -17.6 - (4 - i) * 3.4,
+        soft(
+          [
+            [-34, -0.4],
+            [-34, 3 + i * -0.2],
+            [-24, 4.2 - i * 0.5],
+            [-14, 2.8 - i * 0.3],
+            [-5, 3.6 - i * 0.45],
+            [4, 2.2 - i * 0.2],
+            [13, 3.4 - i * 0.4],
+            [22, 2.6 - i * 0.2],
+            [34, 4.4 - i * 0.5],
+            [34, -0.4],
+          ],
+          4,
+        ),
+        1,
       )
+    c.move(
+      (q) => {
+        q.bright().add(new CircleGeometry(R, 40), hot)
+        // the knot
+        q.beam(key, [-0.5, R - 0.35, 0.1], [0, R + 0.5, 0.1], 0.07).beam(key, [0.5, R - 0.35, 0.1], [0, R + 0.5, 0.1], 0.07)
+      },
+      (m, _, p) => m.position.set(PX, sunY(p), PZ),
+    )
+    // Once it is up it shines.
+    c.move(
+      (q) => {
+        q.light([0, 0, 1])
+        for (let i = 0; i < 20; i++) {
+          const a = (i / 20) * T
+          const [w, r1] = [0.055, i % 2 ? R * 1.42 : R * 1.75]
+          q.add(
+            flatOf([
+              [Math.cos(a - w) * R * 1.16, Math.sin(a - w) * R * 1.16],
+              [Math.cos(a + w) * R * 1.16, Math.sin(a + w) * R * 1.16],
+              [Math.cos(a) * r1, Math.sin(a) * r1],
+            ]),
+            hot,
+          )
+        }
+      },
+      (m, t, p) => {
+        const on = ease(0.425, 0.46, p)
+        m.visible = on > 0.01
+        m.position.set(PX, sunY(p), PZ - 0.3)
+        m.scale.setScalar(0.6 + on * 0.4)
+        m.rotation.z = t * 0.08
+      },
+    )
+    k.beam(key, [PX, 0, PZ - 0.6], [PX, PY, PZ - 0.6], 0.13).beam(key, [PX - 0.7, PY - 0.35, PZ - 0.5], [PX + 0.7, PY - 0.1, PZ - 0.5], 0.1)
+
+    // The rope: sun, top of the pole, his hands, theirs. When the work is done it is tied to a peg.
+    const HIS: P3 = [0.42, 1.66, 0.34]
+    const PEG: P3 = [-1.05, 0.25, -0.9]
+    const THEIRS: P3 = [-0.72, 1.12, -0.7]
+    const grip = (p: number): P3 => {
+      const done = ease(0.45, 0.48, p)
+      const h = held(p)
+      return [0, 1, 2].map((n) => mix(mix(THEIRS[n] as number, HIS[n] as number, h), PEG[n] as number, done)) as P3
+    }
+    const rope = (r: number, a: (p: number) => P3, b: (p: number) => P3) =>
+      c.move(
+        (q) => q.cyl(key, 0, 0, 0, 1, 1, 1, 5),
+        (m, _, p) => {
+          const [A, B] = [a(p), b(p)]
+          const d = new Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2])
+          const l = Math.max(0.01, d.length())
+          m.position.set(...A)
+          m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), d.divideScalar(l))
+          m.scale.set(r, l, r)
+        },
+      )
+    rope(
+      0.07,
+      (p) => [PX, sunY(p) + R + 0.4, PZ + 0.1],
+      () => [PX, PY - 0.2, PZ - 0.3],
+    )
+    rope(0.045, grip, () => [PX, PY - 0.2, PZ - 0.3])
+    rope(0.045, (p) => (p < 0.46 ? [-4.6, 0.7, -0.75] : PEG), grip)
+    k.box(key, PEG[0], 0, PEG[2], 0.14, 0.5, 0.14, 0, 0.3)
+    // The farmers lean on it as long as it is heavy. Then they throw up their arms.
+    for (const [i, cloth] of ([hot, paper, hot] as const).entries()) {
+      const [x, z] = [-1.55 - i * 1.3, -0.75]
+      c.move(
+        (q) =>
+          q
+            .cyl(cloth, 0, 0, 0, 0.2, 0.34, 1.2, 8)
+            .box(key, 0, 0.62, 0, 0.5, 0.1, 0.5)
+            .cyl(cloth, 0, 1.15, 0, 0.1, 0.22, 0.24, 8)
+            .ball(key, 0, 1.56, 0, 0.18)
+            .cone(land, 0, 1.64, 0, 0.42, 0.26, 9),
+        (m, t, p) => {
+          const pull = 1 - ease(0.44, 0.46, p)
+          m.position.set(x, (1 - pull) * Math.abs(Math.sin(t * 5 + i)) * 0.25, z)
+          m.rotation.z = pull * (0.3 + Math.sin(t * 2.2) * 0.07)
+        },
+      )
+      c.move(
+        (q) => q.beam(key, [0, 0, 0.16], [0.82, 0, 0.1], 0.06).beam(key, [0, 0, -0.16], [0.82, 0, 0.02], 0.06),
+        (m, t, p) => {
+          const cheer = ease(0.44, 0.46, p)
+          m.position.set(x - 0.3 * (1 - cheer), 1.12 + cheer * 0.1 + cheer * Math.abs(Math.sin(t * 5 + i)) * 0.25, z)
+          m.rotation.z = cheer * (1.25 + Math.sin(t * 5 + i) * 0.2)
+        },
+      )
+    }
+
     const apatani = (x: number, z: number, s: number, ry = 0) => {
       k.place(x, 0, z, ry, s)
       for (const [a, b] of [
@@ -6173,31 +6285,17 @@ export const SCENES: Record<StateCode, Scene> = {
         .box(hot, -0.4, 1.1, 1.17, 0.65, 1.1, 0.05)
         .home()
     }
-    apatani(4, -11, 1.35, -0.1)
-    apatani(11, -14, 1.2, 0.15)
-    apatani(17.5, -12, 1.25)
-    apatani(-9, -17, 1.1)
-    apatani(24, -17, 1.1, -0.2)
-    // babo: tall poles raised for the festival
-    for (const [x, z, h] of [
-      [0.2, -14, 10.5],
-      [14.6, -17, 9],
-      [-12.4, -14, 8.4],
-    ] as const) {
-      k.beam(land, [x, 0, z], [x + 0.2, h, z], 0.09)
-      for (let i = 0; i < 5; i++) k.box(paper, x + 0.2, h - 0.3 - i * 0.7, z, 1.5 - i * 0.2, 0.05, 0.05)
-      k.beam(key, [x + 0.2, h, z], [x + 4, 0, z + 1], 0.02)
-    }
-    // hanging bridge
-    for (let i = 0; i < 20; i++) {
-      const a = -30 + i * 1.0
-      const y = (x: number) => 2.2 + ((x + 20) / 10) ** 2 * 1.7
-      k.beam(key, [a, y(a), -9], [a + 1, y(a + 1), -9], 0.06)
-        .beam(key, [a, y(a) + 1.1, -9.5], [a + 1, y(a + 1) + 1.1, -9.5], 0.04)
-        .beam(key, [a, y(a), -9], [a, y(a) + 1.1, -9.5], 0.025)
-        .box(land, a + 0.5, y(a + 0.5), -9.2, 0.6, 0.07, 0.8)
-    }
-    c.inst((q) => pine(q, 0, 0, 0, 6.6), spread(54, c.rnd, -32, 32, -18, -34, 1.4, 0.8, 1.5, not(-1, 16, -20)))
+    apatani(-12, -11, 1.15, 0.1)
+    apatani(-19.5, -13.4, 1.1)
+    apatani(-27, -11.6, 1.2)
+    apatani(15.4, -11.4, 1.25, -0.1)
+    apatani(22.4, -13.6, 1.15)
+    apatani(29, -11.2, 1.1, -0.15)
+    // Pines on the ridges either side. None stands in front of the light, none behind the words.
+    c.inst(
+      (q) => pine(q, 0, 0, 0, 4.4),
+      spread(34, c.rnd, -32, 32, -15, -30, 1.2, 0.7, 1.25, (x, z) => x > -10 - z * 0.1 - 6 && x < 13 - z * 0.25),
+    )
     c.inst(
       (q) => {
         for (let i = 0; i < 4; i++)
@@ -6217,15 +6315,51 @@ export const SCENES: Record<StateCode, Scene> = {
             0.5,
           )
       },
-      spread(60, c.rnd, -10, 32, -3, -8),
+      spread(46, c.rnd, 10, 32, -6, -9),
+    )
+    // Fish live between the rice here. They jump when the light comes.
+    c.swarm(
+      11,
+      (q) =>
+        q
+          .bright()
+          .add(
+            flatOf(
+              soft([
+                [-0.5, 0.02],
+                [-0.1, 0.24],
+                [0.42, 0.16],
+                [0.66, 0],
+                [0.42, -0.14],
+                [-0.1, -0.2],
+              ]),
+            ),
+            paper,
+          )
+          .add(
+            flatOf([
+              [-0.4, 0.02],
+              [-0.86, 0.3],
+              [-0.72, 0],
+              [-0.86, -0.28],
+            ]),
+            paper,
+          )
+          .add(new CircleGeometry(0.05, 7), key, at(0.42, 0.05, 0.02)),
+      (i, t, p) => {
+        const f = ((t * 0.4 + i * 0.618) % 1) * 1.7
+        if (p < 0.44 || f >= 1) return [0, -9, 0, 0, 0.001]
+        return [-7 + i * 3.7 + f * 2.2, -0.1 + Math.sin(f * Math.PI) * 1.7, -2.6 - ((i * 1.7) % 3.4), 0, 0.9, 1, (0.5 - f) * 1.9]
+      },
     )
     c.move(
       (q) => {
-        for (let j = 0; j < 7; j++) q.ball(paper, j * 2 - 6, Math.sin(j * 2) * 0.25, 0, 1.6, 0.36)
+        q.bright()
+        for (let j = 0; j < 7; j++) q.ball(paper, j * 3.4 - 10, Math.sin(j * 2) * 0.2, 0, 2.1, 0.2)
       },
-      (m, t) => m.position.set(Math.sin(t * 0.06) * 10, 3.4, -21),
+      (m, t) => m.position.set(3 + Math.sin(t * 0.06) * 4, 1.2, -16),
     )
-    front(c, 18, key, 1)
+    front(c, 12, key, 0.8)
   },
   // Dusk on the ridge: crossed horns on the gables, a log drum, a fire.
   NL(k, c) {
