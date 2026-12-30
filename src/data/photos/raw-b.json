@@ -722,10 +722,16 @@
     "page": "https://commons.wikimedia.org/wiki/File:Palak_Lake_Tokalo_IMG_7471_04.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Palak_Lake_Tokalo_IMG_7471_04.jpg",
     "focal": [
-      0.76,
+      0.73,
       0.5
     ],
-    "tiny": "The page does not say whether this is morning or evening, so the words do not either. Coordinates are those of the lake, not of the camera."
+    "tiny": "The page does not say whether this is morning or evening, so the words do not either. Coordinates are those of the lake, not of the camera.",
+    "cut": [
+      340,
+      0,
+      3500,
+      2370
+    ]
   },
   {
     "id": "mz-2",
