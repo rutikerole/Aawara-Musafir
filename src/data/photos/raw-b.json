@@ -655,37 +655,27 @@
   {
     "id": "mn-2",
     "state": "MN",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
     "role": "place",
-    "place": "Imphal",
-    "lat": 24.83334,
-    "lng": 93.93791,
-    "title": "The city switches on",
-    "alt": "City lights spread over a wide valley under purple cloud, with a domed building in front.",
-    "file": "File:Imphal At Dusk.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:Imphal_At_Dusk.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/8/84/Imphal_At_Dusk.jpg",
-    "width": 6716,
-    "height": 4478,
-    "author": "DeepanjanGhosh",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:DeepanjanGhosh",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "taken": "2019-11",
+    "place": "Loktak Lake, near Moirang",
+    "lat": 24.51457,
+    "lng": 93.794182,
+    "title": "A house with its own island",
+    "alt": "A tin-roofed house with two pointed ends stands on stilts on a small green island, with rings of floating grass and pale hills behind it.",
+    "width": 4288,
+    "height": 2848,
+    "author": "Sharada Prasad CS",
+    "authorUrl": "https://www.flickr.com/people/11124467@N02",
+    "taken": "2008-07",
+    "file": "File:A home on Loktak Lake Moirang Manipur India.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_home_on_Loktak_Lake_Moirang_Manipur_India.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/22/A_home_on_Loktak_Lake_Moirang_Manipur_India.jpg",
     "focal": [
-      0.38,
-      0.7
+      0.5,
+      0.5
     ],
-    "tallCropOk": true,
-    "horizon": 0.3,
-    "colours": [
-      "#77768b",
-      "#39353b",
-      "#5e5862",
-      "#171618",
-      "#caa06d"
-    ],
-    "seen": "The whole valley town at the minute the lights win.",
-    "tiny": "Long exposure with strong contrast."
+    "tiny": "Coordinates are the camera's, from the page."
   },
   {
     "id": "mn-3",
@@ -725,27 +715,27 @@
   {
     "id": "mz-1",
     "state": "MZ",
-    "role": "place",
-    "place": "Hmuifang, Aizawl district",
-    "lat": 23.447476,
-    "lng": 92.759466,
-    "title": "The church got the best view",
-    "alt": "A church with a green roof and a white cross stands on a steep green ridge above a road, tin-roofed houses and blue hills.",
-    "file": "File:Hmuifang tlang.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:Hmuifang_tlang.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Hmuifang_tlang.jpg",
-    "width": 4000,
-    "height": 3000,
-    "author": "Suaktawta",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Suaktawta",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "taken": "2020-08",
+    "role": "land",
+    "place": "Palak Lake, Siaha district",
+    "lat": 22.2,
+    "lng": 92.89,
+    "title": "Low sun, tall tree, no wind",
+    "alt": "A tall bare tree hung with creepers stands black against a peach sky, with misty forest and a strip of pale lake behind.",
+    "width": 3888,
+    "height": 2592,
+    "author": "Rohit Naniwadekar",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Rohitjahnavi",
+    "taken": "2014-03",
+    "file": "File:Palak Lake Tokalo IMG 7471 04.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Palak_Lake_Tokalo_IMG_7471_04.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Palak_Lake_Tokalo_IMG_7471_04.jpg",
     "focal": [
-      0.77,
-      0.6
+      0.76,
+      0.5
     ],
-    "tiny": "Coordinates are the camera's, from the page."
+    "tiny": "The page does not say whether this is morning or evening, so the words do not either. Coordinates are those of the lake, not of the camera."
   },
   {
     "id": "mz-2",
@@ -1156,8 +1146,8 @@
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
     "taken": "2007-10",
     "focal": [
-      0.24,
-      0.8
+      0.355,
+      0.5
     ],
     "tallCropOk": true,
     "horizon": 0.82,
@@ -1169,7 +1159,13 @@
       "#405b71"
     ],
     "seen": "Two thirds quiet sky, one third mountain.",
-    "tiny": "Taken in October, with some noise. Coordinates are those of Auli, where the file places the view."
+    "tiny": "Taken in October, with some noise. Coordinates are those of Auli, where the file places the view.",
+    "cut": [
+      0,
+      744,
+      2340,
+      1560
+    ]
   },
   {
     "id": "uk-2",

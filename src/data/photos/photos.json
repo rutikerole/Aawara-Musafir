@@ -762,21 +762,21 @@
   {
     "id": "pb-1",
     "state": "PB",
-    "place": "Langar at the Golden Temple, Amritsar",
-    "title": "Lunch for everyone, every day",
-    "alt": "Rows of people eat from steel plates on the floor of a long hall while a man in an orange turban serves bread.",
-    "w": 2200,
-    "h": 1650,
+    "place": "Harmonium repair shop, Amritsar",
+    "title": "This one will sing again",
+    "alt": "An old craftsman in an orange turban sits barefoot in a crowded workshop and turns a long screwdriver into an open wooden harmonium case.",
+    "w": 1933,
+    "h": 2200,
     "focal": [
-      0.55,
-      0.5
+      0.53,
+      0.48
     ],
-    "author": "Harvinder Chandigarh",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Harvinder_Chandigarh",
-    "licence": "CC BY 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Langar_,_participatory_community_kitchen_,_Golden_Temple_,Amritsar_01.jpg",
-    "taken": "2024-10"
+    "author": "gurdeep singh",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Gurdeepdali",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Harmonium_repair.jpg",
+    "taken": "2018-05"
   },
   {
     "id": "pb-2",
@@ -1313,21 +1313,21 @@
   {
     "id": "mn-2",
     "state": "MN",
-    "place": "Imphal",
-    "title": "The city switches on",
-    "alt": "City lights spread over a wide valley under purple cloud, with a domed building in front.",
+    "place": "Loktak Lake, near Moirang",
+    "title": "A house with its own island",
+    "alt": "A tin-roofed house with two pointed ends stands on stilts on a small green island, with rings of floating grass and pale hills behind it.",
     "w": 2200,
-    "h": 1467,
+    "h": 1461,
     "focal": [
-      0.38,
-      0.7
+      0.5,
+      0.5
     ],
-    "author": "DeepanjanGhosh",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:DeepanjanGhosh",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Imphal_At_Dusk.jpg",
-    "taken": "2019-11"
+    "author": "Sharada Prasad CS",
+    "authorUrl": "https://www.flickr.com/people/11124467@N02",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:A_home_on_Loktak_Lake_Moirang_Manipur_India.jpg",
+    "taken": "2008-07"
   },
   {
     "id": "mn-3",
@@ -1351,21 +1351,21 @@
   {
     "id": "mz-1",
     "state": "MZ",
-    "place": "Hmuifang, Aizawl district",
-    "title": "The church got the best view",
-    "alt": "A church with a green roof and a white cross stands on a steep green ridge above a road, tin-roofed houses and blue hills.",
+    "place": "Palak Lake, Siaha district",
+    "title": "Low sun, tall tree, no wind",
+    "alt": "A tall bare tree hung with creepers stands black against a peach sky, with misty forest and a strip of pale lake behind.",
     "w": 2200,
-    "h": 1650,
+    "h": 1467,
     "focal": [
-      0.77,
-      0.6
+      0.76,
+      0.5
     ],
-    "author": "Suaktawta",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Suaktawta",
+    "author": "Rohit Naniwadekar",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Rohitjahnavi",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Hmuifang_tlang.jpg",
-    "taken": "2020-08"
+    "page": "https://commons.wikimedia.org/wiki/File:Palak_Lake_Tokalo_IMG_7471_04.jpg",
+    "taken": "2014-03"
   },
   {
     "id": "mz-2",
@@ -1604,8 +1604,8 @@
     "w": 2200,
     "h": 1467,
     "focal": [
-      0.24,
-      0.8
+      0.355,
+      0.5
     ],
     "author": "Michael Scalet",
     "authorUrl": "https://www.flickr.com/photos/vran/",

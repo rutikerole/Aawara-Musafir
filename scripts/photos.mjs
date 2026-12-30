@@ -115,11 +115,15 @@ if (mode === 'fetch') {
       for (const k of ['author', 'page', 'place', 'alt']) if (!p[k]) throw new Error(`${p.id}: no ${k}`)
       const [l, s] = ['l', 's'].map((k) => `public/photos/${p.id}-${k}.webp`)
       const was = made[p.id]
-      const same = was?.from === `${nameOf(p)} ${RECIPE}` && fs.existsSync(l) && fs.existsSync(s)
-      const src = same ? null : sharp(await original(p), { limitInputPixels: false }).rotate()
+      // "cut": left, top, width, height in the original, for a picture whose subject is small in too much sky
+      const from = `${nameOf(p)} ${RECIPE}${p.cut ? ` ${p.cut}` : ''}`
+      const same = was?.from === from && fs.existsSync(l) && fs.existsSync(s)
+      const whole = same ? null : sharp(await original(p), { limitInputPixels: false }).rotate()
+      const [left, top, width, height] = p.cut ?? []
+      const src = p.cut ? whole?.extract({ left, top, width, height }) : whole
       const big = same ? was : await light(src, l, 2200, 600_000, [78, 68, 58, 50])
       if (!same) await light(src, s, 1100, 140_000, [70, 60, 50, 42])
-      made[p.id] = { from: `${nameOf(p)} ${RECIPE}`, width: big.width, height: big.height }
+      made[p.id] = { from, width: big.width, height: big.height }
       good.push({
         id: p.id,
         state: p.state,
