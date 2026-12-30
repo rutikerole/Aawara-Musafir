@@ -123,7 +123,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'They say a lizard took the first rope up. He takes the second.',
   },
   GA: {
-    spot: 'Palolem, south Goa',
+    spot: 'Agonda, south Goa',
     lat: 15.01,
     lng: 74.02,
     look: 300,
@@ -137,7 +137,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'The sea has no timetable.',
   },
   KA: {
-    spot: 'Hampi, Matanga hill',
+    spot: 'Hampi, on the Tungabhadra',
     lat: 15.333,
     lng: 76.466,
     look: 70,

@@ -262,7 +262,7 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.82, 0, 0],
     ],
   },
-  MN: { disc: 0, at: -0.45, far: 1.4, up: 11, aim: 0.2, move: { up: 9, far: 0.5 } },
+  MN: { disc: 0, at: -0.45, far: 1.14, up: 9, aim: 0.2, move: { up: 5, far: 0.25 } },
   TR: {
     // The words are gone before the hill looks at him.
     words: [0.03, 0.25],

@@ -27,7 +27,7 @@
     assam: 'AS|অসম|21|#0a2520|#e3f4c4',
     'arunachal-pradesh': 'AR|Arunachal Pradesh|28|#0e1a31|#ffd6b3',
     nagaland: 'NL|Nagaland|37|#fff6df|#4a2f4f',
-    manipur: 'MN|ꯃꯅꯤꯄꯨꯔ|33|#0e1d39|#d0eaff',
+    manipur: 'MN|ꯃꯅꯤꯄꯨꯔ|32|#0e1d39|#d0eaff',
     tripura: 'TR|ত্রিপুরা|26|#11201a|#fff1a2',
     mizoram: 'MZ|Mizoram|27|#fff6df|#2c4092',
   }

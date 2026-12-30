@@ -165,7 +165,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] H13 The guide promised three hours of work for five, and counted too few tickets against the monthly limit.
 - [x] H14 An app ticket for an unreserved train is good for about an hour, not three. A shutdown stood in the calendar on its old date. A booking button on a train without seats is gone.
 - [x] H15 World: one Back after the box instead of two dead ones, also while he walks by himself. On a tall screen the name leaves the stage before the event. The last page is two taps away. "5 of 28" instead of "23 left". "Let it move" is in the box too.
-- [ ] H16 World: the five weakest scenes (Karnataka, Odisha, Jharkhand, Manipur, Goa) are being rebuilt.
+- [x] H16 World: the five weakest scenes have an event of their own now: turtles run for the sea, Hampi's gate stands up again, Konark's chariot takes off, an elephant smells his hat, deer leap over the bow. Two place names corrected to where such a thing is.
 
 **Only the traveller**
 
@@ -193,6 +193,8 @@ Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. T
 **Round 4 (30 December, three new critics; the world critic had seen earlier scores).** World: first ten seconds 9 (about 6 on a thin line), originality 9, 3D and motion 8.5, photography 7.5, speed 8. Tired traveller: as planned 8.5, after a breakdown 6.5, overall 7.5; map far 8, close 5; reliability 8.5; first ten seconds of `/go` 8.5; speed 9. Truth: trip data 8.5, honesty 8.5, START-HERE 6.5.
 
 **Round 5 (30 December, new critics who saw no earlier score).** Tired traveller: as planned 9, after a breakdown 6.5, overall 7.5; map far 8, close 8.5; reliability 9.5; first ten seconds of `/go` 8.5; speed 8.5. All its faults are C1 to C11 above. World: first ten seconds 8.5, originality 9.5, 3D and motion 8.5, photography 9, speed 9. Truth: trip data 8, honesty 7, START-HERE 7, humanly possible 6. All answered.
+
+**Round 6 (30 December, three new critics who saw no earlier score).** World: first ten seconds 9, originality 9, 3D and motion 8.5, photography 9, speed 9. Tired traveller: as planned 9, after a breakdown 7, overall 8; map far 9, close 9; reliability 9; first ten seconds of `/go` 9; speed 9.5. Truth: trip data 8.5, honesty 8, START-HERE 7.5, humanly possible 7.5 (a second rest day would cost a state). All faults are H1 to H16 above.
 
 **Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: first ten seconds 8.5, originality 9, 3D and motion 8, photography 7.5 (9 on a phone, 6 on wide screens), speed 7.
 
