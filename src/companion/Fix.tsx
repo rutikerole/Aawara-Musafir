@@ -491,7 +491,7 @@ export function Broke({
       {which === 'gone' && m && what === null && (
         <>
           <button type="button" className="btn wide main tall" onClick={() => setWhat('missed')}>
-            I missed it
+            I missed it, or it did not go
           </button>
           <button type="button" className="btn wide tall" onClick={() => setWhat('late')}>
             I am on it, and it is late

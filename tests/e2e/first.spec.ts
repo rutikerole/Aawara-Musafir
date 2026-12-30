@@ -234,7 +234,7 @@ test('"I got there another way" can be taken back, with the tap itself and from 
   await open(page, '2027-01-01T14:10')
   const miss = async () => {
     await page.getByRole('button', { name: /^It broke/ }).click()
-    await page.getByRole('button', { name: 'I missed it', exact: true }).click()
+    await page.getByRole('button', { name: 'I missed it, or it did not go', exact: true }).click()
   }
   await miss()
   // The night bus comes in after the ride that follows has gone.
