@@ -33,6 +33,8 @@ export interface Pose {
   row: number
   stroke: number
   win: number
+  /** 0 .. 1: the paddle goes down into the boat while the photographs are open. */
+  rest: number
 }
 /** The same cut-out figure as the logo, jointed at hip, knee and shoulder. Units: 1.9 tall. */
 export interface WalkerRig {
@@ -116,7 +118,6 @@ export function makeWalker(): WalkerRig {
   const malletK = new Kit()
   malletK.beam(INK.key, [0.36, -0.3, 0.1], [1.02, -0.08, 0.1], 0.05).beam(INK.hot, [0.92, -0.12, 0.1], [1.28, 0, 0.1], 0.13)
   const mallet = new Mesh(malletK.build(), mat)
-  arm.add(mallet)
   const paddleK = new Kit()
   paddleK
     .light([0, 0, 1])
@@ -139,7 +140,12 @@ export function makeWalker(): WalkerRig {
     )
   const paddle = new Mesh(paddleK.build(), mat)
   paddle.position.set(0.42, -0.35, 0.3)
-  arm.add(paddle)
+  // What he does not hold is not on him at all: a hidden paddle would still count as a part of his outline.
+  const holds = (tool: Mesh, on: boolean) => {
+    if (on === (tool.parent === arm)) return
+    if (on) arm.add(tool)
+    else arm.remove(tool)
+  }
   const puffK = new Kit()
   for (const [px, py, pz, r] of [
     [0, 0, 0, 0.3],
@@ -177,6 +183,7 @@ export function makeWalker(): WalkerRig {
   boatK.box(INK.hot, -1.7, -0.02, 0, 0.8, 0.08, 1.0)
   const boat = new Mesh(boatK.build(), mat)
   group.add(boat)
+  for (const tool of [mallet, paddle]) tool.frustumCulled = false
   group.traverse((o) => {
     o.frustumCulled = false
   })
@@ -184,7 +191,7 @@ export function makeWalker(): WalkerRig {
     group,
     figure: root,
     line,
-    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay, push, pull, drum, raised, row, stroke, win }) {
+    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay, push, pull, drum, raised, row, stroke, win, rest }) {
       const a = Math.sin(stride * Math.PI * 2)
       const g = Math.max(riding ? 0 : going, push * 0.9) * (1 - sit) * (1 - climb) * (1 + push * 0.45)
       const rock = riding ? Math.sin(time * 0.9) * 0.05 : 0
@@ -214,7 +221,7 @@ export function makeWalker(): WalkerRig {
         burst * 0.5 +
         climb * 0.1 -
         push * (0.46 + a * 0.03) -
-        row * (1 - win) * (0.14 + Math.cos(stroke * Math.PI * 2) * 0.2)
+        row * (1 - rest) * (1 - win) * (0.14 + Math.cos(stroke * Math.PI * 2) * 0.2)
       arm.rotation.z =
         Math.sin(stride * Math.PI * 2 + 0.6) * 0.16 * g -
         0.02 -
@@ -226,14 +233,14 @@ export function makeWalker(): WalkerRig {
         push * 0.62 +
         pull * 0.5 +
         drum * (0.28 + raised * 1.25) +
-        row * (Math.max(0, Math.sin(stroke * Math.PI * 2)) * 0.45 + 0.1) * (1 - win) +
-        win * 1.5
+        row * (1 - rest) * (Math.max(0, Math.sin(stroke * Math.PI * 2)) * 0.45 + 0.1) * (1 - win) +
+        win * (1 - rest) * 1.5
       // Both hands belong to the rope, and an outstretched hand holds a coin, not a stick.
       stick.visible = climb < 0.4 && push < 0.4 && pull < 0.4 && drum < 0.4 && row < 0.4
-      paddle.visible = row > 0.4
+      holds(paddle, row > 0.4 && rest < 0.9)
       const dip = Math.cos(stroke * Math.PI * 2) * 0.62
       paddle.rotation.z = dip + (Math.PI - 0.25 - dip) * win - arm.rotation.z - body.rotation.z
-      mallet.visible = drum > 0.4
+      holds(mallet, drum > 0.4)
       stick.rotation.z = -pay * 0.7
       stick.position.y = sit * 0.84
       const cloud = sneeze < 0.8 ? 0 : (sneeze - 0.8) / 1.5

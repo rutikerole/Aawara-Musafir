@@ -857,6 +857,7 @@ export class Engine {
       row,
       stroke: rowOf(reduced ? 4 : time, u),
       win: held(place.wins),
+      rest: smooth(0.6, 0.95, near),
       sneeze: place.does === 'sneeze' && u > 0.26 && u < 0.46 ? (thumb < 2.4 && Math.abs(this.goal - this.pos) > 0.004 ? thumb : nose) : -1,
     })
     const tm = reduced ? 4 : time
