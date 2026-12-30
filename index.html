@@ -30,6 +30,13 @@
       #boot.on > :not(svg) { visibility: visible; animation: b-in 0.4s ease-out }
       @keyframes b-in { from { opacity: 0 } }
       #boot > .b-go { visibility: visible; position: absolute; top: calc(50% + 84px); left: 24px; right: 24px; margin: 0 auto; max-width: 20rem; text-align: center; font-size: 1.1rem; line-height: 1.4; color: #fdf0d0; opacity: 0; animation: b-show 0.4s 0.9s forwards }
+      .b-go > b { display: block; font-size: 1.35em; line-height: 1.2; margin-bottom: 8px }
+      .b-go > a { display: block; margin-top: 14px; padding: 10px; color: #ffb31a }
+      /* Words above the two numbers, the match above the words. On a phone on its side there is room for the words only. */
+      #boot.first > .b-go { top: auto; bottom: calc(108px + env(safe-area-inset-bottom)) }
+      #boot.first > svg { transform: translateY(-19vh) }
+      @media (max-height: 560px) { #boot.first > svg { display: none } #boot.first > .b-go { max-width: 32rem } }
+      #boot.first > .b-call { bottom: calc(28px + env(safe-area-inset-bottom)) }
       #boot > .b-call { top: auto; bottom: calc(28px + env(safe-area-inset-bottom)); display: flex; gap: 12px; justify-content: center }
       .b-call a { flex: 1; padding: 16px 0; background: #fff6df; color: #1a1020; font-weight: 700; text-decoration: none; border-radius: 3px }
       #boot.under > .b-go { display: none }
@@ -54,7 +61,7 @@
       #boot.open > * { animation: none }
       @keyframes b-open { to { --hole: 104% } }
       @media (min-width: 900px) { .b-words { left: 40px; top: 84px } .b-own { font-size: clamp(3.6rem, 14vh, 9rem) } .b-wait { right: 40px; bottom: 112px } }
-      @media (max-height: 500px) and (orientation: landscape) { .b-words { top: 66px; display: flex; align-items: flex-start; gap: 18px } .b-wait { bottom: 14px } }
+      @media (max-height: 500px) and (orientation: landscape) { .b-words { top: 74px; display: flex; align-items: flex-start; gap: 18px } .b-wait { bottom: 14px } }
       @media (prefers-reduced-motion: reduce) { .b-wait svg, #boot.on > svg .b-fire, #boot.on.lit > .b-print { animation: none } }
       noscript p { position: relative; z-index: 30 }
     </style>

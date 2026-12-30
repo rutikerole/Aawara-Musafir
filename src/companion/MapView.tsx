@@ -895,7 +895,7 @@ export function MapView() {
           <small>{under}</small>
         </p>
       ) : (
-        <p className="map-count" ref={head}>
+        <p className={`map-count${level > 0 ? ' plate' : ''}`} ref={head}>
           <b>{walked.size}</b> of {t.plan.states.length} states
           {scene.riding && scene.start && t.phase === 'during' && (
             <small>

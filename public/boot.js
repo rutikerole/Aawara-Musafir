@@ -40,7 +40,17 @@
     // The companion on a thin line, the very first time. Later it is there before anyone could read this.
     const p = document.createElement('p')
     p.className = 'b-go'
-    p.textContent = page === 'go' ? 'Your trip is coming to this phone. After this one time it opens without a signal.' : 'One moment.'
+    // No key in the address and nothing kept here yet: a stranger, or the owner with the file still to load.
+    const fresh = page === 'go' && !location.hash && !navigator.serviceWorker?.controller
+    if (fresh) {
+      boot.classList.add('first')
+      const b = document.createElement('b')
+      b.textContent = 'This box belongs to one traveller'
+      const walk = document.createElement('a')
+      walk.href = '/'
+      walk.textContent = 'I just want to walk along'
+      p.append(b, 'Is it yours? Get your trip file ready, or the code on your laptop. It opens in a few seconds, and later without a signal.', walk)
+    } else p.textContent = page === 'go' ? 'Your trip is coming to this phone. After this one time it opens without a signal.' : 'One moment.'
     boot.append(p)
     // Whoever opens this in trouble does not wait for anything.
     const q = document.createElement('p')
