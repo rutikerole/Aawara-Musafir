@@ -1259,36 +1259,25 @@
   {
     "id": "hp-4",
     "state": "HP",
-    "role": "life",
-    "place": "Naddi village, near Dharamshala",
-    "lat": 32.24948,
-    "lng": 76.30792,
-    "title": "Carrying the grass home",
-    "alt": "A woman in magenta walks through a village lane with a bundle of cut grass hiding her face.",
-    "file": "File:Woman in Naddi.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:Woman_in_Naddi.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/1/16/Woman_in_Naddi.jpg",
-    "width": 3796,
-    "height": 2530,
-    "author": "Bernard Gagnon",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Bgag",
     "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "taken": "2018-05",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "role": "place",
+    "place": "Old Kinnauri house, Sangla",
+    "lat": 31.425997,
+    "lng": 78.263742,
+    "title": "Firewood under, snow peaks behind",
+    "alt": "An old wooden house with a steep pointed roof and carved arches stands over a stack of firewood, with snowy peaks behind it.",
+    "width": 5759,
+    "height": 5759,
+    "author": "UnpetitproleX",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:UnpetitproleX",
+    "taken": "2025-03",
+    "file": "File:Traditional Kinnauri house, Sangla, Himachal Pradesh, India.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Traditional_Kinnauri_house,_Sangla,_Himachal_Pradesh,_India.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Traditional_Kinnauri_house%2C_Sangla%2C_Himachal_Pradesh%2C_India.jpg",
     "focal": [
-      0.53,
+      0.52,
       0.5
-    ],
-    "tallCropOk": true,
-    "horizon": null,
-    "colours": [
-      "#aea395",
-      "#8f7165",
-      "#524837",
-      "#a5ded6",
-      "#d5c4b4"
-    ],
-    "seen": "Magenta against turquoise and brick, with the load where the face would be.",
-    "tiny": "Taken in May."
+    ]
   }
 ]

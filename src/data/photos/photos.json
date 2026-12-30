@@ -1712,20 +1712,20 @@
   {
     "id": "hp-4",
     "state": "HP",
-    "place": "Naddi village, near Dharamshala",
-    "title": "Carrying the grass home",
-    "alt": "A woman in magenta walks through a village lane with a bundle of cut grass hiding her face.",
+    "place": "Old Kinnauri house, Sangla",
+    "title": "Firewood under, snow peaks behind",
+    "alt": "An old wooden house with a steep pointed roof and carved arches stands over a stack of firewood, with snowy peaks behind it.",
     "w": 2200,
-    "h": 1466,
+    "h": 2200,
     "focal": [
-      0.53,
+      0.52,
       0.5
     ],
-    "author": "Bernard Gagnon",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Bgag",
+    "author": "UnpetitproleX",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:UnpetitproleX",
     "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Woman_in_Naddi.jpg",
-    "taken": "2018-05"
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Traditional_Kinnauri_house,_Sangla,_Himachal_Pradesh,_India.jpg",
+    "taken": "2025-03"
   }
 ]
