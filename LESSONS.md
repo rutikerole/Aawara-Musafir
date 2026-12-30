@@ -86,3 +86,8 @@ Read this before every round of work.
 - **Ask where a thing begins.** The seat list of a train closes hours before it leaves its first station, not his. For a train that comes from far away that is the day before, and the app was still saying "book it now".
 - **A button that is right by day is wrong at four in the morning.** "Done" is fine for a walk through a bazaar. Before the alarm has rung there is nothing to be done, so there is no such button.
 - **What he says about himself counts at once.** He said "I am ill" and put the phone away. The app had waited for the next page, where he would choose a plan, and at noon it sent him up a hill.
+- **An office has its own calendar.** "The last working day" was taken from the wall calendar. The gazette of that state closes its offices nine days for Christmas. Look up the holiday list of the very office, at the source that decides it.
+- **A search that reserves what it only tries blocks itself.** Looking for room for one word on the map took the room away from the next word. Looking and taking are two functions now.
+- **A message that goes away looks like all is well.** The phone was full, the line said so for five seconds, and he was looking out of the window. What was lost stays on the screen until he has seen it.
+- **Late is not only "missed" or "still fine".** Between the two is "tight", and that is where a man can still do something, if he is told hours before and not on the platform.
+- **If the app knows the answer, it should not ask an ill man to tap for it.** The plan for lost days said "this train does not run, that one does" and left the choice to somebody with a fever.

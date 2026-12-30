@@ -904,7 +904,8 @@ export const SCENES: Record<StateCode, Scene> = {
             .home(),
         (m, t) => m.position.set(-10 + i * 7 + Math.sin(t * 0.5 + i) * 1.8, 8.5 + i * 0.9 + Math.cos(t * 0.7 + i * 2) * 0.9, -14 - i * 2),
       )
-    c.inst((q) => q.cone(paper, 0, 0, 0, 0.8, 0.9, 7), spread(16, c.rnd, -32, 32, -8, -40, 0, 0.8, 2))
+    // Heaps of raked salt, but none in front of the huts and the buffalo.
+    c.inst((q) => q.cone(paper, 0, 0, 0, 0.8, 0.9, 7), spread(16, c.rnd, -32, 32, -20, -40, 0, 0.8, 2, not(-30, -4)))
     // Nothing else, says the slip. Then they come over the salt from both sides, and he stands in the middle of a garba.
     const MID = -1.92
     const rings = [
@@ -2844,6 +2845,26 @@ export const SCENES: Record<StateCode, Scene> = {
   KA(k, c) {
     c.ground(0, land)
     path(k)
+    // Hampi lies among hills of boulders, heaped up as if somebody had meant to come back for them. The sun goes down behind those, not behind a ruler.
+    const heap = (n: number) => {
+      const x = Math.sin(n * 12.9898) * 43758.5453
+      return x - Math.floor(x)
+    }
+    let h = 0
+    const some = () => heap(++h)
+    for (const [x, z, w, y, ink] of [
+      [-52, -50, 50, 12, land],
+      [-22, -52, 50, 11.4, land],
+      [8, -54, 54, 12, land],
+      [38, -51, 50, 12.6, land],
+      [64, -50, 44, 11.6, land],
+      [-38, -46, 30, 6.6, deep],
+      [-4, -47, 26, 5.6, deep],
+      [27, -46, 28, 6.8, deep],
+      [54, -45, 26, 6, deep],
+    ] as const) {
+      k.cut(ink, x, 0, z, cloud(some, 9, w, y), 0.4)
+    }
     // An aqueduct of thin granite pillars, like the one in the royal enclosure, carries him over the ruins. Light goes through it.
     for (let i = 0; i < 40; i++) {
       const w = 0.345 + i * 0.0125
@@ -5121,7 +5142,7 @@ export const SCENES: Record<StateCode, Scene> = {
     const wide = [hot, paper, land, sky] as const
     for (const [n, ink] of wide.entries())
       c.move(
-        (q) => q.bright().add(ringG(1, 0.9, 0.04), ink),
+        (q) => q.bright().add(ringG(1, 0.9, 0.04, 96), ink),
         (m, t, p) => {
           const s = clamp01((p - 0.235 - n * 0.022) / 0.13)
           m.visible = s > 0 && s < 1
@@ -5150,7 +5171,7 @@ export const SCENES: Record<StateCode, Scene> = {
             0.04,
           )
         }
-        q.add(ringG(6.5, 6.3, 0.05), hot).add(ringG(6, 5.92, 0.05), paper)
+        q.add(ringG(6.5, 6.3, 0.05, 96), hot).add(ringG(6, 5.92, 0.05, 96), paper)
       },
       (m, t, p) => {
         const s = ease(0.255, 0.35, p)
@@ -5186,11 +5207,12 @@ export const SCENES: Record<StateCode, Scene> = {
       (i, t, p) => {
         const a = i * 2.4
         const r = Math.sqrt((i + 0.5) / 230)
-        const on = ease(0.25 + r * 0.05, 0.3 + r * 0.05, p)
+        const on = ease(0.242 + r * 0.03, 0.28 + r * 0.03, p)
         return [
-          -5.6 + Math.cos(a) * r * 5.9,
-          6.9 + Math.sin(a) * r * 2.7,
-          -10.9 - r * r * 2.2,
+          -5.6 + Math.cos(a) * r * 6.3,
+          // The boughs at the sides hang lower than the crown.
+          7 - (Math.cos(a) * r) ** 2 * 0.7 + Math.sin(a) * r * 2.9,
+          -10.9 - r * r * 0.9,
           Math.sin(t * 1.4 + i) * 0.5,
           0.001 + on * (0.8 + (i % 4) * 0.12),
           1,
@@ -5826,11 +5848,11 @@ export const SCENES: Record<StateCode, Scene> = {
             .cut(
               key,
               0.06 * face,
-              1.32,
+              1.36,
               0.06,
               soft([
-                [-0.25, -0.04],
-                [0.23, 0.04],
+                [-0.25, -0.03],
+                [0.23, 0.05],
                 [0.18, 0.22],
                 [-0.04, 0.28],
                 [-0.24, 0.18],
@@ -5840,15 +5862,19 @@ export const SCENES: Record<StateCode, Scene> = {
             // The moustache is part of the training.
             .cut(
               skin === hot ? key : paper,
-              0.13 * face,
-              1.16,
+              0.11 * face,
+              1.13,
               0.22,
+              // Thin in the middle, and the tips turn up. A straight bar under the hair reads as dark glasses.
               soft([
-                [-0.15, 0.06],
-                [0, 0.02],
-                [0.15, 0.06],
-                [0.09, -0.03],
-                [-0.09, -0.03],
+                [-0.17, 0.1],
+                [-0.1, 0.015],
+                [0, 0.03],
+                [0.1, 0.015],
+                [0.17, 0.1],
+                [0.1, -0.045],
+                [0, -0.02],
+                [-0.1, -0.045],
               ]),
               0.06,
             ),
@@ -6000,9 +6026,14 @@ export const SCENES: Record<StateCode, Scene> = {
       (q) =>
         q
           .cyl(key, 0, -0.1, 0, 0.07, 0.07, 1.7, 6)
-          .ball(deep, 0, 2, 0, 0.55, 0.92, 2)
-          .cone(paper, 0, 2.45, 0, 0.14, 0.4, 6)
-          .add(new CircleGeometry(0.66, 20), paper, at(0, 2, -0.5)),
+          .cyl(hot, 0, -0.16, 0, 0.13, 0.13, 0.16, 8)
+          .cyl(hot, 0, 1.36, 0, 0.2, 0.32, 0.2, 10)
+          // Ribs round the head and a point on top: a gada, not a tree on a stick.
+          .ball(key, 0, 2, 0, 0.56, 0.88, 2)
+          .cyl(hot, 0, 1.93, 0, 0.585, 0.585, 0.12, 14)
+          .cyl(hot, 0, 2.2, 0, 0.52, 0.5, 0.09, 14)
+          .cyl(hot, 0, 1.68, 0, 0.5, 0.52, 0.09, 14)
+          .cone(hot, 0, 2.44, 0, 0.17, 0.5, 8),
       (m, t, p) => {
         const has = p > 0.545
         const [hx, hy] = pose(HE, 1, t, p).at(0, 1.6)
@@ -6922,7 +6953,7 @@ export const SCENES: Record<StateCode, Scene> = {
       [70, 18],
       [70, 0],
     ]
-    k.cut(deep, 2, -1, -37, ridge, 2).box(land, 2, -1, -35.5, 150, 3.4, 0.4)
+    k.cut(deep, 2, -1, -37, ridge, 2).box(land, 2, -1, -35.5, 150, 6.2, 0.4)
     for (const [x, y, w, h] of [
       [-34, 0, 26, 9],
       [-9, 0, 22, 6.4],
@@ -6930,7 +6961,7 @@ export const SCENES: Record<StateCode, Scene> = {
       [38, 0, 28, 10],
     ] as const)
       k.cut(land, x, y, -35.4, cloud(c.rnd, 7, w, h), 0.4)
-    c.inst((q) => pine(q, 0, 0, 0, 4.4, false, key), spread(20, c.rnd, -56, 60, -34.2, -35, 4, 0.8, 1.5, not(8, 24, -40, 0)))
+    c.inst((q) => pine(q, 0, 0, 0, 4.4, false, key), spread(20, c.rnd, -56, 60, -34.2, -35, 5.3, 0.8, 1.4, not(8, 24, -40, 0)))
     // The bridge, and people who have stopped on it to look down.
     const top = (x: number) => 4.8 + ((x - 4) / 17) ** 2 * 6
     for (const s of [-1, 1])
@@ -7570,33 +7601,50 @@ export const SCENES: Record<StateCode, Scene> = {
     k.bright()
     for (const [x, w] of drops) {
       const top = edge(x) - 0.3
-      k.cut(
-        sky,
-        x,
-        -1.9,
-        -27.6,
-        [
-          [-w * 0.68, 0],
-          [w * 0.68, 0],
-          [w * 0.5, top * 0.5],
-          [w * 0.46, top],
-          [-w * 0.46, top],
-          [-w * 0.52, top * 0.5],
-        ],
-        0.1,
-      ).cut(
+      // The water comes over wherever the rock lets it: the edge of the fall is the edge of the plateau, with its notches.
+      const n = w > 5 ? 20 : 4
+      const lip = Array.from({ length: n + 1 }, (_, j): P2 => {
+        const u = 0.48 - (0.96 * j) / n
+        const bite = w > 5 ? [0, 0.12, 0.5, 0.42, 0.05, 0, 0.3, 0.7, 0.55, 0.1][j % 10] : 0
+        return [u * w, edge(x + u * w) - 0.25 - (bite as number)]
+      })
+      k.cut(sky, x, -1.9, -27.6, [[-w * 0.68, 0], [w * 0.68, 0], [w * 0.5, top * 0.5], ...lip, [-w * 0.52, top * 0.5]], 0.1).cut(
         paper,
         x,
-        top - 2.45,
+        -1.9,
         -27.5,
-        [
-          [-w * 0.44, 0],
-          [w * 0.44, 0],
-          [w * 0.52, 0.62],
-          [-w * 0.52, 0.62],
-        ],
+        [...lip.map(([a, b], j): P2 => [a, b - 0.9 - ((j * 5) % 7) * 0.22]).reverse(), ...lip.map(([a, b]): P2 => [a, b + 0.06])],
         0.3,
       )
+      // Rock that stands out in the middle of it, and something green on every ledge.
+      if (w > 5)
+        for (const [a, y, rw] of [
+          [-9.4, 6.4, 2.6],
+          [-3.4, 9.2, 1.8],
+          [4.6, 5.2, 3],
+          [9.4, 8, 2],
+        ] as const)
+          k.cut(
+            deep,
+            x + a,
+            -1.9,
+            -27.1,
+            [
+              [-rw * 0.95, 0],
+              [rw * 0.85, 0],
+              [rw * 0.55, y * 0.36],
+              [rw * 0.6, y * 0.4],
+              [rw * 0.36, y * 0.78],
+              [rw * 0.4, y * 0.82],
+              [rw * 0.16, y],
+              [-rw * 0.28, y * 0.97],
+              [-rw * 0.34, y * 0.66],
+              [-rw * 0.5, y * 0.62],
+              [-rw * 0.58, y * 0.26],
+              [-rw * 0.76, y * 0.22],
+            ],
+            0.2,
+          ).cut(land, x + a - 0.05, y - 2.1, -26.9, cloud(r, 4, rw * 0.95, 0.8), 0.2)
     }
     k.bright(false)
     const lane = (i: number, wide: number): [number, number, number, number, number, number] => {
@@ -10578,8 +10626,8 @@ const at = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x,
 function wheel(r: number, d: number) {
   return new CylinderGeometry(r, r, d, 18).rotateX(Math.PI / 2)
 }
-function ringG(outer: number, inner: number, d: number) {
-  const g = new TorusGeometry((outer + inner) / 2, (outer - inner) / 2, 5, 26)
+function ringG(outer: number, inner: number, d: number, round = 26) {
+  const g = new TorusGeometry((outer + inner) / 2, (outer - inner) / 2, 5, round)
   g.scale(1, 1, Math.max(0.4, d / (outer - inner)))
   return g
 }
