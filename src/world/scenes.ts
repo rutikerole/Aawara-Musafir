@@ -6213,48 +6213,47 @@ export const SCENES: Record<StateCode, Scene> = {
         [23, 0, -18.4, 0, 1.1],
       ],
     )
-    // What hangs there is five metres long each, and the wind of a passing truck is enough. Round and round his head it goes.
-    const HEAD: P3 = [-2.02, 2.42, 0.12]
-    const N = 44
+    // What hangs there is five metres long each, and the wind of a passing truck is enough. Three of them come as one band,
+    // round and round, down on to his head. The band is made of small round pieces, so it is smooth wherever it stops.
+    const HEAD: P3 = [-2.02, 2.5, 0.12]
+    const N = 150
     const flow = (r: number, f: number): P3 => {
       const x0 = 13.9 + r * 1.45
       if (f <= 0) return [x0, 7.3, -10]
-      // Up off the line, a loop over the field, and then in, turn after turn.
-      const g = Math.min(1, f / 0.52)
-      const s = clamp01((f - 0.52) / 0.48)
-      const a = 0.6 + r * 0.9
-      const rad = mix(2.5, 0.42, s ** 0.75)
-      const turn = a + s * T * 2.6
-      const from: P3 = [HEAD[0] + Math.cos(a) * 2.5, HEAD[1] + 2.2, HEAD[2] + Math.sin(a) * 1.55]
+      // Up off the line, one long bow over the field, and then in, turn after turn.
+      const g = Math.min(1, f / 0.5)
+      const s = clamp01((f - 0.5) / 0.5)
+      const rad = mix(2.7, 0.42, s ** 0.8)
+      const beside = (r - 1) * 0.4 * mix(1, 0.4, s)
+      const turn = 0.5 + s * T * 2
+      const high = HEAD[1] + 3.7 * (1 - s) ** 1.15
       if (g < 1) {
-        const e = g * g * (3 - 2 * g)
-        return [
-          mix(x0, from[0], e),
-          mix(7.3, from[1], e) + Math.sin(g * Math.PI) * (1.5 + r * 0.45) + Math.sin(g * 9 + r) * 0.6,
-          mix(-10, from[2], e),
-        ]
+        const e = g * g * (2 - g)
+        const from: P3 = [HEAD[0] + Math.cos(0.5) * 2.7, HEAD[1] + 3.7, HEAD[2] + Math.sin(0.5) * 1.7]
+        return [mix(x0, from[0], e), mix(7.3, from[1], e) + Math.sin(g * Math.PI) ** 2 * 1.9 + beside * e, mix(-10, from[2], e)]
       }
-      return [
-        HEAD[0] + Math.cos(turn) * rad,
-        HEAD[1] + 2.2 * (1 - s) ** 1.3 + Math.sin(s * 14 + r) * 0.12,
-        HEAD[2] + Math.sin(turn) * rad * 0.62,
-      ]
+      return [HEAD[0] + Math.cos(turn) * rad, high + beside, HEAD[2] + Math.sin(turn) * rad * 0.62]
     }
-    for (const [r, ink] of ([hot, paper, deep, sky, hot] as const).entries())
+    for (const [r, ink] of ([key, hot, land] as const).entries())
       c.swarm(
         N,
-        (q) => q.bright().box(ink, 0, -0.19, 0, 0.7, 0.38, 0.03),
+        (q) => q.bright().add(new CircleGeometry(0.235, 12), ink),
         (i, t, p) => {
           const s = i / N
-          const f = (p - 0.262 - r * 0.012) / 0.085 - s * 0.42
-          if (f <= 0) {
-            const y = 7.3 - s * 4.8
-            return [13.9 + r * 1.45 + Math.sin(t * 1.3 + r + s * 2) * 0.12 * s, y, -10, 0, 1, 1, Math.PI / 2]
-          }
+          const f = (p - 0.262) / 0.112 - s * 0.42
+          if (f <= 0) return [13.9 + r * 1.45 + Math.sin(t * 1.3 + r + s * 2) * 0.12 * s, 7.3 - s * 4.8, -10 + r * 0.01, 0, 1.35]
           if (f >= 1) return [0, -20, 0, 0, 0.001]
           const [x, y, z] = flow(r, f)
-          const [u, v] = flow(r, f + 0.012)
-          return [x, y + Math.sin(t * 5 + i * 0.5) * 0.06, z, 0, 1 - ease(0.9, 1, f) * 0.6, 1, Math.atan2(v - y, u - x)]
+          return [x, y + Math.sin(t * 2.2 + s * 9) * 0.07 * (1 - f), z + r * 0.01, 0, 1 - ease(0.85, 1, f) * 0.35]
+        },
+      )
+    // Two that were tied better stay where they are.
+    for (const [r, ink] of ([paper, hot] as const).entries())
+      c.move(
+        (q) => q.bright().box(ink, 0, -4.8, 0, 0.72, 4.8, 0.04),
+        (m, t) => {
+          m.position.set(18.25 + r * 1.45, 7.3, -10)
+          m.rotation.z = Math.sin(t * 1.3 + r) * 0.03
         },
       )
     // In the evening the golden house puts all its lamps on, and there is a feast: everybody sits down in one row.

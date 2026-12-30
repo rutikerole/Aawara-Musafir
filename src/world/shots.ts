@@ -421,7 +421,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   PB: {
     words: [0.02, 0.17],
     // Five turbans round one head.
-    best: 0.36,
+    best: 0.345,
     inks: [[0.56, 0.84, ['#ffd3b0', '#ff2a7a', '#ffc900', '#33428f', '#1a1a2f']]],
     disc: 0,
     at: -0.56,
@@ -430,7 +430,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     aim: 4.6,
     stay: [0.25, 0.47, 0.47],
     does: 'look',
-    crowned: [0.32, 0.42, 3.1],
+    crowned: [0.32, 0.43, 3.1],
     move: { turn: -10, far: 0.3 },
     thumb: [0.2, 0.3, { far: 0.2, aim: 0.8, at: 0.2 }],
   },
