@@ -552,6 +552,8 @@ const say = (m: Moment, off: RegExp): Moment[] => {
 /** What a line about sleep says of the next morning. */
 const EARLY = /\s*[^.]*(\balarms?\b|\btrain (is|leaves|goes)\b|\blong day\b)[^.]*\.?/gi
 const STAYS = /\b(pack|check out|hand in the key|(collect|fetch) (the|your) bag|check in for)\b/i
+const GET_OUT = /(^|(?<=\. ))(pack|check out|hand in the key)\b[^.]*\.?/gi
+const OUT_OF = /,? and (pack|check out|hand in the key)\b[^.]*/gi
 const ROOM_IN = /^check in\b[^.]*\.?/i
 const ROOM_OUT = /\bcheck out\b[^.]*\.?/i
 /** Hours late, he would check in and out in one minute, leave a bag and fetch it at once, and have breakfast in the afternoon. */
@@ -599,6 +601,8 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
   let moved = false
   /** Steps that begin when he lands. They belong to that journey, not to the next one. */
   const landed = new Set<string>()
+  /** What he does first after a late arrival, and when it is done. */
+  let busy: { after?: Moment; end: number } = { end: 0 }
   // "Check that train for tomorrow" is for whoever still takes it.
   const numbers = (l: Leg) => [l.primary, ...l.planB].flatMap((o) => o.number ?? [])
   const swapped = (l: Leg) => (plan.options[l.id] ?? 0) > 0 || plan.covered.has(l.id)
@@ -645,6 +649,18 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
       const behind = last?.leg && last.day === d.src && istDate(last.start) > istDate(written)
       // The step he stands in counts too: whoever says at ten past six that he stays does not hand in the key at six.
       const over = written + (item.mins ?? 30) * MIN
+      // The ride of this page goes on another day now, and nothing else leaves today: breakfast, but no packing and no checking out.
+      if (!leg && !behind && !item.ride && (OUT_OF.test(item.text) || GET_OUT.test(item.text))) {
+        const rides = d.src.timeline.slice(i + 1).flatMap((x) => {
+          const l = legOf(pack, x.legId)
+          return l && !plan.covered.has(l.id) ? [l] : []
+        })
+        if (rides[0] && (plan.later[rides[0].id] ?? 0) > 0 && !rides.some((l) => sits(plan, d, l) === d.date && !(plan.later[l.id] ?? 0))) {
+          const text = item.text.replace(OUT_OF, '').replace(GET_OUT, '').trim()
+          if (!text) continue
+          item = { ...item, text: /[.!?]$/.test(text) ? text : `${text}.` }
+        }
+      }
       if (!leg && !behind && plan.still.some((at) => over > at && istDate(at) === istDate(written))) {
         if (item.kind === 'see') continue
         // He stays, so nobody packs, hands in a key or leaves for the station. Unless a ride of today still goes.
@@ -695,7 +711,10 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         // "Auto to the main station", and his bus has set him down in front of it. Only the rest of that line is still for him.
         if (moved && last && here && item.kind === 'move' && !item.ride && !item.arrives && !BE_THERE.test(item.text)) {
           const since = out.slice(out.lastIndexOf(last) + 1)
-          if ((kmTo(here, item) ?? 9) < 0.8 && since.every((x) => x.item.text === LANDED.text)) {
+          // The place written beside a taxi can be where he gets in. If what comes next is across the town, he still needs it.
+          const next = after.find((x) => x.lat != null || (x.legId && !plan.covered.has(x.legId)))
+          const goal = next?.legId ? optionOf(legOf(pack, next.legId) as Leg, plan).from : next
+          if ((kmTo(here, item) ?? 9) < 0.8 && !hop(here, goal) && since.every((x) => x.item.text === LANDED.text)) {
             const text = item.text.replace(/^[^.]*\.\s*/, '')
             if (!text) continue
             item = { ...item, text, kind: 'admin' }
@@ -722,12 +741,17 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
                 ((hop(here, item) === null && hour < 22 && hour >= 6) || /check in|permit/i.test(item.text))) ||
               // The room waits for him, however late it gets.
               (item.kind === 'rest' && ROOM_IN.test(item.text) && !rides)
-            )
+            ) {
+              // One after the other: the taxi, the key, and only then what is left to do tonight.
+              const room = item.kind === 'rest' && ROOM_IN.test(item.text)
+              const from = rides ? last.end : Math.max(last.end, busy.end > last.end && busy.after === last ? busy.end : 0)
+              const until = from + (room ? Math.min(item.mins ?? 30, 30) : (item.mins ?? 20)) * MIN
+              busy = { after: last, end: until }
               out.push({
                 key,
                 n: n++,
-                start: last.end,
-                end: last.end + (item.mins ?? 20) * MIN,
+                start: from,
+                end: until,
                 date: istDate(last.end),
                 day: d.src,
                 item:
@@ -742,6 +766,7 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
                       }
                     : item,
               })
+            }
             continue
           }
         }
@@ -762,10 +787,12 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         // "Sunset is 18:14" is no news at 18:30.
         const dusk = item.text.match(/\bsunset is (?:at )?(\d\d:\d\d)/i)?.[1]
         const shut = item.shut?.includes(dowOf(addDays(today, wait)))
+        // Nobody sleeps before he has the key, or eats at the station while he is in the taxi to it.
+        const bed = (item.kind === 'sleep' || item.kind === 'eat') && busy.after === last && busy.end > written ? busy.end : written
         out.push({
           key,
           n: n++,
-          start: written,
+          start: bed,
           end: Math.min(written + (item.mins ?? 45) * MIN, dusk ? istToMs(istDate(written), dusk) + 10 * MIN : Number.POSITIVE_INFINITY),
           date: addDays(today, wait),
           day: d.src,

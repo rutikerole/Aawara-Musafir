@@ -1100,15 +1100,25 @@ export function Now() {
   else if (!current && (t.day?.type === 'free' || rest) && !tonight0 && !(next && istDate(next.start) === t.today)) {
     // Whoever sat in a train today had no day of rest, whatever the calendar calls it.
     const off = quiet
+    // A free day is the day to buy the seat for tomorrow. Before the washing.
+    const seat = t.bookings.find(
+      (b) =>
+        b.status === 'to-book' &&
+        b.departs > t.now &&
+        b.departs - t.now < 36 * 3600_000 &&
+        b.option.book.rule !== 'on-the-spot' &&
+        (b.opens === null || b.opens <= t.now || b.option.book.openNow),
+    )
+    const say = seat && `First book ${seat.option.number ?? plainName(seat.option)} for ${dayWord(istDate(seat.departs), t.today)}. `
     head = (
       <>
         <h1 className="huge">{off ? 'Rest day' : 'That was the last thing today'}</h1>
         <p className="lead">
           {!off
-            ? 'Eat, wash, charge everything.'
+            ? `${say ?? ''}Eat, wash, charge everything.`
             : roomSaved
-              ? 'Nothing to catch today. Sleep, wash your clothes, call home.'
-              : 'Nothing to catch today. First be sure of a room for tonight. Then sleep, wash your clothes, call home.'}
+              ? `Nothing to catch today. ${say ?? ''}Sleep, wash your clothes, call home.`
+              : `Nothing to catch today. ${say ?? ''}${say ? 'Then' : 'First'} be sure of a room for tonight. Then sleep, wash your clothes, call home.`}
         </p>
       </>
     )

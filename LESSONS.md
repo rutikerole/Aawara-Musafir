@@ -104,3 +104,5 @@ Read this before every round of work.
 - **"From now on" includes the thing that is happening now.** A rule that dropped every step after the tap left the one that had begun a minute earlier.
 - **Two listeners on one event run in the order they were added.** The button asked which print was on top before the print had been turned. Let the one who changes a thing say that it has changed.
 - **A tool of my own that fails is not yet a fault in the app.** Step through by hand before touching the code.
+- **If you expect the bad case, write its row.** The guide said that the train would be full, and then planned the day for a man who had a seat.
+- **Steps that begin in the same minute hide each other.** The screen shows the last one to begin, so three things at 21:12 became one wrong thing at 21:15.

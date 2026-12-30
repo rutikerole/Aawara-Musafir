@@ -1841,3 +1841,68 @@ describe.each(packs)('a ride he sits in already: %s', (_name, pack) => {
     }
   })
 })
+
+describe.each(packs)('hours late, one thing after the other: %s', (name, pack) => {
+  const legs = moments(pack, buildPlan(pack, [])).filter((m) => m.leg)
+  it('nobody goes to sleep before he has the key', () => {
+    let seen = 0
+    for (const m of legs)
+      for (const h of [2, 4, 6, 8]) {
+        const line = moments(pack, buildPlan(pack, setDelay([], m.leg!.id, h * 60, 'way')))
+        const end = line.find((x) => x.key === m.key)?.end ?? 0
+        const key = line.find(
+          (x) => !x.leg && x.item.kind === 'rest' && /^check in/i.test(x.item.text) && x.start >= end && x.start < end + 2 * 3_600_000,
+        )
+        const bed = key && line.find((x) => !x.leg && x.item.kind === 'sleep' && x.n > key.n)
+        if (!key || !bed || bed.start - end > 10 * 3_600_000) continue
+        seen++
+        expect(bed.start, `${m.key} +${h}`).toBeGreaterThanOrEqual(key.end)
+      }
+    if (name === 'the real trip') expect(seen).toBeGreaterThan(0)
+  })
+  it('a ride that goes a day later leaves the breakfast, but nobody checks out', () => {
+    for (const m of legs) {
+      const own = m.day.day
+      const plan = buildPlan(pack, [{ kind: 'lost', id: 'l', beforeDay: own + 1, reason: 'late' }, ...setOption([], m.leg!.id, 0, 1)])
+      const line = moments(pack, plan)
+      if (line.some((x) => x.leg && istDate(x.start) === m.date)) continue
+      expect(
+        line
+          .filter(
+            (x) =>
+              !x.leg &&
+              x.day.day === own &&
+              x.start < m.start &&
+              istDate(x.start) === m.date &&
+              /\b(check out|hand in the key)\b/i.test(x.item.text),
+          )
+          .map((x) => x.item.text),
+      ).toEqual([])
+    }
+  })
+})
+
+describe.skipIf(!existsSync(REAL))('a taxi whose place is where he gets in', () => {
+  it('is still there when he lands by another flight', () => {
+    const pack = JSON.parse(readFileSync(REAL, 'utf8')) as TripPack
+    let seen = 0
+    for (const d of pack.days)
+      d.timeline.forEach((x, i) => {
+        const before = d.timeline[i - 1]
+        if (!before?.legId || !/^Take a (prepaid )?taxi/.test(x.text)) return
+        const leg = pack.legs.find((l) => l.id === before.legId)
+        leg?.planB.forEach((o, k) => {
+          if (o.mode !== 'flight' || !o.dep || (o.arrDayOffset ?? 0) || apart(o.to, leg.primary.to)) return
+          const line = moments(pack, buildPlan(pack, setOption([], leg.id, k + 1)))
+          const me = line.find((m) => m.leg?.id === leg.id)
+          if (!me || me.end <= istToMs(d.date, x.at)) return
+          seen++
+          expect(
+            line.some((m) => !m.leg && m.n > me.n && m.item.kind === 'move' && m.item.text === x.text),
+            o.name,
+          ).toBe(true)
+        })
+      })
+    expect(seen).toBeGreaterThan(0)
+  })
+})
