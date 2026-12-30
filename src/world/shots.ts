@@ -88,7 +88,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   MP: {
     // The name is gone before the wall wakes up.
     words: [0.03, 0.2],
-    best: 0.35,
+    best: 0.436,
     disc: 0,
     at: -0.42,
     far: 1.05,
@@ -415,4 +415,26 @@ export const SHOTS: Record<StateCode, Shot> = {
     does: 'pay',
     thumb: [0.27, 0.36, { aim: 0.5 }],
   },
+}
+/**
+ * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
+ * so its name lands together with the thing that makes it. `slow` is where he slows down.
+ */
+export function walkAt(c: StateCode, u: number): number {
+  const { slow = 0.42, stay, road = [[0.1, slow]], exit } = SHOTS[c]
+  const [from, to] = photosAt(c)
+  const end = Math.max(0.6, (stay?.[2] ?? 0) + 0.012, (road[road.length - 1]?.[1] ?? 0) + 0.012)
+  const rest: [number, number][] = stay
+    ? [
+        [stay[0], stay[2]],
+        [stay[1], stay[2]],
+      ]
+    : []
+  // He may stop in the middle of his own pace, so the halt is sorted into it.
+  const own = [...road, ...rest].sort((a, b) => a[0] - b[0])
+  const line = [0, 0, ...own.flat(), from, end, ...(exit?.flat() ?? [to, end + 0.05]), 1, 1]
+  let k = 2
+  while (k < line.length - 2 && u > (line[k] as number)) k += 2
+  const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
+  return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0)
 }

@@ -30,7 +30,7 @@ import { Pictures } from './pictures'
 import { PLACES } from './places'
 import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
 import { type Mover, SCENES, type SceneCtx, type SwarmPath } from './scenes'
-import { photosAt, SHOTS, type Shot, wayAt } from './shots'
+import { photosAt, SHOTS, type Shot, walkAt, wayAt } from './shots'
 import { sunAt } from './sun'
 import { makeWalker, type WalkerRig } from './walker'
 import { Weather } from './weather'
@@ -38,20 +38,6 @@ import { Weather } from './weather'
 export const L = 64
 /** Width of the dotted cut between two prints, in steps of his road. */
 const SEAM = 2.2
-/**
- * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
- * so its name lands together with the thing that makes it. `slow` is where he slows down.
- */
-const walk = (u: number, { slow = 0.42, stay, road = [[0.1, slow]], exit }: Shot, [from, to]: [number, number]) => {
-  const end = Math.max(0.6, (stay?.[2] ?? 0) + 0.012, (road[road.length - 1]?.[1] ?? 0) + 0.012)
-  const rest = stay ? [stay[0], stay[2], stay[1], stay[2]] : []
-  const line = [0, 0, ...road.flat(), ...rest, from, end, ...(exit?.flat() ?? [to, end + 0.05]), 1, 1]
-  let k = 2
-  while (k < line.length - 2 && u > (line[k] as number)) k += 2
-  const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
-  return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0)
-}
-
 export interface PhotoRef {
   url: string
   w: number
@@ -713,7 +699,7 @@ export class Engine {
     const u = this.pos - i
     const place = SHOTS[this.wrap(i)]
     const [from, to] = photosAt(this.wrap(i))
-    const w = walk(u, place, [from, to])
+    const w = walkAt(this.wrap(i), u)
     const x = (i + w) * L
     const [wy, wz] = wayAt(place.way, w)
     // His legs follow the ground he really covers, so his feet never slide. A jump on the map is not a stride.

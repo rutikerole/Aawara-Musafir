@@ -24,7 +24,7 @@ import {
   tree,
   tufts,
 } from './props'
-import { SHOTS, wayAt } from './shots'
+import { SHOTS, walkAt, wayAt } from './shots'
 
 export interface Mover {
   /** t: seconds. p: how far he is through this place, 0..1, so a thing can wait for him. */
@@ -1005,7 +1005,8 @@ export const SCENES: Record<StateCode, Scene> = {
     }
     // It wakes when he comes. First a shiver, then all of it runs, the way he is going.
     const awake = (p: number) => ease(0.13, 0.19, p)
-    const run = (p: number) => ease(0.15, 0.5, p) * 40 + Math.max(0, p - 0.17) * 22
+    const he = (p: number) => (walkAt('MP', p) - 0.5) * 64
+    const run = (p: number, pace = 0.7) => ease(0.15, 0.43, p) * 40 + Math.max(0, he(p)) * pace
     /** Two pictures in turn, as in a flick book. It is the oldest film there is. */
     const cel = (t: number, p: number, i: number, rate = 5) => (awake(p) < 0.5 ? 0 : Math.floor(t * rate + i * 0.37 + run(p) * 0.9) % 2)
     type Seat = [number, number, number, number]
@@ -1020,107 +1021,233 @@ export const SCENES: Record<StateCode, Scene> = {
           (i, t, p) => {
             const [x0, y0, size, fast] = seat(i)
             if (cel(t, p, i, rate) !== f) return [0, -20, PZ, 0, 0.001]
-            const lap = 62
-            const x = ((((x0 + 31 + run(p) * fast) % lap) + lap) % lap) - 31
-            // And in the end off the wall, over the brow and away. The rock keeps nothing back.
-            const off = clamp01((p - 0.405 - ((i * 7) % 11) * 0.0022) / 0.07)
+            const lap = 72
+            const x = ((((x0 + 36 + run(p, fast)) % lap) + lap) % lap) - 36
             const hop = awake(p) * Math.abs(Math.sin(t * rate * 1.57 + i)) * 0.14
-            return [
-              x + off * 5,
-              y0 + hop + off ** 1.5 * 15,
-              PZ + (off > 0 ? 1 : 0) + i * 0.0015,
-              0,
-              size * (1 + off * 0.35),
-              1,
-              Math.sin(i * 3.1) * 0.05 + Math.sin(Math.min(1, off * 1.6) * Math.PI * 0.5) * 0.75,
-            ]
+            return [x, y0 + hop, PZ + i * 0.0015, 0, size, 1, Math.sin(i * 3.1) * 0.05]
           },
         )
     }
-    film(20, deer, (i) => [-30 + i * 3.1, i % 2 ? 4.7 : 6.1, 0.82 + (i % 3) * 0.1, 1])
-    film(6, bison, (i) => [-29 + (i + Math.floor(i / 3)) * 7.75, 2.75 + (i % 2) * 0.3, 0.84, 1], 4)
-    film(2, tusker, (i) => [-5.75 + i * 31, 2.6, 0.8, 1], 3)
+    film(20, deer, (i) => [-34 + i * 3.6, i % 2 ? 4.7 : 6.1, 0.82 + (i % 3) * 0.1, 0.7])
+    film(6, bison, (i) => [-33 + i * 12, 2.95 + (i % 2) * 0.3, 0.84, 0.7], 4)
+    film(3, tusker, (i) => [-3 + (i - 1) * 24, 2.8, 0.8, 0.7], 3)
     film(
       9,
       (q, f) => dancer(q, f, 1),
-      (i) => [-27 + (i % 5) * 4.1 + (i > 4 ? 31 : 0), 8.3 + (i % 2) * 0.3, 0.8, 1],
+      (i) => [-31 + (i % 5) * 4.6 + (i > 4 ? 36 : 0), 8.3 + (i % 2) * 0.3, 0.8, 0.8],
       6,
     )
-    film(12, dancer, (i) => [5.2 + i * 1.32, 1.5 + Math.sin(i * 0.9) * 0.12, 0.76, 0.97], 4)
+    // The dancers go once round the rock and fall in behind him. They never catch up, and they never stop.
+    film(12, dancer, (i) => [28.4 - i * 1.4, 0.2, 0.86, 1], 4)
 
     // One of them does not run. He has a stick and a bundle, too, and comes the other way.
     const [HAND, PALM] = [0.6, 1.36]
-    const other = (p: number) => HAND + 0.98 + (1 - ease(0.17, 0.3, p)) * 7
-    for (const f of [0, 1])
+    const other = (p: number) => HAND + 0.98 + (1 - ease(0.17, 0.3, p)) * 7 + Math.max(0, he(p))
+    /** From here on the wall has two walkers, and he goes along with them. */
+    const off = (p: number) => p > 0.445
+    // Drawn twice: coming towards him, and going his way.
+    for (const [f, m] of [
+      [0, 1],
+      [1, 1],
+      [0, -1],
+      [1, -1],
+    ] as const)
       c.swarm(
         1,
         (q) => {
           q.bright()
-          round(q, -0.05, 1.68, 0.2)
+          const way = (pts: P2[]) => pts.map(([x, y]): P2 => [x * m, y])
+          round(q, -0.05 * m, 1.68, 0.2)
           q.add(
-            flatOf([
-              [-0.34, 1.42],
-              [0.34, 1.42],
-              [0.1, 0.96],
-              [0.22, 0.74],
-              [-0.22, 0.74],
-              [-0.1, 0.96],
-            ]),
+            flatOf(
+              way([
+                [-0.34, 1.42],
+                [0.34, 1.42],
+                [0.1, 0.96],
+                [0.22, 0.74],
+                [-0.22, 0.74],
+                [-0.1, 0.96],
+              ]),
+            ),
             hot,
           )
           // bundle on his back, stick behind him
           q.add(
             flatOf(
-              soft([
-                [0.2, 0.86],
-                [0.62, 0.92],
-                [0.7, 1.36],
-                [0.28, 1.46],
-              ]),
+              soft(
+                way([
+                  [0.2, 0.86],
+                  [0.62, 0.92],
+                  [0.7, 1.36],
+                  [0.28, 1.46],
+                ]),
+              ),
             ),
             hot,
           )
           line(
             q,
-            [
+            way([
               [0.3, 1.34],
               [0.74, 1.12],
               [0.86, 1.24],
-            ],
+            ]),
             0.1,
           )
           line(
             q,
-            [
+            way([
               [0.84, 1.75],
               [0.98, 0],
-            ],
+            ]),
             0.07,
           )
           const s = f ? 0.34 : -0.06
           line(
             q,
-            [
+            way([
               [-0.1, 0.78],
               [-0.12 - s * 0.7, 0.4],
               [-0.1 - s, 0],
-            ],
+            ]),
             0.13,
           )
           line(
             q,
-            [
+            way([
               [0.1, 0.78],
               [0.14 + s * 0.6, 0.4],
               [0.12 + s, 0],
-            ],
+            ]),
             0.13,
           )
         },
         (_, t, p) => {
           const going = p > 0.17 && p < 0.3
-          const now = going ? Math.floor(t * 4 + p * 260) % 2 : 0
-          return now === f && p < 0.62 ? [other(p), 0.06, PZ + 0.05, 0, 1.06] : [0, -20, PZ, 0, 0.001]
+          const now = going ? Math.floor(t * 4 + p * 260) % 2 : off(p) ? tread(t, p) : 0
+          return now === f && off(p) === m < 0 ? [other(p), 0.06, PZ + 0.05, 0, 1.06] : [0, -20, PZ, 0, 0.001]
+        },
+      )
+    /** Which of the two pictures of a step is up while they walk beside him. */
+    const tread = (t: number, p: number) => Math.floor(t * 2.6 + he(p) * 1.5) % 2
+    // And while they hold hands somebody paints him: legs, coat, bundle, turban, stick. One stroke after the other.
+    const strokes: ((q: Kit, f: number) => void)[] = [
+      (q, f) => {
+        const s = f ? 0.36 : 0.12
+        line(
+          q,
+          [
+            [-0.08, 0.84],
+            [-0.02 - s * 0.7, 0.42],
+            [-0.16 - s, 0],
+            [0.02 - s, 0],
+          ],
+          0.16,
+        )
+        line(
+          q,
+          [
+            [0.08, 0.84],
+            [0.2 + s * 0.6, 0.44],
+            [0.08 + s, 0],
+            [0.26 + s, 0],
+          ],
+          0.16,
+        )
+      },
+      (q) =>
+        q.add(
+          flatOf([
+            [-0.3, 1.52],
+            [0.3, 1.52],
+            [0.17, 1.12],
+            [0.27, 0.74],
+            [-0.27, 0.74],
+            [-0.17, 1.12],
+          ]),
+          hot,
+        ),
+      (q) => {
+        q.add(
+          flatOf(
+            soft([
+              [-0.82, 0.86],
+              [-0.3, 0.86],
+              [-0.3, 1.5],
+              [-0.82, 1.46],
+            ]),
+          ),
+          hot,
+        )
+        line(
+          q,
+          [
+            [-0.92, 1.62],
+            [-0.24, 1.62],
+          ],
+          0.17,
+        )
+      },
+      (q) => {
+        round(q, 0.05, 1.76, 0.18)
+        q.add(
+          flatOf(
+            soft([
+              [-0.3, 1.86],
+              [0.3, 1.82],
+              [0.4, 1.96],
+              [0.24, 2.2],
+              [-0.06, 2.28],
+              [-0.34, 2.12],
+            ]),
+          ),
+          hot,
+        )
+      },
+      (q) => {
+        line(
+          q,
+          [
+            [0.26, 1.44],
+            [0.46, 1.12],
+            [0.72, 1.2],
+          ],
+          0.11,
+        )
+        line(
+          q,
+          [
+            [0.7, 1.86],
+            [0.8, 0],
+          ],
+          0.07,
+        )
+      },
+    ]
+    const twin = (p: number) => other(p) + 1.95
+    for (const [n, draw] of strokes.entries())
+      c.move(
+        (q) => {
+          q.bright()
+          draw(q, 0)
+        },
+        (m, _, p) => {
+          const on = ease(0.355 + n * 0.014, 0.372 + n * 0.014, p)
+          m.visible = on > 0 && !off(p)
+          m.position.set(twin(p), 0.06, PZ + 0.05)
+          m.scale.set(1.06, 1.06 * on + 0.001, 1)
+        },
+      )
+    for (const f of [0, 1])
+      c.move(
+        (q) => {
+          q.bright()
+          for (const draw of strokes) draw(q, f)
+        },
+        (m, t, p) => {
+          m.visible = off(p) && tread(t, p) === f
+          m.position.set(twin(p), 0.06, PZ + 0.05)
+          m.scale.setScalar(1.06)
         },
       )
     c.move(
@@ -1147,7 +1274,7 @@ export const SCENES: Record<StateCode, Scene> = {
       },
       (m, _, p) => {
         const up = ease(0.27, 0.31, p)
-        m.visible = p < 0.62
+        m.visible = !off(p)
         m.position.set(other(p) - 0.28, 1.5, PZ + 0.06)
         m.rotation.z = (1 - up) * 1.25 + 0.16
       },
@@ -1159,7 +1286,7 @@ export const SCENES: Record<StateCode, Scene> = {
       (i, t, p) => {
         const ring = i % 4
         const u = Math.floor(i / 4) / 26
-        const on = ease(0.3, 0.325, p) * (1 - ease(0.42, 0.45, p))
+        const on = ease(0.3, 0.325, p) * (1 - ease(0.345, 0.375, p))
         const f = (t * 0.22 + ring / 4) % 1
         const a = u * T + ring * 0.12
         const r = 0.35 + f * 5.2
