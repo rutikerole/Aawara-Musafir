@@ -2992,6 +2992,8 @@ export const SCENES: Record<StateCode, Scene> = {
       1,
     )
     const N = 18
+    /** Nobody sits right beside him: he and his seat are seen against the water. */
+    const GAP = 2.5
     /** One boat with all its men: where it is, how far back, and the colour of its shirts. */
     const crew = (at0: (p: number, t: number) => number, z: number, shirt: Ink, s: number, seat: number | null, wins: boolean) => {
       const up = (p: number) => (wins ? cheer(p) : 0)
@@ -2999,11 +3001,11 @@ export const SCENES: Record<StateCode, Scene> = {
       c.move(
         (q) => {
           q.cut(key, 0, 0, 0, HULL, 1.1).bright()
-          for (let i = 0; i < 9; i++) q.box(hot, -8 + i * 2, 0.28, 0.57, 1.1, 0.12, 0.04)
+          for (let i = 0; i < 9; i++) q.box(wins ? paper : land, -8 + i * 2, 0.28, 0.57, 1.1, 0.12, 0.04)
           // Brass and flags on the stern, as high as a house.
           for (let i = 0; i < 5; i++) q.ball(hot, -11.6 - i * 0.62, 1.25 + i * 0.86, 0.6, 0.19, 1, 1)
           q.beam(key, [-12.9, 3, 0], [-12.9, 6.9, 0], 0.05).cut(
-            shirt === hot ? hot : paper,
+            wins ? hot : paper,
             -12.9,
             5.6,
             0,
@@ -3042,14 +3044,14 @@ export const SCENES: Record<StateCode, Scene> = {
               0.4,
             )
             .ball(key, 0.05, 1.12, 0, 0.23, 1.1, 1)
-            .box(shirt === hot ? paper : hot, 0.05, 1.14, 0, 0.48, 0.11, 0.48)
+            .box(wins ? land : paper, 0.05, 1.14, 0, 0.48, 0.11, 0.48)
             .beam(key, [0, 0.7, 0.24], [0.55, 0.42, 0.42], 0.09)
         },
         (i, t, p) => {
           const n = i >> 1
           const x = -8 + n
           const near = i % 2
-          if (seat !== null && Math.abs(x - seat) < 1.5) return [0, -40, 0, 0, 0.001]
+          if (seat !== null && Math.abs(x - seat) < GAP) return [0, -40, 0, 0, 0.001]
           return [
             at0(p, t) + x * s,
             (0.5 + (near ? 0 : 0.28)) * s + sway(t, p),
@@ -3069,7 +3071,7 @@ export const SCENES: Record<StateCode, Scene> = {
             .light([0, 0, 1])
             .beam(key, [0, 0.35, 0], [0, -0.9, 0], 0.05)
             .cut(
-              hot,
+              wins ? land : deep,
               0,
               -1.75,
               0,
@@ -3088,7 +3090,7 @@ export const SCENES: Record<StateCode, Scene> = {
           const n = i >> 1
           const x = -8 + n
           const near = i % 2
-          if (seat !== null && Math.abs(x - seat) < 1.5) return [0, -40, 0, 0, 0.001]
+          if (seat !== null && Math.abs(x - seat) < GAP) return [0, -40, 0, 0, 0.001]
           const f = rowOf(t, p) * T
           const u = up(p)
           return [
@@ -3153,8 +3155,59 @@ export const SCENES: Record<StateCode, Scene> = {
         )
     }
     // The others were ahead. Were.
-    crew((p) => wx(p) + 15 - ease(0.17, 0.335, p) * 34, -8.6, paper, 1, null, false)
-    crew(own, Z, hot, 1, SEAT, true)
+    crew((p) => wx(p) + 15 - ease(0.17, 0.335, p) * 34, -11, land, 0.9, null, false)
+    crew(own, Z, paper, 1, SEAT, true)
+    // The one free seat. An arch of marigolds stands over it, so that nobody has to look for it, and nobody can overlook him in it.
+    c.move(
+      (q) => {
+        q.bright()
+        for (const s of [-1, 1]) q.beam(key, [s * 1.62, 0.2, -0.3], [s * 1.62, 2.5, -0.3], 0.06)
+        for (let i = 0; i <= 26; i++) {
+          const a = (i / 26) * Math.PI
+          q.ball(i % 5 === 2 ? paper : hot, Math.cos(a) * 1.62, 2.4 + Math.sin(a) * 1.25, -0.3, 0.23, 1, 1)
+        }
+        for (const s of [-1, 1]) for (let i = 0; i < 6; i++) q.ball(i % 3 === 1 ? paper : hot, s * 1.62, 2.2 - i * 0.32, -0.26, 0.17, 1, 1)
+        // White cloth behind it all: he is dark, and this is where one looks for him.
+        const cloth: P2[] = [
+          [1.5, 0.3],
+          ...Array.from({ length: 13 }, (_, i): P2 => [Math.cos((i / 12) * Math.PI) * 1.52, 2.4 + Math.sin((i / 12) * Math.PI) * 1.16]),
+          [-1.5, 0.3],
+        ]
+        q.cut(paper, 0, 0, -0.44, cloth, 0.04).box(hot, 0, 0.42, 0, 1.7, 0.2, 0.9)
+      },
+      (m, t, p) => {
+        m.position.set(own(p) + SEAT, Math.sin(rowOf(t, p) * T) * 0.05, Z)
+        m.rotation.z = Math.sin(t * 1.2) * 0.012
+      },
+    )
+    // And his paddle stands in it and waits.
+    c.move(
+      (q) =>
+        q
+          .bright()
+          .beam(key, [0, 0.4, 0], [0, 2.2, 0], 0.06)
+          .cut(
+            hot,
+            0,
+            1.7,
+            0,
+            [
+              [-0.12, 0],
+              [-0.26, 0.4],
+              [-0.22, 1.1],
+              [0, 1.25],
+              [0.22, 1.1],
+              [0.26, 0.4],
+              [0.12, 0],
+            ],
+            0.06,
+          ),
+      (m, t, p) => {
+        m.visible = p < 0.235
+        m.position.set(own(p) + SEAT + 0.35, Math.sin(rowOf(t, p) * T) * 0.05, Z + 0.1)
+        m.rotation.z = Math.sin(t * 2.6) * 0.09
+      },
+    )
     // His own little boat stays where he left it.
     c.move(
       (q) =>
@@ -3202,27 +3255,26 @@ export const SCENES: Record<StateCode, Scene> = {
     k.box(land, 30.6, -0.3, -1.6, 2.84, 0.3, 6).box(paper, 30.9, -0.2, -1.6, 2.2, 0.22, 5.4)
     birds(c, 8, -20, key)
 
-    // Then it rains, as it does here, all at once. Thirty-five umbrellas. Nobody misses a stroke.
+    // Then it rains, as it does here, all at once. Thirty umbrellas. Nobody misses a stroke. He has his flowers.
     c.swarm(
-      N * 2 + 1,
+      N * 2,
       (q) =>
         q
           .bright()
           .beam(key, [0, -0.9, 0], [0, 0.5, 0], 0.04)
-          .dome(paper, 0, 0.28, 0, 0.84, 0.62, 8)
+          .dome(hot, 0, 0.28, 0, 0.84, 0.62, 8)
           .add(ringG(0.86, 0.74, 0.05).rotateX(Math.PI / 2), key, at(0, 0.28, 0))
           .cone(hot, 0, 0.74, 0, 0.07, 0.22, 5),
       (i, t, p) => {
         const n = i >> 1
-        const mine = i === N * 2
-        const x = mine ? SEAT : -8 + n
-        const near = mine || i % 2
+        const x = -8 + n
+        const near = i % 2
         const from = 0.838 + Math.abs(x - SEAT) * 0.0032
         const open = ease(from, from + 0.014, p) * (1 - ease(0.945, 0.955, p))
-        const gap = !mine && Math.abs(x - SEAT) < 1.5
+        const gap = Math.abs(x - SEAT) < GAP
         return [
           own(p) + x + 0.05 + Math.sin(t * 1.6 + i) * 0.03,
-          (near ? 2.36 : 2.66) + (mine ? 0.42 : 0) + Math.sin(t * 2 + n) * 0.03,
+          (near ? 2.36 : 2.66) + Math.sin(t * 2 + n) * 0.03,
           Z + (near ? 0.3 : -0.35),
           i,
           gap ? 0.001 : 0.001 + ease(from - 0.01, from, p) * (open > 0 ? 1.06 : 0),
