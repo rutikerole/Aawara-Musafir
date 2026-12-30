@@ -280,7 +280,19 @@ export const SHOTS: Record<StateCode, Shot> = {
     does: 'pay',
     thumb: [0.3, 0.44, { up: -1.3, aim: 0.8 }],
   },
-  UK: { best: 0.43, disc: 0, at: -0.5, far: 1.3, up: 2.6, aim: 6, move: { aim: 5, up: -1.4 } },
+  UK: {
+    // The name is gone before the river stands up.
+    words: [0.03, 0.2],
+    best: 0.375,
+    disc: 0,
+    at: -0.62,
+    far: 1.3,
+    up: 2.2,
+    aim: 6,
+    stay: [0.2, 0.45, 0.5],
+    does: 'look',
+    move: { aim: 1.6, up: -0.6 },
+  },
   SK: {
     best: 0.44,
     words: [0.03, 0.21],

@@ -248,6 +248,8 @@ const not =
 /** Where he is, in steps, for a place where he keeps the common pace: brisk in, slow while the thing happens, and out. */
 const his = (p: number) =>
   (p < 0.1 ? p * 4.2 - 0.5 : p < 0.5 ? -0.08 + (p - 0.1) * 0.45 : p < 0.9 ? 0.1 + (p - 0.5) * 0.125 : 0.15 + (p - 0.9) * 3.5) * 64
+/** A flat sheet standing upright, with no thickness: for water, of which there is a lot. */
+const flatOf = (pts: P2[]) => new ShapeGeometry(new Shape(pts.map(([x, y]) => new Vector2(x, y))))
 /** A flat sheet lying on the ground, given as x and z. */
 const sheetOf = (pts: P2[]) => new ShapeGeometry(new Shape(pts.map(([x, z]) => new Vector2(x, -z)))).rotateX(-Math.PI / 2)
 /** The face of a small whitewashed church, and its door. */
@@ -3869,29 +3871,211 @@ export const SCENES: Record<StateCode, Scene> = {
     c.ground(-1, land)
     bank(k, sky, 1)
     path(k, paper)
-    const top = (x: number) => 4.2 + ((x - 4) / 17) ** 2 * 6
+    for (let i = 0; i < 4; i++) k.box(i % 2 ? sky : paper, 0, -1.1, 2.3 + i * 0.75, 64.02, 0.9 - i * 0.24, 0.76)
+    // Boulders the river has rolled down here itself, and has not finished with.
+    c.inst((q) => q.ball(sky, 0, 0, 0, 0.8, 0.62).ball(deep, 0.7, -0.12, 0.1, 0.5, 0.6), spread(18, c.rnd, -32, 32, 4.6, 7, -1.1, 0.7, 1.5))
+    c.inst(
+      (q) => q.ball(deep, 0, 0, 0, 0.8, 0.6),
+      spread(16, c.rnd, -32, 32, -1.6, -2.4, -0.8, 0.5, 1, (x) => x > -4 && x < 9),
+    )
+    // The gorge: woods so steep that the evening comes from the side.
+    const ridge: P2[] = [
+      [-70, 0],
+      [-70, 17],
+      [-52, 20],
+      [-40, 16.5],
+      [-26, 21],
+      [-14, 17.5],
+      [-2, 14],
+      [6, 15.5],
+      [16, 20],
+      [28, 23.5],
+      [42, 19],
+      [56, 23],
+      [70, 18],
+      [70, 0],
+    ]
+    k.cut(deep, 2, -1, -37, ridge, 2).box(land, 2, -1, -35.5, 150, 3.4, 0.4)
+    for (const [x, y, w, h] of [
+      [-34, 0, 26, 9],
+      [-9, 0, 22, 6.4],
+      [13, 0, 24, 7.6],
+      [38, 0, 28, 10],
+    ] as const)
+      k.cut(land, x, y, -35.4, cloud(c.rnd, 7, w, h), 0.4)
+    c.inst((q) => pine(q, 0, 0, 0, 4.4, false, key), spread(20, c.rnd, -56, 60, -34.2, -35, 4, 0.8, 1.5, not(8, 24, -40, 0)))
+    // The bridge, and people who have stopped on it to look down.
+    const top = (x: number) => 4.8 + ((x - 4) / 17) ** 2 * 6
     for (const s of [-1, 1])
-      for (const z of [-19, -21]) k.box(hot, 4 + s * 17, -1, z, 1.1, 12.2, 1.1).box(paper, 4 + s * 17, 11.2, z, 1.5, 0.4, 1.5)
-    for (const s of [-1, 1]) k.box(hot, 4 + s * 17, 9.4, -20, 0.9, 0.6, 3)
+      for (const z of [-19, -21]) k.box(hot, 4 + s * 17, -1, z, 1.1, 12.8, 1.1).box(paper, 4 + s * 17, 11.8, z, 1.5, 0.4, 1.5)
+    for (const s of [-1, 1]) k.box(hot, 4 + s * 17, 10, -20, 0.9, 0.6, 3)
     for (const z of [-19, -21])
       for (let i = 0; i < 24; i++) {
         const a = -13 + (i * 34) / 24
         const b = a + 34 / 24
-        k.beam(key, [a, top(a), z], [b, top(b), z], 0.09).beam(key, [a, top(a), z], [a, 3.4, z], 0.035)
+        k.beam(paper, [a, top(a), z], [b, top(b), z], 0.1).beam(paper, [a, top(a), z], [a, 4, z], 0.04)
       }
-    k.box(key, 4, 3.2, -20, 35, 0.22, 2.2).box(hot, -38, 3.2, -20, 50, 0.22, 2.2).box(hot, 46, 3.2, -20, 50, 0.22, 2.2)
-    // Past the towers the road comes down on stone.
-    for (const x of [-20, -27, -34, -41, 28, 35, 42]) k.box(land, x, -1, -20, 1.5, 4.2, 1.8).box(paper, x, 2.9, -20, 1.9, 0.3, 2)
-    for (let i = 0; i < 5; i++)
-      c.move(
-        (q) => person(q, 0, 0, 0, ([hot, paper, land, hot, deep] as const)[i] as Ink, null, 0.85),
-        (m, t) => m.position.set(-11 + ((i * 7 + (i % 2 ? t : -t) * 0.6 + 300) % 30), 3.42, -20),
-      )
-    // the temple with its many floors
+    k.box(paper, 4, 3.8, -20, 35, 0.24, 2.2).box(hot, -38, 3.8, -20, 50, 0.24, 2.2).box(hot, 46, 3.8, -20, 50, 0.24, 2.2)
+    for (const x of [-20, -27, -34, -41, 28, 35, 42]) k.box(land, x, -1, -20, 1.5, 4.8, 1.8).box(paper, x, 3.5, -20, 1.9, 0.3, 2)
+    for (let i = 0; i < 7; i++)
+      person(k, -7 + i * 3.1 + (i % 3) * 0.7, 4.04, -19.6, ([hot, paper, hot, land] as const)[i % 4] as Ink, null, 0.9)
     for (let i = 0; i < 6; i++) k.box(i % 2 ? hot : paper, 15.5, -0.2 + i * 1.5, -28, 9 - i * 1.1, 1.5, 5 - i * 0.5)
     shikhara(k, 15.5, 8.6, -28, 5, hot)
-    for (let i = 0; i < 6; i++) k.box(i % 2 ? sky : paper, 4, -1 + i * 0.16, -14.6 - i * 0.5, 26, 0.16, 0.6)
-    c.inst((q) => q.ball(paper, 0, 0, 0, 0.75, 0.6), spread(34, c.rnd, -32, 32, -3, -13, -1, 0.4, 1.8))
+
+    // The river comes down a stair. Every step of it stands still and runs at the same time.
+    const HUMP: P2[] = soft(
+      [
+        [-1.9, -0.7],
+        [-1.7, 0],
+        [-0.9, 0.26],
+        [-0.2, 0.74],
+        [0.5, 0.86],
+        [0.95, 0.5],
+        [1.3, 0.12],
+        [1.9, 0],
+        [1.9, -0.7],
+      ],
+      3,
+    )
+    c.swarm(
+      98,
+      (q) =>
+        q
+          .bright()
+          .add(flatOf(HUMP), paper, at(0, 0.1, -0.06))
+          .add(flatOf(HUMP), land, at(0.12, -0.16, 0.02))
+          .add(flatOf(HUMP).scale(0.8, 0.8, 1), paper, at(-0.1, -0.5, 0.08))
+          .add(flatOf(HUMP).scale(0.8, 0.8, 1), land, at(0, -0.72, 0.14)),
+      (i, t, p) => {
+        const row = Math.floor(i / 14)
+        // One row of it runs past in front of the steps.
+        const z = row === 6 ? 7.6 : -3.6 - row * 2.7
+        const wild = 0.55 + ease(0.12, 0.32, p) * 0.75
+        const lap = 14 * 3.3
+        const x = ((((i % 14) * 3.3 + row * 1.7 - t * (0.5 + row * 0.1)) % lap) + lap) % lap
+        return [
+          x - lap / 2 + 2,
+          (row === 6 ? -1.5 : -0.9 + row * 0.3) + Math.sin(t * 2.4 + i * 1.7) * 0.16 * wild,
+          z,
+          0,
+          0.95 + ((i * 5) % 7) * 0.06,
+          wild * (0.85 + Math.sin(t * 3.1 + i * 2.3) * 0.3),
+        ]
+      },
+    )
+
+    // And then it stands up. A wave cut from two lines, the hollow side and the back, with stripes laid between them.
+    const HOLLOW = soft(
+      [
+        [-3.4, 0],
+        [-1.4, 0.35],
+        [0.1, 1.2],
+        [0.95, 2.6],
+        [1.1, 4.1],
+        [0.5, 5.4],
+        [-0.7, 6.1],
+        [-2, 5.9],
+        [-3, 5.1],
+      ],
+      4,
+    ).slice(0, 33)
+    const BACK = soft(
+      [
+        [15, 0],
+        [11.4, 1.1],
+        [8.2, 3.2],
+        [5.9, 5.6],
+        [3.9, 7.3],
+        [1.6, 8.3],
+        [-0.8, 8.1],
+        [-2.5, 6.9],
+        [-3, 5.1],
+      ],
+      4,
+    ).slice(0, 33)
+    const skin = (f: number): P2[] => HOLLOW.map(([x, y], i): P2 => [mix(x, (BACK[i] as P2)[0], f), mix(y, (BACK[i] as P2)[1], f)])
+    const WX = 3.2
+    const WZ = -2.9
+    /** Along, how tall, how wide, and how far it has fallen over. */
+    const wave = (p: number, t: number): [number, number, number, number] => {
+      const up = ease(0.2, 0.335, p)
+      const down = clamp01((p - 0.392) / 0.045) ** 1.7
+      return [
+        WX + (1 - up) * 9 - down * 2.6,
+        Math.max(0.001, up * (1 - down * 0.82) * (1 + Math.sin(t * 1.7) * 0.018)),
+        0.75 + up * 0.25 + down * 0.35,
+        down * 0.1 + Math.sin(t * 1.1) * 0.012 * up,
+      ]
+    }
+    c.move(
+      (q) => {
+        q.bright()
+        const cuts = [0, 0.1, 0.15, 0.27, 0.32, 0.46, 0.5, 0.66, 0.7, 0.88, 1]
+        for (let j = 0; j < cuts.length - 1; j++) {
+          const [a, b] = [skin(cuts[j] as number), skin(cuts[j + 1] as number)]
+          q.cut(j === 0 ? land : j % 2 ? paper : j % 4 ? deep : key, 0, 0, 0, [...a.slice(0, -1), ...b.slice(0, -1).reverse()], 0.2)
+        }
+        // The comb: foam that reaches for something.
+        const CLAW: P2[] = soft(
+          [
+            [-0.5, 0.35],
+            [0.4, 0.4],
+            [0.55, 0],
+            [0.25, -0.3],
+            [0.05, -0.95],
+            [-0.12, -1.35],
+            [-0.2, -0.8],
+            [-0.5, -0.25],
+          ],
+          3,
+        )
+        for (let i = 13; i <= 32; i++) {
+          const [x, y] = BACK[i] as P2
+          const w = (i - 11) / 21
+          q.ball(paper, x, y - 0.05, 0.16, 0.3 + w * 0.34, 0.9, 1)
+          if (i % 2) q.ball(sky, x + 0.24, y - 0.42 - w * 0.2, 0.1, 0.24 + w * 0.22, 0.9, 1)
+        }
+        for (let i = 23; i <= 32; i++) {
+          const [x, y] = BACK[i] as P2
+          const [hx, hy] = HOLLOW[i] as P2
+          const f = ((i * 7) % 5) / 5
+          q.cut(
+            paper,
+            mix(x, hx, 0.3 + f * 0.5),
+            mix(y, hy, 0.3 + f * 0.5) - 0.12,
+            0.24 + (i % 3) * 0.06,
+            CLAW,
+            0.06,
+            i % 2 ? Math.PI : 0,
+            0.75 + f * 0.5,
+          )
+        }
+      },
+      (m, t, p) => {
+        const [x, h, w, fall] = wave(p, t)
+        m.visible = p > 0.2 && p < 0.45
+        m.position.set(x, -1, WZ)
+        m.scale.set(w, h, 1)
+        m.rotation.z = fall
+      },
+    )
+    // Six people and a guide who said it would be a quiet stretch.
+    const raft = (p: number, t: number): [number, number, number, number, number] => {
+      const come = ease(0.02, 0.24, p)
+      const [wx, h, w] = wave(p, t)
+      const ride = ease(0.215, 0.31, p)
+      const off = clamp01((p - 0.392) / 0.075)
+      const bob = Math.sin(t * 2.6) * 0.14 * (1 - ride * 0.5)
+      const x = mix(mix(15, 9.6, come), wx + 1.35 * w, ride) - off * 21
+      const y = mix(mix(1.1, -0.35, come), -1 + 8.55 * h, ride)
+      return [
+        x,
+        (off > 0 ? mix(7.55, -0.5, off ** 1.7) + Math.sin(off * Math.PI) * 1.3 : y) + bob,
+        mix(mix(-24, -4.2, come), WZ - 0.3, ride) - off * 1.6,
+        (1 - come) * 0.9,
+        ride * (off > 0 ? mix(0.34, -0.12, off) : 0.2 + Math.sin(t * 1.9) * 0.09) + Math.sin(t * 2.1) * 0.06,
+      ]
+    }
     c.move(
       (q) => {
         q.cut(
@@ -3899,52 +4083,82 @@ export const SCENES: Record<StateCode, Scene> = {
           0,
           0,
           0,
-          [
-            [-1.9, 0.75],
-            [-1.4, 0],
-            [1.4, 0],
-            [2, 0.8],
-            [1.4, 0.55],
-            [-1.4, 0.55],
-          ],
-          1.2,
-        )
-        for (let i = 0; i < 4; i++) {
-          q.cyl(deep, -0.9 + i * 0.6, 0.4, 0, 0.16, 0.22, 0.55, 6).ball(land, -0.9 + i * 0.6, 1.12, 0, 0.15)
+          soft(
+            [
+              [-2.5, 0.95],
+              [-2.1, 0.28],
+              [-1.4, 0],
+              [1.4, 0],
+              [2.1, 0.28],
+              [2.5, 0.95],
+              [2.1, 0.98],
+              [1.4, 0.62],
+              [-1.4, 0.62],
+              [-2.1, 0.98],
+            ],
+            3,
+          ),
+          1.7,
+        ).box(paper, 0, 0.24, 0, 2.9, 0.13, 1.76)
+        for (let i = 0; i < 6; i++) {
+          const x = -1.45 + Math.floor(i / 2) * 1.2 + (i % 2) * 0.3
+          const z = i % 2 ? -0.5 : 0.5
+          q.cyl(i % 2 ? paper : key, x, 0.45, z, 0.2, 0.27, 0.72, 7)
+            .ball(key, x - 0.02, 1.36, z, 0.17)
+            .dome(i % 2 ? hot : paper, x - 0.02, 1.39, z, 0.22, 0.95, 8)
+          // Paddles in the air. Nobody is paddling any more.
+          const a = [-0.7, 0.15, -0.35, 0.45, -0.1, 0.6][i] as number
+          q.beam(paper, [x - 0.12, 0.95, z], [x + a, 2.2, z], 0.05).beam(hot, [x + a, 2.1, z], [x + a * 1.35, 2.6, z], 0.12)
         }
       },
-      (m, t) => {
-        m.position.set(((t * 1.9) % 66) - 33, -1 + Math.sin(t * 2.3) * 0.13, -8.5)
-        m.rotation.z = Math.sin(t * 2) * 0.07
+      (m, t, p) => {
+        const [x, y, z, ry, tip] = raft(p, t)
+        m.visible = p > 0.02 && p < 0.49
+        m.position.set(x, y, z)
+        m.rotation.set(0, ry, tip)
+        m.scale.setScalar(1.05)
       },
     )
-    for (let i = 0; i < 9; i++)
-      c.move(
-        (q) => q.cyl(deep, 0, 0, 0, 0.22, 0.12, 0.1, 7).cone(hot, 0, 0.08, 0, 0.09, 0.34, 6),
-        (m, t) => m.position.set(((i * 7.1 + t * 0.8) % 62) - 31, -0.98, -4 - (i % 3)),
-      )
-    c.inst(
-      (q) =>
-        q
-          .ball(deep, 0, 0.9, 0, 1.9, 0.85, 1, 0.1)
-          .ball(deep, 1.7, 0.4, 0.5, 1.4, 0.85, 1, 0.1)
-          .ball(land, -1.2, 0.2, 0.8, 1.2, 0.8, 1, 0.1),
-      spread(64, c.rnd, -32, 32, -23, -33, 0.2, 0.7, 1.35, not(9, 22, -30)),
+    // Where it comes down there is nothing but white for a moment, and he is in the middle of it.
+    c.swarm(
+      84,
+      (q) => q.bright().ball(paper, 0, 0, 0, 0.5, 0.9, 1),
+      (i, t, p) => {
+        const f = clamp01((p - 0.41 - (i % 6) * 0.0016) / 0.075)
+        if (f <= 0 || f >= 1) return [0, -9, 0, 0, 0.001]
+        const u = ((i * 0.618) % 1) * 2 - 1
+        const far = 1 - (1 - f) ** 2
+        const y = -0.7 + (3 + ((i * 7) % 11) * 0.62) * 4 * f * (1 - f) * (1 - Math.abs(u) * 0.35)
+        return [
+          0.6 + u * (2 + far * 5.5),
+          Math.max(-0.8, y),
+          i % 9 === 0 ? 0.9 + (i % 4) * 0.4 : -0.8 - (i % 7) * 0.4,
+          i,
+          (0.5 + ((i * 3) % 7) * 0.17) * (1 - f ** 4) * (i % 9 === 0 ? 0.5 : 1.15) + 0.001,
+          1 + Math.sin(t * 3 + i) * 0.06,
+        ]
+      },
     )
-    // Evening on the river: everyone puts one small flame on the water and lets go.
+    // Loose drops, thrown off the comb while it hangs there, and off his hat afterwards.
     c.swarm(
       46,
-      (q) => q.cyl(deep, 0, 0, 0, 0.2, 0.12, 0.1, 6).cone(hot, 0, 0.08, 0, 0.1, 0.4, 5),
+      (q) => q.bright().ball(paper, 0, 0, 0, 0.09, 1.5, 0),
       (i, t, p) => {
-        const lit = ease(0.12 + (i % 23) * 0.012, 0.16 + (i % 23) * 0.012, p)
-        return [
-          ((i * 7.3 + t * (0.5 + (i % 5) * 0.09)) % 62) - 31,
-          -0.97 + Math.sin(t * 1.4 + i) * 0.03,
-          -6.5 - ((i * 1.37) % 9.5),
-          i,
-          lit * 1.9 + 0.001,
-          0.8 + Math.abs(Math.sin(t * 7 + i)) * 0.5,
-        ]
+        const f = (t * (0.5 + (i % 5) * 0.07) + i * 0.618) % 1
+        if (i < 30) {
+          const [x, h] = wave(p, t)
+          const on = ease(0.27, 0.32, p) * (1 - ease(0.4, 0.415, p))
+          return [
+            x - 3.4 + ((i * 11) % 30) * 0.18 - f * 1.4,
+            (4.4 + ((i * 7) % 10) * 0.33) * h - f * f * 4.4,
+            WZ + 0.5 + (i % 4) * 0.3,
+            0,
+            on * (0.8 + (i % 3) * 0.5) + 0.001,
+          ]
+        }
+        const on = ease(0.44, 0.455, p) * (1 - ease(0.6, 0.64, p))
+        const hx = p < 0.5 ? Math.max(0, (p - 0.45) * 128) : 6.4 + (p - 0.5) * 8
+        return [hx - 1 + ((i * 7) % 16) * 0.11, 1.75 - f * f * 1.7, 0.3 + (i % 3) * 0.12, 0, on * 0.8 + 0.001]
       },
     )
   },
