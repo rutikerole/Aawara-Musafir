@@ -84,8 +84,9 @@ const setBed = (day: number, bed: Bed | null) =>
 
 /** Where he really sleeps: the plan only knows the area. Saved once, then the hotel is one tap away. */
 function MyBed({ day }: { day: number }) {
-  const { beds, plan } = useTrip()
+  const { pack, beds, plan, today } = useTrip()
   const bed = beds.get(day)
+  const loose = looseRooms(pack, plan, beds, today).find((r) => r.day === day)
   const date = plan.days.find((d) => d.type === 'trip' && d.src.day === day)?.date
   const [open, set] = useState(false)
   if (!open)
@@ -94,6 +95,7 @@ function MyBed({ day }: { day: number }) {
         {bed && (
           <p>
             <b>{bed.name}</b>
+            {loose && ` This room is booked for ${prettyDate(loose.was)}. Ring them.`}
           </p>
         )}
         {bed?.phone && <Call number={bed.phone}>Call the hotel</Call>}
