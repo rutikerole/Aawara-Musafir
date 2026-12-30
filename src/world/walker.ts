@@ -11,6 +11,8 @@ export interface Pose {
   stride: number
   going: number
   riding: boolean
+  /** Somebody else has his turban. */
+  bare: boolean
   time: number
   /** 0 standing .. 1 on the ground with his legs crossed. */
   sit: number
@@ -104,7 +106,6 @@ export function makeWalker(): WalkerRig {
       ['39,38 50,32 62,37 61,62 64,87 50,92 37,86 41,60', K, 0.3],
       ['43,29 55,29 56,41 43,41', K, 0.2],
       ['37,21 38,12 48,8 58,11 60,20 57,29 49,33 41,31 39,27 34,25', K, 0.3],
-      ['33,14 40,6 50,3 60,8 66,16 58,18 46,14 36,19', INK.hot, 0.38],
       ['55,34 66,34 73,42 69,46 62,40 53,41', INK.hot, 0.34],
     ],
     50,
@@ -112,6 +113,7 @@ export function makeWalker(): WalkerRig {
     root,
   )
   place(body, 50, 80)
+  const turban = part([['33,14 40,6 50,3 60,8 66,16 58,18 46,14 36,19', INK.hot, 0.38]], 50, 80, body)
   const arm = part([['43,41 50,41 51,47 42,65 25,64 25,56 36,56', K, 0.12]], 46, 44, body)
   // The stick is its own piece: when he sits down it stays upright and his hand slides down it.
   const stick = part([['22,33 26,33 17,134 13,134', INK.deep, 0.07]], 46, 44, arm)
@@ -191,7 +193,30 @@ export function makeWalker(): WalkerRig {
     group,
     figure: root,
     line,
-    pose({ x, y, z, turn, stride, going, riding, time, sit, look, sneeze, climb, pay, push, pull, drum, raised, row, stroke, win, rest }) {
+    pose({
+      x,
+      y,
+      z,
+      turn,
+      stride,
+      going,
+      riding,
+      bare,
+      time,
+      sit,
+      look,
+      sneeze,
+      climb,
+      pay,
+      push,
+      pull,
+      drum,
+      raised,
+      row,
+      stroke,
+      win,
+      rest,
+    }) {
       const a = Math.sin(stride * Math.PI * 2)
       const g = Math.max(riding ? 0 : going, push * 0.9) * (1 - sit) * (1 - climb) * (1 + push * 0.45)
       const rock = riding ? Math.sin(time * 0.9) * 0.05 : 0
@@ -240,6 +265,7 @@ export function makeWalker(): WalkerRig {
       holds(paddle, row > 0.4 && rest < 0.9)
       const dip = Math.cos(stroke * Math.PI * 2) * 0.62
       paddle.rotation.z = dip + (Math.PI - 0.25 - dip) * win - arm.rotation.z - body.rotation.z
+      turban.visible = !bare
       holds(mallet, drum > 0.4)
       stick.rotation.z = -pay * 0.7
       stick.position.y = sit * 0.84

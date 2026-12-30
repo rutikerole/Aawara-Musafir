@@ -35,6 +35,8 @@ export interface Shot {
   rows?: [number, number]
   /** Every paddle goes up in the air, his too: from and to on the scroll. */
   wins?: [number, number]
+  /** Somebody else has his turban: from and to on the scroll. */
+  bare?: [number, number]
   /** The way down again, behind the photographs. */
   down?: [number, number]
   /** His pace after the photographs, like `road`. */
@@ -279,7 +281,21 @@ export const SHOTS: Record<StateCode, Shot> = {
     ],
     pushes: [0.19, 0.43],
   },
-  JH: { best: 0.4, disc: 0, at: -0.6, far: 1, up: 2.6, aim: 5, move: { turn: 16 } },
+  JH: {
+    // The name is gone before she puts out her trunk.
+    words: [0.03, 0.2],
+    best: 0.38,
+    disc: 0,
+    at: -0.6,
+    far: 1,
+    up: 2.6,
+    aim: 5,
+    stay: [0.25, 0.46, 0.52],
+    does: 'look',
+    bare: [0.325, 0.437],
+    move: { turn: 16 },
+    thumb: [0.16, 0.3, { far: 0.3, at: -0.12 }],
+  },
   BR: {
     best: 0.36,
     disc: 0,

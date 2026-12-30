@@ -233,7 +233,7 @@ export const PLACES: Record<StateCode, Place> = {
     haze: 0.55,
     wind: 0.6,
     weather: 'sparks',
-    line: 'Iron by night, elephants by morning.',
+    line: 'She wants to try on his turban.',
   },
   BR: {
     spot: 'Bodh Gaya',

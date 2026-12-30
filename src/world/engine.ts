@@ -845,6 +845,7 @@ export class Engine {
       stride: this.stride,
       going: clamp(this.speed / 1.6),
       riding: afloat,
+      bare: Boolean(place.bare && u > place.bare[0] && u < place.bare[1]),
       time,
       sit: place.does === 'sit' ? still : row,
       look: place.does === 'look' ? still : 0,

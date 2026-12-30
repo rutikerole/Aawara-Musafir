@@ -3352,9 +3352,25 @@ export const SCENES: Record<StateCode, Scene> = {
   },
   // Red earth, elephants at the edge of the forest, a steel town glowing behind.
   JH(k, c) {
-    c.glow(6, 6, -27, 22)
-    c.ground(0, land)
-    path(k)
+    // The furnace is tapped as he comes: the whole sky behind the works goes red, and stays red.
+    const pour = (p: number) => ease(0.04, 0.24, p)
+    const wx = (p: number) => (walkAt('JH', p) - 0.5) * 64
+    c.glow(4, 4, -12, (p) => 20 + pour(p) * 14)
+    c.ground(0, deep)
+    path(k, sky)
+    for (const [n, [ink, r]] of (
+      [
+        [land, 19],
+        [hot, 15.5],
+      ] as const
+    ).entries())
+      c.move(
+        (q) => q.bright().add(new CircleGeometry(r, 48), ink),
+        (m, t, p) => {
+          m.position.set(6, -1, -34 + n * 0.3)
+          m.scale.setScalar(0.42 + pour(p) * 0.58 + Math.sin(t * 2.2 + n) * 0.008)
+        },
+      )
     k.place(6, 0, -30)
     for (const [x, h, r] of [
       [-10, 9, 0.8],
@@ -3409,11 +3425,10 @@ export const SCENES: Record<StateCode, Scene> = {
         },
       )
     c.inst((q) => tree(q, 0, 0, 0, 1.5, deep, c.rnd), spread(30, c.rnd, -32, 32, -12.5, -24, 0, 0.8, 1.4, not(-6, 16, -20)))
-    front(c, 14, key, 0.9)
     // She comes down off Dalma, pale with dust, and stops beside him. He has never been smelled so thoroughly.
     const Z = -2.3
-    const she = (p: number) => 22 - ease(0.07, 0.275, p) * 13.6 - ease(0.415, 0.6, p) * 27
-    const walks = (p: number) => 1 - ease(0.25, 0.28, p) * (1 - ease(0.415, 0.44, p))
+    const she = (p: number) => 22 - ease(0.07, 0.275, p) * 13.6 - ease(0.455, 0.64, p) * 27
+    const walks = (p: number) => 1 - ease(0.25, 0.28, p) * (1 - ease(0.455, 0.48, p))
     const step = (p: number, i: number) => Math.sin(she(p) * 1.5 + (i % 2) * Math.PI + (i > 1 ? 1.2 : 0)) * 0.3 * walks(p)
     c.move(
       (q) => {
@@ -3526,26 +3541,28 @@ export const SCENES: Record<StateCode, Scene> = {
         },
         (i, _, p) => [she(p) + (i ? 2.15 : -1.15) + (near ? 0 : 0.7), 2.28, Z + (near ? 0.42 : -0.5), 0, 1, 1, step(p, near ? i : i + 2)],
       )
-    const reach = (p: number) => ease(0.262, 0.312, p) * (1 - ease(0.42, 0.455, p))
-    const blow = (p: number) => ease(0.36, 0.378, p) * (1 - ease(0.4, 0.42, p))
+    const reach = (p: number) => ease(0.262, 0.312, p) * (1 - ease(0.446, 0.475, p))
+    /** 1 while she has his turban on her own head. */
+    const vain = (p: number) => ease(0.33, 0.36, p) * (1 - ease(0.4, 0.432, p))
     const nose = (t: number, p: number): P3 => {
-      const b = blow(p)
-      const [r, x] = [reach(p), Math.min(his(p) + 0.3, she(p) - 5)]
+      const v = vain(p)
+      const r = reach(p)
+      const top = Math.sin(v * Math.PI) * 1.1
       return [
-        mix(she(p) - 4.5 + Math.sin(t * 0.9) * 0.3, mix(x + Math.sin(t * 1.3) * 0.12, his(p) + 1.1, b), r),
-        mix(0.65, 2.74 + Math.sin(t * 6) * 0.05 + b * 1.9, r),
-        mix(Z + 0.2, 0.15 - b * 1.2, r),
+        mix(she(p) - 4.5 + Math.sin(t * 0.9) * 0.3, mix(wx(p) + 0.1, she(p) - 2.7, v), r),
+        mix(0.65, mix(2.92, 5.62 + Math.sin(t * 3) * 0.05, v) + top, r),
+        mix(Z + 0.2, mix(0.1, Z + 0.3, v), r),
       ]
     }
     const trunk = (u: number, t: number, p: number): P3 => {
       const [x, y, z] = nose(t, p)
       const bx = she(p) - 3.62
-      const [r, b] = [reach(p), blow(p)]
+      const [r, v] = [reach(p), vain(p)]
       const f = (a: number, b: number, d: number, e: number) =>
         (1 - u) ** 3 * a + 3 * u * (1 - u) ** 2 * b + 3 * u * u * (1 - u) * d + u ** 3 * e
       return [
-        f(bx, bx - 0.9, x + 0.6 * r * (1 - b), x),
-        f(3.75, 2.5, y + r * mix(1.35, -1.5, b) + (1 - r) * 0.8, y),
+        f(bx, bx - 0.9 - v * 2.6, x + 0.6 * r * (1 - v) - v * 2.6, x),
+        f(3.75, mix(2.5, 3.6, v), y + r * mix(1.35, 1.7, v) + (1 - r) * 0.8, y),
         f(Z, Z + 0.2, mix(Z, z, 0.8), z),
       ]
     }
@@ -3561,23 +3578,33 @@ export const SCENES: Record<StateCode, Scene> = {
         return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0, r, (l * 1.25) / r, Math.atan2(a[0] - b[0], b[1] - a[1])]
       },
     )
-    // And then she breathes out.
-    c.swarm(
-      26,
-      (q) => q.bright().ball(paper, 0, 0, 0, 0.24, 0.9, 1),
-      (i, t, p) => {
-        const f = (p - 0.37 - (i % 9) * 0.0025) / 0.085
-        if (f <= 0 || f >= 1) return [0, -30, 0, 0, 0.001]
-        const [x, y, z] = nose(t, 0.385)
-        const a = ((i * 37) % 26) / 26 - 0.5
-        const d = 1 - (1 - f) ** 2.4
-        return [
-          x - 0.1 - d * (0.7 + a * 2.6),
-          y + d * 0.35 * (1 + (i % 4) * 0.5) - f * f * (2.2 + (i % 3) * 0.5),
-          mix(z, i % 3 ? -0.6 : 0.5, d),
-          i,
-          Math.sin(f ** 0.5 * Math.PI) * (0.8 + (i % 4) * 0.4),
-        ]
+    // She tries it on. It suits her. She gives it back.
+    c.move(
+      (q) =>
+        q.cut(
+          hot,
+          0,
+          0,
+          0,
+          [
+            [-0.42, 0],
+            [-0.26, 0.2],
+            [0, 0.27],
+            [0.24, 0.16],
+            [0.38, -0.02],
+            [0.2, -0.07],
+            [-0.08, 0.02],
+            [-0.32, -0.11],
+          ],
+          0.5,
+        ),
+      (m, t, p) => {
+        const [x, y, z] = nose(t, p)
+        const v = vain(p)
+        m.visible = p > 0.325 && p < 0.437
+        m.position.set(x, y - 0.22, z + 0.15)
+        m.rotation.z = Math.sin(v * Math.PI) * 0.5 + v * 0.16
+        m.scale.setScalar(1 + v * 0.7)
       },
     )
     // The little one is late, as always, and runs.

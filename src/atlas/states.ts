@@ -47,7 +47,7 @@ export const STATES: Record<StateCode, StateLook> = {
   TG: s('TG', 'Telangana', 'తెలంగాణ', 'te', 'telu', ['#d9caff', '#ff8516', '#8c70d4', '#412b7d', '#170f35']),
   CG: s('CG', 'Chhattisgarh', 'छत्तीसगढ़', 'hi', 'deva', ['#ebf1bd', '#f25a24', '#83a03a', '#2f5d36', '#0f221b']),
   OD: s('OD', 'Odisha', 'ଓଡ଼ିଶା', 'or', 'orya', ['#ffcd84', '#f0421c', '#e59c4c', '#2a6d7c', '#142230']),
-  JH: s('JH', 'Jharkhand', 'झारखंड', 'hi', 'deva', ['#ffc08f', '#ff4a17', '#c4562a', '#37583a', '#191310']),
+  JH: s('JH', 'Jharkhand', 'झारखंड', 'hi', 'deva', ['#ffc08f', '#ff4a17', '#c4562a', '#2f3a68', '#191310']),
   WB: s('WB', 'West Bengal', 'পশ্চিমবঙ্গ', 'bn', 'beng', ['#ffe250', '#e2222b', '#f8b400', '#274c92', '#10132c']),
   SK: s('SK', 'Sikkim', 'सिक्किम', 'ne', 'deva', ['#ffc3ca', '#ffcf33', '#92bbe0', '#304c89', '#101a3b']),
   AS: s('AS', 'Assam', 'অসম', 'as', 'beng', ['#e3f4c4', '#ff542f', '#3fa04b', '#146140', '#0a2520']),
