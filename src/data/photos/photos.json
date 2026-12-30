@@ -1256,21 +1256,21 @@
   {
     "id": "nl-2",
     "state": "NL",
-    "place": "Market in Kohima",
-    "title": "Silkworms, sold by the plate",
-    "alt": "Round plates full of fat striped silkworms, some brown, some bright green, lie on a market stall.",
-    "w": 1650,
-    "h": 2200,
+    "place": "Dzükou Valley, near Viswema",
+    "title": "Hills folded like a green cloth",
+    "alt": "Steep rounded hills covered in short green bamboo fold into each other under a blue sky with thin streaks of cloud.",
+    "w": 2200,
+    "h": 1239,
     "focal": [
       0.5,
-      0.5
+      0.6
     ],
-    "author": "Ishani Nath",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Ishani_Nath",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Silk_Worms_Naga_Delicacy.jpg",
-    "taken": "2022-12"
+    "author": "Suraj Digrase",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Suraj_Digrase",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Dz%C3%BCkou_Valley_Nagaland_(93532).jpg",
+    "taken": "2026-11"
   },
   {
     "id": "nl-3",
