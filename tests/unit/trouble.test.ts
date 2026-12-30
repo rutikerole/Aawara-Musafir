@@ -700,3 +700,85 @@ for (const [name, pack] of packs) {
     })
   })
 }
+
+/** What the sixth doubter found: ways he found himself, days put in after a night on the way, and ticks from before the plan moved. */
+for (const [name, pack] of packs) {
+  const real = name === 'the real trip'
+  const rides = moments(pack, buildPlan(pack, [])).filter((m) => m.leg && !m.guess && !m.cannot)
+  const went = (m: Moment, at: number): PlanOp => ({ kind: 'there', id: `there-${m.leg?.id}`, legId: m.leg?.id ?? '', at })
+  const lineAt = (ops: PlanOp[], now: number) => moments(pack, buildPlan(pack, ops), { now, done: none })
+
+  describe(`${name}: another way, lost days, old ticks`, () => {
+    it('whoever got there another way is there, and no earlier ride is still to come', () => {
+      let seen = 0
+      for (const [i, m] of rides.entries()) {
+        const next = rides[i + 1]
+        const missed = m.start + 10 * MIN
+        const way = waysOn(pack, m.leg!, m.date, missed, { option: 0, later: 0 }).at(-1)
+        if (!way || !next) continue
+        const ops = takeWay([], m.leg!.id, way)
+        const at = Math.max(next.end, missed)
+        const line = lineAt([...ops, went(next, at)], at)
+        const { spot } = whereAt(line, at, none)
+        expect(apart(spot, next.leg!.primary.to), `${m.leg!.id} then ${next.leg!.id}`).toBe(false)
+        for (const x of line)
+          if (x.leg && x.start > at) expect(x.n, `${next.leg!.id}: ${x.leg.id}`).toBeGreaterThan(line.find((y) => y.own)!.n)
+        const plan = buildPlan(pack, [...ops, went(next, at)])
+        const list = bookings(pack, plan, [], at).filter((b) => b.departs > at)
+        expect(list.map((b) => b.leg.id)).not.toContain(m.leg!.id)
+        expect(list.map((b) => b.leg.id)).not.toContain(next.leg!.id)
+        seen++
+      }
+      expect(seen).toBeGreaterThan(real ? 15 : 3)
+    })
+
+    it('a day of rest after a night on the way does not wake him for an arrival he has had', () => {
+      let seen = 0
+      for (const m of rides) {
+        if (istDate(m.end) === istDate(m.start)) continue
+        const at = m.start + 50 * MIN
+        const slide = repairs(pack, [], { lostDays: 1, reason: 'rest', at }).find((r) => r.id === 'slide')
+        if (!slide) continue
+        const line = lineAt(slide.ops, at)
+        const own = line.find((x) => x.leg?.id === m.leg!.id)
+        if (!own) continue
+        for (const x of line)
+          if (!x.leg && x.item.arrives === m.leg!.id) {
+            expect(Math.abs(x.start - own.end), `${m.leg!.id}: ${when(x.start)} ${x.item.text}`).toBeLessThan(6 * HOUR)
+            seen++
+          }
+      }
+      if (real) expect(seen).toBeGreaterThan(4)
+    })
+
+    it('a ride that goes a day later does not take the last arrival with it', () => {
+      for (const m of rides) {
+        const way = waysOn(pack, m.leg!, m.date, m.start + 10 * MIN, { option: 0, later: 0 }).find((w) => w.later > 0)
+        if (!way) continue
+        const line = lineAt(takeWay([], m.leg!.id, way), m.start)
+        for (const x of line) {
+          const from = !x.leg && x.item.arrives && line.find((y) => y.leg?.id === x.item.arrives)
+          if (from && from.n < x.n) expect(x.start - from.end, `${m.leg!.id}: ${x.item.text}`).toBeLessThan(6 * HOUR)
+        }
+      }
+    })
+
+    it('what he ticked as booked comes back when the plan moves, and goes when it moves back', () => {
+      const at = istToMs(pack.startDate, '12:00')
+      const have = { tickets: [], beds: new Set<number>() }
+      const list = dueList(pack, buildPlan(pack, []), at, { ...have, checks: none })
+      const x = list.find(
+        (d) => d.parts.filter((p) => p.leg && p.date).length > 0 && d.parts.every((p) => (p.date ?? '') > addDays(istDate(at), 1)),
+      )
+      if (!x) return expect(real).toBe(false)
+      const checks = new Set(x.ticks)
+      expect(dueList(pack, buildPlan(pack, []), at, { ...have, checks }).some((d) => d.id.startsWith(x.id))).toBe(false)
+      const slide = repairs(pack, [], { lostDays: 1, reason: 'rest', at }).find((r) => r.id === 'slide')!
+      const moved = dueList(pack, slide.plan, at, { ...have, checks }).find((d) => d.id === `${x.id}.moved`)
+      expect(moved?.why).toContain(`now ${prettyDate(addDays(x.parts.find((p) => p.date)!.date!, 1))}`)
+      // Settled for the new day too.
+      const both = new Set([...checks, ...moved!.ticks])
+      expect(dueList(pack, slide.plan, at, { ...have, checks: both }).some((d) => d.id === `${x.id}.moved`)).toBe(false)
+    })
+  })
+}

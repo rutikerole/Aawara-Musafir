@@ -96,6 +96,14 @@ test('a day on the far map opens the streets of its evening, and Today comes bac
   await street(page, '2027-01-05T20:15')
   await page.getByRole('button', { name: 'All India' }).click()
   await expect.poll(() => scale(page)).toBeLessThan(1)
+  // It glides out. A tap aimed at a moving map lands on the next town.
+  await expect
+    .poll(async () => {
+      const was = await scale(page)
+      await page.waitForTimeout(150)
+      return (await scale(page)) === was
+    })
+    .toBe(true)
   const box = await page.locator('.map canvas').boundingBox()
   if (!box) throw new Error('no map')
   // The same Mercator as src/atlas/project.ts, which needs a bundler for its map file.

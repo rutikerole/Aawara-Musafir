@@ -16,6 +16,7 @@ export function useDues(): Due[] {
 /** The hour it has to be done by, in words nobody has to work out. */
 export function When({ d }: { d: Due }) {
   const { now } = useTrip()
+  if (d.say) return <small className="due is-late">{d.say}</small>
   if (d.due === null) return null
   const hard = Boolean(d.mark) && !d.past
   return (
@@ -82,7 +83,7 @@ function Item({ d }: { d: Due }) {
         className="tickbox"
         aria-label={`Done: ${d.title}`}
         onClick={async () => {
-          if (await toggleCheck(d.key, true)) toast('Done. One less.', () => toggleCheck(d.key, false))
+          if (await tickAll(d.ticks)) toast('Done. One less.', () => tickAll(d.ticks, false))
         }}
       >
         <span className="tick" aria-hidden="true" />
@@ -125,8 +126,8 @@ export function TodoList({ limit, skip }: { limit?: number; skip?: string }) {
           type="button"
           className="btn wide"
           onClick={async () => {
-            const ids = late.map((d) => d.key)
-            if (await tickAll(ids)) toast(`${ids.length} ticked off.`, () => tickAll(ids, false))
+            const ids = late.flatMap((d) => d.ticks)
+            if (await tickAll(ids)) toast(`${late.length} ticked off.`, () => tickAll(ids, false))
           }}
         >
           I did all {late.length} from the days before

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
-import { duration, prettyDate } from '../core/clock'
+import { addDays, daysBetween, duration, prettyDate } from '../core/clock'
 import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
 import { outOfReach } from '../core/glance'
 import { oddFile } from '../core/journal'
@@ -8,7 +8,7 @@ import { hasLeft, leaves, legOf, offKey, optionName, setOption, strays, whereAt 
 import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
-import { shareOrSave, Top, toast, useTyped } from '../ui/kit'
+import { shareOrSave, Top, toast, useTyped, Written } from '../ui/kit'
 import { link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
 import { Ways } from './Fix'
@@ -420,6 +420,10 @@ export function Ticket({ legId }: { legId: string }) {
       )}
       <section className="block">
         <h3>If you miss it</h3>
+        <Written
+          text={b.leg.ifItBreaks}
+          by={daysBetween(b.leg.primary.depDayOffset ? addDays(b.leg.date, b.leg.primary.depDayOffset) : b.leg.date, b.date)}
+        />
         <p>{b.leg.ifItBreaks}</p>
       </section>
     </main>

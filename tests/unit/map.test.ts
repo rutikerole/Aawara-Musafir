@@ -13,6 +13,7 @@ import {
   focusAt,
   isOver,
   landing,
+  type Moment,
   moments,
   nightAt,
   type PlanOp,
@@ -277,6 +278,24 @@ for (const [name, pack] of packs)
       expect(seen).toBeGreaterThan(0)
     })
 
+    it('between two trains the second one stands on the map', () => {
+      let seen = 0
+      for (const m of line) {
+        if (!m.leg) continue
+        for (const w of waysOn(pack, m.leg, m.date, m.start + 10 * MIN, { option: 0, later: 0 })) {
+          const ops = setOption([], m.leg.id, w.option, w.later) as PlanOp[]
+          const c = told(pack, m.start, ops).line.find((x) => x.leg?.id === m.leg?.id)?.change
+          if (!c?.leaves || c.gone || c.leaves - c.at < 40 * MIN) continue
+          const t = told(pack, c.at + 20 * MIN, ops)
+          if (t.phase !== 'during' || whereAt(t.line, t.now, none).spot !== c.spot) continue
+          const ride = sceneAt(t).goals.find((g) => g.id === 'ride')
+          expect(ride?.head, `${m.leg.id} ${w.o.name}`).toContain(istTime(c.leaves))
+          seen++
+        }
+      }
+      if (name === 'the real trip') expect(seen).toBeGreaterThan(2)
+    })
+
     it('after a missed journey it never shows a place he does not reach', () => {
       const bad: string[] = []
       let seen = 0
@@ -327,7 +346,9 @@ for (const [name, pack] of packs)
               if (!/^same room/i.test(says) && bed.name !== says) say(`the bed is called ${bed.name}, and elsewhere ${says}`)
             }
             const ride = s.goals.find((g) => g.id === 'ride')
-            if (ride && s.stuck && !t.line.some((x) => x.leg && x.n < (s.stuck?.n ?? 0) && x.start > now))
+            // Still to leave and before the broken one: a whole ride, or the second half of one he is changing in.
+            const ahead = (x: Moment) => x.start > now || (x.change?.leaves ?? 0) > now
+            if (ride && s.stuck && !t.line.some((x) => x.leg && x.n < (s.stuck?.n ?? 0) && ahead(x)))
               say('a journey after one that is out of reach')
           }
       }

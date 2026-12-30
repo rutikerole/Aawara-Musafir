@@ -17,6 +17,8 @@ export type PlanOp =
   | { kind: 'delay'; id: string; legId: string; mins: number; from: Late }
   /** He is ill or worn out: from that moment on, this day has no sights any more. */
   | { kind: 'still'; id: string; at: number; ill?: boolean }
+  /** He stands at the end of this leg, and came by a way I know nothing about. */
+  | { kind: 'there'; id: string; legId: string; at: number }
 
 /** The second half of a journey with a change, as he takes it now. The days count from the one the first half leaves on. */
 export interface Second {
@@ -47,6 +49,8 @@ export interface Plan {
   seconds: Record<string, Second>
   /** Legs nobody has to travel any more, because another choice already goes there. */
   covered: ReadonlySet<string>
+  /** Legs whose end he reached by a way of his own, and when he said so. */
+  there: Readonly<Record<string, number>>
   /** Moments from which the rest of that day is for lying down. */
   still: number[]
   /** The days on which he said that he is ill. */
@@ -86,6 +90,8 @@ export function buildPlan(pack: TripPack, ops: PlanOp[]): Plan {
       else delete delays[op.legId]
     }
   }
+  const there: Record<string, number> = {}
+  for (const op of ops) if (op.kind === 'there') there[op.legId] = op.at
   const covered = new Set(
     Object.entries(options).flatMap(([id, i]) => (i > 0 ? (pack.legs.find((l) => l.id === id)?.planB[i - 1]?.covers ?? []) : [])),
   )
@@ -117,7 +123,7 @@ export function buildPlan(pack: TripPack, ops: PlanOp[]): Plan {
   )
   const named = new Set([...cuts.flatMap((c) => c.losesStates), ...passed])
   const kept = states.filter((s) => !named.has(s))
-  return {
+  const plan: Plan = {
     days,
     states: kept,
     lost: [...all].filter((s) => !kept.includes(s)),
@@ -128,9 +134,23 @@ export function buildPlan(pack: TripPack, ops: PlanOp[]): Plan {
     times,
     seconds,
     covered,
+    there,
     still: ops.flatMap((o) => (o.kind === 'still' ? [o.at] : [])),
     ill: ops.flatMap((o) => (o.kind === 'still' && o.ill ? [istDate(o.at)] : [])),
   }
+  // Past that town already: a ride towards it that would leave only later is not needed any more.
+  const own = Object.entries(there)
+  if (!own.length) return plan
+  const road = days.flatMap((d) => (d.type === 'trip' ? legsOn(pack, d.src).map((leg) => ({ d, leg })) : []))
+  for (const [id, at] of own) {
+    const nth = road.findIndex((x) => x.leg.id === id)
+    for (const { d, leg } of road.slice(0, Math.max(0, nth))) {
+      const date = sits(plan, d, leg)
+      if ((departure(optionOf(leg, plan), date) ?? istToMs(date, '23:59')) > at) covered.add(leg.id)
+    }
+    covered.add(id)
+  }
+  return plan
 }
 
 export const legOf = (pack: TripPack, id?: string | null): Leg | undefined => pack.legs.find((l) => l.id === id)
@@ -263,6 +283,8 @@ export interface Moment {
   on?: Moment
   /** Nobody publishes its time. `start` and `end` are only there to keep the order, and must never be shown. */
   guess?: boolean
+  /** He came to its end by a way of his own. Only that he is there is known, and since when. */
+  own?: boolean
   /** No timetable: the hour is when he can sit in it, as I guess. It is said as "about". */
   loose?: boolean
   /** He gets off here on the way and takes something else. `leaves` is null if that goes when it goes. */
@@ -549,8 +571,17 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
   const swapped = (l: Leg) => (plan.options[l.id] ?? 0) > 0 || plan.covered.has(l.id)
   const kept = new Set(pack.legs.flatMap((l) => (swapped(l) ? [] : [l.primary.number])))
   const dropped = new Set(pack.legs.flatMap((l) => (swapped(l) ? numbers(l) : [])).filter((x) => !kept.has(x)))
-  for (const d of plan.days) {
+  for (const [nth, d] of plan.days.entries()) {
     if (d.type !== 'trip') continue
+    // A day was put in after a night on the way. He still arrives on the morning after that night, not a day later.
+    let gap = 0
+    for (let x = plan.days[nth - 1]; x?.type === 'free' && x.reason !== 'gap'; x = plan.days[nth - 1 - gap]) gap++
+    const eve = gap ? plan.days[nth - 1 - gap] : undefined
+    let arriving =
+      last !== undefined &&
+      eve?.type === 'trip' &&
+      eve.src.timeline.some((x) => x.legId && x.legId === last?.leg?.id) &&
+      last.end < istToMs(d.date, '00:00')
     // A day rewritten by a cut has other steps, so a tick on the old third step must not tick the new one.
     const own = pack.days.includes(d.src) ? `${d.src.day}` : `${d.src.day}c`
     const idle = plan.days[plan.days.indexOf(d) + 1]?.type === 'free'
@@ -559,14 +590,22 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
       const key = `${own}.${i}`
       const leg = legOf(pack, item.legId)
       const here = last?.leg && last.option && landing(last.leg, last.option)
+      let today = d.date
+      if (arriving && last) {
+        const was = istToMs(addDays(d.date, -gap), item.at)
+        const own = item.ride || item.arrives === last.leg?.id || was < last.end
+        // Out of the train, the bag away and a wash. The first meal and the first sight are for the day that waits.
+        arriving = !leg && (own || (/^(move|rest|admin)$/.test(item.kind) && was < last.end + 4 * HOUR))
+        if (arriving) today = addDays(d.date, -gap)
+      }
       // A chore after a journey that went a day later is for the day after that journey, not for the day he spends waiting.
       // Tomorrow is a day of rest now. The alarm of the old morning, and the train it was for, are over.
       if (idle && item.kind === 'sleep' && !item.ride) {
         const text = item.text.replace(EARLY, '').trim()
         if (text !== item.text) item = { ...item, text: text || 'Sleep.' }
       }
-      const wait = moved && item.anywhere && !leg && last?.leg && istToMs(d.date, item.at) < last.start ? (plan.later[last.leg.id] ?? 0) : 0
-      const written = istToMs(addDays(d.date, wait), item.at)
+      const wait = moved && item.anywhere && !leg && last?.leg && istToMs(today, item.at) < last.start ? (plan.later[last.leg.id] ?? 0) : 0
+      const written = istToMs(addDays(today, wait), item.at)
       if (!leg && plan.still.some((at) => written >= at && istDate(at) === istDate(written))) {
         if (item.kind === 'see') continue
         // He stays, so nobody packs, hands in a key or leaves for the station. Unless a ride of today still goes.
@@ -597,6 +636,8 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         const onward =
           item.kind === 'move' &&
           !item.ride &&
+          // "Be back on the platform" is the end of a walk that never began.
+          !BE_THERE.test(item.text) &&
           last !== undefined &&
           out.at(-1) === last &&
           (!dark || written >= last.end || stay !== undefined)
@@ -670,13 +711,13 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         // "At the hotel" is for whoever slept here. He came in this morning, and goes on tonight.
         if (moved && last && /\bat the hotel\b/i.test(item.text) && isBerth(d.src) && istDate(last.end) === istDate(written))
           item = { ...item, text: item.text.replace(/\bat the hotel\b/i, 'near the station. Many hotels give a room for a few hours') }
-        const shut = item.shut?.includes(dowOf(addDays(d.date, wait)))
+        const shut = item.shut?.includes(dowOf(addDays(today, wait)))
         out.push({
           key,
           n: n++,
           start: written,
           end: written + (item.mins ?? 45) * MIN,
-          date: addDays(d.date, wait),
+          date: addDays(today, wait),
           day: d.src,
           item: fresh
             ? { ...LANDED, at: item.at }
@@ -684,6 +725,31 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
               ? { ...item, text: `Closed today, see it only from outside: ${item.text}` }
               : item,
         })
+        continue
+      }
+      const came = plan.there[leg.id]
+      if (came !== undefined) {
+        // From here on he stands in that town, whatever the rides before it were meant to do.
+        for (let k = out.length - 1; k >= 0; k--) {
+          const x = out[k]
+          if (!x || x.end <= came || (!x.leg && x.item.anywhere)) continue
+          if (x.leg && x.start < came) x.end = came
+          else if (x.leg || x.start >= came) out.splice(k, 1)
+        }
+        last = {
+          key,
+          n: n++,
+          start: came - MIN,
+          end: came,
+          date: istDate(came),
+          day: d.src,
+          item: { ...item, text: `You got to ${leg.to} another way.`, choice: true },
+          leg,
+          option: leg.primary,
+          own: true,
+        }
+        out.push(last)
+        moved = true
         continue
       }
       if (plan.covered.has(leg.id)) continue
@@ -747,7 +813,10 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
               text: `${plainName(option)}${option.name.includes(goal.name) || / to /.test(option.name) ? '' : ` to ${goal.name}`}.`,
               place: option.from.name,
             }
-          : item,
+          : // The berth was for the day he missed.
+            other && /\bYou have a berth\b/i.test(item.text)
+            ? { ...item, text: item.text.replace(/\s*You have a berth[^.]*\./i, '').trim() }
+            : item,
         leg,
         option,
         ...(late && !held ? { delay: late.mins } : {}),
@@ -866,6 +935,8 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
           if (!x.item.anywhere && (x.item.kind !== 'admin' || x.item.lat != null)) out.splice(k, 1)
         } else if (
           !landed.has(x.key) &&
+          // "Get down at Guwahati" belongs to the ride he has had, not to the next one.
+          !x.item.arrives &&
           (x.item.kind === 'move' ||
             BE_THERE.test(x.item.text) ||
             (m.cannot && /check in|platform|airport|station/i.test(x.item.text) && !x.item.anywhere)) &&
@@ -1032,7 +1103,7 @@ export const offKey = (m: Moment) => `${m.key}.off`
 /** When it is likely to come in: on paper, or as late as it has been these weeks. What he says himself counts more. */
 export function inBy(m: Moment): number {
   const late = m.option?.lately
-  return !late || m.delay || m.guess ? m.end : usual(m.end, late)
+  return !late || m.delay || m.guess || m.own ? m.end : usual(m.end, late)
 }
 /** An hour of the clock near the written end, never before it. */
 function usual(end: number, late: string): number {
@@ -1145,7 +1216,7 @@ export function secondPart(
 export function legsInHand(list: Moment[], at: number, done: ReadonlySet<string>): { gone?: Moment; next?: Moment } {
   // "I am on it" begins a journey. It can still be late, until he says that he got off.
   const settled = (m: Moment) => done.has(offKey(m)) || list.some((x) => x.n > m.n && done.has(x.key))
-  const legs = list.filter((m) => m.leg && !m.cannot && !settled(m))
+  const legs = list.filter((m) => m.leg && !m.cannot && !m.own && !settled(m))
   return {
     gone: legs.filter((m) => m.start <= at && at < (done.has(m.key) ? inBy(m) : m.end + 3 * HOUR)).at(-1),
     next: legs.find((m) => m.start > at && !done.has(m.key)),
@@ -1253,6 +1324,8 @@ export function waysOn(
   return out.sort((a, b) => rank(a) - rank(b))
 }
 export interface Choice extends Way {
+  /** A ride further on that was out of reach before this question, and still is. */
+  still?: Moment
   /** The next journey that is gone if he takes this one. */
   breaks?: Moment
   /** The next journey is gone, but this one catches the trip up again, and everything after it stands. */
@@ -1304,6 +1377,7 @@ export function choices(
     const turn = left !== null && left < 4 * HOUR ? left : undefined
     const fresh = (o: PlanOp[]) => gone(o).find((x) => !had.has(x.leg?.id) && x.start < after + 96 * HOUR)
     const breaks = fresh(own)
+    const still = gone(own).find((x) => had.has(x.leg?.id) && x.n > m.n && x.start < after + 96 * HOUR)
     const mend =
       breaks?.leg && w.arrives !== null
         ? waysOn(pack, breaks.leg, breaks.date, w.arrives + HOUR, undefined, { at: landing(leg, w.o) }).find((x) => {
@@ -1315,6 +1389,7 @@ export function choices(
     return {
       ...w,
       breaks,
+      ...(still ? { still } : {}),
       ...(mend ? { mend } : {}),
       ...(turn === undefined ? {} : { turn }),
       ...(held ? { held } : {}),
@@ -1920,8 +1995,16 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
   const need = Math.max(1, ask.lostDays)
   // The words of a cut were written for one lost day in the first plan. After two, or two cuts, its weekdays are wrong.
   const moved = base.days.some((d) => d.type === 'trip' && d.movedBy !== 0 && d.src.day >= from)
+  /** Days between here and that cut go a day later now, and its words name their old dates. */
+  const between = (c?: Cut) =>
+    Boolean(
+      c &&
+        ask.lostDays > 0 &&
+        /\b(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b|\d (Dec|Jan)/.test(c.reconnect) &&
+        Math.min(...touches(c)) > from,
+    )
   const words = (set: Cut[], gain: number) =>
-    set.length === 1 && gain === need && need === 1 && !moved && !made.length
+    set.length === 1 && gain === need && need === 1 && !moved && !made.length && !between(set[0])
       ? (set[0]?.reconnect ?? '')
       : `${set.map((c) => c.label).join(', ')}, and go on from there. The days and trains below are the new ones.`
   const spare = ask.lostDays > 1 ? slack[0] : undefined

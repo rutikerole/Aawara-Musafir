@@ -183,6 +183,17 @@ export async function shareOrSave(blob: Blob, name: string, title: string) {
   return 'saved'
 }
 
+/** These notes were written for the first plan. After a lost day their weekdays point to the wrong trains. */
+export function Written({ text, by }: { text?: string; by: number }) {
+  if (!text || !by || !/\b(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b|\b\d{1,2} (Dec|Jan)/.test(text)) return null
+  return (
+    <p className="warn">
+      Written before your plan moved. You are {Math.abs(by)} {Math.abs(by) === 1 ? 'day' : 'days'} {by > 0 ? 'later' : 'earlier'} than its
+      dates and weekdays, and not every train runs daily. Look it up before you go.
+    </p>
+  )
+}
+
 /** The name in the tab: what this page is, then the site. */
 export function useTitle(t?: string) {
   useEffect(() => {

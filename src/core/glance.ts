@@ -68,6 +68,7 @@ const cap = (s: string) => s[0]?.toUpperCase() + s.slice(1)
 
 /** The hour it has to be done by, in words nobody has to work out. */
 export function dueSay(d: Due, now: number): string {
+  if (d.say) return d.say
   if (d.due === null) return 'No fixed hour.'
   const day = dayWord(istDate(d.due), istDate(now))
   if (d.past) return `Was for ${day}.`
@@ -399,7 +400,7 @@ export function glance(t: {
     const flies = open?.option?.mode === 'flight' ? open : undefined
     const rolls = flies ? undefined : open
     sleep = {
-      big: mine?.name || sleepsIn(night),
+      big: mine?.name || saved?.name || sleepsIn(night),
       small: flies
         ? flies.option && night.spot === flies.option.from
           ? 'It does not look like that flight goes today.'
@@ -410,11 +411,13 @@ export function glance(t: {
             ? `Your flight leaves at ${istTime(night.early.start)}. Stay close to the airport.`
             : mine
               ? (stay?.area ?? '')
-              : stay
-                ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
-                : done.has(roomKey(now))
-                  ? 'You have a room.'
-                  : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 || Number(istTime(now).slice(0, 2)) < 5 ? 'Take one now.' : 'Take one before dark.'}`,
+              : saved && booked
+                ? `Your room is for ${prettyDate(booked)}, not for tonight. Ask them for tonight too.`
+                : stay
+                  ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
+                  : done.has(roomKey(now))
+                    ? 'You have a room.'
+                    : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 || Number(istTime(now).slice(0, 2)) < 5 ? 'Take one now.' : 'Take one before dark.'}`,
       tone: mine ? 'ok' : 'plain',
     }
     // From three in the morning this line speaks of the next bed. That alarm is not for it.

@@ -28,6 +28,10 @@ export interface Due {
   late: boolean
   /** Its hour has passed and it helps nobody any more. */
   past: boolean
+  /** What is written down when he ticks it: that it is done, and for which date each part of it was. */
+  ticks: string[]
+  /** In place of its hour. */
+  say?: string
 }
 export interface Have {
   checks: ReadonlySet<string>
@@ -37,6 +41,8 @@ export interface Have {
 }
 
 const HOUR = 3600_000
+/** In place of a date: that part is not in the plan any more. */
+const NOT_NEEDED = '-'
 const WINDOW = /\b(opens|closes?|leave now|before you sleep|before the train)\b/i
 const ms = (s: string) => istToMs(s.slice(0, 10), s.slice(11, 16) || '20:00')
 
@@ -51,10 +57,66 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     s.replace(/\{d(\d+)\}/g, (_, n) =>
       prettyDate(dates.get(Number(n))?.date ?? pack.days.find((d) => d.day === Number(n))?.date ?? pack.startDate),
     )
+  const marks = new Map<string, string[]>()
+  for (const c of have.checks) {
+    const i = c.indexOf('@')
+    if (i > 0 && c.startsWith('todo.')) marks.set(c.slice(0, i), [...(marks.get(c.slice(0, i)) ?? []), c.slice(i + 1)])
+  }
+  const partKey = (key: string, p: TodoPart) => `${key}.${p.leg ?? `d${p.day}`}${p.option ? `.${p.option}` : ''}`
+  /** Ticked off, and then the plan moved: what he booked is for the old day. Nobody else tells him. */
+  const movedSince = (x: TripPack['todo'][number], key: string): (Due & { rank: number }) | undefined => {
+    const old = (x.parts ?? []).flatMap((p) => {
+      const k = partKey(key, p)
+      const said = marks.get(k)
+      const was = said
+        ?.filter((d) => d !== NOT_NEEDED)
+        .sort()
+        .at(-1)
+      if (!said || !was || was < istDate(at)) return []
+      const leg = p.leg ? legOf(pack, p.leg) : undefined
+      const o = leg && [leg.primary, ...leg.planB][p.option ?? 0]
+      const day = p.leg ? legs.get(p.leg) : undefined
+      const now = p.leg
+        ? day && o && ((plan.options[p.leg] ?? 0) === 0 || (plan.options[p.leg] ?? 0) === (p.option ?? 0))
+          ? leaves(o, day)
+          : NOT_NEEDED
+        : ((p.day === undefined ? undefined : dates.get(p.day)?.date) ?? NOT_NEEDED)
+      if (said.includes(now)) return []
+      // With a ticket saved the ticket page says it, and says it better.
+      const t = p.leg ? ticketOf(have.tickets, p.leg, p.option ?? 0) : undefined
+      if (t && (t.status === 'booked' || t.status === 'waitlisted')) return []
+      return [{ text: p.text, was, now, tick: `${k}@${now}` }]
+    })
+    if (!old.length) return
+    return {
+      id: `${x.id}.moved`,
+      key: `${key}.moved`,
+      title: old.length === 1 ? `Change what you booked: ${old[0]?.text}` : `Change ${old.length} things you booked for the old days`,
+      why: `You ticked this off before the plan moved. ${old
+        .map(
+          (p) =>
+            `${p.text}: was ${prettyDate(p.was)}, ${p.now === NOT_NEEDED ? 'not needed now, so cancel it' : `now ${prettyDate(p.now)}`}.`,
+        )
+        .join(' ')} Look at what comes back before you cancel.`,
+      mark: undefined,
+      fixed: false,
+      parts: [],
+      due: null,
+      late: false,
+      past: false,
+      ticks: old.map((p) => p.tick),
+      say: 'The plan has moved. Do this today.',
+      rank: at - 1,
+    }
+  }
   const out: (Due & { rank: number })[] = []
   for (const x of pack.todo) {
     const key = `todo.${x.id}`
-    if (have.checks.has(key)) continue
+    if (have.checks.has(key)) {
+      const again = movedSince(x, key)
+      if (again) out.push(again)
+      continue
+    }
     const home = x.day === undefined ? undefined : dates.get(x.day)
     if (x.day !== undefined && !home) continue
     if (x.state && !plan.states.includes(x.state)) continue
@@ -93,7 +155,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
         })
     }
     const parts = (x.parts ?? []).flatMap((p): DuePart[] => {
-      const k = `${key}.${p.leg ?? `d${p.day}`}${p.option ? `.${p.option}` : ''}`
+      const k = partKey(key, p)
       const said = have.checks.has(k)
       if (p.leg) {
         const leg = legOf(pack, p.leg)
@@ -171,6 +233,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       due,
       late,
       past,
+      ticks: [key, ...parts.flatMap((p) => (p.date ? [`${p.key}@${p.date}`] : []))],
       rank,
     })
   }

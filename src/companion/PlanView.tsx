@@ -1,8 +1,8 @@
 import { STATES } from '../atlas/states'
 import { addDays, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { fogHit, isEarlier, leaves, legsOn, nightAt, notesOn, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
-import type { Advisory, Leg, LegOption, StateCode } from '../core/types'
-import { Top, Trust, toast } from '../ui/kit'
+import type { Advisory, Leg, LegOption, StateCode, TripDay } from '../core/types'
+import { Top, Trust, toast, Written } from '../ui/kit'
 import { link } from '../ui/router'
 import { Ways } from './Fix'
 import { StayCard, Tonight } from './Now'
@@ -10,6 +10,10 @@ import { setOps, undoOps, useTrip } from './store'
 
 export function PlanView() {
   const t = useTrip()
+  /** The rides moved, and nothing he wanted to see there is left. */
+  const empty = (src: TripDay) =>
+    src.timeline.some((x) => x.kind === 'see') &&
+    !t.line.some((m) => m.day === src && !m.leg && (m.item.kind === 'see' || m.item.kind === 'eat') && !m.item.anywhere)
   const problems = problemsIn(t.pack, t.plan, t.tickets, t.now).filter((p) => p.date >= addDays(t.today, -2))
   return (
     <main className="page">
@@ -86,6 +90,9 @@ export function PlanView() {
                   <span className="t">
                     <b>{d.src.title}</b>
                     <span>{d.src.states.map((s) => STATES[s].name).join(' → ')}</span>
+                    {!past && t.ops.length > 0 && empty(d.src) && (
+                      <span className="warn">Not as planned: no time is left for its places</span>
+                    )}
                   </span>
                   <span className="d">
                     {prettyDate(d.date)}
@@ -184,6 +191,13 @@ export function DayView({ n }: { n: number }) {
   const night = pd && t.ops.length > 0 ? nightAt(t.pack, t.plan, t.line, istToMs(pd.date, '20:00'), t.done) : null
   // What this day really looks like now, after late trains and changed ones.
   const real = new Map(t.line.filter((m) => m.day.day === day.day).map((m) => [m.key, m]))
+  // In the order he lives it now. What fell out stands at the end.
+  const steps = day.timeline
+    .map((x, i) => {
+      const m = real.get(`${day.day}${t.pack.days.includes(day) ? '' : 'c'}.${i}`)
+      return { x, i, m, off: Boolean(pd) && !m }
+    })
+    .sort((a, b) => Number(a.off) - Number(b.off) || (a.m && b.m ? a.m.start - b.m.start : 0) || a.i - b.i)
   // Only what touches the ground he crosses today. A festival in Kerala is no use to someone in Arunachal.
   const crossed = new Set<string>([...day.states, ...legs.flatMap((l) => l.states)])
   const notes = t.pack.calendar.filter((c) => c.date === date && (!c.states?.length || c.states.some((s) => crossed.has(s))))
@@ -224,10 +238,8 @@ export function DayView({ n }: { n: number }) {
         </details>
       )}
       <ol className="line full">
-        {day.timeline.map((x, i) => {
+        {steps.map(({ x, i, m, off }) => {
           const leg = legs.find((l) => l.id === x.legId)
-          const m = real.get(`${day.day}${t.pack.days.includes(day) ? '' : 'c'}.${i}`)
-          const off = Boolean(pd) && !m
           const past = (m ? m.end : istToMs(date, x.at) + (x.mins ?? 30) * 60_000) < t.now
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: a day's timeline never reorders
@@ -264,12 +276,14 @@ export function DayView({ n }: { n: number }) {
       {night ? <Tonight night={night} page={day} title="Sleep" /> : day.stay && <StayCard stay={day.stay} day={day} title="Sleep" />}
       <section className="block planb">
         <h3>If the day breaks</h3>
+        <Written text={day.planB} by={pd?.type === 'trip' ? pd.movedBy : 0} />
         <p>{day.planB}</p>
         {legs.map((l) => (
           <details key={l.id}>
             <summary>
               Other ways: {l.from} to {l.to}
             </summary>
+            <Written text={l.ifItBreaks} by={pd?.type === 'trip' ? pd.movedBy : 0} />
             <p className="howto">{l.ifItBreaks}</p>
             {l.planB.map((o) => (
               <OptionCard key={optionName(o)} o={o} leg={l} date={date} />

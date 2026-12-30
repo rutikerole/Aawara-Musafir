@@ -254,6 +254,18 @@ export function sceneAt(t: Told): Scene {
     })
   }
 
+  // Between two trains the second one is what leaves next, though it is half of a ride that has begun.
+  const over = !out.riding && part && (!stuck || part.m.n < stuck.n) && at(part.spot)
+  if (part && over && near(over) && !out.goals.some((g) => g.id === 'ride'))
+    out.goals.push({
+      id: 'ride',
+      at: over,
+      head: `${clock(part.leaves, now)} on to ${townName(part.to)}`,
+      name: part.from,
+      say: `Be there by ${clock(part.by, now)}. It is a second ticket.`,
+      glyph: GLYPH[part.m.option?.mode ?? 'train'],
+    })
+
   // ---------- the bed he lies in now ----------
   // At four in the morning "tonight" is the next bed. Whoever stepped out for tea looks for this one.
   const hour = Number(istTime(now).slice(0, 2))

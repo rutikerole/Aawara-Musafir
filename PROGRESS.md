@@ -251,7 +251,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] K27 Round 11, the tired traveller. Fixed: hours late, no mountain road is started after its last safe hour; a flight and the train behind it count as one rescue; a day of rest or fever has no packing and no sights; permits are asked for the day he really comes in; the room waits for a late train; the far map frames today's rides, marks them, and puts a bed on tonight's town
 - [x] K28 Round 11, the truth of the trip. All trains read again on NTES with the January timetable in: no main train moved, five spares by 5 to 15 minutes. The guide books the first train before it prints. The permits page shows the photo rules and makes the small photo itself, without signal
 - [ ] K29 Round 11, the world (9 / 9 / 9 / photographs 8.5 / 9): five weak photographs; black second on a slow line; buttons that change place; Mizoram, Maharashtra, Tripura, Jharkhand, Odisha
-- [ ] K30 Sixth doubter: second tickets, cuts, lost days and rooms after something broke
+- [x] K30 Sixth doubter: a way of his own is a real change of plan with its undo; arrivals stay on the morning they happen; what was ticked as booked comes back when the plan moves; the second train stands on the map
 
 **Only the traveller**
 

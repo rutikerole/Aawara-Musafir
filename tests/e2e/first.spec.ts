@@ -189,3 +189,31 @@ test('any picture becomes a photo that the permit forms take, without signal', a
   expect(size).toBeLessThan(50_000)
   await expect(page.locator('.form-photo')).toContainText(/Saved as permit-photo.jpg, \d\d KB/)
 })
+
+test('"I got there another way" can be taken back, with the tap itself and from the road', async ({ page }) => {
+  await open(page, '2027-01-01T14:10')
+  const miss = async () => {
+    await page.getByRole('button', { name: /^It broke/ }).click()
+    await page.getByRole('button', { name: 'I missed it', exact: true }).click()
+  }
+  await miss()
+  // The night bus comes in after the ride that follows has gone.
+  const more = page.getByRole('button', { name: /^\d+ more$/ })
+  if (await more.count()) await more.first().click()
+  await page.locator('dialog .option', { hasText: 'Night bus' }).last().getByRole('button', { name: 'Take this' }).click()
+  const other = page.getByRole('button', { name: /^I got to .* another way$/ })
+  await expect(other).toBeVisible()
+  const before = await page.locator('main').innerText()
+  await other.click()
+  await expect(other).toBeHidden()
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(other).toBeVisible()
+  await expect.poll(() => page.locator('main').innerText()).toBe(before)
+  await other.click()
+  await expect(other).toBeHidden()
+  await page.goto('/plan')
+  await page.getByRole('button', { name: 'Undo last' }).click()
+  await expect(page.locator('.toast')).toContainText('undone')
+  await page.goto('/go')
+  await expect(other).toBeVisible()
+})

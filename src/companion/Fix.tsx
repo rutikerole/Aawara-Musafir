@@ -27,7 +27,7 @@ import {
   whereAt,
 } from '../core/planner'
 import { ticketOf } from '../core/tickets'
-import { Call, Sheet, Top, Trust, toast } from '../ui/kit'
+import { Call, Sheet, Top, Trust, toast, Written } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { setOps, tickAll, useChecks, useTrip } from './store'
 
@@ -118,7 +118,13 @@ export function Ways({
             {w.held ? (
               <span className="best">You hold a ticket for this one.</span>
             ) : (
-              best && <span className="best">Best way on. The rest of the plan holds.</span>
+              best && (
+                <span className="best">
+                  {w.still?.leg
+                    ? `Best way on. ${w.still.leg.from} to ${w.still.leg.to} comes after it and needs a new way, whichever you take.`
+                    : 'Best way on. The rest of the plan holds.'}
+                </span>
+              )
             )}
             <b>{plainName(w.o)}</b>
             <span>
@@ -373,6 +379,7 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
         <>
           <h3>{which === 'gone' ? 'What still goes' : 'Other ways there'}</h3>
           <Ways m={m} after={Math.max(t.now, m.cannot ? m.cannot.arrives + 30 * 60_000 : 0)} not={here} onTaken={onClose} />
+          <Written text={m.leg.ifItBreaks} by={daysBetween(m.leg.date, m.date)} />
           <p className="howto">
             <b>What I noted before you left:</b> {m.leg.ifItBreaks}
           </p>

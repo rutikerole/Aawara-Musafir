@@ -227,12 +227,12 @@ test('the companion on a slow line shows the two numbers that cannot wait', asyn
 
 test.describe('on a laptop', () => {
   test.use({ viewport: { width: 1440, height: 860 } })
-  test('no button lies over a photograph, on either side', async ({ page }) => {
+  test('no button lies over a photograph, and none ever moves', async ({ page }) => {
     test.setTimeout(90_000)
     await page.goto('/')
     await started(page)
-    const sides = new Set<string>()
-    for (const n of [0, 1, 5, 11, 18, 23]) {
+    const places = new Set<string>()
+    for (const n of [0, 1, 5, 11, 16, 18, 22, 23, 25, 27]) {
       await page.evaluate((x) => scrollTo(0, x * innerHeight * 4), n + 0.62)
       const over = () =>
         page.evaluate(() => {
@@ -245,8 +245,12 @@ test.describe('on a laptop', () => {
         })
       // The picture runs out in dots at its edge: a few pixels of that are his.
       await expect.poll(over, { message: `state ${n}`, timeout: 8000 }).toBeLessThanOrEqual(0)
-      sides.add((await page.locator('.world-foot').getAttribute('data-at')) ?? '')
+      places.add(
+        await page.evaluate(() =>
+          [...document.querySelectorAll('.world-foot button')].map((b) => Math.round(b.getBoundingClientRect().left)).join(' '),
+        ),
+      )
     }
-    expect([...sides].sort()).toEqual(['left', 'right'])
+    expect([...places]).toHaveLength(1)
   })
 })

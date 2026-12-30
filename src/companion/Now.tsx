@@ -34,6 +34,7 @@ import {
   notesOn,
   offKey,
   optionName,
+  type PlanOp,
   plainName,
   secondPart,
   setTimes,
@@ -48,7 +49,7 @@ import { Call, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Second, Ways } from './Fix'
-import { type Bed, saved, setOps, tickAll, toggleCheck, useChecks, useLive, useTrip } from './store'
+import { type Bed, saved, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
 import { TodoBody, TodoList, useDues, When } from './Todo'
 import './now.css'
 
@@ -371,9 +372,17 @@ function Departure({ m }: { m: Moment }) {
   )
 }
 
+/** He is at the other end, and how he came is his own affair. A change like any other, so it can be taken back like any other. */
+async function cameHere(t: Trip, m: Moment) {
+  if (!m.leg) return
+  const op: PlanOp = { kind: 'there', id: `there-${m.leg.id}`, legId: m.leg.id, at: t.now }
+  if (await setOps([...t.ops, op])) toast(`Good. You are in ${m.leg.to}. The way goes on from there.`, () => undoOps())
+}
+
 /** The next train is out of reach. Until he settles that, the app must not pretend the rest of the day is true. */
 function Stuck({ m }: { m: Moment }) {
-  const { now } = useTrip()
+  const t = useTrip()
+  const { now } = t
   if (!m.cannot || !m.leg || !m.option) return null
   const { arrives, from, at, why, say, option } = m.cannot
   const gone = m.start < now
@@ -439,7 +448,7 @@ function Stuck({ m }: { m: Moment }) {
       <h3>What still goes</h3>
       <Ways m={m} after={Math.max(arrives + 30 * 60_000, now)} />
       {!dayLate && late}
-      <button type="button" className="btn wide" onClick={() => toggleCheck(`do.${m.key}`, true)}>
+      <button type="button" className="btn wide" onClick={() => cameHere(t, m)}>
         I got to {m.leg.to} another way
       </button>
     </section>
@@ -496,7 +505,7 @@ function Before() {
             type="button"
             className="btn main wide tall"
             onClick={async () => {
-              if (await toggleCheck(d.key, true)) toast('Done. Here is the next one.', () => toggleCheck(d.key, false))
+              if (await tickAll(d.ticks)) toast('Done. Here is the next one.', () => tickAll(d.ticks, false))
             }}
           >
             Done, next one
@@ -708,7 +717,12 @@ function WhereAreYou({ m }: { m: Moment }) {
   const town = then.riding ? `on the way to ${goalOf(then.riding)}` : `in ${then.spot?.name}`
   // There and back again by now, or still on this side: the same town, and two different answers.
   const round = !then.riding && !apart(then.spot, m.cannot.at)
-  const between = keys.length > 1 && (then.riding || apart(then.spot, m.leg.primary.to))
+  // Every town on the way that he may have reached and not left again.
+  const towns = t.line
+    .filter((x) => x.leg && !x.own && x.n >= m.n && x.start <= t.now && !x.on)
+    .filter((x) => then.riding || apart(then.spot, x.leg?.primary.to))
+    .filter((x, i, all) => all.findIndex((y) => y.leg?.to === x.leg?.to) === i)
+    .slice(0, 3)
   return (
     <section className="block stuck" id="ride">
       <h2>Where are you now?</h2>
@@ -725,17 +739,18 @@ function WhereAreYou({ m }: { m: Moment }) {
       >
         {round ? `I was in ${m.leg.to}, and now I am ${town}` : `I am ${town}, as planned`}
       </button>
-      {between && (
+      {towns.map((x) => (
         <button
+          key={x.key}
           type="button"
           className="btn wide tall"
           onClick={async () => {
-            if (await toggleCheck(`do.${m.key}`, true)) toast('Good. Now the way on from there.')
+            await cameHere(t, x)
           }}
         >
-          I got to {m.leg.to}, not further
+          I got to {x.leg?.to}, not further
         </button>
-      )}
+      ))}
       <button type="button" className="btn wide tall" aria-expanded={here} onClick={() => setHere(!here)}>
         I am still near {m.cannot.at.name}
       </button>

@@ -122,11 +122,11 @@ export function carry(from: TripPack, to: TripPack, s: Saved): Carried {
       dropped++
       return []
     }
-    if (x.kind === 'option' || x.kind === 'delay') {
+    if (x.kind === 'option' || x.kind === 'delay' || x.kind === 'there') {
       const old = from.legs.find((l) => l.id === x.legId)
       const leg = legs.get(x.legId)
       if (!old || !leg) return lose()
-      if (x.kind === 'delay') return [{ ...x, legId: leg.id }]
+      if (x.kind !== 'option') return [{ ...x, legId: leg.id }]
       const o = optionsOf(old)[x.option]
       const option = o ? optionIn(leg, o, x.option) : -1
       return option < 0 ? lose() : [{ ...x, legId: leg.id, option }]
@@ -171,14 +171,14 @@ export function carry(from: TripPack, to: TripPack, s: Saved): Carried {
       const at = say ? (now?.beforeLeaving?.indexOf(say) ?? -1) : -1
       return at < 0 ? [] : [{ ...c, id: `${leave[1] ?? ''}leave.${now?.day}.${at}` }]
     }
-    const part = c.id.match(/^((?:play\.)?todo\..+?)\.([^.]+)(?:\.(\d+))?$/)
+    const part = c.id.match(/^((?:play\.)?todo\..+?)\.([^.@]+)(?:\.(\d+))?(@.+)?$/)
     const old = part && from.legs.find((l) => l.id === part[2])
     if (part && old) {
       const leg = legs.get(old.id)
       const i = Number(part[3] ?? 0)
       const o = optionsOf(old)[i]
       const option = leg && o ? optionIn(leg, o, i) : -1
-      return option < 0 ? [] : [{ ...c, id: `${part[1]}.${leg?.id}${option ? `.${option}` : ''}` }]
+      return option < 0 ? [] : [{ ...c, id: `${part[1]}.${leg?.id}${option ? `.${option}` : ''}${part[4] ?? ''}` }]
     }
     const night = part?.[2]?.match(/^d(\d+)$/)
     if (part && night) {
