@@ -263,7 +263,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         setShot(live)
       }
       if (words.current) {
-        const [from, to] = wordsAt(STROLL[at] as StateCode, innerWidth < innerHeight)
+        const [comes, to] = wordsAt(STROLL[at] as StateCode, innerWidth < innerHeight)
+        // Before the very first step there is no border he could have come over: the name is simply there.
+        const from = at ? comes : -1
         // On a slow line the walk begins in its best moment. His first steps are his own: the name stays until the thumb moves him.
         const held = rest < 0 ? 0 : Math.max(0, Math.min(1, 1.6 - Math.abs(pos - start) / 0.03))
         const show = Math.max(held, Math.min(1, Math.max(0, (u - from) / 0.06)) * Math.min(1, Math.max(0, 1 - (u - to) / 0.06)))
@@ -342,7 +344,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       const y = here()
       e?.to(y)
       if (!e) setI(Math.min(STROLL.length - 1, Math.floor(y)))
-      if (Math.abs(y - start) > 0.05) setMoved(true)
+      // Whoever goes back to the very top is told again what this is.
+      if (y < 0.03) setMoved(false)
+      else if (Math.abs(y - start) > 0.05) setMoved(true)
     }
     window.addEventListener('scroll', scroll, { passive: true })
     // Back means back to the state he was in before the jump, not away from here.

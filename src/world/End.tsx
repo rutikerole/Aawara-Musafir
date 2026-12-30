@@ -5,6 +5,24 @@ import { link } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { STROLL } from './places'
 
+/** The night comes up over the last print in dots that grow until they close, as at every other border. */
+const ROWS = 22
+const CELL = 2.4
+const DOTS = Array.from({ length: ROWS }, (_, n) => {
+  const r = (0.1 + 0.66 * ((n + 1) / ROWS) ** 1.15) * CELL
+  return {
+    // Every second row is set half a dot to the side.
+    image: `radial-gradient(circle, #0b1026 ${r.toFixed(2)}lvh, transparent ${(r + 0.08).toFixed(2)}lvh)`,
+    at: `${n % 2 ? CELL / 2 : 0}lvh ${((n * CELL) / 2).toFixed(2)}lvh`,
+  }
+})
+const EDGE = {
+  height: `${((ROWS + 1) * CELL) / 2}lvh`,
+  backgroundImage: DOTS.map((d) => d.image).join(),
+  backgroundPosition: DOTS.map((d) => d.at).join(),
+  backgroundSize: `${CELL}lvh ${CELL}lvh`,
+  backgroundRepeat: 'repeat-x',
+}
 /** Every print he walked through falls into its own place, in the order he came, and together they are India. */
 export function End({ onPick }: { onPick: () => void }) {
   const svg = useRef<SVGSVGElement>(null)
@@ -23,6 +41,7 @@ export function End({ onPick }: { onPick: () => void }) {
   }, [])
   return (
     <section className={on ? 'end on' : 'end'}>
+      <div className="end-dots" style={EDGE} aria-hidden="true" />
       <svg
         ref={svg}
         viewBox={`-6 -6 ${INDIA.w + 12} ${INDIA.h + 12}`}

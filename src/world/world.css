@@ -296,6 +296,17 @@
 .prints .end {
   position: relative;
 }
+.end-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 1.2lvh);
+  pointer-events: none;
+}
+/* The light version is paper from print to print: its last page simply begins. */
+.prints .end-dots {
+  display: none;
+}
 .end > svg {
   width: min(100%, 62lvh);
   height: auto;
