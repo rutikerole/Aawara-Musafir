@@ -553,21 +553,21 @@
   {
     "id": "mp-1",
     "state": "MP",
-    "place": "Dhuandhar Falls, Bhedaghat",
-    "title": "The Narmada splits the rock",
-    "alt": "Seen from above, the river falls on both sides of a long ridge of pale marble rock lit by low sun, with small crowds on the viewing deck.",
-    "w": 2200,
-    "h": 1650,
+    "place": "Jaura, Morena district",
+    "title": "One pot at a time",
+    "alt": "Seen from above, a grey-haired potter squats at a great spinning stone wheel and shapes a pot, with finished pots drying behind him.",
+    "w": 1282,
+    "h": 2200,
     "focal": [
-      0.6,
-      0.48
+      0.5,
+      0.55
     ],
-    "author": "Nirjhar bera",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Nbera",
+    "author": "Yann Forget",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Yann",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Dhuandhar_Falls.jpg",
-    "taken": "2016-04"
+    "page": "https://commons.wikimedia.org/wiki/File:Potter_at_work,_Jaura,_India.jpg",
+    "taken": "2010"
   },
   {
     "id": "mp-2",
@@ -1009,21 +1009,21 @@
   {
     "id": "sk-1",
     "state": "SK",
-    "place": "Zuluk, old Silk Route",
-    "title": "More bends than road",
-    "alt": "A mountain road twists down a dark ridge above a sea of cloud at the edge of daylight.",
+    "place": "Gurudongmar Lake, North Sikkim",
+    "title": "The wind does the praying",
+    "alt": "A line of worn prayer flags blows sideways above a snow-covered lake, with a dark, icy mountain wall behind.",
     "w": 2200,
-    "h": 1467,
+    "h": 1457,
     "focal": [
-      0.3,
-      0.75
+      0.42,
+      0.5
     ],
-    "author": "Laluttam",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Laluttam",
+    "author": "Rohan Mahanta",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Rohan_Mahanta",
     "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Winding_road_at_Zuluk_village.jpg",
-    "taken": "2017-12"
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ask,_and_You_Shall_Receive.jpg",
+    "taken": "2013-03"
   },
   {
     "id": "sk-2",
@@ -1143,20 +1143,20 @@
     "id": "ml-2",
     "state": "ML",
     "place": "Double-decker root bridge, Nongriat",
-    "title": "Two bridges grown from roots",
-    "alt": "Two living root bridges, one above the other, cross a shallow stream in green forest.",
+    "title": "Two bridges, still growing",
+    "alt": "Two living root bridges hang one above the other over a small white waterfall and a brown pool in bright green forest.",
     "w": 2200,
-    "h": 1457,
+    "h": 1467,
     "focal": [
       0.62,
       0.5
     ],
-    "author": "PJeganathan",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:PJeganathan",
+    "author": "Jayesh minde",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Jayesh_minde",
     "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Living_root_bridges_of_Nongriat_village_in_East_Khasi_Hills_district,_Meghalaya_JEG7387.jpg",
-    "taken": "2014-10"
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:The_double_decker_living_root_bridge.jpg",
+    "taken": "2017-06"
   },
   {
     "id": "ml-3",
@@ -1186,7 +1186,7 @@
     "w": 1487,
     "h": 2200,
     "focal": [
-      0.45,
+      0.6,
       0
     ],
     "author": "Diganta Talukdar",
@@ -1238,20 +1238,20 @@
     "id": "nl-1",
     "state": "NL",
     "place": "Dzukou Valley",
-    "title": "Dzukou folds in winter light",
-    "alt": "Rounded golden-green hills fold away towards a long blue ridge in low sun.",
+    "title": "Dzukou in the rainy season",
+    "alt": "Hundreds of small round green hills roll away to a sharp ridge under low grey cloud, with one patch of sun on the far slopes.",
     "w": 2200,
-    "h": 1488,
+    "h": 1237,
     "focal": [
-      0.55,
-      0.55
+      0.3,
+      0.5
     ],
-    "author": "SeethaG",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/SeethaG",
+    "author": "Samudra Bikash Hazarika, edited by UnpetitproleX",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Samudra_bikash_hazarika",
     "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Dzukou_valley_in_the_Nagaland-Manipur_border.jpg",
-    "taken": "2015-12"
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_(edit).jpg",
+    "taken": "2016-08"
   },
   {
     "id": "nl-2",
