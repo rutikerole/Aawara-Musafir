@@ -6651,8 +6651,12 @@ export const SCENES: Record<StateCode, Scene> = {
       [8, 10.4],
       [13, 10.8],
       [19, 12.4],
-      [26, 12],
-      [26, 0],
+      [21.2, 11.5],
+      [22.8, 8.9],
+      [25, 7.2],
+      [26.2, 4.4],
+      [28, 2.6],
+      [29, 0],
     ]
     k.cut(land, HX, 0, HZ, hill, 3, 0, 1, 0, [arch(1.75, 2.1)])
       .cut(deep, HX, 0, HZ + 1.55, [...arch(2.5, 2.1)], 0.3, 0, 1, 0, [arch(1.68, 2.1)])
@@ -6664,7 +6668,13 @@ export const SCENES: Record<StateCode, Scene> = {
         HZ + 0.1,
         [
           ...hill.slice(0, -1).map(([x, y]): P2 => [x - 0.15, y + 0.35]),
-          [26, 10.6],
+          [29, 0],
+          [28.2, 0],
+          [27.1, 1.9],
+          [25.6, 3.2],
+          [24.2, 6.2],
+          [21.9, 7.7],
+          [20.4, 10.2],
           [19, 11],
           [14, 9.2],
           [10, 9.6],
@@ -6906,14 +6916,16 @@ export const SCENES: Record<StateCode, Scene> = {
     // At night it comes by once more, high up on the last loop: nothing but lit windows and one lamp, on its way to the top.
     const G = spotX('HP')
     const loop = (s: number): P2 => [G + 21 - s, 7 + s * 0.09 + Math.sin(s * 0.16) * 1.3]
+    // It comes round the shoulder of the hill, never through the open sky.
+    const behind = (x: number, y: number) => x > HX + 23 - (y - 7.2) * 1.3
     c.swarm(
       46,
-      (q) => q.bright().box(hot, 0, 0, 0, 0.44, 0.62, 0.05).box(paper, 0, 0.1, 0.04, 0.24, 0.3, 0.05),
+      (q) => q.box(key, 0, 0, 0, 0.84, 1, 0.05).box(paper, 0, 0.53, 0, 0.86, 0.12, 0.08).bright().box(hot, 0, 0.06, 0.05, 0.44, 0.46, 0.05),
       (i, t, p) => {
         const s = (p - 0.845) * 300 + t * 0.5 - i * 0.78 - Math.floor(i / 7) * 0.8
         const [x, y] = loop(s)
         const [x1, y1] = loop(s + 0.5)
-        return [x, y, -13.4, 0, s > -3 && p > 0.8 ? 1 : 0.001, 1, -Math.atan2(y1 - y, x - x1)]
+        return [x, y, -14.3, 0, s > -3 && p > 0.8 && !behind(x, y) ? 1 : 0.001, 1, -Math.atan2(y1 - y, x - x1)]
       },
     )
     c.move(
@@ -6921,8 +6933,8 @@ export const SCENES: Record<StateCode, Scene> = {
       (m, t, p) => {
         const s = (p - 0.845) * 300 + t * 0.5 + 1.3
         const [x, y] = loop(s)
-        m.visible = p > 0.8
-        m.position.set(x, y, -13.3)
+        m.visible = p > 0.8 && !behind(x, y)
+        m.position.set(x, y, -14.2)
       },
     )
   },
