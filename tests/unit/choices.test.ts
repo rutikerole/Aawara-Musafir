@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildPlan, type Choice, choices, type Moment, moments, setOption, waysOn } from '../../src/core/planner'
+import { apart, buildPlan, type Choice, choices, type Moment, moments, setOption, waysOn } from '../../src/core/planner'
 import type { TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
 
@@ -55,7 +55,9 @@ describe.each(trips)('the ways out after a missed journey, on the %s trip', (_, 
     for (const [m, list] of all)
       list.forEach((w, i) => {
         if (!(w.leaves === null && w.o.confidence === 'unverified')) return
-        const sure = list.slice(i + 1).find((x) => x.leaves !== null && !x.breaks && !x.o.full && !x.o.loses?.length)
+        // A train from a station in another town is not as good: the cab to get there is no surer than this one.
+        const far = (x: (typeof list)[number]) => Boolean(x.o.reach) && apart(m.leg?.primary.from, x.o.from)
+        const sure = list.slice(i + 1).find((x) => x.leaves !== null && !x.breaks && !x.o.full && !x.o.loses?.length && !far(x))
         if (sure) bad.push(`${m.leg?.id}: ${w.o.name} before ${sure.o.name}`)
       })
     expect(bad).toEqual([])

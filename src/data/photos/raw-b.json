@@ -132,20 +132,20 @@
     "lat": 27.0375,
     "lng": 88.263056,
     "title": "Steam up, no hurry at all",
-    "alt": "At night an old blue and green steam engine stands in an open shed, steam rising from its chimney, with red light on its front and the streaks of passing lamps behind.",
-    "width": 5400,
-    "height": 3600,
-    "author": "Sirsendu Gayen",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/GayenSirsendu",
-    "taken": "2014-08",
-    "file": "File:The iconic Steam locomotives of The Darjeeling Himalayan Railway.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/e/e2/The_iconic_Steam_locomotives_of_The_Darjeeling_Himalayan_Railway.jpg",
+    "alt": "Three small blue steam engines stand one behind the other in their own smoke, under a green slope.",
+    "width": 5714,
+    "height": 3475,
+    "author": "Syed Sajidul Islam",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Syed07",
+    "taken": "2018-04",
+    "file": "File:Darjeeling Himalayan Railway,toy train (1).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Darjeeling_Himalayan_Railway%2Ctoy_train_%281%29.jpg",
     "focal": [
-      0.62,
-      0.5
+      0.8,
+      0.55
     ],
     "tiny": "The page names the railway, not the shed. Coordinates are those of Darjeeling town. A long exposure under coloured lamps.",
-    "page": "https://commons.wikimedia.org/wiki/File:The_iconic_Steam_locomotives_of_The_Darjeeling_Himalayan_Railway.jpg"
+    "page": "https://commons.wikimedia.org/wiki/File:Darjeeling_Himalayan_Railway,toy_train_(1).jpg"
   },
   {
     "id": "sk-1",
@@ -153,24 +153,24 @@
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "role": "land",
-    "place": "Road to Dzuluk, Pakyong district",
-    "lat": 27.250991,
-    "lng": 88.775019,
-    "title": "The road ends up above the weather",
-    "alt": "A mountain road winds in loops over a dark ridge with a few roofs on it, and below them a sea of white cloud runs to a pale orange horizon.",
+    "place": "Gurudongmar Lake, North Sikkim",
+    "lat": 28.0256,
+    "lng": 88.7097,
+    "title": "The mountain, and once more",
+    "alt": "A snow mountain under a deep blue sky, mirrored in a lake that is half ice.",
     "width": 6000,
     "height": 4000,
-    "author": "Laluttam",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Laluttam",
-    "taken": "2017-12",
-    "file": "File:Winding road at Zuluk village.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Winding_road_at_Zuluk_village.jpg",
+    "author": "Yoghya",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Yoghya",
+    "taken": "2015-03",
+    "file": "File:Gurudongmar Lake Sikkim, India.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Gurudongmar_Lake_Sikkim%2C_India.jpg",
     "focal": [
-      0.66,
-      0.5
+      0.62,
+      0.55
     ],
     "tiny": "Coordinates are those of the village, not of the camera.",
-    "page": "https://commons.wikimedia.org/wiki/File:Winding_road_at_Zuluk_village.jpg"
+    "page": "https://commons.wikimedia.org/wiki/File:Gurudongmar_Lake_Sikkim,_India.jpg"
   },
   {
     "id": "sk-2",
@@ -698,7 +698,7 @@
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "role": "land",
-    "place": "Palak Lake, Siaha district",
+    "place": "Forest at Palak Lake, Siaha district",
     "lat": 22.2,
     "lng": 92.89,
     "title": "Low sun, tall tree, no wind",

@@ -98,3 +98,6 @@ Read this before every round of work.
 - **"The rest of the plan holds" must begin where he stands.** The best answer after a missed ride was a whole plan that was right on paper, and it still had him in the ride that had left. Every plan that is offered is now asked first: where does it say he is, one minute from now?
 - **A fault that sits in the best-looking card is the worst one.** The first card is the one a tired man takes without reading. Test that one on every ride, not only the list below it.
 - **Check the longest word, not a typical one.** The button fitted in 27 states.
+- **A picture that looks right can be from the wrong country.** The best find for one state was taken across the border. Read the description before you fall in love with the light.
+- **Changing a name changes every sentence that is built from it.** A comma in a place name became "train to for". After a rename, read all the lines that use it.
+- **A test that waits for a message to vanish waits for the wrong thing.** Wait for what the tap was meant to change.

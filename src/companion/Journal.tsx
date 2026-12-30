@@ -685,7 +685,9 @@ function Versions({ id, onClose, onPick }: { id: string; onClose: () => void; on
       {!list.length && <p>Nothing older yet. When you delete or paste over something, what was there is kept here.</p>}
       {list.map((r) => (
         <div key={r.key} className="option">
-          <span className="dim">{new Date(r.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>
+          <span className="dim">
+            {new Date(r.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}
+          </span>
           <p>{r.text.slice(0, 220)}</p>
           <button
             type="button"

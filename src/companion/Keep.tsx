@@ -179,7 +179,7 @@ export function BackupIn({ children }: { children?: ReactNode }) {
               <p className="big">
                 {many(check.counts.pages, 'journal page')}, {many(check.counts.files, 'file')}, {many(check.counts.tickets, 'ticket')}
               </p>
-              <p className="dim">Made {new Date(check.madeAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+              <p className="dim">Made {made(new Date(check.madeAt).toISOString())}</p>
               {check.without && (
                 <p>This is a small copy. {many(check.without, 'photo or voice note', 'photos and voice notes')} are not in it.</p>
               )}
@@ -244,7 +244,7 @@ export function Keep() {
       </button>
       {lost && <p className="warn">{lost}</p>}
       <p className="dim">
-        {lastBackup ? `Last one ${new Date(lastBackup).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}. ` : 'Never backed up. '}
+        {lastBackup ? `Last one ${made(new Date(lastBackup).toISOString())}. ` : 'Never backed up. '}
         Send it to your own Drive or to someone you trust.
       </p>
       <button type="button" className="btn wide" disabled={busy} onClick={() => out(true)}>

@@ -236,6 +236,8 @@ export function ringsAt(line: Moment[], now: number, done: ReadonlySet<string>):
   return getUp(line, now, done)
 }
 
+/** "Before dark" is no help at half past eight in the evening. */
+export const roomBy = (now: number) => (istTime(now) >= '18:00' || istTime(now) < '05:00' ? 'now' : 'before dark')
 export const secondKey = (m: Moment) => `${m.key}.second`
 /** "This train, and that one from there": one line of his list for two tickets. */
 export const namesBoth = (text: string) => (text.match(/\b\d{5}\b/g) ?? []).length > 1
@@ -482,7 +484,9 @@ export function glance(t: {
         : ticket?.status === 'waitlisted'
           ? ' Waitlisted.'
           : o.book.rule === 'on-the-spot'
-            ? ' Buy the ticket there.'
+            ? o.mode === 'cab'
+              ? ' You pay the driver.'
+              : ' Buy the ticket there.'
             : ticket?.wrongDay
               ? ` Your ticket is for ${prettyDate(ticket.wrongDay)}.`
               : ' No ticket yet.'
@@ -520,7 +524,7 @@ export function glance(t: {
   const wake = up !== null && up > now && (part?.night || up - now < 14 * HOUR) ? istTime(up) : ''
   let sleep: Row
   if (lost) sleep = { big: 'I do not know', small: 'First say where you are.', tone: 'now' }
-  else if (!night) sleep = { big: 'I do not know', small: 'Look for a room near the station before dark.', tone: 'now' }
+  else if (!night) sleep = { big: 'I do not know', small: `Look for a room near the station ${roomBy(now)}.`, tone: 'now' }
   else if (night.kind === 'home')
     sleep = {
       big: 'Your own bed',
@@ -569,7 +573,7 @@ export function glance(t: {
                   ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
                   : done.has(roomKey(now))
                     ? 'You have a room.'
-                    : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 || Number(istTime(now).slice(0, 2)) < 5 ? 'Take one now.' : 'Take one before dark.'}`,
+                    : `No bed was planned here. Take one ${roomBy(now)}.`,
       tone: mine ? 'ok' : 'plain',
     }
     // From three in the morning this line speaks of the next bed. That alarm is not for it.

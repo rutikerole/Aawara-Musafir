@@ -206,7 +206,7 @@ export function Ways({
       ))}
       {rows.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
-        const notes = notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000))
+        const notes = notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000), undefined, t.now)
         // A bus, train or flight without a known hour. It may be the only way, but nobody can say that the plan holds.
         const blind = w.leaves === null && /^(bus|train|flight)$/.test(w.o.mode)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
@@ -454,7 +454,7 @@ export function Broke({
   const ahead = stuck && next && next.n < stuck.n ? next : (stuck ?? next)
   const [which, setWhich] = useState<'gone' | 'ahead'>(
     // On paper it is in. As long as he has not said so, he may still sit in it.
-    gone && (still || t.now < gone.end || !ahead || t.done.has(gone.key)) ? 'gone' : 'ahead',
+    gone && (still || t.now < Math.max(gone.end, inBy(gone)) || !ahead || t.done.has(gone.key)) ? 'gone' : 'ahead',
   )
   const [what, setWhat] = useState<'missed' | 'late' | null>(still ? 'late' : null)
   const m = which === 'gone' ? gone : ahead
@@ -720,7 +720,7 @@ export function Fix() {
                 {r.problems.map((p) => (
                   <li key={p.text + p.date}>
                     {p.text}
-                    {p.fix && ` ${p.fix.label} does.`}
+                    {p.fix && (p.fix.look ? ` ${p.fix.label}: look up if it goes, and when.` : ` ${p.fix.label} does.`)}
                     {p.ways?.[0] && ` ${optionName(p.ways[0].o)} still goes.`}
                   </li>
                 ))}

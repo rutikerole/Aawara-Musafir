@@ -830,6 +830,7 @@ test('no ride that still goes saves the day: the plan that does is one tap, on t
   const p = fixture()
   for (const l of p.legs) l.planB = []
   await open(page, '2027-01-08T14:30', p)
+  const before = await page.locator('.glance').innerText()
   await page.getByRole('button', { name: 'It broke' }).click()
   await page.getByRole('button', { name: 'I missed it' }).click()
   const card = page.getByRole('dialog').locator('.option.whole')
@@ -838,7 +839,8 @@ test('no ride that still goes saves the day: the plan that does is one tap, on t
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.stuck')).toHaveCount(0)
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
-  await expect(page.locator('.toast')).toHaveCount(0)
+  // Written before he turns the page: the first screen says again what it said before.
+  await expect.poll(() => page.locator('.glance').innerText()).toBe(before)
   await page.goto('/plan')
   await expect(page.locator('main')).not.toContainText('You changed the plan')
 })

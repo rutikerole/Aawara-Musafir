@@ -57,7 +57,7 @@ export function PlanView() {
               <div key={p.text + p.date} className="mend">
                 <p>
                   {p.text}
-                  {p.fix && ` ${p.fix.label} does.`}
+                  {p.fix && (p.fix.look ? ` ${p.fix.label}: look up if it goes, and when.` : ` ${p.fix.label} does.`)}
                 </p>
                 {p.fix && p.legId && (
                   <button
@@ -150,7 +150,7 @@ export function PlanView() {
 }
 
 export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; date: string; first?: boolean }) {
-  const { pack } = useTrip()
+  const { pack, now } = useTrip()
   const goes = leaves(o, date)
   const fog = fogHit(pack.fog, o, goes, leaves(o, leg.date))
   const early = o !== leg.primary && isEarlier(leg, o)
@@ -172,7 +172,7 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
       </span>
       {o.seatsSeen && <span className="dim">Seats: {o.seatsSeen}</span>}
       {fog && <span className="warn">{fog}</span>}
-      {notesOn(o, leg, date).map((w) => (
+      {notesOn(o, leg, date, undefined, now).map((w) => (
         <span key={w} className="warn">
           {w}
         </span>

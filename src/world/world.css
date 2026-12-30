@@ -683,6 +683,14 @@
   padding: 14px 14px 18px;
   color: #1a1020;
 }
+/* The slip is as wide as its words, so that the picture behind it can be seen. */
+.pr .slip {
+  width: min-content;
+}
+.pr .slip .says {
+  width: max-content;
+  max-width: 15.5rem;
+}
 /* Whole, whatever its shape. */
 .pr-photo img {
   display: block;

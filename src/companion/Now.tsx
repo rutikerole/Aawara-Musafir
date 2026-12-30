@@ -14,6 +14,7 @@ import {
   RIDE,
   type Row,
   ringsAt,
+  roomBy,
   roomKey,
   secondKey,
   secondTicket,
@@ -303,7 +304,7 @@ function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
           {o.book.where}
         </a>
       )}
-      {notesOn(o, leg, m.date).map((w) => (
+      {notesOn(o, leg, m.date, undefined, t.now).map((w) => (
         <p key={w} className="warn">
           {w}
         </p>
@@ -452,7 +453,7 @@ function Departure({ m }: { m: Moment }) {
         <Trust claim={o} sources={pack.sources} what={optionName(o)} />
       </p>
       {m.leg &&
-        notesOn(o, m.leg, m.date).map((w) => (
+        notesOn(o, m.leg, m.date, undefined, now).map((w) => (
           <p key={w} className="warn">
             {w}
           </p>
@@ -725,7 +726,7 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
           <p>
             {night.early
               ? `Your flight leaves at ${istTime(night.early.start)}. Be there two hours before, so do not sleep across the city.`
-              : 'No bed was planned here. Look close to the station first, and take a room before dark.'}
+              : `No bed was planned here. Look close to the station first, and take a room ${roomBy(t.now)}.`}
           </p>
           <a {...link('/help/no-room-midnight')} className="btn wide">
             How to find a room
@@ -925,6 +926,8 @@ export function Now() {
       !current.guess &&
       t.now > ends.end - (onRoad ? Math.max(20 * 60_000, (ends.end - current.start) * 0.35) : 20 * 60_000),
   )
+  /** The days he took to get well are behind him, and the plan goes on today. */
+  const rested = t.day?.type === 'trip' && t.plan.days.some((d) => d.type === 'free' && d.reason === 'ill' && d.date < t.today)
   const code = stateAt(t.line, t.now, t.done) ?? day?.states[0]
   const riding = whereAt(t.line, t.now, t.done).riding
   // After midnight, tonight is still last night's page.
@@ -995,7 +998,10 @@ export function Now() {
   // In the evening the Sleep row says it, but not when he sleeps on board: then the ride before that sleep needs its own alarm.
   const nap = !current && night?.kind === 'ride' && night.m.start > t.now && (hour >= 20 || hour < 3) ? (byWhen(t.line, night.m) ?? 0) : 0
   const ring = ringsAt(t.line, t.now, t.done) ?? (nap - t.now > 1.5 * 3600_000 ? nap - 45 * 60_000 : null)
-  const alarm = ring !== null && !lost && !asked && !`${title} ${more} ${g.sleep.small}`.includes(istTime(ring)) ? istTime(ring) : ''
+  const alarm =
+    ring !== null && !lost && !asked && !`${title} ${more} ${hour >= 3 && hour < 12 ? '' : g.sleep.small}`.includes(istTime(ring))
+      ? istTime(ring)
+      : ''
   // He is there, the next ride is gone, and another one leaves soon. Then the bag can wait.
   const left0 = stuck?.leg && stuck.cannot && stuck.cannot.arrives <= t.now && !moving ? stuck : undefined
   const soonest = left0?.leg
@@ -1088,7 +1094,7 @@ export function Now() {
           {istTime(until)}
         </h1>
         {back?.stay && <p className="lead">Go back to last night's room, {back.stay.area}. Or ask for the waiting room at the station.</p>}
-        <p className="lead">Then: {next.item.text}</p>
+        <p className="lead">Then: {next.item.text.replace(/\b(3A|2A|AC) now\b/, `$1 at ${next.item.at}`)}</p>
       </>
     )
   else if (!current && (t.day?.type === 'free' || rest) && !tonight0 && !(next && istDate(next.start) === t.today)) {
@@ -1228,7 +1234,7 @@ export function Now() {
       </ul>
       {t.body.ill && (
         <section className="nudge p-stop">
-          <b>You are ill. The next train can wait.</b>
+          <b>{rested ? 'You have rested. Still ill? Then the next train can wait.' : 'You are ill. The next train can wait.'}</b>
           <span className="row wrap">
             <a {...link('/fix?why=ill')} className="btn">
               What to do now
@@ -1343,6 +1349,11 @@ export function Now() {
           <button type="button" className="btn main" onClick={() => document.querySelector('.stuck')?.scrollIntoView({ block: 'start' })}>
             Choose a way
           </button>
+        ) : wait && charted?.leg ? (
+          // The question on the screen is his ticket. "Done" would tick off something else.
+          <a {...link(`/tickets/${charted.leg.id}`)} className="btn main">
+            Show my ticket
+          </a>
         ) : main?.leg && main.start - t.now > 15 * 60_000 ? (
           // A train that has not left yet cannot be done. One tired tap must never hide it.
           <a {...link(`/tickets/${main.leg.id}`)} className="btn main">

@@ -6137,22 +6137,24 @@ export const SCENES: Record<StateCode, Scene> = {
       (q) =>
         q
           .bright()
-          .ball(hot, 0, 0, 0, 0.42, 0.55, 1)
+          // A turban, seen as one: a round roll, a crown in it, one white fold across, and a short loose end.
+          .ball(hot, 0, 0, 0, 0.56, 0.5, 2)
+          .ball(hot, 0.02, 0.2, 0, 0.36, 0.72, 2)
+          .box(paper, 0.02, -0.05, 0.03, 0.9, 0.1, 1.06, 0, 0.42)
+          .box(paper, -0.02, -0.05, 0.03, 0.9, 0.1, 1.06, 0, -0.34)
           .cut(
             hot,
             0,
             0,
             0,
             [
-              [-0.2, 0.1],
-              [-1.3, 0.5],
-              [-1.1, 0.1],
-              [-1.4, -0.2],
-              [-0.2, -0.12],
+              [-0.4, 0.06],
+              [-0.86, -0.34],
+              [-0.66, -0.5],
+              [-0.26, -0.2],
             ],
-            0.04,
-          )
-          .box(paper, 0, 0, 0, 0.5, 0.08, 0.86),
+            0.05,
+          ),
       (i, t, p) => {
         const on = p > 0.83 + (i % 9) * 0.004
         const f = (t * (0.34 + (i % 4) * 0.03) + i * 0.377) % 1
@@ -6165,7 +6167,7 @@ export const SCENES: Record<StateCode, Scene> = {
           0,
           on ? Math.min(1, h * 5) * 1.05 + 0.001 : 0.001,
           1,
-          f * T * (i % 2 ? 1 : -1),
+          Math.sin(f * 7 + i) * 0.7,
         ]
       },
     )

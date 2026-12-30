@@ -782,20 +782,20 @@
     "id": "pb-2",
     "state": "PB",
     "place": "Harmandir Sahib, Amritsar",
-    "title": "Sweeping the pool, fog or not",
-    "alt": "A volunteer in a red turban stands chest-deep in the holy pool sweeping it clean, with the Golden Temple pale gold in fog behind him.",
+    "title": "Even the water wears gold",
+    "alt": "The golden temple stands lit in its dark pool at night, and its whole front lies again in the water below.",
     "w": 2200,
-    "h": 1445,
+    "h": 1467,
     "focal": [
-      0.44,
-      0.56
+      0.27,
+      0.5
     ],
-    "author": "Dey.sandip",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dey.sandip",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Harmandir_Sahib,_Amritsar,_India.jpg",
-    "taken": "2018-12"
+    "author": "shankar s.",
+    "authorUrl": "https://www.flickr.com/people/77742560@N06",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden_Temple_(Harmandir_Sahib)_at_night,_Amritsar,_Punjab,_India_(2017)_3.jpg",
+    "taken": "2017-12"
   },
   {
     "id": "pb-3",
@@ -992,38 +992,38 @@
     "state": "WB",
     "place": "Darjeeling Himalayan Railway",
     "title": "Steam up, no hurry at all",
-    "alt": "At night an old blue and green steam engine stands in an open shed, steam rising from its chimney, with red light on its front and the streaks of passing lamps behind.",
+    "alt": "Three small blue steam engines stand one behind the other in their own smoke, under a green slope.",
     "w": 2200,
-    "h": 1467,
+    "h": 1338,
     "focal": [
-      0.62,
-      0.5
+      0.8,
+      0.55
     ],
-    "author": "Sirsendu Gayen",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/GayenSirsendu",
+    "author": "Syed Sajidul Islam",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Syed07",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:The_iconic_Steam_locomotives_of_The_Darjeeling_Himalayan_Railway.jpg",
-    "taken": "2014-08"
+    "page": "https://commons.wikimedia.org/wiki/File:Darjeeling_Himalayan_Railway,toy_train_(1).jpg",
+    "taken": "2018-04"
   },
   {
     "id": "sk-1",
     "state": "SK",
-    "place": "Road to Dzuluk, Pakyong district",
-    "title": "The road ends up above the weather",
-    "alt": "A mountain road winds in loops over a dark ridge with a few roofs on it, and below them a sea of white cloud runs to a pale orange horizon.",
+    "place": "Gurudongmar Lake, North Sikkim",
+    "title": "The mountain, and once more",
+    "alt": "A snow mountain under a deep blue sky, mirrored in a lake that is half ice.",
     "w": 2200,
     "h": 1467,
     "focal": [
-      0.66,
-      0.5
+      0.62,
+      0.55
     ],
-    "author": "Laluttam",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Laluttam",
+    "author": "Yoghya",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Yoghya",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Winding_road_at_Zuluk_village.jpg",
-    "taken": "2017-12"
+    "page": "https://commons.wikimedia.org/wiki/File:Gurudongmar_Lake_Sikkim,_India.jpg",
+    "taken": "2015-03"
   },
   {
     "id": "sk-2",
@@ -1351,7 +1351,7 @@
   {
     "id": "mz-1",
     "state": "MZ",
-    "place": "Palak Lake, Siaha district",
+    "place": "Forest at Palak Lake, Siaha district",
     "title": "Low sun, tall tree, no wind",
     "alt": "A tall bare tree hung with creepers stands black against a peach sky, with misty forest and a strip of pale lake behind.",
     "w": 2200,

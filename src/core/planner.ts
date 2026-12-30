@@ -1289,10 +1289,13 @@ export function isOver(plan: Plan, line: Moment[], at: number, done: ReadonlySet
 export function stateAt(list: Moment[], at: number, done?: ReadonlySet<string>): StateCode | undefined {
   let s: StateCode | undefined
   const stop = brokenAt(list, (m) => !done?.has(m.key))?.n ?? Number.POSITIVE_INFINITY
+  // Nobody knows its hour, and he has not said that he is on it: he is still where it leaves from, whatever the page has for the evening there.
+  const waits = list.find(
+    (m) => m.guess && m.leg && m.option?.mode === 'flight' && !done?.has(m.key) && !list.some((x) => x.n > m.n && done?.has(x.key)),
+  )
   for (const m of list) {
     if (m.start > at) break
-    // Nobody knows its hour, and he has not said that he is on it: he is still where it leaves from.
-    if (m.guess && m.leg && m.option?.mode === 'flight' && !done?.has(m.key) && !list.some((x) => x.n > m.n && done?.has(x.key))) break
+    if (waits && m.n >= waits.n) continue
     if (m.n >= stop || (m.cannot && !done?.has(m.key))) continue
     if (m.item.state && !m.cannot) s = m.item.state
     // Half-way there he is in the next state. With a change on the way, the first half begins where the second train does.
@@ -1548,6 +1551,8 @@ export function choices(
     // Every berth was taken. That is a hope, not a way on: it stands behind whatever has a seat for him.
     (c.held ? 0 : c.o.full ? (reservedOnly(c.o) ? 400 : 95) : c.o.unsure ? 1 : 0) +
     (c.weak ? 2 : 0) +
+    // A bus in half an hour, from a stop that stands only on a ticket he does not have: the one after it is the surer one.
+    (!c.held && c.o.mode === 'bus' && c.o.book.rule !== 'on-the-spot' && c.leaves !== null && c.leaves < after + 40 * MIN ? 0.5 : 0) +
     // It starts in another town. First whatever can fetch him where he stands.
     (c.o.reach && apart(him.at ?? leg.primary.from, c.o.from) ? 3 : 0) -
     (c.held && !c.o.loses?.length ? 200 : 0)
@@ -1761,9 +1766,21 @@ export function fogHit(fog: FogCancellation[], o: LegOption, boardDate: string, 
 
 /** A sentence that names a day or a date was true for the day it was written for. */
 const DATED = /\b\d{1,2}(?:st|nd|rd|th)?(?:(?:,| and| to|-) ?\d{1,2})* (?:Dec|Jan)|\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/
+const TATKAL_ON = /\s*[^.]*\bTatkal on (?:[A-Z][a-z]{2} )?(\d{1,2}) (Dec|Jan)\b[^.]*\./g
 /** What was noted about a journey. Once it has moved to another day, a note with a date in it says which day it was written for. */
-export function notesOn(o: LegOption, leg: Leg, date: string, notes: string[] = o.warnings ?? []): string[] {
+export function notesOn(o: LegOption, leg: Leg, date: string, list: string[] = o.warnings ?? [], at?: number): string[] {
   const [own, now] = [leaves(o, leg.date), leaves(o, date)]
+  // "Your chance is Tatkal on Saturday" is no advice on Sunday.
+  const notes =
+    at === undefined
+      ? list
+      : list.map((w) =>
+          w.replace(TATKAL_ON, (all, d: string, mon: string) => {
+            const year = Number(leg.date.slice(0, 4)) - Number(mon === 'Dec' && leg.date.slice(5, 7) === '01')
+            const day = `${year}-${mon === 'Dec' ? '12' : '01'}-${d.padStart(2, '0')}`
+            return istToMs(day, '12:00') < at ? ' Its Tatkal is over.' : all
+          }),
+        )
   return own === now
     ? notes
     : notes.map((w) =>
@@ -1823,7 +1840,7 @@ export interface PlanProblem {
   date: string
   legId?: string
   text: string
-  fix?: { option: number; label: string; later?: number }
+  fix?: { option: number; label: string; later?: number; look?: boolean }
   /** Worth knowing, nothing to mend. */
   soft?: boolean
   /** A connection that no longer holds, with what still goes. */
@@ -1885,14 +1902,19 @@ export function problemsIn(pack: TripPack, plan: Plan, tickets: TicketRow[] = []
       const reach = (x: LegOption) => (departure(x, date) ?? Number.POSITIVE_INFINITY) - thereBy(leg.id) >= MIN_CHANGE
       // And one that was sold out comes after one with a seat.
       const free = all.findIndex((x, i) => i !== now && works(x) && reach(x) && !x.full && !timeUnknown(x))
-      const good = free >= 0 ? free : all.findIndex((x, i) => i !== now && works(x) && reach(x))
+      // The same order as on the first screen: a flight whose hour he has to look up stands before a train that was full.
+      const open = free >= 0 ? free : all.findIndex((x, i) => i !== now && works(x) && reach(x) && !x.full)
+      const good = open >= 0 ? open : all.findIndex((x, i) => i !== now && works(x) && reach(x))
       const alt = good >= 0 ? good : all.findIndex((x, i) => i !== now && works(x))
       out.push({
         day: d.src.day,
         date,
         legId: leg.id,
         text: `${leg.from} to ${leg.to}: ${reason}`,
-        fix: alt >= 0 ? { option: alt, label: all[alt]?.name ?? 'plan B' } : undefined,
+        fix:
+          alt >= 0
+            ? { option: alt, label: all[alt]?.name ?? 'plan B', ...(all[alt] && timeUnknown(all[alt]) ? { look: true } : {}) }
+            : undefined,
       })
     }
     for (const p of pack.permits) {

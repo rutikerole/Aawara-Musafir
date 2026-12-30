@@ -14,6 +14,7 @@ import {
   hurried,
   namesBoth,
   rideDues,
+  roomBy,
   secondKey,
   secondTicket,
   stillOpen,
@@ -39,6 +40,7 @@ import {
   type Moment,
   moments,
   nightAt,
+  notesOn,
   offKey,
   type PlanOp,
   permitNow,
@@ -1678,5 +1680,109 @@ describe('the tenth reader, and the tenth check of the facts', () => {
       expect(lastBed(plan, line, istToMs(addDays(d.date, 1), '09:00'))).toBeUndefined()
     }
     expect(near).toBeGreaterThan(0)
+  })
+
+  it('a note about a Tatkal day that is over does not send him there', () => {
+    const pack = fixture()
+    const leg = { ...pack.legs[0]!, date: '2027-01-10' }
+    const said = 'Full on 29 Dec. Your chance is Tatkal on Sat 9 Jan: 10:00 for AC, 11:00 for sleeper. If a berth confirms, cancel the bus.'
+    const at = (d: string, t: string) => notesOn(leg.primary, leg, '2027-01-10', [said], istToMs(d, t))[0]
+    expect(at('2027-01-08', '09:00')).toBe(said)
+    expect(at('2027-01-09', '11:30')).toBe(said)
+    expect(at('2027-01-10', '08:00')).toBe('Full on 29 Dec. Its Tatkal is over. If a berth confirms, cancel the bus.')
+  })
+  it('the hour of his flight is not known: the evening planned at the other end does not move him there', () => {
+    const pack = fixture()
+    const all = moments(pack, buildPlan(pack, []))
+    const fly = all.filter((m) => m.leg)[2]!
+    const before = stateAt(all, fly.start - 1)
+    const other = pack.days.flatMap((d) => d.states).find((x) => x !== before)
+    const guess = {
+      ...fly,
+      guess: true,
+      start: fly.start + 10 * HOUR,
+      end: fly.end + 10 * HOUR,
+      option: { ...fly.option!, mode: 'flight' },
+    } as Moment
+    // Sorted by the clock, a line for "anywhere" of the evening at the other end stands before the flight itself.
+    const eve = {
+      ...fly,
+      leg: undefined,
+      option: undefined,
+      n: fly.n + 0.5,
+      start: fly.start + 2 * HOUR,
+      end: fly.start + 3 * HOUR,
+      key: 'x.eve',
+      item: { ...fly.item, state: other, anywhere: true },
+    } as Moment
+    const line = [...all.filter((m) => m.n < fly.n), eve, guess]
+    expect(stateAt(line, fly.start + 4 * HOUR)).toBe(before)
+  })
+
+  it('before dark, or now: the hour decides', () => {
+    expect(roomBy(istToMs('2027-01-10', '14:00'))).toBe('before dark')
+    expect(roomBy(istToMs('2027-01-10', '20:30'))).toBe('now')
+    expect(roomBy(istToMs('2027-01-10', '02:00'))).toBe('now')
+  })
+  it('a bus in half an hour, without a ticket, stands behind the same kind of bus an hour later', () => {
+    const pack = fixture()
+    const leg = pack.legs[4]!
+    const { onward: _, ...plain } = leg.primary
+    const bus = (name: string, dep: string, arr: string) => ({
+      ...plain,
+      mode: 'bus',
+      name,
+      number: undefined,
+      dep,
+      arr,
+      arrDayOffset: 0,
+      durationMin: 120,
+      runs: undefined,
+      book: { ...plain.book, rule: 'anytime' },
+    })
+    leg.planB = [bus('In a hurry', '18:30', '20:30'), bus('In good time', '19:30', '21:30')] as unknown as typeof leg.planB
+    const m = moments(pack, buildPlan(pack, [])).find((x) => x.leg?.id === leg.id)!
+    const names = (at: string, holds?: Set<number>) =>
+      choices(pack, [], m, istToMs(m.date, at), { option: 0, later: 0 }, holds ? { holds } : {}).map((c) => c.o.name)
+    const now = names('18:05')
+    expect(now.indexOf('In good time')).toBeLessThan(now.indexOf('In a hurry'))
+    const early = names('16:00')
+    expect(early.indexOf('In a hurry')).toBeLessThan(early.indexOf('In good time'))
+    expect(names('18:05', new Set([1]))[0]).toBe('In a hurry')
+  })
+  it('a stop on his own road is no way to go for the map', () => {
+    const pack = fixture()
+    const line = moments(pack, buildPlan(pack, []))
+    const ride = line.find((m) => m.leg && m.end - m.start > 3 * HOUR)!
+    const mid = {
+      ...ride,
+      leg: undefined,
+      option: undefined,
+      n: ride.n + 0.5,
+      key: 'x.mid',
+      start: ride.start + HOUR,
+      end: ride.start + 1.5 * HOUR,
+      item: {
+        at: '00:00',
+        kind: 'admin',
+        text: 'Show your papers',
+        place: 'Border post',
+        lat: ride.option!.to.lat,
+        lng: ride.option!.to.lng,
+      },
+    } as unknown as Moment
+    const at = ride.start + HOUR / 2
+    const seen = sceneAt({
+      pack,
+      plan: buildPlan(pack, []),
+      line: [...line, mid].sort((a, b) => a.start - b.start),
+      now: at,
+      today: istDate(at),
+      done: none,
+      focus: focusAt(line, at, none),
+      phase: 'during',
+      bookings: [],
+    } as never)
+    expect(seen.goals.map((g) => g.name)).not.toContain('Border post')
   })
 })

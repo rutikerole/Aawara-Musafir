@@ -1,6 +1,6 @@
 import { kmBetween } from '../../atlas/project'
 import { addDays, dowOf, istDate, istTime, istToMs } from '../../core/clock'
-import { unsaid } from '../../core/glance'
+import { roomBy, unsaid } from '../../core/glance'
 import {
   bedNow,
   byWhen,
@@ -353,7 +353,7 @@ export function sceneAt(t: Told): Scene {
           ? { walk: stay.walkMinFromArrival }
           : {}),
         glyph: 'bed',
-        ...(stay ? {} : { say: 'No bed was planned here. Take a room before dark.' }),
+        ...(stay ? {} : { say: `No bed was planned here. Take a room ${roomBy(now)}.` }),
       })
     else if (p) out.night = `Tonight: ${areaOf(pack, sleepsIn(night))}.`
   }
@@ -376,6 +376,8 @@ export function sceneAt(t: Told): Scene {
       continue
     }
     if (!p || m.item.anywhere || !near(p)) continue
+    // The jeep takes him past it. Nobody needs an auto to a border post on his own road.
+    if (out.riding && m.start < out.riding.m.end) continue
     if (far(here, p) < 0.12) continue
     // Tomorrow's sights can wait until he has slept.
     const tomorrow = m.start > istToMs(addDays(nightDate(now), 1), '03:00')
