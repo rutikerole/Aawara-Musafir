@@ -214,7 +214,19 @@ export const SHOTS: Record<StateCode, Shot> = {
     does: 'sneeze',
     move: { up: -9, aim: 4, far: -0.35 },
   },
-  OD: { at: -0.62, far: 0.86, up: 2, aim: 5, short: { far: 0.75, aim: 3 }, move: { turn: -20, far: 0.3 } },
+  OD: {
+    // The name is gone before the horses wake.
+    words: [0.03, 0.2],
+    best: 0.47,
+    // The sun is a thing here, not a mark on the sky.
+    disc: 0,
+    at: -0.62,
+    far: 0.86,
+    up: 2,
+    aim: 5,
+    short: { far: 0.75, aim: 3 },
+    move: { turn: -12, far: 0.3 },
+  },
   WB: {
     best: 0.33,
     at: -0.66,

@@ -204,7 +204,7 @@ export const PLACES: Record<StateCode, Place> = {
     ground: GROUND.sand,
     haze: 0.5,
     wind: 0.9,
-    line: 'The sun parked its chariot here.',
+    line: 'The sun parked its chariot here. It still starts.',
   },
   WB: {
     spot: 'Kolkata, on the Hooghly',

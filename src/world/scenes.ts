@@ -1,4 +1,4 @@
-import { CircleGeometry, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three'
+import { CircleGeometry, type Object3D, RingGeometry, Shape, ShapeGeometry, Vector2 } from 'three'
 import type { StateCode } from '../core/types'
 import type { Kit, P2, P3 } from './kit'
 import type { Ink } from './print'
@@ -2488,28 +2488,97 @@ export const SCENES: Record<StateCode, Scene> = {
   OD(k, c) {
     c.ground(0, land)
     path(k)
-    // The sun parked its chariot here: seven horses, great wheels. One morning they remember what they are for.
-    const go = (p: number) => ease(0.2, 0.34, p)
-    const off = (p: number) => Math.max(0, (p - 0.3) / 0.17)
-    const lead = (p: number, t: number): [number, number, number, number] => {
-      const f = Math.min(1.6, off(p))
+    // The sun parked its chariot here: seven horses, great wheels. One morning they remember what they are for,
+    // and bring the sun the one thing it needs to get along: a wheel.
+    const R = 6.4
+    const SEA = -36
+    // It rolls along with him, and stays behind where the sea of this state ends.
+    const sunAt = (p: number): P3 => [Math.min(his(p) + 9.5, 24.6), mix(1.6, R + 0.1, ease(0.14, 0.4, p)), SEA]
+    const go = (p: number) => ease(0.16, 0.26, p)
+    const off = (p: number) => clamp01((p - 0.245) / 0.15)
+    /** Along, up, into the picture, tipped by, and how big it still is. */
+    const lead = (p: number, t: number): [number, number, number, number, number] => {
+      const f = off(p)
+      const [sx, sy, sz] = sunAt(p)
+      const x = 0.4 + Math.max(0, Math.min(p, 0.3) - 0.155) ** 1.5 * 70
+      const far = f ** 1.5
       return [
-        0.4 + Math.max(0, p - 0.19) ** 1.5 * 88 + f * f * 5,
-        0.75 + f ** 1.7 * 7.5 + go(p) * Math.abs(Math.sin(t * 5)) * 0.05,
-        -9.5 - f * 5,
-        ease(0.3, 0.4, p) * 0.3,
+        mix(x, sx, f * f * (3 - 2 * f)),
+        mix(0.75, sy, f ** 1.3) + Math.sin(f * Math.PI) * 2.6 + go(p) * Math.abs(Math.sin(t * 5)) * 0.05 * (1 - f),
+        mix(-9.5, sz + 0.8, far),
+        Math.sin(Math.min(1, f * 1.15) * Math.PI) * 0.34,
+        f >= 1 ? 0.0001 : 1 - ease(0.8, 1, f) * 0.75,
       ]
     }
     const put = (m: Object3D, p: number, t: number) => {
-      const [x, y, z, a] = lead(p, t)
+      const [x, y, z, a, s] = lead(p, t)
       m.position.set(x, y, z)
       m.rotation.set(0, 0, a)
+      m.scale.setScalar(s)
     }
     /** A point of the chariot, where it is now. */
-    const on = (p: number, t: number, dx: number, dy: number): [number, number, number] => {
-      const [x, y, , a] = lead(p, t)
-      return [x + dx * Math.cos(a) - dy * Math.sin(a), y + dx * Math.sin(a) + dy * Math.cos(a), a]
+    const on = (p: number, t: number, dx: number, dy: number): [number, number, number, number] => {
+      const [x, y, , a, s] = lead(p, t)
+      return [x + (dx * Math.cos(a) - dy * Math.sin(a)) * s, y + (dx * Math.sin(a) + dy * Math.cos(a)) * s, a, s]
     }
+    const roll = (p: number, t: number) => -(sunAt(p)[0] / R) * 2.2 - t * 0.12
+    c.move(
+      (q) => q.bright().add(new CircleGeometry(R, 40), hot),
+      (m, _, p) => m.position.set(...sunAt(p)),
+    )
+    // Sixteen spokes, as on the temple. They open from the hub like a fan, and it rolls.
+    c.move(
+      (q) => {
+        q.bright()
+        const ray = (a: number, r0: number, r1: number, w0: number, w1: number, ink: Ink) => {
+          const [cs, sn] = [Math.cos(a), Math.sin(a)]
+          const pt = (r: number, w: number): P2 => [cs * r - sn * w, sn * r + cs * w]
+          const m = (r0 + r1) / 2
+          q.add(flatOf([pt(r0, w0), pt(m, w1), pt(r1, w0), pt(r1, -w0), pt(m, -w1), pt(r0, -w0)]), ink)
+        }
+        q.add(new RingGeometry(R * 0.86, R * 1.04, 48), paper)
+        for (let n = 0; n < 16; n++) {
+          const a = (n / 16) * T
+          ray(a, R * 0.16, R * 0.88, n % 2 ? 0.07 : 0.2, n % 2 ? 0.07 : 0.46, paper)
+          if (n % 2 === 0) q.add(new CircleGeometry(0.3, 12), deep, at(Math.cos(a) * R * 0.52, Math.sin(a) * R * 0.52, 0.03))
+        }
+        for (let n = 0; n < 32; n++) {
+          const a = ((n + 0.5) / 32) * T
+          q.add(new CircleGeometry(0.2, 8), deep, at(Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95, 0.03))
+        }
+        q.add(new CircleGeometry(R * 0.2, 20), paper, at(0, 0, 0.04)).add(new CircleGeometry(R * 0.11, 16), deep, at(0, 0, 0.07))
+      },
+      (m, t, p) => {
+        const [x, y, z] = sunAt(p)
+        const open = ease(0.375, 0.43, p)
+        m.visible = open > 0.01
+        m.position.set(x, y, z + 0.1)
+        m.scale.setScalar(open + 0.001)
+        m.rotation.z = roll(p, t) + (1 - open) * 2.4
+      },
+    )
+    // Its light lies on the sea and comes along.
+    c.swarm(
+      9,
+      (q) =>
+        q.bright().cut(
+          paper,
+          0,
+          0,
+          0,
+          [
+            [-1.6, 0],
+            [0, 0.09],
+            [1.6, 0],
+            [0, -0.09],
+          ],
+          0.02,
+        ),
+      (i, t, p) => {
+        const [x] = sunAt(p)
+        return [x + Math.sin(i * 2.3 + t * 0.5) * (1 + i * 0.35), 0.14 - i * 0.012, SEA + 0.7 + i * 0.2, 0, 0.6 + ((i * 5) % 4) * 0.35]
+      },
+    )
     c.move(
       (q) => {
         q.box(key, 0, 0.5, 0, 6.2, 0.35, 3.4).box(deep, 0, 0.85, 0, 5.8, 1.5, 3).box(paper, 0, 2.35, 0, 6.3, 0.22, 3.4)
@@ -2554,9 +2623,9 @@ export const SCENES: Record<StateCode, Scene> = {
           q.beam(paper, [0, 0, 0.05], [Math.cos((n / 16) * T) * (r - 0.1), Math.sin((n / 16) * T) * (r - 0.1), 0.05], n % 2 ? 0.035 : 0.08)
       },
       (i, t, p) => {
-        const [x, y] = on(p, t, -2 + i * 2, 0.55)
+        const [x, y, , s] = on(p, t, -2 + i * 2, 0.55)
         const [d, , z] = lead(p, t)
-        return [x, y, z + 1.85, 0, 1, 1, -(d - 0.4) / 1.28 - off(p) * t * 0.6]
+        return [x, y, z + 1.85 * s, 0, s, 1, -(d - 0.4) / 1.28 - off(p) * t * 0.6]
       },
     )
     // Stone horses on their feet, then all seven at a gallop.
@@ -2576,16 +2645,16 @@ export const SCENES: Record<StateCode, Scene> = {
         7,
         (q) => horse(q, legs),
         (i, t, p) => {
-          const run = ease(0.17 + i * 0.006, 0.2 + i * 0.006, p) > 0.5
+          const run = ease(0.135 + i * 0.005, 0.16 + i * 0.005, p) > 0.5
           if (run !== awake) return [0, -30, 0, 0, 0.001]
           const beat = Math.sin(t * 9 + i * 1.3)
-          const [x, y, a] = on(
+          const [x, y, a, s] = on(
             p,
             t,
             4.3 + (i % 4) * 1.15 + (awake ? Math.sin(t * 2 + i) * 0.1 : 0),
             -0.72 + (awake ? 0.16 + beat * 0.13 : 0),
           )
-          return [x, Math.max(0, y), lead(p, t)[2] + 1.6 - i * 0.5, 0, 0.98, 1, a + (awake ? beat * 0.09 : 0)]
+          return [x, Math.max(0, y), lead(p, t)[2] + (1.6 - i * 0.5) * s, 0, 0.98 * s, 1, a + (awake ? beat * 0.09 : 0)]
         },
       )
     team(false, [
@@ -2607,7 +2676,7 @@ export const SCENES: Record<StateCode, Scene> = {
       22,
       (q) => q.bright().cut(paper, 0, 0, 0, puff, 0.05),
       (i, t, p) => {
-        const born = 0.2 + i * 0.0065
+        const born = 0.17 + i * 0.0065
         const f = (p - born) / 0.1
         if (f <= 0 || f >= 1) return [0, -30, 0, 0, 0.001]
         const [x, y, z] = lead(born, t)
@@ -2642,7 +2711,7 @@ export const SCENES: Record<StateCode, Scene> = {
           )
         q.home()
       },
-      spread(18, c.rnd, -32, 32, -15, -28, 0, 0.8, 1.2, not(-6, 13)),
+      spread(10, c.rnd, -32, 32, -15, -28, 0, 0.8, 1.2, not(-9, 32, -40)),
     )
     // The sea, an hour's walk of light behind it all.
     k.box(deep, 0, 0.02, -48, 200, 0.05, 26).box(paper, 0, 0.05, -34.6, 200, 0.05, 0.7)
