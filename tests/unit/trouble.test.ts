@@ -1235,4 +1235,36 @@ describe('the tenth reader, and the tenth check of the facts', () => {
     expect(list([]).map((d) => d.id)).toEqual(['car'])
     expect(list([{ kind: 'option', id: `opt-${leg.id}`, legId: leg.id, option: 1, later: 0 }])).toEqual([])
   })
+
+  it('set down in front of the station, he is not sent to it by taxi: the rest of that line stays', () => {
+    const pack = fixture()
+    const leg = pack.legs[4]!
+    const day = pack.days.find((d) => d.date === leg.date)!
+    const i = day.timeline.findIndex((x) => x.legId === leg.id)
+    const other = { ...leg.primary, name: 'Another bus', number: undefined, to: { name: 'Main station', lat: 15.5, lng: 74.5 } }
+    leg.planB = [other as (typeof leg.planB)[number]]
+    leg.primary.to = { name: 'Small station', lat: 15.55, lng: 74.5 }
+    day.timeline = [
+      ...day.timeline.slice(0, i + 1),
+      {
+        ...day.timeline[i]!,
+        at: leg.primary.arr ?? '20:00',
+        legId: undefined,
+        kind: 'move',
+        text: 'Auto to the main station. Leave the bag there.',
+        place: 'Main station',
+        lat: 15.5,
+        lng: 74.5,
+        mins: 30,
+      },
+    ] as typeof day.timeline
+    const texts = (ops: PlanOp[]) =>
+      moments(pack, buildPlan(pack, ops))
+        .filter((m) => m.day === day || m.day.day === day.day)
+        .map((m) => m.item.text)
+    expect(texts([])).toContain('Auto to the main station. Leave the bag there.')
+    const by = texts([{ kind: 'option', id: `opt-${leg.id}`, legId: leg.id, option: 1, later: 0 }])
+    expect(by.join('|')).not.toContain('Auto to the main station')
+    expect(by).toContain('Leave the bag there.')
+  })
 })

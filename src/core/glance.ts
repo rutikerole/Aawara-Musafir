@@ -443,11 +443,13 @@ export function glance(t: {
     const day = on === today ? '' : `${cap(dayWord(on, today))}, `
     const last = throughTo(leg)
     const over = leg.change?.leaves && istDate(leg.change.leaves) !== istDate(leg.change.at)
-    const goal = over
-      ? leg.change?.spot.name
-      : last.leg && last.option && last.option !== last.leg.primary
-        ? landing(last.leg, last.option).name
-        : last.leg?.to
+    // Without a time for the first half, nobody can say when the second one is. The seat to look for is the one to the change.
+    const goal =
+      over || (leg.guess && leg.change)
+        ? leg.change?.spot.name
+        : last.leg && last.option && last.option !== last.leg.primary
+          ? landing(last.leg, last.option).name
+          : last.leg?.to
     const by = byWhen(line, leg)
     const have =
       ticket?.status === 'booked' || ticket?.status === 'not-needed'

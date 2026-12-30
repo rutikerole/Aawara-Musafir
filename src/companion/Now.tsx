@@ -815,7 +815,9 @@ function WhereAreYou({ m }: { m: Moment }) {
         type="button"
         className="btn main wide tall"
         onClick={async () => {
-          if (await tickAll(keys.map((k) => `do.${k}`))) toast('Good. The plan goes on from here.')
+          // He is there: also out of it. Else the next screen has him on the way to the town he has just named.
+          const out = keys.filter((k) => k !== then.riding?.key).map((k) => `do.${k}.off`)
+          if (await tickAll([...keys.map((k) => `do.${k}`), ...out])) toast('Good. The plan goes on from here.')
         }}
       >
         {round ? `I was in ${m.leg.to}, and now I am ${town}` : `I am ${town}, as planned`}
@@ -996,6 +998,17 @@ export function Now() {
       )
     : Number.POSITIVE_INFINITY
   const hurry = soonest - t.now < 3 * 3600_000 ? soonest - t.now : undefined
+  // The chart of the next train is made before his alarm rings, and he has no ticket for it. Then "Sleep" is the wrong word.
+  const seat = rides && (free || rest) ? t.bookings.find((b) => b.leg.id === rides.leg?.id) : undefined
+  const first =
+    seat?.status === 'to-book' &&
+    seat.option.mode === 'train' &&
+    seat.option.book.rule !== 'on-the-spot' &&
+    (seat.opens === null || seat.opens <= t.now) &&
+    seat.chart > t.now &&
+    seat.chart < until
+      ? seat
+      : undefined
   let head: ReactNode
   if (called && !moving) head = <Called m={called} />
   else if (asked) head = <Waitlisted m={asked} />
@@ -1031,6 +1044,22 @@ export function Now() {
         <a {...link('/help')} className="btn wide">
           It gets worse
         </a>
+      </>
+    )
+  else if (first)
+    head = (
+      <>
+        <p className="when">
+          Its chart is made at {istTime(first.chart)}, in {duration(first.chart - t.now)}
+        </p>
+        <h1 className="huge">
+          Book {first.option.number ?? plainName(first.option)} first.{late ? ' Then sleep.' : ''}
+        </h1>
+        <p className="lead">
+          After that only what is left over is sold.
+          {/* irctc.com/internet-ticketing.php, seen 30 December 2026 */}
+          {istTime(t.now) >= '23:45' || istTime(t.now) < '00:20' ? ' IRCTC rests from 23:45 to 00:20. Try again after that.' : ''}
+        </p>
       </>
     )
   else if (next && (free || (rest && late)))
@@ -1149,7 +1178,7 @@ export function Now() {
       {head}
       {alarm && (
         <p className="lead ring">
-          {hour < 6 && 'Sleep on. '}Alarm at <b>{alarm}</b>.
+          {hour < 6 && !first && !/^You are there/.test(title) && 'Sleep on. '}Alarm at <b>{alarm}</b>.
         </p>
       )}
       <ul className="glance" aria-label="In short">

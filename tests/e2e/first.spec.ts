@@ -166,6 +166,28 @@ test('once "Sleep" is ticked it says sleep until morning, not "wash and charge" 
   }
 })
 
+test('"Sleep" does not stand above a train without a ticket whose chart is made before the alarm rings', async ({ page }) => {
+  await withPack(page, '2027-01-05T23:50', (p) => {
+    for (const d of p.days) for (const x of d.timeline) if (/breakfast/i.test(x.text)) x.at = '08:15'
+    const l = p.legs.find((x) => x.date === '2027-01-06')
+    if (l) {
+      l.primary.dep = '14:15'
+      l.primary.mode = 'train'
+      l.primary.book.rule = 'general'
+    }
+  })
+  const head = page.locator('main h1')
+  if (await page.getByRole('button', { name: 'Done', exact: true }).count())
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(head).toHaveText(/^Book .+ first\. Then sleep\.$/)
+  await expect(page.locator('main')).toContainText('Its chart is made at 04:15')
+  await expect(page.locator('main')).toContainText('IRCTC rests from 23:45 to 00:20')
+  // The chart is made: nothing left that cannot wait for the morning.
+  await page.clock.setSystemTime(ist('2027-01-06T04:20'))
+  await page.goto('/go')
+  await expect(head).toHaveText(/^Sleep\. Nothing until \d\d:\d\d$/)
+})
+
 test('any picture becomes a photo that the permit forms take, without signal', async ({ page, context }) => {
   await open(page, '2026-12-30T19:00')
   await page.goto('/permits')

@@ -685,6 +685,15 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         if (item.text.match(/\b\d{5}\b/g)?.some((x) => dropped.has(x))) continue
         // "Wash clothes" and "ask the desk" can be written for anywhere, but nobody does them in a train that is late.
         const there = !item.anywhere || (last !== undefined && written < last.end && /\b(wash|desk)\b/i.test(item.text))
+        // "Auto to the main station", and his bus has set him down in front of it. Only the rest of that line is still for him.
+        if (moved && last && here && item.kind === 'move' && !item.ride && !item.arrives && !BE_THERE.test(item.text)) {
+          const since = out.slice(out.lastIndexOf(last) + 1)
+          if ((kmTo(here, item) ?? 9) < 0.8 && since.every((x) => x.item.text === LANDED.text)) {
+            const text = item.text.replace(/^[^.]*\.\s*/, '')
+            if (!text) continue
+            item = { ...item, text, kind: 'admin' }
+          }
+        }
         if (moved && last && there) {
           // He landed in another town. What was planned here cannot be done from there.
           const spot = item.lat != null ? item : item.town && { lat: item.town[0], lng: item.town[1] }
@@ -871,7 +880,8 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
                 from: last?.leg ?? leg,
                 option: last?.option ?? option,
                 arrives: last?.end ?? start,
-                at: here ?? option.from,
+                // Asked where he is, he thinks of the town he should have left, not of the station he came in at two days ago.
+                at: here && (kmTo(here, leg.primary.from) ?? 0) > 40 ? here : leg.primary.from,
                 why: 'lost',
               },
             }
