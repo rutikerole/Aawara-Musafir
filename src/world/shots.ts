@@ -191,15 +191,17 @@ export const SHOTS: Record<StateCode, Shot> = {
   },
   KL: { at: -0.4, far: 0.86, up: 1.5, aim: 4.2, move: { up: -0.8, turn: 14 } },
   TN: {
-    at: -0.6,
+    // The name is gone before the camera goes up to where the gods sit.
+    words: [0.03, 0.19],
+    best: 0.43,
+    at: -0.55,
     far: 1.2,
     up: 1,
     aim: 9.4,
-    short: { far: 0.35, aim: 2 },
+    short: { far: 0.12, aim: 1 },
     disc: 0,
-    stay: [0.24, 0.45, 0.47],
-    does: 'look',
-    move: { aim: 6, far: 0.35 },
+    stay: [0.2, 0.46, 0.5],
+    thumb: [0.17, 0.33, { up: 17, far: 0.35, aim: -22, at: 0.52 }],
   },
   AP: {
     best: 0.375,

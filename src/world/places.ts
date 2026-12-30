@@ -173,10 +173,10 @@ export const PLACES: Record<StateCode, Place> = {
     wide: 70,
     lift: 4.5,
     hour: 9.6,
-    ground: GROUND.stone,
+    ground: GROUND.plain,
     haze: 0.5,
     wind: 0.5,
-    line: 'Thirty-three thousand gods look down. He looks up.',
+    line: 'Five women, one line. He is standing in it.',
   },
   AP: {
     spot: 'Guntur side, chilli yards',

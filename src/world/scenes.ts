@@ -2125,7 +2125,6 @@ export const SCENES: Record<StateCode, Scene> = {
   // A gateway tower crowded with painted gods.
   TN(k, c) {
     c.ground(0, land)
-    path(k)
     k.box(deep, 5, 0, -18.4, 30, 2.8, 1)
     for (let i = 0; i < 11; i++) k.box(i % 2 ? hot : paper, -8.8 + i * 2.75, 0, -17.85, 1.35, 2.8, 0.1)
     k.box(land, 5, 0, -18, 9.6, 3.4, 5.4).cut(
@@ -2205,11 +2204,139 @@ export const SCENES: Record<StateCode, Scene> = {
     )
     for (let i = 0; i < 6; i++)
       person(k, -1 + i * 2.2, 0, -10.5 - c.rnd() * 2, ([hot, paper, land, hot] as const)[i % 4], i % 3 === 0 ? land : null)
-    // kolam on the ground
-    for (let i = 0; i < 9; i++)
-      for (let j = 0; j < 4; j++) if ((i + j) % 2 === 0) k.box(paper, -2 + i * 0.7, 0.01, -5.2 - j * 0.8, 0.34, 0.03, 0.4, Math.PI / 4)
     cow(k, 14, 0, -9, paper, 1, 2.7)
-    front(c, 8, deep, 0.7)
+    // A kolam. Dots first, and then a line that goes round every one of them and comes home without ever being lifted.
+    // On a field of five by seven dots there is exactly one such line: it runs slantwise and turns at the edges.
+    const [ACROSS, DEEP] = [5, 7]
+    const U = 0.88
+    const loop = (m: number, n: number, u: number, step: number): P3[] => {
+      const back = (t: number, l: number) => l - Math.abs(l - (t % (2 * l)))
+      const nodes = Array.from({ length: 4 * m * n }, (_, q): P2 => [(back(q + 1.5, 2 * m) - m) * u, (back(q + 0.5, 2 * n) - n) * u])
+      const fine = soft(nodes, 10)
+      // Cut into pieces of one length: x, z, and the way it runs there.
+      const out: P3[] = []
+      let left = 0
+      for (const [j, [x0, z0]] of fine.entries()) {
+        const [x1, z1] = fine[(j + 1) % fine.length] as P2
+        const l = Math.hypot(x1 - x0, z1 - z0)
+        for (; left < l; left += step) out.push([mix(x0, x1, left / l), mix(z0, z1, left / l), Math.atan2(z0 - z1, x1 - x0)])
+        left -= l
+      }
+      return out
+    }
+    const PIECE = 0.3
+    const bar = (l: number, w: number) =>
+      sheetOf([
+        [-l / 2, -w / 2],
+        [l / 2, -w / 2],
+        [l / 2, w / 2],
+        [-l / 2, w / 2],
+      ])
+    const chalk = (q: Kit, w: number, l: number) =>
+      q
+        .bright()
+        .add(bar(l * 1.25, w * 1.9), deep, at(0, 0.012, 0))
+        .add(bar(l * 1.35, w), paper, at(0, 0.03, 0))
+        .bright(false)
+    // The neighbours finished theirs before the sun was up.
+    const small = loop(2, 3, 0.62, 0.26)
+    c.inst(
+      (q) => chalk(q, 0.12, 0.26),
+      (
+        [
+          [-9.2, -5.8],
+          [9.4, -6.2],
+          [-9.4, 3.6],
+          [9.6, 3.2],
+          [-4.5, 9.9],
+          [0.2, 10.6],
+          [4.8, 9.8],
+          [15.5, -1.6],
+          [-15.5, -1.2],
+          [22, 3.5],
+          [-22, 3.8],
+        ] as const
+      ).flatMap(([x, z]) => small.map(([sx, sz, ry]): [number, number, number, number] => [x + sx, 0, z + sz, ry])),
+    )
+    const line = loop(ACROSS, DEEP, U, PIECE)
+    // Five women share it, each as much as she likes, and it still meets.
+    const HANDS = 5
+    const from = [0, 0.17, 0.4, 0.58, 0.83, 1].map((f) => Math.round(f * line.length))
+    /** How far each of the five has got with her part, 0..1. */
+    const drawn = (p: number) => clamp01((p - 0.185) / 0.195)
+    c.swarm(
+      line.length,
+      (q) => chalk(q, 0.17, PIECE),
+      (i, _, p) => {
+        const [x, z, ry] = line[i] as P3
+        const h = from.findIndex((_n, q) => i < (from[q + 1] as number))
+        const [a, b] = [from[h], from[h + 1]] as P2
+        return i - a < drawn(p) * (b - a) ? [x, 0.02, z, ry] : [x, -9, z, 0, 0.001]
+      },
+    )
+    // The dots come first. One is missing, and he has just put his feet there.
+    const dot = (i: number): [number, number, number, number] => {
+      const n = i < 17 ? i : i + 1
+      const [a, b] = [n % ACROSS, Math.floor(n / ACROSS)]
+      const [x, z] = [(2 * a + 1 - ACROSS) * U, (2 * b + 1 - DEEP) * U]
+      return [x, z, Math.abs(a - 2) + Math.abs(b - 3), a === 2 && b < 3 ? 1 : (a + b) % 2]
+    }
+    for (const kind of [0, 1])
+      c.swarm(
+        34,
+        (q) =>
+          q
+            .bright()
+            .cyl(kind ? sky : hot, 0, 0, 0, 0.64, 0.64, 0.012, 14)
+            .cyl(kind ? hot : land, 0, 0.012, 0, 0.27, 0.27, 0.006, 10),
+        (i, _, p) => {
+          const [x, z, ring, k2] = dot(i)
+          const on = ease(0.375 + ring * 0.007, 0.4 + ring * 0.007, p)
+          return k2 === kind && on > 0 ? [x, 0.004, z, 0, on + Math.sin(on * Math.PI) * 0.25] : [x, -9, z, 0, 0.001]
+        },
+      )
+    c.swarm(
+      34,
+      (q) => q.bright().cyl(deep, 0, 0, 0, 0.17, 0.17, 0.012, 10).cyl(paper, 0, 0.012, 0, 0.115, 0.115, 0.012, 10),
+      (i, _, p) => {
+        const [x, z, ring] = dot(i)
+        return [x, 0.026, z, 0, ease(0.09 + ring * 0.006, 0.12 + ring * 0.006, p) + 0.001]
+      },
+    )
+    k.bright().cyl(paper, 0, 0.004, 0, 0.7, 0.7, 0.012, 16).bright(false)
+    // Five women, bent double, each with a bowl of rice flour. They do not ask him to move.
+    c.swarm(
+      HANDS,
+      (q) =>
+        q
+          .cyl(hot, -0.42, 0, 0, 0.3, 0.42, 0.98, 9)
+          .cyl(deep, -0.42, 0, 0, 0.43, 0.44, 0.12, 9)
+          .beam(hot, [-0.42, 0.95, 0], [0.22, 1.02, 0], 0.27)
+          .ball(hot, -0.42, 0.98, 0, 0.32, 0.9)
+          .ball(key, 0.5, 0.96, 0, 0.2)
+          .ball(key, 0.36, 1.1, 0, 0.13)
+          .ball(paper, 0.32, 1.2, 0, 0.1)
+          .beam(key, [0.2, 0.95, 0.22], [0.12, 0.05, 0.05], 0.06)
+          .beam(key, [0.2, 0.95, -0.22], [0.42, 0.55, -0.4], 0.06)
+          .dome(paper, 0.44, 0.62, -0.42, 0.18, -0.9, 8),
+      (i, t, p) => {
+        const f = drawn(p)
+        const [a, b] = [from[i], from[i + 1]] as P2
+        const [x, z, ry] = line[a + Math.floor(f * (b - a - 1))] as P3
+        // Work done, they step back to look at it.
+        const away = ease(0.385, 0.43, p)
+        const r = Math.hypot(x, z) || 1
+        const come = (1 - ease(0.13, 0.185, p)) * 5
+        const seat = -4.4 + ((i * 3) % HANDS) * 2.2
+        return [
+          mix(x + (x / r) * come - Math.cos(ry) * 0.12, seat, away),
+          Math.abs(Math.sin(t * 5 + i)) * 0.03 * (1 - away),
+          mix(z + (z / r) * come + Math.sin(ry) * 0.12, -7.6 - Math.cos(seat * 0.35) * 0.5, away),
+          away > 0.5 ? -Math.PI / 2 - seat * 0.12 : come > 0.5 ? Math.atan2(z, -x) : ry,
+          0.94,
+        ]
+      },
+    )
   },
   // Chilli yards outside Guntur. He sneezes, and half the harvest goes up with it.
   AP(k, c) {
