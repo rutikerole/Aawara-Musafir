@@ -29,7 +29,7 @@ export interface Place {
   /** How dark it has become by the time his photographs are closed, 0..1. The lamps are for that hour. */
   dusk?: number
   /** The weather that comes up while he looks at them. */
-  then?: Place['weather']
+  later?: Place['weather'] | 'clear'
   /** How thick the haze is once it has lifted. */
   lifts?: number
   /** What the walker does here, in a few words, printed small. */
@@ -99,6 +99,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'You hear it an hour before you see it.',
   },
   TG: {
+    dusk: 0.7,
     spot: 'Hyderabad, from the old city',
     lat: 17.36,
     lng: 78.47,
@@ -141,6 +142,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'The sea has no timetable.',
   },
   KA: {
+    dusk: 0.95,
     spot: 'Hampi, on the Tungabhadra',
     lat: 15.333,
     lng: 76.466,
@@ -155,6 +157,8 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'A city that fell and stayed beautiful.',
   },
   KL: {
+    dusk: 0.35,
+    later: 'rain',
     spot: 'Kainakary, near Alappuzha',
     lat: 9.49,
     lng: 76.38,
@@ -169,6 +173,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'One seat is free in the snake boat. Row.',
   },
   TN: {
+    dusk: 0.85,
     spot: 'Madurai',
     lat: 9.92,
     lng: 78.12,
@@ -197,6 +202,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'The ground is red and it bites.',
   },
   OD: {
+    dusk: 0.45,
     spot: 'Konark, by the sea',
     lat: 19.887,
     lng: 86.095,
@@ -211,6 +217,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'The sun parked its chariot here. It still starts.',
   },
   WB: {
+    dusk: 0.5,
     spot: 'Kolkata, on the Hooghly',
     lat: 22.585,
     lng: 88.347,
@@ -301,6 +308,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'Yellow, as far as hunger goes.',
   },
   HP: {
+    dusk: 0.95,
     spot: 'Shimla ridge',
     lat: 31.105,
     lng: 77.173,
@@ -347,6 +355,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'You look for the mountain in the clouds. Look higher.',
   },
   ML: {
+    later: 'clear',
     spot: 'Sohra, at the edge',
     lat: 25.25,
     lng: 91.73,

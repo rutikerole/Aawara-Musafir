@@ -34,7 +34,8 @@ export class Weather {
             wx += sin(uTime * sp + q.z * 20.0) * (uKind == 2.0 ? 0.0 : 0.5);
             vec4 mv = viewMatrix * vec4(uAt.x + wx, wy, wz, 1.0); gl_Position = projectionMatrix * mv;
             float size = uKind < 1.5 ? 0.13 : uKind < 2.5 ? 0.42 : uKind < 3.5 ? 0.08 : uKind < 4.5 ? 0.085 : uKind < 5.5 ? 6.0 : low ? 4.6 : 0.13;
-            gl_PointSize = min(size * uRes.y / -mv.z * 1.1, 420.0); vA = uKind > 3.5 && uKind < 4.5 ? 1.0 - wy / b.y : low ? sin(wy / b.y * 3.14) : 1.0; vS = sp;
+            // A drop that falls right in front of the glass is still a thin line.
+            gl_PointSize = min(size * uRes.y / -mv.z * 1.1, uKind > 1.5 && uKind < 2.5 ? uRes.y * 0.055 : 420.0); vA = uKind > 3.5 && uKind < 4.5 ? 1.0 - wy / b.y : low ? sin(wy / b.y * 3.14) : 1.0; vS = sp;
           }`,
         fragmentShader: /* glsl */ `
           precision highp float; uniform float uKind; uniform float uAmt; uniform vec3 uInksA[6]; uniform vec3 uInksB[6]; uniform float uPitch; varying float vA; varying float vS;

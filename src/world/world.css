@@ -937,8 +937,11 @@
   /* Up there is room for one of them. The other always lies at the bottom left, where he walks beside the photographs. */
   .world:not(.prints) .world-foot .pill {
     position: fixed;
-    left: max(16px, env(safe-area-inset-left));
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: max(10px, env(safe-area-inset-left));
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    min-height: 44px;
+    padding: 0 13px;
+    font-size: 0.9rem;
   }
   /* Picture and words side by side, both seen at once. */
   .pr-photo {

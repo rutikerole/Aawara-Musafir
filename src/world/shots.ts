@@ -127,6 +127,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.12, 0.28, { up: 4.4, far: 0.34, aim: -1.6, at: 0.4 }],
   },
   MP: {
+    inks: [[0.58, 0.86, ['#f4b88a', '#d63c22', '#8a7a48', '#4a3f63', '#1c1428']]],
     words: [0.02, 0.12],
     // The name is gone before the wall wakes up.
     best: 0.436,
@@ -140,6 +141,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   },
   // The roar and the name in the mist, then the falls, and he goes in under them.
   CG: {
+    inks: [[0.58, 0.86, ['#d5ecf2', '#f25a24', '#6fae52', '#2b6a5a', '#0f221b']]],
     words: [0.02, 0.2],
     best: 0.43,
     disc: 0,
@@ -155,8 +157,9 @@ export const SHOTS: Record<StateCode, Shot> = {
     way: [
       [0.41, 0, 0],
       [0.5, 0, -5.5],
-      [0.66, 0, -5.5],
-      [0.76, 0, 0],
+      [0.6, 0, -5.5],
+      [0.65, 0, -0.4],
+      [0.68, 0, 0],
     ],
   },
   TG: {
@@ -210,7 +213,16 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.735, 0, 0],
     ],
   },
-  GA: { words: [0.02, 0.18], best: 0.24, at: -0.5, far: 0.95, up: 2.4, aim: 4.8, move: { at: 0.5, turn: -10 } },
+  GA: {
+    inks: [[0.58, 0.86, ['#ffb08a', '#ff3d6e', '#2a8f9c', '#12406e', '#0d1838']]],
+    words: [0.02, 0.18],
+    best: 0.24,
+    at: -0.5,
+    far: 0.95,
+    up: 2.4,
+    aim: 4.8,
+    move: { at: 0.5, turn: -10 },
+  },
   KA: {
     words: [0.02, 0.24],
     best: 0.33,
@@ -275,6 +287,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.17, 0.33, { up: 17, far: 0.35, aim: -22, at: 0.52 }],
   },
   AP: {
+    inks: [[0.58, 0.86, ['#ffe6b0', '#e0142f', '#c9c05a', '#2f7a45', '#1e1a22']]],
     words: [0.02, 0.18],
     best: 0.375,
     disc: 0,
@@ -287,6 +300,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { up: -9, aim: 4, far: -0.35 },
   },
   OD: {
+    inks: [[0.58, 0.86, ['#ff9d86', '#f0421c', '#c98a6a', '#31507c', '#1a1a38']]],
     words: [0.02, 0.1],
     // The name is gone before the horses wake.
     best: 0.47,
@@ -300,6 +314,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { turn: -12, far: 0.3 },
   },
   WB: {
+    inks: [[0.58, 0.86, ['#ff9d7c', '#e2222b', '#f8b400', '#2b3a86', '#10132c']]],
     words: [0.02, 0.15],
     best: 0.33,
     at: -0.66,
@@ -369,6 +384,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.31, 0.45, { far: 0.5, up: 1.6, aim: 1.2 }],
   },
   HR: {
+    inks: [[0.58, 0.86, ['#ffd9a0', '#ff5a1c', '#e8b52e', '#6f7f34', '#2a1d1c']]],
     words: [0.02, 0.14],
     // The name is gone before anybody is thrown.
     best: 0.42,
@@ -433,6 +449,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.3, 0.44, { up: -1.3, aim: 0.8 }],
   },
   UK: {
+    inks: [[0.58, 0.86, ['#ffdfa8', '#ffaa10', '#3fa39a', '#2a4a78', '#14183a']]],
     words: [0.02, 0.16],
     // The name is gone before the river stands up.
     best: 0.375,
@@ -446,6 +463,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { aim: 1.6, up: -0.6 },
   },
   SK: {
+    inks: [[0.58, 0.86, ['#ffab94', '#ffcf33', '#c48fc0', '#4a3a86', '#1a1540']]],
     words: [0.02, 0.16],
     best: 0.44,
     at: -0.5,
@@ -458,6 +476,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.2, 0.42, { aim: 16, far: 0.45 }],
   },
   ML: {
+    inks: [[0.58, 0.86, ['#fff0c0', '#ff8a3d', '#7ccf8a', '#2f8f86', '#12333a']]],
     words: [0.02, 0.14],
     // The name is gone before he sets foot on what is not there yet.
     best: 0.34,
@@ -488,6 +507,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   },
   // He stops for the beast. It has the right of way, and he has tea.
   AS: {
+    inks: [[0.58, 0.86, ['#ffe0a0', '#ff542f', '#4fae52', '#1c5a44', '#0a2520']]],
     words: [0.02, 0.16],
     best: 0.36,
     at: -0.72,
@@ -500,6 +520,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { up: -5, aim: 3.2 },
   },
   AR: {
+    inks: [[0.58, 0.86, ['#d8f0e4', '#ff5726', '#6fb878', '#2a6a86', '#0e1a31']]],
     words: [0.02, 0.17],
     // The name is gone before the sun comes to where it stood.
     best: 0.445,
@@ -525,7 +546,16 @@ export const SHOTS: Record<StateCode, Shot> = {
     drums: [0.2, 0.48],
     thumb: [0.24, 0.4, { far: 0.3, up: 0.3, aim: 0.8 }],
   },
-  MN: { words: [0.02, 0.22], disc: 0, at: -0.45, far: 1.14, up: 9, aim: 0.2, move: { up: 5, far: 0.25 } },
+  MN: {
+    inks: [[0.58, 0.86, ['#ffd9e0', '#ff4f94', '#5aa9b8', '#2f4f8c', '#141a3d']]],
+    words: [0.02, 0.22],
+    disc: 0,
+    at: -0.45,
+    far: 1.14,
+    up: 9,
+    aim: 0.2,
+    move: { up: 5, far: 0.25 },
+  },
   TR: {
     words: [0.02, 0.12],
     // The words are gone before the hill looks at him.

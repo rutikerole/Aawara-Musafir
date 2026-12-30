@@ -189,6 +189,29 @@ export function makeWalker(): WalkerRig {
   boatK.box(INK.hot, -1.7, -0.02, 0, 0.8, 0.08, 1.0)
   const boat = new Mesh(boatK.build(), mat)
   group.add(boat)
+  // Beside a photograph he is a cut-out, and whoever is cut out sitting in a boat takes a piece of the boat with him.
+  const pieceK = new Kit()
+  pieceK
+    .cut(
+      INK.key,
+      0,
+      0,
+      0.42,
+      [
+        [-1.42, 0.42],
+        [-1.12, 0.12],
+        [1.0, 0.12],
+        [1.38, 0.52],
+        [1.16, -0.2],
+        [0.9, -0.44],
+        [-0.92, -0.44],
+        [-1.2, -0.16],
+      ],
+      0.3,
+    )
+    .box(INK.hot, 0, -0.1, 0.6, 1.9, 0.1, 0.04)
+  const piece = new Mesh(pieceK.build(), mat)
+  group.add(piece)
   for (const tool of [mallet, paddle]) tool.frustumCulled = false
   group.traverse((o) => {
     o.frustumCulled = false
@@ -288,6 +311,8 @@ export function makeWalker(): WalkerRig {
       }
       line.visible = !riding && climb < 0.05 && y < 0.05 && Math.abs(turn) < 0.3
       boat.visible = riding
+      piece.visible = row * rest > 0.3
+      piece.scale.setScalar(Math.max(0.01, Math.min(1, (row * rest - 0.3) * 3)))
     },
   }
 }

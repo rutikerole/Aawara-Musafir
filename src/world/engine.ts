@@ -926,7 +926,13 @@ export class Engine {
         s.m.instanceMatrix.needsUpdate = true
       }
     }
-    this.weather.update((nextSide ? ga : gb) > 0.56 ? (here.then ?? here.weather) : here.weather, x, dt, time, reduced)
+    this.weather.update(
+      (nextSide ? ga : gb) > 0.56 ? (here.later === 'clear' ? undefined : (here.later ?? here.weather)) : here.weather,
+      x,
+      dt,
+      time,
+      reduced,
+    )
 
     // Photographs open out of the sun.
     const code = this.wrap(i)

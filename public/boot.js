@@ -28,7 +28,7 @@
     'arunachal-pradesh': 'AR|Arunachal Pradesh|46|#0e1a31|#ffd6b3',
     nagaland: 'NL|Nagaland|29|#fff6df|#4a2f4f',
     manipur: 'MN|ꯃꯅꯤꯄꯨꯔ|32|#0e1d39|#d0eaff',
-    tripura: 'TR|ত্রিপুরা|26|#11201a|#fff1a2',
+    tripura: 'TR|ত্রিপুরা|25|#11201a|#fff1a2',
     mizoram: 'MZ|Mizoram|23|#fff6df|#2c4092',
   }
   // Asked at once: later nobody knows which script this is.
