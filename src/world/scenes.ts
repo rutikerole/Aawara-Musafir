@@ -2155,7 +2155,8 @@ export const SCENES: Record<StateCode, Scene> = {
     )
     for (let i = 0; i < 5; i++)
       k.cyl(paper, 2.9 + i * 0.27, 1.14, -1.45, 0.1, 0.07, 0.2, 8).cyl(hot, 2.9 + i * 0.27, 1.17, -1.45, 0.085, 0.07, 0.12, 8)
-    // He who pours: one hand up, one hand down, and not a drop beside it.
+    // He who pours: one hand up, one hand down, and not a drop beside it. The higher the pot, the better the tea,
+    // so tonight it goes up past the balconies.
     k.place(2.75, 0, -0.75, 0, 1.18)
       .cyl(paper, 0, 0, 0, 0.24, 0.36, 1.2, 9)
       .cyl(hot, 0, 0.35, 0.05, 0.28, 0.36, 0.7, 9)
@@ -2166,9 +2167,9 @@ export const SCENES: Record<StateCode, Scene> = {
       .beam(paper, [2.68, 1.6, -0.5], [2.3, 1.12, -0.42], 0.09)
       .beam(key, [2.3, 1.12, -0.42], [1.72, 1.04, -0.42], 0.07)
       .cyl(sky, 1.55, 0.96, -0.42, 0.2, 0.14, 0.42, 10)
-    const pot = (t: number, p: number) => 1.86 + ease(0.16, 0.4, p) * 2.1 + Math.sin(t * 1.1) * 0.04
+    const pot = (t: number, p: number) => 1.86 + ease(0.16, 0.38, p) * 6.3 * (1 - ease(0.46, 0.53, p)) + Math.sin(t * 1.1) * 0.05
     c.move(
-      (q) => q.beam(key, [0, 0, 0], [0, 1, 0], 0.075).beam(paper, [0, 0, 0], [0, 0.5, 0], 0.1),
+      (q) => q.beam(key, [0, 0, 0], [0, 1, 0], 0.1).beam(paper, [0, 0, 0], [0, 0.86, 0], 0.14),
       (m, t, p) => {
         const [dx, dy] = [1.98 - 2.78, pot(t, p) - 1.72]
         m.position.set(2.78, 1.72, -0.5)
@@ -2185,10 +2186,11 @@ export const SCENES: Record<StateCode, Scene> = {
       (m, t, p) => {
         m.position.set(1.62, pot(t, p), -0.42)
         m.rotation.z = 0.75
+        m.scale.setScalar(1 + ease(0.16, 0.38, p) * 0.7)
       },
     )
     c.move(
-      (q) => q.cyl(hot, 0, 0, 0, 0.085, 0.055, 1, 8).cyl(paper, 0.03, 0, 0.05, 0.03, 0.02, 1, 6),
+      (q) => q.bright().cyl(hot, 0, 0, 0, 0.17, 0.1, 1, 9).cyl(paper, 0.03, 0, 0.12, 0.05, 0.03, 1, 6),
       (m, t, p) => {
         const top = pot(t, p) + 0.12
         m.position.set(1.5 + Math.sin(t * 5) * 0.008, 1.06, -0.42)
@@ -2239,6 +2241,35 @@ export const SCENES: Record<StateCode, Scene> = {
         const r = Math.floor(i / 11)
         const on = ease(0.6 + r * 0.05, 0.63 + r * 0.05, p)
         return [5 - 3.7 + (i % 11) * 0.74, [6.2, 7.6, 9.2, 5.2][r] as number, -13.6, 0, 0.001 + on * (1 + Math.sin(t * 4 + i * 2) * 0.16)]
+      },
+    )
+
+    // Gulps of it, falling: one can see how far it is.
+    c.swarm(
+      14,
+      (q) => q.bright().ball(hot, 0, 0, 0, 0.2, 1.5, 1).ball(paper, 0.06, 0.08, 0.14, 0.06, 1, 0),
+      (i, t, p) => {
+        const f = (t * 0.55 + i / 14) % 1
+        const top = pot(t, p)
+        const on = ease(0.2, 0.28, p) * (1 - ease(0.46, 0.5, p))
+        return [1.5 + Math.sin(i * 2.4) * 0.05, top - (top - 1.3) * f * f, -0.4, 0, 0.001 + on * (0.8 + (i % 3) * 0.25)]
+      },
+    )
+    // And with every hand's breadth one more glass is full, all along the wall.
+    c.swarm(
+      16,
+      (q) => q.cyl(paper, 0, 0, 0, 0.3, 0.22, 0.62, 9).bright().cyl(hot, 0, 0.07, 0, 0.3, 0.25, 0.4, 9),
+      (i, t, p) => {
+        const on = ease(0.22 + i * 0.011, 0.235 + i * 0.011, p)
+        return [
+          5.8 + i * 0.86,
+          on * 0.02 + Math.sin(on * Math.PI) * 0.7,
+          -1.9 + (i % 2) * 0.35,
+          0,
+          0.001 + on,
+          1,
+          Math.sin(t * 2 + i) * 0.02,
+        ]
       },
     )
   },
@@ -2490,6 +2521,68 @@ export const SCENES: Record<StateCode, Scene> = {
         (m, t, p) => lizard(m, t, p, side * 0.26, (dy + Math.sin(p * 210 + t * 0.7 + (side * dy > 0 ? 0 : Math.PI)) * 0.17) * 1.15),
       )
     front(c, 18, deep, 1)
+
+    // Up there somebody has watched him climb. Drums, flags, red powder: whoever comes up by the rope is received like a king.
+    const DRUMS = 15
+    const beat2 = (t: number, i: number) => Math.abs(Math.sin(t * 5.2 + (i % 2) * 0.35))
+    const post = (i: number): P3 => [-6 + i * 2.05, top, -10.6 - (i % 3) * 1.3]
+    const there = (p: number) => (p > 0.4 && p < 0.9 ? 1 : 0.001)
+    c.swarm(
+      DRUMS,
+      (q) => {
+        person(q, 0, 0, 0, paper, hot, 1.05)
+        q.place(0.36, 0.86, 0.34, 0, 1, Math.PI / 2)
+          .cyl(hot, 0, -0.42, 0, 0.34, 0.34, 0.84, 10)
+          .cyl(paper, 0, -0.45, 0, 0.35, 0.35, 0.08, 10)
+          .cyl(paper, 0, 0.38, 0, 0.35, 0.35, 0.08, 10)
+          .home()
+      },
+      (i, t, p) => {
+        const [x, y, z] = post(i)
+        return [x, y + beat2(t, i) * 0.42, z, 0, there(p), 1, Math.sin(t * 2.6 + i) * 0.09]
+      },
+    )
+    c.swarm(
+      8,
+      (q) => {
+        q.beam(key, [0, 0, 0], [0, 6.4, 0], 0.07)
+          .bright()
+          .cut(
+            hot,
+            0,
+            3.6,
+            0,
+            soft(
+              [
+                [0, 2.7],
+                [1.7, 2.45],
+                [3.5, 2.75],
+                [2.5, 1.55],
+                [3.4, 0.35],
+                [1.7, 0.2],
+                [0, 0.35],
+              ],
+              2,
+            ),
+            0.05,
+          )
+          .ball(paper, 0, 6.5, 0, 0.16, 1, 0)
+      },
+      (i, t, p) => {
+        const [x, y, z] = post(i * 2)
+        const f = Math.sin(t * 1.9 + i * 1.3)
+        return [x - 0.6, y + 0.2, z - 0.8, f * 0.35, there(p), 1, f * 0.17]
+      },
+    )
+    c.swarm(
+      26,
+      (q) => q.bright().ball(hot, 0, 0, 0, 0.5, 0.8, 1).ball(hot, 0.45, 0.15, 0.05, 0.32, 0.9, 1),
+      (i, t, p) => {
+        const f = (t * 0.34 + i * 0.618) % 1
+        const [x, y, z] = post(i % DRUMS)
+        return [x + Math.sin(i * 2.4) * 1.2 + f, y + 1.8 + f * 3.4, z + 0.5, i, there(p) * Math.sin(f ** 0.6 * Math.PI) * 0.85 + 0.001]
+      },
+    )
   },
   // A white church, coloured boats, palms leaning to the sea.
   GA(k, c) {

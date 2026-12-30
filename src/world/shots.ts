@@ -109,7 +109,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     up: 1.9,
     aim: 6.4,
     disc: 1.45,
-    thumb: [0.12, 0.25, { far: 0.85, aim: 2.2, at: 0.1 }],
+    thumb: [0.12, 0.25, { far: 1.42, aim: 3.2, at: -0.04 }],
     stay: [0.3, 0.47, 0.44],
     does: 'look',
   },
@@ -173,7 +173,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     floor: 0.76,
     stay: [0.16, 0.46, 0.5],
     does: 'pay',
-    thumb: [0.2, 0.42, { aim: 1.6, far: 0.12 }],
+    move: { far: 0.34, aim: 1.9 },
+    thumb: [0.2, 0.42, { aim: 1, far: 0.1 }],
   },
   MH: {
     words: [0.02, 0.08],

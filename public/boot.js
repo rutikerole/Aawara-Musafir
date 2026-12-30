@@ -2,12 +2,12 @@
 // The moving walk takes over when it is ready. Names and inks are checked against the app by tests/e2e/world.spec.ts.
 ;(() => {
   const S = {
-    rajasthan: 'RJ|राजस्थान|24|#26102c|#ffb556',
+    rajasthan: 'RJ|राजस्थान|17|#26102c|#ffb556',
     gujarat: 'GJ|ગુજરાત|54|#fff6df|#3b70d4',
     'madhya-pradesh': 'MP|मध्य प्रदेश|30|#17221f|#f6dfae',
     chhattisgarh: 'CG|छत्तीसगढ़|22|#0f221b|#ebf1bd',
-    telangana: 'TG|తెలంగాణ|26|#170f35|#d9caff',
-    maharashtra: 'MH|महाराष्ट्र|50|#1f1230|#ffd79a',
+    telangana: 'TG|తెలంగాణ|25|#170f35|#d9caff',
+    maharashtra: 'MH|महाराष्ट्र|49|#1f1230|#ffd79a',
     goa: 'GA|गोंय|47|#0a1f3d|#b4f0e4',
     karnataka: 'KA|ಕರ್ನಾಟಕ|24|#24122b|#ffe070',
     kerala: 'KL|കേരളം|54|#06262b|#d8f2ac',
