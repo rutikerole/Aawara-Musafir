@@ -527,7 +527,9 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
     <>
       {booked && (
         <p className="warn block">
-          You do not reach {booked.area} tonight. If you have a room there, ring them now: many move it to another night if you call.
+          {t.focus.stuck
+            ? `You may not reach ${booked.area} tonight. Choose your way first. If it gets too late, ring your room there.`
+            : `You do not reach ${booked.area} tonight. If you have a room there, ring them now: many move it to another night if you call.`}
         </p>
       )}
       {night.day?.stay ? (
@@ -635,7 +637,7 @@ export function Now() {
   // A train is not "nothing until 06:10": he has to stand there before.
   const until = next ? (byWhen(t.line, next) ?? next.start) : 0
   // What comes tomorrow is not something to do now.
-  const rest = !current && next && istDate(until) !== t.today && until - t.now > 8 * 3600_000
+  const rest = !current && next && !next.guess && istDate(until) !== t.today && until - t.now > 8 * 3600_000
   // Nothing for hours: he is free, and that is the news. What comes then stands below it.
   const free = !current && !rest && next && !next.guess && next.start - t.now > 2.5 * 3600_000
   const main = current ?? (rest || free ? undefined : next)
@@ -716,7 +718,7 @@ export function Now() {
     head = (
       <>
         <p className="when">
-          {onto && t.now >= onto.leaves - 75 * 60_000
+          {onto && t.now >= onto.by - 45 * 60_000
             ? `In ${duration(onto.leaves - t.now)}`
             : current
               ? 'Now'
@@ -726,10 +728,10 @@ export function Now() {
         </p>
         <h1 className="huge">
           {between
-            ? onto && t.now >= onto.leaves - 75 * 60_000
+            ? onto && t.now >= onto.by - 45 * 60_000
               ? `On to ${onto.to} at ${istTime(onto.leaves)}`
               : onto && late && onto.leaves - t.now > 2 * 3600_000
-                ? `Sleep. Alarm at ${istTime(onto.leaves - 3600_000)}.`
+                ? `Sleep. Alarm at ${istTime(onto.wake)}.`
                 : onto && istDate(onto.leaves) !== t.today
                   ? `Take a room in ${change.spot.name}`
                   : onto && onto.leaves - t.now > 3 * 3600_000
@@ -928,6 +930,10 @@ export function Now() {
           <a {...link(`/tickets/${nextLeg.leg?.id}`)} className="btn main">
             {ticketWord(nextLeg)}
           </a>
+        ) : near && !lost ? (
+          <button type="button" className="btn main" onClick={() => document.getElementById('ride')?.scrollIntoView({ block: 'start' })}>
+            Choose a way
+          </button>
         ) : day && !lost ? (
           <a {...link(`/plan/${day.day}`)} className="btn main">
             See the whole day

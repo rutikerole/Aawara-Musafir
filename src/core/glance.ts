@@ -1,7 +1,19 @@
 import type { BookingView } from './bookings'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
 import { inr } from './money'
-import { byWhen, type Focus, landing, lostTrack, type Moment, type Night, nightDate, secondPart, sleepsIn, throughTo } from './planner'
+import {
+  byWhen,
+  type Focus,
+  landing,
+  lostTrack,
+  type Moment,
+  type Night,
+  nightDate,
+  secondPart,
+  sleepsIn,
+  throughTo,
+  waysOn,
+} from './planner'
 import type { Due } from './todo'
 import type { TripPack } from './types'
 
@@ -148,7 +160,7 @@ export function glance(t: {
     const on = istDate(part.leaves)
     const day = on === today ? '' : `${cap(dayWord(on, today))}, `
     const known = part.m.option?.onward?.dep
-    const by = part.leaves - (part.m.option?.mode === 'flight' && /airport/i.test(part.spot.name) ? 2 * HOUR : HOUR / 2)
+    const { by } = part
     ride = {
       big: cap(`${day}${known ? `${istTime(part.leaves)}, ` : ''}on to ${part.to}`),
       small: `${known ? (by <= now ? `Be at ${part.from} now.` : `From ${part.from}. Be there by ${istTime(by)}.`) : `From ${part.from}. Ask there when it leaves.`} It is a second ticket.`,
@@ -175,7 +187,9 @@ export function glance(t: {
           ? ' Waitlisted.'
           : o.book.rule === 'on-the-spot'
             ? ' Buy the ticket there.'
-            : ' No ticket yet.'
+            : ticket?.wrongDay
+              ? ` Your ticket is for ${prettyDate(ticket.wrongDay)}.`
+              : ' No ticket yet.'
     ride = leg.guess
       ? { big: `${day}${RIDE[o.mode]} to ${goal}`, small: 'I do not know its time. Look it up and type it in.', tone: 'now' }
       : {
@@ -207,13 +221,17 @@ export function glance(t: {
       !BARE_SLEEP.test(x.item.text),
   )
   const early = leg && !leg.guess && Number(istTime((byWhen(line, leg) ?? leg.start) - 45 * 60_000).slice(0, 2)) < 9
-  const up = part?.night ? part.leaves - HOUR : early && !said ? getUp(line, now, done) : null
+  const up = part?.night ? part.wake : early && !said ? getUp(line, now, done) : null
   const wake = up !== null && up > now && (part?.night || up - now < 14 * HOUR) ? istTime(up) : ''
   let sleep: Row
   if (lost) sleep = { big: 'I do not know', small: 'First say where you are.', tone: 'now' }
   else if (!night) sleep = { big: 'I do not know', small: 'Look for a room near the station before dark.', tone: 'now' }
   else if (night.kind === 'home')
-    sleep = { big: 'Your own bed', small: night.leaving ? 'The trip starts from here.' : 'The road is done.', tone: 'ok' }
+    sleep = {
+      big: 'Your own bed',
+      small: night.leaving ? 'The trip starts from here.' : over ? 'The road is done.' : 'After the last ride.',
+      tone: 'ok',
+    }
   else if (night.kind === 'ride') {
     const { m } = night
     const last = throughTo(m)
@@ -242,7 +260,7 @@ export function glance(t: {
               ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
               : done.has(roomKey(now))
                 ? 'You have a room.'
-                : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 ? 'Take one now.' : 'Take one before dark.'}`,
+                : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 || Number(istTime(now).slice(0, 2)) < 5 ? 'Take one now.' : 'Take one before dark.'}`,
       tone: mine ? 'ok' : 'plain',
     }
     // From three in the morning this line speaks of the next bed. That alarm is not for it.
@@ -250,13 +268,21 @@ export function glance(t: {
     if (wake && (hour < 3 || hour >= 10)) sleep.small += ` Alarm at ${wake}.`
   }
 
-  const next = nextToBook(t.bookings, now, new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : []))))
+  const skip = new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : [])))
+  // He has no way to the next town yet. A seat from there that leaves before he can be there is not one to buy.
+  if (stuck?.leg && stuck.cannot) {
+    const from = Math.max(now, stuck.cannot.arrives)
+    const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, { at: stuck.cannot.at, aboard: stuck.cannot.option.number })
+    const soonest = Math.min(...there.map((w) => w.arrives ?? w.leaves ?? from))
+    for (const m of line) if (m.leg && m.n > stuck.n && m.start < soonest) skip.add(m.leg.id)
+  }
+  const next = nextToBook(t.bookings, now, skip)
   let book: Row
   if (!next) book = { big: 'Nothing to book', small: 'Every seat ahead is booked, or bought on the spot.', tone: 'ok' }
   else {
     const { b, due } = next
     const opens = b.opens !== null && b.opens > now ? b.opens : null
-    const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep ? istTime(b.departs) : 'time not known'}.`
+    const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep || b.timed ? istTime(b.departs) : 'time not known'}.`
     const tatkal = opens && `Tatkal opens ${istDate(opens) === today ? '' : `${dayWord(istDate(opens), today)}, `}${istTime(opens)}`
     book = {
       big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : `${cap(RIDE[b.option.mode])}, ${b.leg.from}`} to ${b.option === b.leg.primary ? b.leg.to : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
@@ -267,7 +293,7 @@ export function glance(t: {
             ? b.say
             : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)
               ? `${tatkal}, in ${duration(opens - now)}. ${opens - now < 14 * HOUR ? '' : goes}`.trim()
-              : `Book it now. ${goes}`,
+              : `${b.wrongDay ? `Your ticket is for ${prettyDate(b.wrongDay)}. Book again.` : 'Book it now.'} ${goes}`,
       tone: due - now < 14 * HOUR ? 'now' : 'plain',
     }
   }

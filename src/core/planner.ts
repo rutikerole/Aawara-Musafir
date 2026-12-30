@@ -865,16 +865,21 @@ export function stateAt(list: Moment[], at: number, done?: ReadonlySet<string>):
 export function secondPart(
   list: Moment[],
   at: number,
-): { m: Moment; spot: Spot; from: string; at: number; leaves: number; night: boolean; to: string } | undefined {
+): { m: Moment; spot: Spot; from: string; at: number; leaves: number; by: number; wake: number; night: boolean; to: string } | undefined {
   for (const m of list) {
     const c = m.change
     if (!c?.leaves || m.cannot || !m.leg || !m.option || m.start > at || at >= (c.gone ? m.end : c.leaves)) continue
+    // A second flight shuts its counter long before it leaves. The alarm counts from there, not from the departure.
+    const fly = m.option.mode === 'flight' && /airport/i.test(c.spot.name)
+    const by = c.leaves - (fly ? 2 * HOUR : HOUR / 2)
     return {
       m,
       spot: c.spot,
       from: c.from ?? c.spot.name,
       at: c.at,
       leaves: c.leaves,
+      by,
+      wake: by - (fly ? HOUR : HOUR / 2),
       night: istDate(c.leaves) !== istDate(c.at),
       to: landing(m.leg, m.option).name,
     }
@@ -983,7 +988,9 @@ export function choices(
     (c.held && !c.o.loses?.length ? 200 : 0)
   // Missed: what leaves first stands first. Still ahead: there is time, so the order I wrote down before the trip counts.
   const early = m.start > after && !m.cannot
-  return list.sort((a, b) => worth(a) - worth(b) || (early ? a.later - b.later || a.option - b.option : 0))
+  // If each of them breaks the next journey, the one that is there first leaves the most to save.
+  const there = (c: Choice) => (c.breaks ? (c.arrives ?? Number.MAX_SAFE_INTEGER) : 0)
+  return list.sort((a, b) => worth(a) - worth(b) || (early ? a.later - b.later || a.option - b.option : there(a) - there(b)))
 }
 /** Leaves before the first choice does: a different plan for the day, not a rescue. */
 export function isEarlier(leg: Leg, o: LegOption): boolean {

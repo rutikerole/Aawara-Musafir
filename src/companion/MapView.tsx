@@ -2,7 +2,7 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { INDIA, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
 import { istDate, istTime, istToMs, prettyDate } from '../core/clock'
-import { arrival, departure, focusAt, landing, legsOn, nightAt, nightDate, optionOf, sits } from '../core/planner'
+import { arrival, departure, focusAt, landing, legsOn, lostTrack, nightAt, nightDate, optionOf, sits } from '../core/planner'
 import type { StateCode, TripDay } from '../core/types'
 import { toast } from '../ui/kit'
 import { link } from '../ui/router'
@@ -89,6 +89,7 @@ const Arrow = ({ deg }: { deg: number }) => (
 
 type Pick = { type: 'stop'; stop: Stop } | { type: 'spot'; spot: Spot } | null
 
+type Here = { lat?: number | null; lng?: number | null }
 export function MapView() {
   const t = useTrip()
   const cv = useRef<HTMLCanvasElement>(null)
@@ -185,13 +186,25 @@ export function MapView() {
         const go = departure(o, on) ?? istToMs(on, '12:00')
         const end = arrival(o, on) ?? go + 3 * 36e5
         const m = t.line.find((x) => x.leg?.id === leg.id)
-        segs.push({
-          a: project(o.from.lat, o.from.lng),
-          b: project(to.lat, to.lng),
-          fly: o.mode === 'flight',
-          done: m ? m.end <= t.now && !m.cannot : end <= t.now,
-          now: m ? m.start <= t.now && t.now < m.end && !m.cannot : go <= t.now && t.now < end,
-        })
+        // With a change on the way the line goes by there, not straight over it.
+        const via = m?.change
+        const legs: [Here, Here, number, number][] =
+          via?.spot.lat != null && via.spot.lng != null
+            ? [
+                [o.from, via.spot, m?.start ?? go, via.at],
+                [via.spot, to, via.leaves ?? via.at, m?.end ?? end],
+              ]
+            : [[o.from, to, m?.start ?? go, m?.end ?? end]]
+        for (const [a, b, off, on] of legs) {
+          if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) continue
+          segs.push({
+            a: project(a.lat, a.lng),
+            b: project(b.lat, b.lng),
+            fly: o.mode === 'flight',
+            done: on <= t.now && !m?.cannot,
+            now: off <= t.now && t.now < on && !m?.cannot,
+          })
+        }
       }
     }
     return { stops, segs, spots, walked }
@@ -851,7 +864,9 @@ export function MapView() {
         ? `You get off here at ${scene.riding?.till}`
         : t.phase === 'before'
           ? 'It starts here'
-          : 'You are here, by the plan'
+          : lostTrack(t.focus, t.now)
+            ? 'I lost track of you. This is the plan'
+            : 'You are here, by the plan'
   const words =
     goal && road
       ? `${goal.head}: ${goal.name}, ${road.foot ? `${minutes(road.km * 1000)} minutes on foot` : kmText(road.km)}, ${wind(road.deg)}.`

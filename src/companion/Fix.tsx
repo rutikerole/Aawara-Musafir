@@ -23,7 +23,7 @@ import {
 import { ticketOf } from '../core/tickets'
 import { Call, Sheet, Top, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
-import { setOps, useChecks, useTrip } from './store'
+import { setOps, tickAll, useChecks, useTrip } from './store'
 
 type Why = 'late' | 'rest' | 'ill'
 
@@ -48,7 +48,10 @@ export function Ways({
   const holds = (m.leg?.planB ?? []).flatMap((_, i) => {
     const mark = `.${m.leg?.id}.${i + 1}`
     const ticked = [...checks].some((c) => c.startsWith('todo.') && c.endsWith(mark))
-    return ticked || (m.leg && ticketOf(t.tickets, m.leg.id, i + 1)?.status === 'booked') ? [i + 1] : []
+    const whole = t.pack.todo.some(
+      (x) => /^Book/.test(x.title) && checks.has(`todo.${x.id}`) && x.parts?.some((p) => p.leg === m.leg?.id && p.option === i + 1),
+    )
+    return ticked || whole || (m.leg && ticketOf(t.tickets, m.leg.id, i + 1)?.status === 'booked') ? [i + 1] : []
   })
   const mine = holds.join()
   // biome-ignore lint/correctness/useExhaustiveDependencies: `skip`, `mine` and `minute` say all that `not` and `after` can change
@@ -74,6 +77,16 @@ export function Ways({
     return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
   return (
     <>
+      {m.start <= t.now && list[0]?.breaks && !list[0].held && (
+        <div className="option">
+          <span className="best">Best way on</span>
+          <b>Change the plan by a day</b>
+          <span>Every ride below makes you miss the {istTime(list[0].breaks.start)} too. I can move the plan so that it fits again.</span>
+          <a {...link(`/fix?why=late&leg=${leg.id}`)} className="btn main" onClickCapture={onTaken}>
+            Show me how
+          </a>
+        </div>
+      )}
       {list.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
@@ -442,6 +455,16 @@ export function Fix() {
             className={i === 0 ? 'btn wide main' : 'btn wide'}
             onClick={async () => {
               if (!(await setOps(r.ops))) return
+              // Ill, he stays in bed. The sights and the packed lunch of today are off.
+              const rides = moments(t.pack, r.plan)
+              if (why === 'ill' && !rides.some((m) => m.leg && !m.cannot && m.end > t.now && istDate(m.start) === t.today))
+                await tickAll(
+                  rides.flatMap((m) =>
+                    !m.leg && m.item.kind !== 'sleep' && m.start > t.now - 3 * 3600_000 && istDate(m.start) === t.today
+                      ? [`do.${m.key}`]
+                      : [],
+                  ),
+                )
               toast('Plan changed. You can undo it on the plan page.')
               // He may have walked on while it was written. Then he stays where he is.
               if (location.pathname === '/fix') go('/plan', true)

@@ -52,9 +52,11 @@ function Part({ p }: { p: DuePart }) {
 
 /** Why, which tickets, and the page to do it on. */
 export function TodoBody({ d }: { d: Due }) {
+  const { today } = useTrip()
   return (
     <>
-      <p>{d.why}</p>
+      {/* Half of it is behind him, so the advice about where to begin is too. The parts that are left speak for themselves. */}
+      {!d.parts.some((p) => p.date && p.date < today) && <p>{d.why}</p>}
       {d.parts.length > 0 && (
         <div className="parts">
           {d.parts.map((p) => (

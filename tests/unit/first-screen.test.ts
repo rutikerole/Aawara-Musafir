@@ -59,7 +59,7 @@ function told(pack: TripPack, ops: PlanOp[], from: number, hours: number, ticks 
     // The headline names no train but the one he takes.
     for (const m of [f.current, f.next]) {
       if (!m || m.item.kind !== 'move') continue
-      const ride: Moment | undefined = m.leg ? m : line.find((x) => x.leg && x.start >= m.start)
+      const ride: Moment | undefined = m.leg ? m : line.find((x) => x.leg && !x.cannot && x.start >= m.start)
       const named = m.item.text.match(/^\D*\b(\d{5})\b/)?.[1]
       if (named && ride?.option?.number && ride.option.number !== named && ride.start - m.start < 3 * HOUR)
         out.push(`${when(t)} "${m.item.text.slice(0, 40)}", but he takes ${ride.option.number}`)

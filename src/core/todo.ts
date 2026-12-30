@@ -77,8 +77,16 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
         const go = departure(o, day) ?? istToMs(leaves(o, day), '20:00')
         last = Math.max(last, go)
         const t = ticketOf(have.tickets, p.leg, p.option ?? 0)
+        const held = t?.status === 'booked' || t?.status === 'waitlisted'
+        // The plan has moved, and what he bought is for the old day.
+        const dead = held && Boolean(t?.date) && t?.date !== leaves(o, day)
         return [
-          { ...p, key: k, date: leaves(o, day), done: said || t?.status === 'booked' || t?.status === 'not-needed' || go < at || gone },
+          {
+            ...p,
+            key: k,
+            date: leaves(o, day),
+            done: (!dead && (said || t?.status === 'booked')) || t?.status === 'not-needed' || go < at || gone,
+          },
         ]
       }
       const d = p.day === undefined ? undefined : dates.get(p.day)

@@ -26,6 +26,10 @@ export interface BookingView {
   ticket?: TicketRow
   /** Tickets still held for other trains on this leg. They have to be cancelled, or they were the right ones all along. */
   others: TicketRow[]
+  /** He has a ticket for this train, but for another day. It does not let him board. */
+  wrongDay?: string
+  /** He typed in the time himself. */
+  timed?: boolean
   opens: number | null
   departs: number
   arrives: number
@@ -50,12 +54,15 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       const date = leaves(option, sits)
       const planned = leaves(option, leg.date)
       const late = plan.delays[leg.id]
-      const own = departure(option, sits) ?? istToMs(date, '09:00')
+      const typed = plan.times[leg.id]?.dep
+      const own = typed ? istToMs(date, typed) : (departure(option, sits) ?? istToMs(date, '09:00'))
       const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
       const arrives = (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
       const left = departs - at
-      let status: TicketRow['status'] = ticket && ticket.status !== 'cancelled' ? ticket.status : 'to-book'
+      const held = ticket?.status === 'booked' || ticket?.status === 'waitlisted'
+      const wrongDay = ticket && held && ticket.date && ticket.date !== date ? ticket.date : undefined
+      let status: TicketRow['status'] = ticket && ticket.status !== 'cancelled' && !wrongDay ? ticket.status : 'to-book'
       let urgency: Urgency
       let say: string
       if (option.paid && !ticket) [status, urgency, say] = ['not-needed', 'done', 'Part of the ticket for the ride before']
@@ -66,7 +73,11 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       else if (left < (option.mode === 'flight' ? 3 : 2) * 3600_000 && option.book.rule !== 'on-the-spot')
         [urgency, say] = [
           'now',
-          option.mode === 'flight' ? 'No ticket saved. Ask at the airline desk now.' : 'No ticket saved. Ask at the counter now.',
+          option.mode === 'flight'
+            ? 'No ticket saved. Ask at the airline desk now.'
+            : option.mode === 'bus'
+              ? `No ticket saved. Buy it now: ${option.book.where}.`
+              : 'No ticket saved. Ask at the counter now.',
         ]
       else if (option.book.rule === 'on-the-spot') [urgency, say] = ['on-the-spot', 'Buy it there']
       else if (opens !== null && opens > at && option.book.openNow)
@@ -85,7 +96,24 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
           opens !== null ? 'Tatkal is open now' : 'You can book this now',
         ]
       if (ticket?.status === 'cancelled' && departs > at) say = `You cancelled this one. ${say}`
-      out.push({ leg, option, optionIndex, date, sits, status, ticket, others, opens, departs, arrives, urgency, say })
+      if (wrongDay && departs > at) say = `Your ticket is for ${prettyDate(wrongDay)}. ${say}`
+      out.push({
+        wrongDay,
+        timed: Boolean(typed),
+        leg,
+        option,
+        optionIndex,
+        date,
+        sits,
+        status,
+        ticket,
+        others,
+        opens,
+        departs,
+        arrives,
+        urgency,
+        say,
+      })
     }
   }
   return out

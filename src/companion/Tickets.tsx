@@ -345,13 +345,24 @@ export function Ticket({ legId }: { legId: string }) {
       </label>
       <fieldset className="seg" aria-label="Status">
         {STATUS.map(([s, name]) => (
-          <button key={s} type="button" aria-pressed={(b.ticket?.status ?? 'to-book') === s} onClick={() => type('status', s)}>
+          <button
+            key={s}
+            type="button"
+            aria-pressed={(b.wrongDay ? 'to-book' : (b.ticket?.status ?? 'to-book')) === s}
+            onClick={() => type('status', s)}
+          >
             {name}
           </button>
         ))}
       </fieldset>
       <Typed key={`p${me.option}`} label="PNR or booking number" caps value={shown('pnr')} onSave={(v) => type('pnr', v)} />
       <Typed key={`n${me.option}`} label="Coach, seat, anything" value={shown('note')} onSave={(v) => type('note', v)} />
+      {b.wrongDay && (
+        <p className="block warn">
+          The ticket saved here is for {prettyDate(b.wrongDay)}. You now travel on {prettyDate(b.date)}, and it is not good for that day.
+          Cancel it, buy a new one, then tap Booked.
+        </p>
+      )}
       {b.status === 'waitlisted' && (
         <p className="block warn">
           A waitlisted online ticket that does not clear is cancelled by itself and the money comes back. You may not board with it. Book
