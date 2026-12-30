@@ -612,6 +612,11 @@ export class Engine {
     }
     return ref.side < 0 ? [1 - w, 1, low] : [0, w, low]
   }
+  /** Where on the road of this state each of its three photographs is wide open. The tests ask here and carry no numbers of their own. */
+  hangs(i: number): number[] {
+    const [from, to] = photosAt(this.wrap(i))
+    return [0, 1, 2].map((k) => from + ((k + 0.5) / 3) * (to - from))
+  }
   /** Where he stands for this photograph, -1 left edge .. 1 right edge. */
   private stand(ref: PhotoRef | undefined): number {
     if (!ref) return -0.5

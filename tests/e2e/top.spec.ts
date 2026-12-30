@@ -2,13 +2,16 @@ import type { Page } from '@playwright/test'
 import { expect, open, test } from './kit'
 
 /** What lies on top, small screens, and a line that is thin: the first touch is always answered. */
-type World = { at: number; box: [number, number, number]; to: (n: number, jump?: boolean) => void }
+type World = { at: number; box: [number, number, number]; to: (n: number, jump?: boolean) => void; hangs: (n: number) => number[] }
 const world = <T>(page: Page, f: (w: World) => T) => page.evaluate(`(${f.toString()})(window.__world)`) as Promise<T>
 const started = async (page: Page) => {
   await expect(page.locator('canvas')).toBeVisible()
   await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
 }
 /** To a point of a state's stretch, 0..1. */
+/** Where photograph `k` of state `n` hangs on its road. */
+const hang = (page: Page, n: number, k: number) =>
+  page.evaluate(([a, b]) => (window as never as { __world: World }).__world.hangs(a as number)[b as number] as number, [n, k])
 const stand = (page: Page, u: number) => page.evaluate((x) => scrollTo(0, (Math.floor(scrollY / innerHeight / 4) + x) * innerHeight * 4), u)
 
 test('Back closes what lies on top, one thing at a time, and he stays where he was', async ({ page }) => {
@@ -32,7 +35,7 @@ test('Back closes what lies on top, one thing at a time, and he stays where he w
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.locator('.tray')).toHaveCount(0)
   // A picture seen whole closes the same way.
-  await stand(page, 0.62)
+  await stand(page, await hang(page, 8, 0))
   await page.locator('.open-pic').click({ position: { x: 200, y: 260 } })
   await expect(page.locator('.whole')).toBeVisible()
   await page.goBack()
@@ -136,7 +139,8 @@ test.describe('the smallest phone', () => {
     const seen: string[] = []
     // The longest captions of the walk are among these.
     for (const n of [3, 4, 5, 7, 8, 9, 11, 24, 25]) {
-      for (const u of [0.62, 0.76]) {
+      for (const k of [0, 1, 2]) {
+        const u = await hang(page, n, k)
         await page.evaluate((x) => scrollTo(0, x * innerHeight * 4), n + u)
         // He has arrived, and is not only running past another picture.
         await expect
@@ -159,7 +163,7 @@ test.describe('the smallest phone', () => {
         seen.push(await title())
       }
     }
-    expect(new Set(seen).size).toBe(18)
+    expect(new Set(seen).size).toBe(27)
   })
 })
 
@@ -181,8 +185,9 @@ test('on a slow line the print turns under the thumb and the box opens before th
   const before = await x()
   await page.mouse.wheel(0, 500)
   await expect.poll(x).not.toBe(before)
-  await page.evaluate(() => scrollTo(0, innerHeight * 4 * 1.2))
+  // One swipe, one print. It lies on top, and the one under it is taken away.
   await expect(page.locator('.b-own')).toHaveText('ગુજરાત')
+  await expect(page.locator('.b-print')).toHaveCount(1)
   await expect(page.locator('.b-print')).toHaveAttribute('src', /GJ/)
   await expect(page.locator('#boot')).toHaveClass(/lit/)
   await page.getByRole('button', { name: /Which state is yours/ }).click()
@@ -233,7 +238,8 @@ test.describe('on a laptop', () => {
     await started(page)
     const places = new Set<string>()
     for (const n of [0, 1, 5, 11, 16, 18, 22, 23, 25, 27]) {
-      await page.evaluate((x) => scrollTo(0, x * innerHeight * 4), n + 0.62)
+      const u = await hang(page, n, 0)
+      await page.evaluate((x) => scrollTo(0, x * innerHeight * 4), n + u)
       const over = () =>
         page.evaluate(() => {
           const w = (window as never as { __world: World }).__world
