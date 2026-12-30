@@ -1,4 +1,4 @@
-import type { BookingView } from './bookings'
+import { type BookingView, chartBy } from './bookings'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
 import { inr } from './money'
 import {
@@ -454,19 +454,25 @@ export function glance(t: {
     }
   else {
     const { b, due } = next
+    // The same train goes on, and he stays in it: one name for the ride, on every page.
+    const m = line.find((x) => x.leg?.id === b.leg.id)
+    const on = m?.on && throughTo(m).leg?.to
     const opens = b.opens !== null && b.opens > now ? b.opens : null
+    const charted = b.option.mode === 'train' && b.option.book.rule !== 'on-the-spot' && !b.wrongDay && now >= chartBy(b.departs)
     const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep || b.timed ? istTime(b.departs) : 'time not known'}.`
     const tatkal = opens && `Tatkal opens ${istDate(opens) === today ? '' : `${dayWord(istDate(opens), today)}, `}${istTime(opens)}`
     book = {
-      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : `${cap(RIDE[b.option.mode])}, ${b.leg.from}`} to ${b.option === b.leg.primary ? b.leg.to : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
+      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : `${cap(RIDE[b.option.mode])}, ${b.leg.from}`} to ${b.option === b.leg.primary ? (on ? `${on}${b.leg.to.match(/ \(.*\)$/)?.[0] ?? ''}` : b.leg.to) : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
       small:
         b.status === 'waitlisted'
           ? `Waitlisted. ${goes}`
-          : b.departs - now < (b.option.mode === 'train' ? 4 : 3) * HOUR
-            ? b.say
-            : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)
-              ? `${tatkal}, in ${duration(opens - now)}. ${opens - now < 14 * HOUR ? '' : goes}`.trim()
-              : `${b.wrongDay ? `Your ticket is for ${prettyDate(b.wrongDay)}. Book again.` : 'Book it now.'} ${goes}`,
+          : charted
+            ? `First chart is made. Look for "current booking" in IRCTC, or ask at the counter. ${goes}`
+            : b.departs - now < (b.option.mode === 'train' ? 4 : 3) * HOUR
+              ? b.say
+              : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)
+                ? `${tatkal}, in ${duration(opens - now)}. ${opens - now < 14 * HOUR ? '' : goes}`.trim()
+                : `${b.wrongDay ? `Your ticket is for ${prettyDate(b.wrongDay)}. Book again.` : 'Book it now.'} ${goes}`,
       tone: due - now < 14 * HOUR ? 'now' : 'plain',
     }
   }

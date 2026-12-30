@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { kmBetween } from '../../src/atlas/project'
-import { bookings } from '../../src/core/bookings'
+import { bookings, chartBy } from '../../src/core/bookings'
 import { addDays, istDate, istTime, istToMs, prettyDate } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
 import { alarmFor, getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
@@ -782,3 +782,51 @@ for (const [name, pack] of packs) {
     })
   })
 }
+
+describe('round 12', () => {
+  it('knows when the first chart is made', () => {
+    // 05:01 to 14:00: by eight the evening before. Everything else: ten hours ahead.
+    expect(when(chartBy(istToMs('2027-01-03', '10:35')))).toBe('01-02 20:00')
+    expect(when(chartBy(istToMs('2027-01-03', '14:00')))).toBe('01-02 20:00')
+    expect(when(chartBy(istToMs('2027-01-03', '14:01')))).toBe('01-03 04:01')
+    expect(when(chartBy(istToMs('2027-01-03', '05:00')))).toBe('01-02 19:00')
+  })
+
+  it.each(packs)('nobody rides out to a place that is shut by then, only to ride back: %s', (_, pack) => {
+    for (const m of moments(pack, buildPlan(pack, [])).filter((x) => x.leg && !x.guess)) {
+      for (const way of waysOn(pack, m.leg!, m.date, m.start + 5 * MIN, { option: 0, later: 0 })) {
+        const line = moments(pack, buildPlan(pack, takeWay([], m.leg!.id, way)))
+        for (const x of line) {
+          if (x.leg || x.item.kind !== 'move' || !/\bback\b/i.test(x.item.text)) continue
+          const i = x.day.timeline.findIndex((t) => t.at === x.item.at && t.text === x.item.text)
+          if (i < 0) continue
+          const out = x.day.timeline.slice(0, i).findLastIndex((t) => t.kind === 'move')
+          const between = x.day.timeline.slice(out + 1, i)
+          if (x.day.timeline[out]?.legId || !between.some((t) => t.kind === 'see')) continue
+          expect(
+            between.some((t) => line.some((y) => y.day === x.day && y.item.at === t.at)),
+            `${m.leg!.id} by ${way.o.name}: ${x.item.text}`,
+          ).toBe(true)
+        }
+      }
+    }
+  })
+
+  it.each(packs)('a plan that hangs on a full train says so: %s', (_, pack) => {
+    for (const d of pack.days)
+      for (const r of repairs(pack, [], { lostDays: 1, reason: 'late', at: istToMs(d.date, '06:30') }))
+        for (const [i, day] of r.plan.days.entries())
+          if (day.type === 'trip' && i >= 0)
+            for (const t of day.src.timeline) {
+              const leg = pack.legs.find((l) => l.id === t.legId)
+              if (!leg || r.plan.covered.has(leg.id) || day.date < d.date) continue
+              const o = [leg.primary, ...leg.planB][r.plan.options[leg.id] ?? 0]
+              const own = (r.plan.options[leg.id] ?? 0) > 0 || !pack.days.some((x) => x.timeline.some((y) => y.legId === leg.id))
+              if (o?.full && own)
+                expect(
+                  r.problems.some((p) => p.legId === leg.id),
+                  `${d.day} ${r.title}: ${o.name}`,
+                ).toBe(true)
+            }
+  })
+})

@@ -1121,6 +1121,10 @@ input:not([type="checkbox"]):not([type="file"]) {
   text-decoration: underline;
   color: inherit;
 }
+.toast[data-bad] {
+  background: #f0432a;
+  color: #17102a;
+}
 .toast[data-on="true"] {
   pointer-events: auto;
   transform: translate(-50%, 0);

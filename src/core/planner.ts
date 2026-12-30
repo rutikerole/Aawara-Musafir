@@ -970,6 +970,21 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
       moved = changed
     }
   }
+  // Out to a fort that shuts before he gets there, and back again: the way there goes with what he wanted to see.
+  for (const d of plan.days) {
+    if (d.type !== 'trip') continue
+    const items = d.src.timeline
+    const at = (i: number) =>
+      out.findIndex((m) => !m.leg && m.item.at === items[i]?.at && m.day === d.src && m.n >= 0 && m.key.endsWith(`.${i}`))
+    for (const [j, back] of items.entries()) {
+      if (back.kind !== 'move' || back.legId || !/\bback\b/i.test(back.text)) continue
+      let i = j - 1
+      while (i >= 0 && items[i]?.kind !== 'move') i--
+      const between = items.slice(i + 1, j).map((_, k) => i + 1 + k)
+      if (i < 0 || items[i]?.legId || !between.some((k) => items[k]?.kind === 'see') || between.some((k) => at(k) >= 0)) continue
+      for (const k of [at(j), at(i)].sort((a, b) => b - a)) if (k >= 0) out.splice(k, 1)
+    }
+  }
   // "Do not get down at Guwahati" is for whoever goes on in the same train. If the plan now ends there, it would carry him past his bed.
   const rides = out.filter((m) => m.leg)
   const ends = (x: Moment) => {
@@ -1110,9 +1125,9 @@ function usual(end: number, late: string): number {
   const t = istToMs(istDate(end), late)
   return Math.max(end, t < end - 12 * HOUR ? t + 24 * HOUR : t > end + 12 * HOUR ? end : t)
 }
-const ARRIVE = /^(get (down|off)|arrive)\b/i
+const ARRIVE = /^(get (down|off)|arrive|likely real arrival)\b/i
 /** Only where to get down, and by when: after that nothing is left to do in it. */
-const NOTHING_MORE = /^(get (down|off)|arrive)\b[^.]*\.?( (the timetable|on paper|the stop)\b.*)?$/i
+const NOTHING_MORE = /^(get (down|off)|arrive|likely real arrival)\b[^.]*\.?( (the timetable|on paper|the stop)\b.*)?$/i
 export function focusAt(list: Moment[], at: number, done: ReadonlySet<string>): Focus {
   // It stays until he settles it. Forgetting it after a day would put him in two towns at once.
   const stuck = brokenAt(list, (m) => !done.has(m.key))
@@ -1677,6 +1692,16 @@ export function problemsIn(pack: TripPack, plan: Plan, tickets: TicketRow[] = []
           legId: leg.id,
           text: `${plainName(o)}: I do not know its time. Look it up, book it, and type the time in.`,
         })
+      // A new plan that hangs on a train without a free berth is not a plan with nothing to fix.
+      const fresh = now > 0 || !pack.days.some((x) => x.timeline.some((i) => i.legId === leg.id))
+      if (o.full && fresh && !tickets.some((x) => x.legId === leg.id && x.option === now && x.status === 'booked'))
+        out.push({
+          day: d.src.day,
+          date,
+          legId: leg.id,
+          soft: true,
+          text: `${plainName(o)} was waitlisted in every class when I looked. Hold a confirmed ticket before you change anything.`,
+        })
       const reason = deadOn(pack, leg, o, date)
       if (!reason) continue
       // The best stand-in runs that day and can be reached. One that only runs is the second-best answer.
@@ -1944,7 +1969,11 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
     const daysLate = Math.max(0, daysBetween(base.finish, plan.finish))
     const loses = base.states.filter((s) => !plan.states.includes(s))
     const problems = problemsIn(pack, plan, tickets, ask.at).filter(
-      (p) => p.day >= from || lostOps.some((o) => o.kind === 'option' && o.legId === p.legId),
+      (p) =>
+        p.day >= from ||
+        lostOps.some((o) => o.kind === 'option' && o.legId === p.legId) ||
+        // What the cut itself puts into today counts, too.
+        used.some((c) => p.legId && c.swap?.some((x) => x.timeline.some((i) => i.legId === p.legId))),
     )
     const risk = used.reduce((n, c) => n + c.risk, 0)
     // A lost state hurts, coming home late hurts more, and a tired traveller should not be sent the hard way.

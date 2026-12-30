@@ -15,6 +15,7 @@ import {
   nightDate,
   optionOf,
   sits,
+  throughTo,
 } from '../core/planner'
 import type { StateCode, TripDay } from '../core/types'
 import { toast } from '../ui/kit'
@@ -632,6 +633,10 @@ export function MapView() {
   }
   const zoomBy = (f: number) => {
     const { area } = free()
+    const v = fly.current?.to ?? view.current
+    // From the whole country the button goes to him, not to the middle of India.
+    const him = f > 1 && v && from && levelOf(v.k) === 0 ? dot(from) : undefined
+    if (v && him) return fitMe({ k: Math.max(v.k * f, fit().k * 1.7), x: him.x, y: him.y })
     zoomTo(f, [area[0] + area[2] / 2, area[1] + area[3] / 2], true)
   }
   const down = (e: PointerEvent) => {
@@ -896,7 +901,7 @@ export function MapView() {
   const { stuck } = t.focus
   const tonight =
     night?.kind === 'ride'
-      ? `on the ${night.m.option?.mode === 'bus' ? 'bus' : night.m.option?.mode === 'flight' ? 'plane' : 'train'} to ${shortName(goalOf(night.m))}`
+      ? `on the ${night.m.option?.mode === 'bus' ? 'bus' : night.m.option?.mode === 'flight' ? 'plane' : 'train'} to ${shortName(throughTo(night.m).leg?.to ?? goalOf(night.m))}`
       : night?.kind === 'bed'
         ? shortName(night.day && !isBerth(night.day) ? night.day.base : night.spot.name)
         : ''

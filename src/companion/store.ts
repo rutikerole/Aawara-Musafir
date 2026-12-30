@@ -193,7 +193,7 @@ async function told(write: () => Promise<unknown>): Promise<boolean> {
     return true
   } catch (e) {
     console.warn('This phone refused to save.', (e as Error)?.name)
-    toast(whyNot(e))
+    toast(whyNot(e), undefined, true)
     return false
   }
 }

@@ -117,6 +117,18 @@ test('writing goes on when the phone is full, and it says so', async ({ page, co
   await expect(p.getByLabel('Your thoughts')).toHaveValue('Nothing left on this phone but these words.')
 })
 
+test('a change of plan that a full phone refuses says so, and stays long enough to be read', async ({ page }) => {
+  await open(page, '2027-01-01T14:10')
+  await full(page)
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I missed it' }).click()
+  await page.locator('dialog').getByRole('button', { name: 'Take this' }).first().click()
+  const said = page.getByRole('alert').filter({ hasText: 'The phone is full. This was not kept.' })
+  await expect(said).toBeVisible({ timeout: 10_000 })
+  await page.waitForTimeout(8000)
+  await expect(said).toHaveAttribute('data-on', 'true')
+})
+
 test('the phone throws the whole database away: plan, tickets and words come back', async ({ page, context }) => {
   await open(page, '2027-01-02T09:00')
   await page.goto('/journal/2027-01-02')

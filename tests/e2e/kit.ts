@@ -10,7 +10,11 @@ export const test = base.extend<{ quiet: string[] }>({
       const errors: string[] = []
       const watch = (p: Page) => {
         p.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`))
-        p.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`))
+        p.on(
+          'console',
+          (m) =>
+            m.type() === 'error' && errors.push(`console: ${m.text()} ${/^Failed to load/.test(m.text()) ? m.location().url : ''}`.trim()),
+        )
       }
       context.on('page', watch)
       // The site is lighter on a dying battery. The tests must not depend on the one in this machine.

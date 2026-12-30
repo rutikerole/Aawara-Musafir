@@ -2,6 +2,7 @@ import { kmBetween } from '../../atlas/project'
 import { addDays, dowOf, istDate, istTime, istToMs } from '../../core/clock'
 import {
   byWhen,
+  inBy,
   isBerth,
   landing,
   type Moment,
@@ -155,7 +156,8 @@ export function sceneAt(t: Told): Scene {
         to: b,
         part: Math.max(0, Math.min(1, (now - m.start) / (m.end - m.start || 1))),
         m,
-        till: clock(change ? change.at : last.end, now),
+        // The same two hours as on the first screen: on paper, and as late as it has been these weeks.
+        till: `${clock(change ? change.at : last.end, now)}${!change && inBy(last) > last.end ? `, lately about ${clock(inBy(last), now)}` : ''}`,
       }
     const stop = change ? change.spot : goal
     const p = at(stop)

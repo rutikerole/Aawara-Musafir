@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { STATES } from '../atlas/states'
+import { chartBy } from '../core/bookings'
 import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { db } from '../core/db'
 import {
@@ -819,7 +820,14 @@ export function Now() {
   const ends = current && throughTo(current)
   /** He has said that he sits in it. Near the end the button asks if he is there. */
   const aboard = Boolean(current?.leg && t.done.has(current.key))
-  const nearly = Boolean(current?.leg && ends && !current.guess && t.now > ends.end - 20 * 60_000)
+  /** A jeep has no timetable and is often there early. */
+  const onRoad = current?.option && !/^(train|flight)$/.test(current.option.mode)
+  const nearly = Boolean(
+    current?.leg &&
+      ends &&
+      !current.guess &&
+      t.now > ends.end - (onRoad ? Math.max(20 * 60_000, (ends.end - current.start) * 0.35) : 20 * 60_000),
+  )
   const code = stateAt(t.line, t.now, t.done) ?? day?.states[0]
   const riding = whereAt(t.line, t.now, t.done).riding
   // After midnight, tonight is still last night's page.
@@ -829,7 +837,8 @@ export function Now() {
   const wait =
     charted?.leg &&
     !charted.cannot &&
-    charted.start - t.now < (main === charted ? 10 : 8) * 3600_000 &&
+    // At night he may sleep on: eight hours before is early enough to be woken by it.
+    t.now >= (main === charted ? chartBy(charted.start) : Math.max(chartBy(charted.start), charted.start - 8 * 3600_000)) &&
     t.bookings.find((b) => b.leg.id === charted.leg?.id)?.status === 'waitlisted'
   // It left with him or without him. Until he has said which, no berth is his and no town at the other end either.
   const left = t.line
@@ -857,6 +866,8 @@ export function Now() {
   const between = change && !before && (change.gone || t.now < (change.leaves ?? change.at + 3 * 3600_000))
   // No room was planned for this town. Late in the day that is the one thing left to do.
   const room = needsRoom(night, t.now, t.done)
+  const slot = night?.kind === 'bed' && night.day ? t.beds.get(night.day.day) : undefined
+  const roomSaved = Boolean(slot && (!slot.date || slot.date === nightDate(t.now)))
   const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
   const hour = Number(istTime(t.now).slice(0, 2))
   const late = hour >= 22 || hour < 5
@@ -926,7 +937,13 @@ export function Now() {
     head = (
       <>
         <h1 className="huge">{off ? 'Rest day' : 'That was the last thing today'}</h1>
-        <p className="lead">{off ? 'Nothing to catch today. Sleep, wash your clothes, call home.' : 'Eat, wash, charge everything.'}</p>
+        <p className="lead">
+          {!off
+            ? 'Eat, wash, charge everything.'
+            : roomSaved
+              ? 'Nothing to catch today. Sleep, wash your clothes, call home.'
+              : 'Nothing to catch today. First be sure of a room for tonight. Then sleep, wash your clothes, call home.'}
+        </p>
       </>
     )
   } else if (main)

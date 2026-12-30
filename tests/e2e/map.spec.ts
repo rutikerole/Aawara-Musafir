@@ -272,3 +272,27 @@ test('"Today" always has him in the picture, on every day of the trip', async ({
   }
   expect(out).toEqual([])
 })
+
+test('+ on the whole country goes to him, not to the middle of India', async ({ page }) => {
+  await open(page, '2027-01-01T10:00')
+  await page.goto('/map')
+  const map = page.locator('.map canvas')
+  for (const d of ['2027-01-04', '2027-01-15', '2027-01-24']) {
+    await page.clock.setSystemTime(ist(`${d}T04:00`))
+    await page.reload()
+    // A town without a street map opens with the whole country already.
+    const all = page.getByRole('button', { name: 'All India' })
+    if (await all.count()) await all.click()
+    await expect.poll(() => scale(page)).toBeLessThan(1)
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Closer' }).click()
+      await page.waitForTimeout(900)
+    }
+    const box = await map.boundingBox()
+    const [x = -1, y = -1] = ((await map.getAttribute('data-you')) ?? '').split(',').map(Number)
+    expect(x, d).toBeGreaterThan(8)
+    expect(y, d).toBeGreaterThan(40)
+    expect(x, d).toBeLessThan((box?.width ?? 0) - 8)
+    expect(y, d).toBeLessThan(box?.height ?? 0)
+  }
+})

@@ -127,24 +127,25 @@ export function useTyped(saved: string): [string, (v: string) => void] {
   return [typed ?? saved, set]
 }
 
-export function toast(msg: string, undo?: () => void) {
-  window.dispatchEvent(new CustomEvent('toast', { detail: { msg, undo } }))
+/** `bad`: something was not kept. It stays until he has had time to look, or until the next word. */
+export function toast(msg: string, undo?: () => void, bad = false) {
+  window.dispatchEvent(new CustomEvent('toast', { detail: { msg, undo, bad } }))
 }
 export function Toasts() {
-  const [{ msg, undo }, set] = useState<{ msg: string; undo?: () => void }>({ msg: '' })
+  const [{ msg, undo, bad }, set] = useState<{ msg: string; undo?: () => void; bad?: boolean }>({ msg: '' })
   useEffect(() => {
     let id = 0
     const f = (e: Event) => {
-      const d = (e as CustomEvent<{ msg: string; undo?: () => void }>).detail
+      const d = (e as CustomEvent<{ msg: string; undo?: () => void; bad?: boolean }>).detail
       set(d)
       clearTimeout(id)
-      id = window.setTimeout(() => set({ msg: '' }), d.undo ? 9000 : 3600)
+      id = window.setTimeout(() => set({ msg: '' }), d.bad ? 30_000 : d.undo ? 9000 : 3600)
     }
     window.addEventListener('toast', f)
     return () => window.removeEventListener('toast', f)
   }, [])
   return (
-    <div className="toast" role="status" data-on={Boolean(msg)}>
+    <div className="toast" role={bad ? 'alert' : 'status'} data-on={Boolean(msg)} data-bad={bad || undefined}>
       {msg}
       {undo && (
         <button

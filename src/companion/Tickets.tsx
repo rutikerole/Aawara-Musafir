@@ -404,7 +404,9 @@ export function Ticket({ legId }: { legId: string }) {
               )}
               {o.book.url && (
                 <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
-                  Book on {o.book.where.split(/[ ,/(]/)[0]}
+                  {/^[A-Z]\S*[A-Z.]\S*|^(ixigo|redBus|goindigo)/.test(o.book.where)
+                    ? `Book on ${o.book.where.split(/[ ,/(]/)[0]}`
+                    : 'Open the booking site'}
                 </a>
               )}
             </div>

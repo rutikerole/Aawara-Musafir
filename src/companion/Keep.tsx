@@ -102,12 +102,17 @@ export function BackupIn({ children }: { children?: ReactNode }) {
       half(false)
       setCut(false)
       await copyPages().catch(() => {})
-      toast(`Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}.`)
+      toast(
+        r.pages || r.files || !r.noPlan
+          ? `Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}.`
+          : 'Nothing in this backup could be read any more. Try an older one.',
+      )
       setLeft(
         [
           r.left &&
             `${many(r.left, 'photo or file', 'photos and files')} did not fit or could not be read. Every page and ticket is back. Free some space, then bring the same backup back again: it goes on from there.`,
-          r.noPlan && 'The trip file inside does not open here. Load the trip file by itself.',
+          r.noPlan &&
+            'The trip file inside this backup is damaged. Load the trip file by itself, with the button for it, or try an older backup.',
         ]
           .filter(Boolean)
           .join(' '),

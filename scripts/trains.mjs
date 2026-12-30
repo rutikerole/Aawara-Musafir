@@ -49,8 +49,12 @@ if (todo.length) {
       // The page falls back to another date when it has none for this one. Then it is not an answer.
       const shown = await p.$eval('#mdatepick', (e) => e.value)
       const got = parse(await p.innerText('body'))
-      if (shown !== day || !Object.keys(got.stops).length) throw new Error(`the page answers for ${shown}, not ${day}`)
-      old[k] = { readOn: new Date().toISOString().slice(0, 10), ...got }
+      if (!Object.keys(got.stops).length) throw new Error(`no stops for ${day}`)
+      // Some trains have only a standing timetable, valid from the day it shows. It counts if it is in force by then.
+      const [sd, sm, sy] = shown.split('-')
+      const from = `${sy}-${String(MONTHS.indexOf(sm) + 1).padStart(2, '0')}-${sd}`
+      if (shown !== day && !(from <= iso)) throw new Error(`the page answers for ${shown}, not ${day}`)
+      old[k] = { readOn: new Date().toISOString().slice(0, 10), ...(shown === day ? {} : { standing: from }), ...got }
       console.log('read', k)
     } catch (e) {
       console.log('NOT READ', k, String(e.message).split('\n')[0].slice(0, 90))

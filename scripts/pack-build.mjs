@@ -180,7 +180,7 @@ if (trains)
     url: 'https://enquiry.indianrail.gov.in/mntes/',
     checkedOn: readOn,
     official: true,
-    says: `${trains} train entries of this plan. All times agree. For most trains the page shows the very date, for a few only the standing timetable: Box, The truth names them.`,
+    says: `${trains} train entries of this plan. Every time in the plan is the one read there last. For most trains the page shows the very date, for a few only the standing timetable: Box, The truth names them.`,
   })
 console.log(`${trains} trains agree with the railway's own page`)
 for (const [id, t] of Object.entries(mine.latest ?? {})) legs.find((l) => l.id === id).latest = t

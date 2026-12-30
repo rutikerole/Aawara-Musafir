@@ -310,7 +310,8 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
   let pages = 0
   let keptNewer = 0
   const rows = wholeRows(o.rows)
-  const noPlan = !(await samePlan(rows, d))
+  const noPlan =
+    !(await samePlan(rows, d)) || (o.check.damaged.length > 0 && !rows.kv.some((r) => r.k === 'pack') && !(await d.kv.get('pack')))
   // Words, tickets and plan first and in one step. They are small, and nothing he has weighs more.
   const words = async () => {
     // The step can be tried a second time on a full phone, so it counts from the start.

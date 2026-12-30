@@ -88,6 +88,18 @@ export function Ways({
     )
     onTaken?.()
   }
+  // The one that still goes tonight and saves the rest must not hide behind three that go tomorrow, even if it was full.
+  const first3 = list.slice(0, 3)
+  const tonight = list
+    .slice(3)
+    .find(
+      (w) =>
+        w.leaves !== null &&
+        !w.breaks &&
+        w.leaves - after < 8 * 3600_000 &&
+        first3.every((x) => x.leaves === null || x.breaks || x.leaves < after + 30 * 60_000 || (w.leaves as number) < x.leaves - 3600_000),
+    )
+  const rows = tonight ? [...list.slice(0, 2), tonight, ...list.slice(2).filter((w) => w !== tonight)] : list
   if (!list.length)
     return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
   return (
@@ -106,7 +118,7 @@ export function Ways({
           </a>
         </div>
       )}
-      {list.slice(0, more ? 20 : 3).map((w, i) => {
+      {rows.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
         // A bus, train or flight without a known hour. It may be the only way, but nobody can say that the plan holds.
         const blind = w.leaves === null && /^(bus|train|flight)$/.test(w.o.mode)
@@ -149,7 +161,11 @@ export function Ways({
                 : ''}
             </span>
             <span className="dim">{w.o.book.where}</span>
-            {w.o.unsure && !w.held && <span className="warn">I could not check its seats. Look on IRCTC first.</span>}
+            {w.o.unsure && !w.held && (
+              <span className="warn">
+                I could not check its seats. Look on {w.o.mode === 'train' ? 'IRCTC' : 'the airline or bus site'} first.
+              </span>
+            )}
             {w.o.full && !w.held && (
               <span className="warn">
                 Every class was waitlisted when I looked.{' '}
