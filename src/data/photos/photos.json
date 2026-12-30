@@ -1693,21 +1693,21 @@
   {
     "id": "hp-3",
     "state": "HP",
-    "place": "Rohtang Pass",
-    "title": "A flock crosses the snow",
-    "alt": "A shepherd leads a long line of sheep and goats across a wide snowfield below blue mountains.",
+    "place": "Spiti Valley",
+    "title": "The right coat for the job",
+    "alt": "A red fox with a thick grey-tipped tail stands on deep snow below a brown cliff and looks straight at the camera.",
     "w": 2200,
-    "h": 1467,
+    "h": 1238,
     "focal": [
-      0.41,
+      0.61,
       0.5
     ],
-    "author": "Rakshita Ukesh",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Rakshita_Ukesh",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Himalayas_and_The_Mountain_goats.jpg",
-    "taken": "2019-05"
+    "author": "Kandukuru Nagarjun",
+    "authorUrl": "https://www.flickr.com/people/64924693@N00",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Furry_fox_(51874240304).jpg",
+    "taken": "2022-02"
   },
   {
     "id": "hp-4",
