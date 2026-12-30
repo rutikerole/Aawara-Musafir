@@ -76,10 +76,11 @@ function told(pack: TripPack, ops: PlanOp[], from: number, hours: number, ticks 
 for (const [name, pack] of packs)
   describe(`the first screen on ${name}`, () => {
     const base = moments(pack, buildPlan(pack, []))
-    it('tells him of every journey, whichever way out he takes', () => {
+    // In four parts: all of it in one takes too long on a busy machine.
+    it.each([0, 1, 2, 3])('tells him of every journey, whichever way out he takes, part %i', (part) => {
       const bad: string[] = []
-      for (const m of base) {
-        if (!m.leg) continue
+      for (const [i, m] of base.filter((x) => x.leg).entries()) {
+        if (!m.leg || i % 4 !== part) continue
         const after = m.start + 10 * 60_000
         for (const w of waysOn(pack, m.leg, m.date, after, { option: 0, later: 0 }))
           for (const ticks of [false, true])
@@ -88,12 +89,11 @@ for (const [name, pack] of packs)
       }
       expect([...new Set(bad)].join('\n')).toBe('')
     })
-    it('tells whoever ticks every step the same as whoever ticks none, on the plan as it is', () => {
+    it.each([false, true])('tells him of every journey on the plan as it is, ticking every step: %s', (ticks) => {
       const first = istToMs(pack.startDate, '06:00')
       const hours = ((base.at(-1)?.end ?? first) - first) / HOUR
       expect(hours).toBeGreaterThan(24)
-      expect(told(pack, [], first, hours).join('\n')).toBe('')
-      expect(told(pack, [], first, hours, true).join('\n')).toBe('')
+      expect(told(pack, [], first, hours, ticks).join('\n')).toBe('')
     })
     it('keeps him on board after "I am on it", until the train is really in or he says that he has arrived', () => {
       const bad: string[] = []

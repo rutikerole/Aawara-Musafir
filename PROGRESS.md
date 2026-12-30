@@ -198,7 +198,16 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] K12 The closer maps carry their header on a plate.
 - [x] K13 Trip data: one bus from "Checked" to "One source", permit offices on optional holidays, helpline hours, an old bus list named as what it is, a cab to order in time.
 - [x] K14 The five weakest scenes are rebuilt around one event each: a painted man gives him his hand, the river stands up, he pushes the taxi, five women draw one line around him, every chilli heap answers one sneeze.
-- [ ] K15 Five weakest photographs: being replaced where something better exists.
+- [x] K15 Five weak photographs replaced: prayer flags in the snow, green folds of a valley, both decks of a root bridge, a potter, painted riders on rock.
+- [x] K17 A second doubter, two troubles within a day, 73 runs. 24 faults, 5 of them could strand someone. Fixed, with tests:
+  - a late first train no longer moves the second one; after a lost second train he stays where he changes until he has chosen
+  - a train across the city that cannot be reached is not offered
+  - up a mountain only to turn round is not called the best way on
+  - a cut can be chosen for as long as it really works, with the later train where there is one
+  - a cab and the first morning train where only evening trains were offered
+  - the alarm looked at a "get up" days ahead and missed an early breakfast; found and fixed
+  - no check-in and check-out in one minute, no breakfast in the afternoon, no words written for a dropped state
+  - the plan is worked out in half the time, which a slow phone feels
 - [x] K16 A doubter broke every journey in turn, and two things on one day. 18 groups of faults, all fixed, each with a test (`tests/unit/trouble.test.ts`):
   - an unanswered waitlist question no longer goes away and counts as yes; "Done" cannot answer it by accident
   - lateness goes to the ride he sits in, also after "I am on it"

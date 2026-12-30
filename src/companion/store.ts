@@ -5,7 +5,19 @@ import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
 import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, type TicketRow, tick, whyNot } from '../core/db'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
-import { buildPlan, dayAt, type Focus, focusAt, isOver, type Moment, moments, type Plan, type PlanDay, type PlanOp } from '../core/planner'
+import {
+  buildPlan,
+  dayAt,
+  type Focus,
+  focusAt,
+  isOver,
+  type Moment,
+  moments,
+  type Plan,
+  type PlanDay,
+  type PlanOp,
+  settle,
+} from '../core/planner'
 import type { TripPack } from '../core/types'
 import { toast } from '../ui/kit'
 
@@ -136,8 +148,9 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   const bedRow = useLive(async () => ((await db.kv.get('beds'))?.v as Record<string, Bed>) ?? {})
   const beds = useMemo(() => new Map(Object.entries(bedRow ?? {}).map(([d, b]) => [Number(d), b])), [bedRow])
   const held = (row?.v as TripPack | undefined) ?? spare?.pack
-  const pack = held ?? (row === null && boat === null ? null : undefined)
-  useSecondCopy(row ? pack : undefined)
+  const whole = held ?? (row === null && boat === null ? null : undefined)
+  useSecondCopy(row ? whole : undefined)
+  const pack = useMemo(() => (whole && ops ? settle(whole, ops) : whole), [whole, ops])
   const plan = useMemo(() => (pack && ops ? buildPlan(pack, ops) : null), [pack, ops])
   const done = useMemo(() => {
     const mark = `${ticks()}do.`

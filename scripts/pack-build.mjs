@@ -419,6 +419,7 @@ const pack = {
   days,
   legs,
   cuts,
+  without: mine.without ?? [],
   permits: rules?.permits ?? [],
   fog,
   advisories: rules?.advisories ?? [],

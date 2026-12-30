@@ -79,13 +79,14 @@ export function Ways({
     return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
   return (
     <>
-      {m.start <= t.now && list[0]?.breaks && !list[0].mend && !list[0].held && (
+      {m.start <= t.now && list[0] && (list[0].breaks ? !list[0].mend : list[0].turn !== undefined) && !list[0].held && (
         <div className="option">
           <span className="best">Best way on</span>
           <b>Change the plan by a day</b>
           <span>
-            {list.some((w) => !w.breaks) ? 'Every ride with a free seat' : 'Every ride below'} makes you miss the{' '}
-            {istTime(list[0].breaks.start)} too. I can move the plan so that it fits again.
+            {list[0].breaks
+              ? `${list.some((w) => !w.breaks) ? 'Every ride with a free seat' : 'Every ride below'} ${list[0].breaks.cannot?.why === 'dark' ? `gets you there too late to start for ${list[0].breaks.leg?.to} that day` : `makes you miss the ${istTime(list[0].breaks.start)} too`}. I can move the plan so that it fits again.`
+              : `You would get to ${leg.to} only to turn round. I can show you what the plan looks like without it.`}
           </span>
           <a {...link(`/fix?why=late&leg=${leg.id}`)} className="btn main" onClickCapture={onTaken}>
             Show me how
@@ -97,7 +98,8 @@ export function Ways({
         // A bus, train or flight without a known hour. It may be the only way, but nobody can say that the plan holds.
         const blind = w.leaves === null && /^(bus|train|flight)$/.test(w.o.mode)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
-        const best = i === 0 && (!w.breaks || w.mend) && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length && !blind
+        const best =
+          i === 0 && (!w.breaks || w.mend) && w.turn === undefined && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length && !blind
         return (
           <div key={`${w.option}.${w.later}`} className="option">
             {w.held ? (
@@ -137,10 +139,15 @@ export function Ways({
             )}
             {w.breaks?.leg && (
               <span className="warn">
-                Then the {istTime(w.breaks.start)} to {w.breaks.leg.to} is gone too.
+                {w.breaks.cannot?.why === 'dark'
+                  ? `Then it is too late to start for ${w.breaks.leg.to} on the planned day.`
+                  : `Then the ${istTime(w.breaks.start)} to ${w.breaks.leg.to} is gone too.`}
                 {w.mend &&
                   ` Go on with ${plainName(w.mend.o)}, ${istTime(w.mend.leaves ?? 0)} on ${prettyDate(istDate(w.mend.leaves ?? 0))}. I change both, and the rest of the plan holds.`}
               </span>
+            )}
+            {w.turn !== undefined && !w.breaks && (
+              <span className="warn">That leaves you {duration(w.turn)} there before you have to go on.</span>
             )}
             {notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000)).map((x) => (
               <span key={x} className="warn">
@@ -253,7 +260,9 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
   const t = useTrip()
   const set = async (mins: number) => {
     if (!m.leg) return
-    const ops = setDelay(t.ops, m.leg.id, mins, from)
+    // After the change it is the second train that is late.
+    const second = m.change?.leaves && !m.change.gone && t.now >= m.change.leaves
+    const ops = setDelay(t.ops, m.leg.id, mins, second ? 'second' : from)
     if (!(await setOps(ops))) return
     const line = moments(t.pack, buildPlan(t.pack, ops))
     const me = line.find((x) => x.leg?.id === m.leg?.id)
@@ -267,7 +276,7 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
   return (
     <fieldset className="late" aria-label="How late is it?">
       {HOW_LATE.map(([mins, say]) => (
-        <button key={mins} type="button" aria-pressed={(m.delay ?? 0) === mins} onClick={() => set(mins)}>
+        <button key={mins} type="button" aria-pressed={(m.delay ?? m.change?.late ?? 0) === mins} onClick={() => set(mins)}>
           {say}
         </button>
       ))}

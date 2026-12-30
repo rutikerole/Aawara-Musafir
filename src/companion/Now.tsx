@@ -397,14 +397,17 @@ function Stuck({ m }: { m: Moment }) {
           `It was planned for ${dayWord(m.date, istDate(now))}, ${m.leg.from} to ${m.leg.to}. Take another one, or lose a day.`
         ) : (
           <>
-            {arrives > now ? 'You reach' : 'You reached'} {why === 'place' ? at.name : from.to} at <b>{istTime(arrives)}</b>
+            {arrives > now ? 'You reach' : 'You reached'} {why === 'place' || from.primary !== option ? at.name : from.to} at{' '}
+            <b>{istTime(arrives)}</b>
             {istDate(arrives) !== istDate(now) && `, ${dayWord(istDate(arrives), istDate(now))}`}.{' '}
           </>
         )}
         {why === 'dead'
           ? ''
           : why === 'dark'
-            ? `After ${m.leg.latest} that road gets dark before you arrive. Sleep in ${m.leg.from} and go in the morning.`
+            ? m.leg.latest
+              ? `After ${m.leg.latest} that road gets dark before you arrive. Sleep in ${m.leg.from} and go in the morning.`
+              : `The last one leaves at ${m.option.till}. Sleep in ${m.leg.from} and go in the morning.`
             : why === 'place'
               ? `${optionName(m.option)} leaves from ${m.option.from.name}. Choose one that leaves from where you are.`
               : `${optionName(m.option)} to ${m.leg.to} ${gone ? 'left' : 'leaves'} at ${istTime(m.start)}${istDate(arrives) !== istDate(m.start) ? ` on ${prettyDate(istDate(m.start))}` : ''}.${m.option.mode === 'flight' ? ' You must be at the airport two hours before, and the road there takes time.' : ''}`}
@@ -717,7 +720,7 @@ export function Now() {
   const change = moving && current?.change ? current.change : null
   const before = change && t.now < change.at
   const onto = secondPart(t.line, t.now)
-  const between = change && !before && t.now < (change.leaves ?? change.at + 3 * 3600_000)
+  const between = change && !before && (change.gone || t.now < (change.leaves ?? change.at + 3 * 3600_000))
   // No room was planned for this town. Late in the day that is the one thing left to do.
   const room = needsRoom(night, t.now, t.done)
   const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
@@ -773,25 +776,27 @@ export function Now() {
     head = (
       <>
         <p className="when">
-          {onto && t.now >= onto.by - 45 * 60_000
+          {onto && !change?.gone && t.now >= onto.by - 45 * 60_000
             ? `In ${duration(onto.leaves - t.now)}`
             : current
               ? 'Now'
               : main.guess
                 ? 'Time not known yet'
-                : `In ${duration(main.start - t.now)}, at ${istTime(main.start)}`}
+                : `In ${duration(main.start - t.now)}, ${main.loose ? 'about' : 'at'} ${istTime(main.start)}`}
         </p>
         <h1 className="huge">
           {between
-            ? onto && t.now >= onto.by - 45 * 60_000
-              ? `On to ${onto.to} at ${istTime(onto.leaves)}`
-              : onto && late && onto.leaves - t.now > 2 * 3600_000
-                ? `Sleep. Alarm at ${istTime(onto.wake)}.`
-                : onto && istDate(onto.leaves) !== t.today
-                  ? `Take a room ${/airport|station|junction|stand/i.test(change.spot.name) ? 'near' : 'in'} ${change.spot.name}`
-                  : onto && onto.leaves - t.now > 3 * 3600_000
-                    ? `In ${change.spot.name} until ${istTime(onto.leaves)}`
-                    : `Change in ${change.spot.name}`
+            ? change.gone
+              ? `Stay in ${change.spot.name} and choose the next one`
+              : onto && t.now >= onto.by - 45 * 60_000
+                ? `On to ${onto.to} at ${istTime(onto.leaves)}`
+                : onto && late && onto.leaves - t.now > 2 * 3600_000
+                  ? `Sleep. Alarm at ${istTime(onto.wake)}.`
+                  : onto && istDate(onto.leaves) !== t.today
+                    ? `Take a room ${/airport|station|junction|stand/i.test(change.spot.name) ? 'near' : 'in'} ${change.spot.name}`
+                    : onto && onto.leaves - t.now > 3 * 3600_000
+                      ? `In ${change.spot.name} until ${istTime(onto.leaves)}`
+                      : `Change in ${change.spot.name}`
             : moving && current && (aboard || t.now > current.start + 10 * 60_000)
               ? `On the way to ${before ? change.spot.name : goalOf(ends ?? current)}`
               : title}
@@ -808,7 +813,9 @@ export function Now() {
                 <>
                   There in <b>{duration((before ? change.at : (ends ?? current).end) - t.now)}</b>, around{' '}
                   {istTime(before ? change.at : (ends ?? current).end)}
-                  {current.delay ? `, ${duration(current.delay * 60_000)} late` : ''}
+                  {(before ? change.late : current.delay)
+                    ? `, ${duration(((before ? change.late : current.delay) ?? 0) * 60_000)} late`
+                    : ''}
                   {!before && lately(ends ?? current)}
                 </>
               )}
@@ -954,6 +961,10 @@ export function Now() {
           // "Done" for a later step would answer the question without him.
           <button type="button" className="btn main" onClick={() => window.scrollTo({ top: 0 })}>
             Were you let on?
+          </button>
+        ) : between && change.gone ? (
+          <button type="button" className="btn main" onClick={() => document.querySelector('.stuck')?.scrollIntoView({ block: 'start' })}>
+            Choose a way
           </button>
         ) : main?.leg && main.start - t.now > 15 * 60_000 ? (
           // A train that has not left yet cannot be done. One tired tap must never hide it.

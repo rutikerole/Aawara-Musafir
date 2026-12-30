@@ -73,6 +73,8 @@ export interface LegOption extends Claim {
   runs?: string | null
   /** It goes again and again until this hour. Missing one means waiting for the next, not for another way. */
   till?: string
+  /** And it begins at this hour in the morning. */
+  since?: string
   durationMin?: number | null
   km?: number | null
   fare?: { lowInr?: number | null; highInr?: number | null; cls?: string | null; note?: string | null; seenOn?: string | null } | null
@@ -211,6 +213,8 @@ export interface Cut extends Claim {
   decideByDay: number
   /** It can still be chosen on this day until this hour, as long as nothing it rewrites has been travelled. */
   until?: { day: number; at: string }
+  /** After that hour there is a later train for the same cut: this way of travelling this leg, until then. */
+  then?: { until: { day: number; at: string }; leg: string; option: number }
   reconnect: string
   /** The neighbouring days as they look once this cut is made, so the plan never shows a place you no longer reach. */
   swap?: TripDay[]
@@ -300,6 +304,12 @@ export interface Streets {
 }
 
 export interface TripPack {
+  /** Words that were written for a state he then dropped, and what is true without it. */
+  without?: {
+    state: StateCode
+    items: { day: number; at: string; text: string }[]
+    legs: { leg: string; to?: string; warnings?: string[]; note?: string }[]
+  }[]
   format: 'aawara-pack'
   version: number
   builtAt: string

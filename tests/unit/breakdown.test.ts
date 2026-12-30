@@ -92,10 +92,10 @@ describe.each(trips)('after a breakdown, on the %s trip', (_, pack) => {
       })
   })
 
-  it('never asks him to book a seat from a town he cannot reach in time', () => {
+  it.each([0, 1, 2])('never asks him to book a seat from a town he cannot reach in time, part %i', (part) => {
     const bad: string[] = []
-    for (const m of base) {
-      if (!m.leg) continue
+    for (const [i, m] of base.filter((x) => x.leg).entries()) {
+      if (!m.leg || i % 3 !== part) continue
       const at = m.start + 12 * 60_000
       for (const c of choices(pack, [], m, at, { option: 0, later: 0 }).slice(0, 3))
         for (let t = at; t < at + 48 * HOUR; t += 2 * HOUR) {

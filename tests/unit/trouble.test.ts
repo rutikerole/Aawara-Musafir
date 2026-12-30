@@ -15,6 +15,7 @@ import {
   type PlanOp,
   repairs,
   setDelay,
+  settle,
   takeWay,
   waysOn,
   whereAt,
@@ -188,6 +189,102 @@ for (const [name, pack] of packs) {
           expect(whereAt(l, at, new Set([offKey(ride)])).riding, w.o.name).toBeUndefined()
         }
       if (real) expect(seen).toBeGreaterThan(3)
+    })
+
+    it('a late first train does not move the second one: he catches it at its own hour, or he does not', () => {
+      let kept = 0
+      let lost = 0
+      for (const m of rides)
+        for (const [i, o] of [m.leg!.primary, ...m.leg!.planB].entries()) {
+          if (!o.onward?.dep || !o.onward.arr || !o.arr) continue
+          const took: PlanOp[] = i ? [{ kind: 'option', id: 'o', legId: m.leg!.id, option: i }] : []
+          const before = moments(pack, buildPlan(pack, took)).find((x) => x.leg?.id === m.leg!.id)
+          if (!before?.change?.leaves || before.cannot || before.change.gone) continue
+          for (const mins of [60, 180, 360, 720]) {
+            const ops: PlanOp[] = [...took, { kind: 'delay', id: 'd', legId: m.leg!.id, mins, from: 'way' }]
+            const ride = moments(pack, buildPlan(pack, ops)).find((x) => x.leg?.id === m.leg!.id)
+            if (!ride?.change?.leaves) continue
+            const name = `${m.leg!.id} ${o.name} +${mins}`
+            if (ride.change.gone) {
+              lost++
+              expect(ride.change.at, name).toBeGreaterThan(ride.change.leaves - 11 * MIN)
+              // Much later he is still in that town, and nothing at the far end has begun.
+              const now = ride.end + 5 * HOUR
+              const plan = buildPlan(pack, ops)
+              const l = moments(pack, plan, { now, done: none })
+              expect(whereAt(l, now, none).spot?.name, name).toBe(ride.change.spot.name)
+            } else {
+              kept++
+              expect(ride.end, name).toBe(before.end)
+            }
+          }
+        }
+      if (real) expect(Math.min(kept, lost)).toBeGreaterThan(3)
+    })
+
+    it('every way out it offers can be caught, and taking it changes something', () => {
+      const bad: string[] = []
+      for (const m of rides)
+        for (const mins of [120, 240, 480]) {
+          const ops = setDelay([], m.leg!.id, mins, 'way')
+          const l = moments(pack, buildPlan(pack, ops))
+          const stuck = l.find((x) => x.cannot && x.start < m.end + 48 * HOUR)
+          if (!stuck?.cannot || !stuck.leg || stuck.cannot.why === 'unsure') continue
+          const him = { at: stuck.cannot.at, aboard: stuck.cannot.option.number }
+          for (const w of waysOn(pack, stuck.leg, stuck.date, stuck.cannot.arrives + 30 * MIN, undefined, him)) {
+            const again = moments(pack, buildPlan(pack, takeWay(ops, stuck.leg.id, w))).find((x) => x.leg?.id === stuck.leg!.id)
+            if (again?.cannot?.why === 'time') bad.push(`${m.leg!.id} +${mins}: ${w.o.name} at ${w.leaves && when(w.leaves)}`)
+          }
+        }
+      expect(bad).toEqual([])
+    })
+
+    it('hours late, he does not check in and out at once, nor have breakfast in the afternoon', () => {
+      const bad: string[] = []
+      for (const m of rides)
+        for (const mins of [240, 360, 720]) {
+          const l = moments(pack, buildPlan(pack, setDelay([], m.leg!.id, mins, 'way')))
+          l.forEach((x, i) => {
+            if (x.leg) return
+            if (/\bbreakfast\b|\bsleep in\b/i.test(x.item.text) && x.item.at < '12:00' && istTime(x.start) >= '13:00')
+              bad.push(`${m.leg!.id} +${mins}: ${x.item.text}`)
+            if (!/^check in\b/i.test(x.item.text)) return
+            const out = l.slice(i + 1).find((y) => y.leg || y.item.kind === 'sleep' || /\bcheck out\b/i.test(y.item.text))
+            if (out && !out.leg && out.item.kind !== 'sleep' && out.start - x.start < 3 * HOUR)
+              bad.push(`${m.leg!.id} +${mins}: in and out ${when(x.start)}`)
+          })
+        }
+      expect(bad).toEqual([])
+    })
+
+    it('without a state, no word is left that was written for it', () => {
+      for (const c of pack.cuts) {
+        const ops: PlanOp[] = [{ kind: 'cut', id: 'c', cutId: c.id }]
+        const now = settle(pack, ops)
+        const text = new Set(moments(now, buildPlan(now, ops)).map((x) => x.item.text))
+        for (const w of pack.without ?? []) {
+          if (!c.losesStates.includes(w.state)) continue
+          for (const x of w.items) {
+            const old = pack.days.find((d) => d.day === x.day)?.timeline.find((t) => t.at === x.at)?.text
+            expect(old, `${x.day} ${x.at}`).toBeTruthy()
+            expect(text.has(old ?? ''), old).toBe(false)
+          }
+        }
+      }
+    })
+
+    it('on the plan as it is, the alarm rings before the first thing of the morning', () => {
+      let seen = 0
+      for (const d of buildPlan(pack, []).days) {
+        const now = istToMs(d.date, '01:00')
+        if (whereAt(line, now, none).riding || whereAt(line, now, none).start) continue
+        const first = line.find((x) => x.start > istToMs(d.date, '03:00') && x.item.kind !== 'sleep')
+        const up = getUp(line, now, none)
+        if (up === null || !first || istDate(first.start) !== d.date) continue
+        seen++
+        expect(up, `${d.date}: ${first.item.text}`).toBeLessThanOrEqual(first.start)
+      }
+      if (real) expect(seen).toBeGreaterThan(8)
     })
   })
 }

@@ -68,3 +68,5 @@ Read this before every round of work.
 - **Break two things, not one.** Every single accident had its test. Lateness after "I am on it", illness between two trains, and a late plane before a night train did not.
 - **One question, one function.** Three places on one screen each worked out the alarm, and gave three hours. Now they ask the same line of code.
 - **No answer is not a yes.** A question that goes away by itself after a few hours has decided for him.
+- **Ask a second doubter after fixing what the first one found.** One of the new faults came from the fix itself: a rule for tomorrow's alarm looked at the whole trip.
+- **When tests time out, measure first.** The machine was busy with something else, and still the measuring showed that half of all work went into turning the same few dates back and forth.

@@ -140,7 +140,7 @@ export function getUp(line: Moment[], now: number, done: ReadonlySet<string>): n
   } else if (/\b(no|without an?) alarm\b/i.test(words)) up = hard < three + 5 * HOUR ? hard : Number.POSITIVE_INFINITY
   else {
     const first = ahead.find((m) => !m.leg && m.start > three)
-    const call = ahead.find((m) => !m.leg && /^(get|wake) up\b/i.test(m.item.text))
+    const call = ahead.find((m) => !m.leg && m.start < three + 7 * HOUR && /^(get|wake) up\b/i.test(m.item.text))
     up = call
       ? call.start <= hard + 30 * MIN
         ? call.start
@@ -272,8 +272,8 @@ export function glance(t: {
     ride = leg.guess
       ? { big: `${day}${RIDE[o.mode]} to ${goal}`, small: 'I do not know its time. Look it up and type it in.', tone: 'now' }
       : {
-          big: `${day}${istTime(leg.start)} ${RIDE[o.mode]} to ${goal}`,
-          small: `${by === null ? `From ${o.from.name}.` : by <= now ? `Be at ${o.from.name} now.` : `Be at ${o.from.name} by ${istTime(by)}.`}${have}`,
+          big: `${day}${leg.loose ? 'about ' : ''}${istTime(leg.start)} ${RIDE[o.mode]} to ${goal}`,
+          small: `${leg.loose && o.mode !== 'cab' ? 'No timetable: ask when it goes. ' : ''}${by === null ? `From ${o.from.name}.` : by <= now ? `Be at ${o.from.name} now.` : `Be at ${o.from.name} by ${istTime(by)}.`}${have}`,
           tone: by !== null && by - now < HOUR ? 'now' : 'plain',
         }
     ride.big = cap(ride.big)
