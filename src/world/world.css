@@ -845,6 +845,19 @@
     top: 0;
   }
 }
+/* The longest name of all has to fit beside "Let him walk". */
+@media (max-width: 440px) {
+  .world-foot {
+    gap: 8px;
+  }
+  .world-foot .pill {
+    padding: 0 15px;
+  }
+  .world-foot .matchbox {
+    padding: 7px 9px 8px;
+    border-right-width: 11px;
+  }
+}
 /* A small phone: smaller words, so the place itself still has room, and buttons that keep to one line. */
 @media (max-width: 380px) {
   .world-foot {
@@ -856,9 +869,13 @@
     padding: 0 12px;
   }
   .world-foot .matchbox {
-    padding: 7px 8px 8px;
-    border-right-width: 9px;
+    padding: 7px 7px 8px;
+    border-right-width: 8px;
     font-size: 0.92rem;
+  }
+  .world-foot .matchbox span,
+  .world-foot .matchbox::after {
+    font-size: 0.8rem;
   }
 }
 .world-foot button {

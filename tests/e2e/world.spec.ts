@@ -674,6 +674,17 @@ for (const [w, h] of [
 ] as const) {
   test.describe(`the first screen of all on ${w} by ${h}`, () => {
     test.use({ viewport: { width: w, height: h } })
+    test('the longest name of all leaves both buttons whole', async ({ page }) => {
+      await page.goto('/walk/arunachal-pradesh')
+      const red = page.locator('.world-foot .matchbox')
+      await expect(red).toContainText('Arunachal Pradesh', { timeout: 20_000 })
+      await page.evaluate(() => document.fonts.ready)
+      const a = (await page.locator('.world-foot .pill').boundingBox()) as { x: number; width: number }
+      const b = (await red.boundingBox()) as { x: number; width: number }
+      expect(a.x).toBeGreaterThanOrEqual(8)
+      expect(b.x).toBeGreaterThanOrEqual(a.x + a.width + 6)
+      expect(b.x + b.width).toBeLessThanOrEqual(w - 8)
+    })
     test('shows him whole, from turban to boots', async ({ page }) => {
       await page.goto('/')
       await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
