@@ -425,7 +425,7 @@ export const PLACES: Record<StateCode, Place> = {
     wide: 60,
     lift: 8,
     hour: 8,
-    ground: GROUND.plain,
+    ground: GROUND.stone,
     haze: 0.75,
     wind: 0.5,
     weather: 'fog',

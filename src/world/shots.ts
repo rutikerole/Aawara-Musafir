@@ -61,10 +61,9 @@ export interface Shot {
 /** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
 export const photosAt = (c: StateCode): [number, number] => SHOTS[c].photos ?? [0.5, 0.9]
 /** When the name of the place is on the screen. */
-export const wordsAt = (c: StateCode, tall = false): [number, number] => {
-  const [from, to] = SHOTS[c].words ?? [0.03, photosAt(c)[0] - 0.08]
-  // On a tall screen the name lies over the stage. Read once, it leaves before the thing happens that he came for.
-  return tall ? [from, Math.min(to, from + 0.25)] : [from, to]
+export const wordsAt = (c: StateCode): [number, number] => {
+  // Read once, it leaves before the thing happens that he came for.
+  return SHOTS[c].words ?? [0.02, 0.27]
 }
 export const bestOf = (c: StateCode) => SHOTS[c].best ?? 0.445
 /** Screens a second when he walks by himself: about the same stride everywhere, and time to look at a photograph. */
@@ -98,8 +97,8 @@ export const SHOTS: Record<StateCode, Shot> = {
   RJ: { best: 0.27, at: -0.55, far: 1.45, up: 2.2, aim: 6.4, disc: 1.45, move: { far: 0.5, up: 3 } },
   GJ: { best: 0.31, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
   MP: {
+    words: [0.02, 0.12],
     // The name is gone before the wall wakes up.
-    words: [0.02, 0.13],
     best: 0.436,
     disc: 0,
     at: -0.42,
@@ -111,7 +110,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   },
   // The roar and the name in the mist, then the falls, and he goes in under them.
   CG: {
-    words: [0.05, 0.22],
+    words: [0.02, 0.2],
     best: 0.43,
     disc: 0,
     at: -0.62,
@@ -131,6 +130,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     ],
   },
   TG: {
+    words: [0.02, 0.15],
     best: 0.41,
     at: -0.5,
     far: 0.72,
@@ -143,9 +143,9 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.2, 0.42, { aim: 1.6, far: 0.12 }],
   },
   MH: {
+    words: [0.02, 0.08],
     best: 0.33,
     // The name is gone before he starts to climb.
-    words: [0.02, 0.1],
     at: -0.1,
     far: 0.95,
     up: 1.7,
@@ -180,11 +180,11 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.735, 0, 0],
     ],
   },
-  GA: { best: 0.24, at: -0.5, far: 0.95, up: 2.4, aim: 4.8, move: { at: 0.5, turn: -10 } },
+  GA: { words: [0.02, 0.18], best: 0.24, at: -0.5, far: 0.95, up: 2.4, aim: 4.8, move: { at: 0.5, turn: -10 } },
   KA: {
+    words: [0.02, 0.24],
     best: 0.33,
     // Gone before he has climbed up to it.
-    words: [0.03, 0.34],
     at: -0.55,
     far: 1.25,
     up: 2.4,
@@ -202,8 +202,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     ],
   },
   KL: {
+    words: [0.02, 0.14],
     // The name is gone before the long boat is beside him.
-    words: [0.02, 0.17],
     best: 0.4,
     disc: 0,
     at: -0.3,
@@ -232,8 +232,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.2, 0.36, { at: 0.24, far: 0.12 }],
   },
   TN: {
+    words: [0.02, 0.13],
     // The name is gone before the camera goes up to where the gods sit.
-    words: [0.03, 0.19],
     best: 0.43,
     at: -0.55,
     far: 1.2,
@@ -245,6 +245,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.17, 0.33, { up: 17, far: 0.35, aim: -22, at: 0.52 }],
   },
   AP: {
+    words: [0.02, 0.18],
     best: 0.375,
     disc: 0,
     at: -0.5,
@@ -256,8 +257,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { up: -9, aim: 4, far: -0.35 },
   },
   OD: {
+    words: [0.02, 0.1],
     // The name is gone before the horses wake.
-    words: [0.03, 0.2],
     best: 0.47,
     // The sun is a thing here, not a mark on the sky.
     disc: 0,
@@ -269,6 +270,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { turn: -12, far: 0.3 },
   },
   WB: {
+    words: [0.02, 0.15],
     best: 0.33,
     at: -0.66,
     far: 1.22,
@@ -284,8 +286,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     pushes: [0.19, 0.43],
   },
   JH: {
+    words: [0.02, 0.15],
     // The name is gone before she puts out her trunk.
-    words: [0.03, 0.2],
     best: 0.38,
     disc: 0,
     at: -0.6,
@@ -299,6 +301,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.16, 0.3, { far: 0.3, at: -0.12 }],
   },
   BR: {
+    words: [0.02, 0.17],
     best: 0.36,
     disc: 0,
     at: 0.1,
@@ -320,8 +323,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     ],
   },
   UP: {
+    words: [0.02, 0.17],
     // The name is gone before he puts the lamp on the water.
-    words: [0.03, 0.22],
     best: 0.41,
     disc: 0,
     at: -0.55,
@@ -334,8 +337,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.31, 0.45, { far: 0.5, up: 1.6, aim: 1.2 }],
   },
   HR: {
+    words: [0.02, 0.14],
     // The name is gone before anybody is thrown.
-    words: [0.03, 0.21],
     best: 0.42,
     at: -0.68,
     far: 1.08,
@@ -367,10 +370,10 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.547, 0, 0],
     ],
   },
-  PB: { best: 0.3, disc: 0, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
+  PB: { words: [0.02, 0.2], best: 0.3, disc: 0, at: -0.6, far: 0.8, up: 1, aim: 5, move: { turn: -16, far: 0.4 } },
   HP: {
+    words: [0.02, 0.16],
     // The name is gone before the hill opens.
-    words: [0.03, 0.18],
     best: 0.3,
     disc: 0,
     at: -0.7,
@@ -383,8 +386,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.3, 0.44, { up: -1.3, aim: 0.8 }],
   },
   UK: {
+    words: [0.02, 0.16],
     // The name is gone before the river stands up.
-    words: [0.03, 0.2],
     best: 0.375,
     disc: 0,
     at: -0.62,
@@ -396,8 +399,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { aim: 1.6, up: -0.6 },
   },
   SK: {
+    words: [0.02, 0.16],
     best: 0.44,
-    words: [0.03, 0.21],
     at: -0.5,
     far: 1.4,
     up: 1.8,
@@ -408,8 +411,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.2, 0.42, { aim: 16, far: 0.45 }],
   },
   ML: {
+    words: [0.02, 0.14],
     // The name is gone before he sets foot on what is not there yet.
-    words: [0.03, 0.18],
     best: 0.34,
     disc: 0,
     at: -0.45,
@@ -438,7 +441,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   },
   // He stops for the beast. It has the right of way, and he has tea.
   AS: {
-    words: [0.03, 0.2],
+    words: [0.02, 0.16],
     best: 0.36,
     at: -0.72,
     far: 1.36,
@@ -450,8 +453,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { up: -5, aim: 3.2 },
   },
   AR: {
+    words: [0.02, 0.17],
     // The name is gone before the sun comes to where it stood.
-    words: [0.03, 0.21],
     best: 0.445,
     disc: 0,
     at: -0.58,
@@ -463,8 +466,8 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.2, 0.3, { at: 0.34, aim: 1 }],
   },
   NL: {
+    words: [0.02, 0.15],
     // The name is gone before he strikes.
-    words: [0.03, 0.18],
     best: 0.406,
     disc: 0,
     at: -0.52,
@@ -475,10 +478,10 @@ export const SHOTS: Record<StateCode, Shot> = {
     drums: [0.2, 0.48],
     thumb: [0.24, 0.4, { far: 0.3, up: 0.3, aim: 0.8 }],
   },
-  MN: { disc: 0, at: -0.45, far: 1.14, up: 9, aim: 0.2, move: { up: 5, far: 0.25 } },
+  MN: { words: [0.02, 0.22], disc: 0, at: -0.45, far: 1.14, up: 9, aim: 0.2, move: { up: 5, far: 0.25 } },
   TR: {
+    words: [0.02, 0.12],
     // The words are gone before the hill looks at him.
-    words: [0.03, 0.25],
     best: 0.44,
     at: -0.5,
     far: 0.68,
@@ -486,22 +489,32 @@ export const SHOTS: Record<StateCode, Shot> = {
     aim: 2.4,
     disc: 0,
     floor: 0.7,
-    stay: [0.3, 0.46, 0.5],
+    // Past one that sleeps while the name is read, and then on to a wall that is somebody, seen whole from further back.
+    road: [
+      [0.08, 0.32],
+      [0.15, 0.36],
+      [0.27, 0.5],
+    ],
+    stay: [0.28, 0.46, 0.5],
     does: 'look',
-    // He walks along a stone wall. Only from further back is it somebody.
-    thumb: [0.2, 0.42, { far: 1.05, up: 1.6, aim: 4.2 }],
+    thumb: [0.13, 0.27, { far: 1.05, up: 1.6, aim: 4.2 }],
   },
   MZ: {
-    best: 0.355,
+    words: [0.02, 0.14],
+    // The name is gone before he pays.
+    best: 0.5,
     at: -0.56,
     far: 0.66,
     up: 1.7,
     aim: 2.5,
     disc: 0,
     floor: 0.74,
-    stay: [0.17, 0.46, 0.5],
+    stay: [0.15, 0.56, 0.5],
     does: 'pay',
-    thumb: [0.27, 0.36, { aim: 0.5 }],
+    // The last place of all has more time before its photographs.
+    photos: [0.6, 0.93],
+    // Close to him while he chooses, and far back for what one coin does.
+    thumb: [0.26, 0.36, { aim: 4.4, far: 0.86, up: 0.5 }],
   },
 }
 /**
