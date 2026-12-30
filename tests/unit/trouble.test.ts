@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { bookings } from '../../src/core/bookings'
 import { istDate, istTime, istToMs } from '../../src/core/clock'
 import { getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
 import {
@@ -41,12 +42,13 @@ for (const [name, pack] of packs) {
     const l = moments(pack, plan)
     return glance({
       pack,
+      ops,
       line: l,
       now,
       done,
       focus: focusAt(l, now, done),
       night: nightAt(pack, plan, l, now, done),
-      bookings: [],
+      bookings: bookings(pack, plan, [], now),
       beds: new Map(),
       dues: [],
     })
@@ -271,6 +273,75 @@ for (const [name, pack] of packs) {
           }
         }
       }
+    })
+
+    it('a flight taken a day later: the way to the airport comes along, and the alarm rings before it', () => {
+      let seen = 0
+      for (const m of rides.filter((x) => x.option?.mode === 'flight')) {
+        const ops: PlanOp[] = [{ kind: 'option', id: 'o', legId: m.leg!.id, option: 0, later: 1 }]
+        const l = moments(pack, buildPlan(pack, ops))
+        const f = l.find((x) => x.leg?.id === m.leg?.id)
+        const by = f && byWhen(l, f)
+        if (!f || f.cannot || !by || Number(istTime(by).slice(0, 2)) > 11) continue
+        const way = l.filter((x) => !x.leg && x.item.kind === 'move' && x.start > by - 5 * HOUR && x.start < by)
+        if (!way.length) continue
+        seen++
+        const up = getUp(l, istToMs(istDate(by), '01:00'), none)
+        expect(up, m.leg?.id).not.toBeNull()
+        expect(up, m.leg?.id).toBeLessThanOrEqual(way[0]!.start)
+      }
+      if (real) expect(seen).toBeGreaterThan(0)
+    })
+
+    it('never says "book it now" for a ride that no way out reaches', () => {
+      let seen = 0
+      for (const m of rides) {
+        const ops: PlanOp[] = [{ kind: 'delay', id: 'd', legId: m.leg!.id, mins: 240, from: 'way' }]
+        const l = moments(pack, buildPlan(pack, ops))
+        const stuck = l.find((x) => x.cannot && x.cannot.why === 'time')
+        if (!stuck?.leg || !stuck.cannot) continue
+        const now = Math.max(stuck.cannot.arrives, stuck.start) + HOUR
+        const ticket = row(ops, now).ticket
+        if (!ticket || ticket.leg.id === stuck.leg.id) continue
+        const ways = waysOn(pack, stuck.leg, stuck.date, now, undefined, { at: stuck.cannot.at })
+        if (!ways.length) continue
+        seen++
+        const ok = ways.some((w) => {
+          const x = moments(pack, buildPlan(pack, takeWay(ops, stuck.leg!.id, w))).find((y) => y.leg?.id === ticket.leg.id)
+          return x && (!x.cannot || x.cannot.why === 'unsure')
+        })
+        expect(ok, `${m.leg?.id} late, ${stuck.leg.id} gone, book ${ticket.leg.id}`).toBe(true)
+      }
+      if (real) expect(seen).toBeGreaterThan(2)
+    })
+
+    it('down in the evening, on in the morning from another station: he crosses the town before he sleeps', () => {
+      for (const m of rides)
+        for (const w of waysOn(pack, m.leg!, m.date, m.start + 20 * MIN)) {
+          const l = moments(pack, buildPlan(pack, takeWay([], m.leg!.id, w)))
+          for (const x of l.filter((y) => y.key.endsWith('.to') && / Sleep there\.$/.test(y.item.text))) {
+            const ride = l.find((y) => `${y.key}.to` === x.key)!
+            expect(istDate(x.start) < istDate(ride.start), x.key).toBe(true)
+            const up = getUp(l, istToMs(istDate(ride.start), '01:00'), none)
+            if (up !== null) expect(up, x.key).toBeGreaterThan(x.end)
+          }
+        }
+    })
+
+    it('once the alarm on board has rung, he reads when the train comes in, not that he sleeps', () => {
+      let seen = 0
+      for (const x of line.filter((y) => y.item.kind === 'sleep' && /alarms? at \d\d:\d\d/i.test(y.item.text))) {
+        const t = x.item.text.match(/alarms? at (\d\d:\d\d)/i)![1]!
+        const ring = istToMs(istDate(x.start + 12 * HOUR), t)
+        const ride = rides.find((r) => r.start <= x.start && inBy(r) > ring + 10 * MIN)
+        if (!ride || ring < x.start) continue
+        const now = ring + 5 * MIN
+        const c = focusAt(line, now, none).current
+        if (!c) continue
+        seen++
+        expect(c.item.kind === 'sleep' && !c.leg, x.item.text).toBe(false)
+      }
+      if (real) expect(seen).toBeGreaterThan(2)
     })
 
     it('on the plan as it is, the alarm rings before the first thing of the morning', () => {

@@ -708,8 +708,13 @@ export function MapView() {
   const pane = () => ({ ...free(), w: cv.current?.clientWidth ?? 390, h: cv.current?.clientHeight ?? 700 })
   const frame = (list: Dot[], part?: number, most?: number, least?: number): View => frameOf(pane(), list, part, most, least)
   /** The whole of one day in one look: where he is, what is in it, where he sleeps. */
-  const whole = (s: Stop): View =>
-    frame([s, ...(from && s.here ? [dot(from)] : []), ...spots.filter((p) => p.date === s.date)], 0.62, 260, 2.4)
+  const whole = (s: Stop): View => {
+    const day = [s, ...(from && s.here ? [dot(from)] : []), ...spots.filter((p) => p.date === s.date)]
+    const v = frame(day, 0.62, 260, 2.4)
+    // So far out that he sees whole states: then the next town belongs in it too.
+    const next = stops[stops.indexOf(s) + 1]
+    return v.k < 40 && next ? frame([...day, next], 0.62, 260, 1.8) : v
+  }
   const down2 = () => {
     const v = streetView(pane(), scene.goals, from, !ground.town)
     if (v) fitMe(v, 2)

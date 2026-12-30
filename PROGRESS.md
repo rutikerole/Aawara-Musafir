@@ -199,6 +199,15 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] K13 Trip data: one bus from "Checked" to "One source", permit offices on optional holidays, helpline hours, an old bus list named as what it is, a cab to order in time.
 - [x] K14 The five weakest scenes are rebuilt around one event each: a painted man gives him his hand, the river stands up, he pushes the taxi, five women draw one line around him, every chilli heap answers one sneeze.
 - [x] K15 Five weak photographs replaced: prayer flags in the snow, green folds of a valley, both decks of a root bridge, a potter, painted riders on rock.
+- [x] K18 Round 9, the tired traveller. Fixed, with tests:
+  - a flight taken a day later had no way to the airport, so the alarm rang too late for it (serious)
+  - "book it now" for a ride that no way out of the trouble reaches (serious)
+  - late in the evening he crosses the town to the morning's station and sleeps there, not at dawn
+  - in a night train the first screen says where he gets down, and when
+  - a way out that leaves soon is the headline, not the bag
+  - after landing on a changed day: the way to the bed, not "rest day"
+  - an alarm that has rung is not announced any more
+  - "Today" on the map also shows the next town when it is far
 - [x] K17 A second doubter, two troubles within a day, 73 runs. 24 faults, 5 of them could strand someone. Fixed, with tests:
   - a late first train no longer moves the second one; after a lost second train he stays where he changes until he has chosen
   - a train across the city that cannot be reached is not offered

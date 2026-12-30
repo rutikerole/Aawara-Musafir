@@ -3,16 +3,20 @@ import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate }
 import { inr } from './money'
 import {
   apart,
+  buildPlan,
   byWhen,
   type Focus,
   focusAt,
   landing,
   lostTrack,
   type Moment,
+  moments,
   type Night,
   nightDate,
+  type PlanOp,
   secondPart,
   sleepsIn,
+  takeWay,
   throughTo,
   type Way,
   waysOn,
@@ -127,7 +131,10 @@ export function getUp(line: Moment[], now: number, done: ReadonlySet<string>): n
   const ahead = real.filter((m) => m.start > from && !done.has(m.key) && m.item.kind !== 'sleep')
   const leg = ahead.find((m) => m.leg && !m.guess)
   // Be there, and before that the way there, and before that forty-five minutes to wash and pack.
-  const by = leg && (line.find((m) => m.key === `${leg.key}.to`)?.start ?? byWhen(line, leg) ?? leg.start)
+  const there = leg && (byWhen(line, leg) ?? leg.start)
+  // The way there counts only if it is made in the morning. Across the town the evening before is another matter.
+  const way = leg && there && line.find((m) => m.key === `${leg.key}.to` && m.end > there - 3 * HOUR)
+  const by = way ? way.start : there
   const hard = by ? by - 45 * MIN : Number.POSITIVE_INFINITY
   const own = words.match(/alarms? (?:at|for) (\d\d:\d\d)/i)?.[1]
   let up: number
@@ -204,8 +211,35 @@ export const needsRoom = (night: Night | null, now: number, done: ReadonlySet<st
   return night?.kind === 'bed' && !night.day && !night.unsure && (hour >= 15 || hour < 3) && !done.has(roomKey(now)) ? night.spot.name : ''
 }
 
+const eta = (w: Way, else_: number) => w.arrives ?? (w.leaves ?? w.about ?? else_) + 3 * HOUR
+/** Rides of the next days that no way out of this trouble reaches any more. Worked out once for each question. */
+let asked: { ops: PlanOp[]; key: string; out: string[] } | undefined
+function beyond(pack: TripPack, ops: PlanOp[], stuck: Moment, ways: Way[]): string[] {
+  const key = `${stuck.key} ${stuck.start} ${ways.map((w) => `${w.option}.${w.later}.${w.about ?? ''}`).join()}`
+  if (asked?.ops === ops && asked.key === key) return asked.out
+  const id = stuck.leg?.id ?? ''
+  const lines = ways.map((w) => moments(pack, buildPlan(pack, takeWay(ops, id, w))))
+  /** Gone for good, or behind another journey that is gone and that no way makes good in time. */
+  const missed = (l: Moment[], m: Moment): boolean => {
+    const x = l.find((y) => y.leg?.id === m.leg?.id)
+    if (!x || (x.cannot && x.cannot.why !== 'unsure')) return Boolean(x)
+    const b = l.find((y) => y.leg && y.n < x.n && y.n > stuck.n && y.cannot && y.cannot.why !== 'unsure')
+    if (!b?.leg || !b.cannot) return false
+    const from = Math.max(b.cannot.arrives, stuck.cannot?.arrives ?? 0)
+    return !waysOn(pack, b.leg, b.date, from, undefined, { at: b.cannot.at }).some(
+      (w) => w.leaves && eta(w, from) <= (byWhen(l, x) ?? x.start),
+    )
+  }
+  const near = (lines[0] ?? []).filter((m) => m.leg && m.n > stuck.n && m.start < stuck.start + 72 * HOUR)
+  const out = near.flatMap((m) => (lines.every((l) => missed(l, m)) ? [m.leg?.id ?? ''] : []))
+  asked = { ops, key, out }
+  return out
+}
+
 export function glance(t: {
   pack: TripPack
+  /** What he has changed so far. With it, the line about booking knows which rides are still within reach. */
+  ops?: PlanOp[]
   line: Moment[]
   now: number
   done: ReadonlySet<string>
@@ -346,8 +380,8 @@ export function glance(t: {
   if (stuck?.leg && stuck.cannot) {
     const from = Math.max(now, stuck.cannot.arrives)
     const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, { at: stuck.cannot.at, aboard: stuck.cannot.option.number })
+    if (t.ops && there.length) for (const id of beyond(t.pack, t.ops, stuck, there)) skip.add(id)
     // Nothing goes: two days is as far as I can look.
-    const eta = (w: Way, else_: number) => w.arrives ?? (w.leaves ?? w.about ?? else_) + 3 * HOUR
     let ready = Math.min(...there.map((w) => eta(w, from)), from + 48 * HOUR)
     // Then town by town: what he misses there he has to make up for before the next one counts.
     for (const m of line) {

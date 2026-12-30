@@ -294,6 +294,8 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
   const add: Moment[] = []
   const line = [...out].sort((a, b) => a.n - b.n)
   const other = (m: Moment) => (plan.options[m.leg?.id ?? ''] ?? 0) > 0
+  /** Another day counts as well: the steps to the airport stayed behind on the old one. */
+  const shifted = (m: Moment) => other(m) || (plan.later[m.leg?.id ?? ''] ?? 0) > 0
   const put = (m: Moment, side: 'to' | 'out', start: number, end: number, spot: Spot, text: string) =>
     add.push({
       key: `${m.key}.${side}`,
@@ -331,7 +333,7 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
   for (const [i, m] of line.entries()) {
     const o = m.option
     const late = (m.delay ?? 0) >= 60
-    if (!m.leg || !o || m.cannot || m.guess || !(other(m) || late)) continue
+    if (!m.leg || !o || m.cannot || m.guess || !(shifted(m) || late)) continue
     const last = line.slice(0, i).findLast((x) => x.leg && x.option)
     const came = last?.leg && last.option ? landing(last.leg, last.option) : undefined
     const by = beThereBy(m) ?? m.start
@@ -342,12 +344,15 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
     const same = !other(m) || (!(came && last && other(last)) && hop(m.leg.primary.from, o.from) === null)
     const km = same || o.mode === 'cab' ? null : hop(stood, o.from)
     if (km !== null && !apart(came, stood)) {
-      const start = Math.min(by - 10 * MIN, Math.max(last?.end ?? 0, by - hopTime(km)))
+      // Down late in the evening, on early next morning from another station: he crosses the town now and sleeps there, not at dawn.
+      const eve =
+        stood !== slept && last && istDate(last.end) < istDate(by) && by - last.end > 6 * HOUR && Number(istTime(by).slice(0, 2)) < 12
+      const start = eve ? last.end : Math.min(by - 10 * MIN, Math.max(last?.end ?? 0, by - hopTime(km)))
       const name = o.mode === 'train' && !/station|junction|cantt|central/i.test(o.from.name) ? `${o.from.name} station` : o.from.name
-      put(m, 'to', start, by, o.from, going(name, km, stood.name))
+      put(m, 'to', start, eve ? start + hopTime(km) : by, o.from, going(name, km, stood.name) + (eve ? ' Sleep there.' : ''))
     }
     // Another day, the same airport: the page has no way there for this morning, so it starts at the bed.
-    else if (o.mode !== 'cab' && other(m) && slept0(by)) {
+    else if (o.mode !== 'cab' && shifted(m) && slept0(by)) {
       const from = nearBed(o.from, addDays(istDate(by), -1))
       const far = from && hop(from, o.from)
       if (
@@ -365,9 +370,9 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
     const x = rest.find((y) => y.leg || (y.item.lat != null && !y.item.anywhere && !y.item.ride && !/permit/i.test(y.item.text)))
     if (!x || x.cannot || (x.leg && other(x)) || (!x.leg && x.item.kind === 'move')) continue
     // The same train, only late: the page still knows the way, unless that step is gone. He needs his bed, not the sights.
-    if (!other(m) && rest.some((y) => !y.leg && y.item.kind === 'move' && y.start < m.end + 3 * HOUR)) continue
+    if (!shifted(m) && rest.some((y) => !y.leg && y.item.kind === 'move' && y.start < m.end + 3 * HOUR)) continue
     const ride = rest.find((y) => y.leg)
-    const bed = ride && nightDate(ride.start) === night ? undefined : bedOn(night)
+    const bed = ride && nightDate(ride.start) === night ? undefined : (bedOn(night) ?? (shifted(m) ? nearBed(to, night) : undefined))
     const here = nightDate(x.start) === night
     const next: Spot | undefined = x.leg ? x.option?.from : { name: x.item.place ?? '', lat: x.item.lat, lng: x.item.lng }
     const goal = bed ?? (other(m) && here && next?.name ? next : undefined)
@@ -954,8 +959,14 @@ export function focusAt(list: Moment[], at: number, done: ReadonlySet<string>): 
   // Past its hour on paper, but these weeks it comes in later: what was planned for the other end has not begun yet.
   const behind = real.findLast((m) => m.option?.lately !== undefined && m.end <= at && inBy(m) > at && aboard(m))
   // The latest thing that has started and is not over. An unticked step does not block the ones after it.
-  const current =
-    behind ?? real.filter((m) => aboard(m) || (!done.has(m.key) && !done.has(offKey(m)) && m.start <= at && m.end > at)).at(-1)
+  let current = behind ?? real.filter((m) => aboard(m) || (!done.has(m.key) && !done.has(offKey(m)) && m.start <= at && m.end > at)).at(-1)
+  // "Sleep. Alarm at 04:45" is over once it has rung. Then he is a man in a train who wants to know when it comes in.
+  const rang = current && !current.leg && current.item.kind === 'sleep' && current.item.text.match(/alarms?\b[^.]*?(\d\d:\d\d)/i)?.[1]
+  const awake = rang ? real.filter(aboard).at(-1) : undefined
+  if (current && rang && awake) {
+    const t = istToMs(istDate(at), rang)
+    if (t <= at && at < t + 8 * HOUR && current.start < t) current = awake
+  }
   // He has said that he got off. "Get down there in 40 minutes" would not believe him, and what to do on the platform is for now.
   const off = real.filter((m) => m.leg && done.has(offKey(m))).at(-1)
   const then = off && real.find((m) => m.leg && m.n > off.n)

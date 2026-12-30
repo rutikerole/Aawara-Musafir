@@ -21,6 +21,7 @@ import {
   apart,
   byWhen,
   caughtUp,
+  inBy,
   isBerth,
   landing,
   lostTrack,
@@ -36,6 +37,7 @@ import {
   setTimes,
   stateAt,
   throughTo,
+  waysOn,
   whereAt,
 } from '../core/planner'
 import { saveTicket } from '../core/tickets'
@@ -729,6 +731,14 @@ export function Now() {
   const [title, more] = split(headline(main, getUp(t.line, t.now, t.done), g.wake))
   const ring = ringsAt(t.line, t.now, t.done)
   const alarm = ring !== null && !lost && !asked && !`${title} ${more} ${g.sleep.small}`.includes(istTime(ring)) ? istTime(ring) : ''
+  // He is there, the next ride is gone, and another one leaves soon. Then the bag can wait.
+  const left0 = stuck?.leg && stuck.cannot && stuck.cannot.arrives <= t.now && !moving ? stuck : undefined
+  const soonest = left0?.leg
+    ? Math.min(
+        ...waysOn(t.pack, left0.leg, left0.date, t.now + 10 * 60_000, undefined, { at: left0.cannot?.at }).flatMap((w) => w.leaves ?? []),
+      )
+    : Number.POSITIVE_INFINITY
+  const hurry = soonest - t.now < 3 * 3600_000 ? soonest - t.now : undefined
   let head: ReactNode
   if (asked) head = <Waitlisted m={asked} />
   else if (wait && main) head = <Waitlisted m={main} />
@@ -747,11 +757,12 @@ export function Now() {
         <p className="lead">None was planned here. Ask to see it first, then eat, wash and charge everything.</p>
       </>
     )
-  else if (!main && !rest && !free && stuck?.leg)
+  else if (stuck?.leg && ((!main && !rest && !free) || hurry))
     head = (
       <>
         <p className="when">Stop here for a moment</p>
         <h1 className="huge">How do you get to {stuck.leg.to}?</h1>
+        {hurry !== undefined && <p className="lead">One of the ways below leaves in {duration(hurry)}.</p>}
       </>
     )
   else if (next && (free || (rest && late)))
@@ -822,7 +833,19 @@ export function Now() {
             </p>
           </div>
         ) : (
-          !between && (more || main.item.place) && <p className="lead">{more || main.item.place}</p>
+          !between && (
+            <>
+              {(more || (main.item.place && !riding)) && <p className="lead">{more || main.item.place}</p>}
+              {riding && !riding.guess && main.item.kind === 'sleep' && (
+                <p className="lead">
+                  {riding.change && t.now < riding.change.at
+                    ? `You get down in ${riding.change.spot.name} at about `
+                    : `You get down in ${goalOf(throughTo(riding))} at about `}
+                  <b>{istTime(riding.change && t.now < riding.change.at ? riding.change.at : inBy(throughTo(riding)))}</b>.
+                </p>
+              )}
+            </>
+          )
         )}
       </>
     )
@@ -961,6 +984,10 @@ export function Now() {
           // "Done" for a later step would answer the question without him.
           <button type="button" className="btn main" onClick={() => window.scrollTo({ top: 0 })}>
             Were you let on?
+          </button>
+        ) : hurry !== undefined && !lost ? (
+          <button type="button" className="btn main" onClick={() => document.getElementById('ride')?.scrollIntoView({ block: 'start' })}>
+            Choose a way
           </button>
         ) : between && change.gone ? (
           <button type="button" className="btn main" onClick={() => document.querySelector('.stuck')?.scrollIntoView({ block: 'start' })}>
