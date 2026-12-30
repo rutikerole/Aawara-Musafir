@@ -178,8 +178,9 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] J7 The advice for the railway's own page names its trap: press Get Schedule again after changing the date.
 - [x] J8 World: a rope down from the fort instead of a slide through its wall; the last page's headline; captions with an edge; a smaller walker before photographs on phones and flat screens; the next print is fetched ahead on a slow line.
 - [x] J9 Map: the town by its name, no name under the buttons.
-- [ ] J10 World: Haryana, Himachal, Assam and Chhattisgarh are being rebuilt.
-- [ ] J11 Photographs: the five weakest are being replaced where something better exists.
+- [x] J10 World: Haryana, Himachal, Assam and Chhattisgarh each have an event of their own now.
+- [x] J11 Photographs: the five weakest replaced.
+- [x] J12 The map marks the bed he lies in at four in the morning.
 
 **Only the traveller**
 

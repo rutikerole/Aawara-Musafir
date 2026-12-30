@@ -183,7 +183,7 @@ for (let n = from; n <= to; n++) {
     await page.clock.setSystemTime(at(date, time))
     const seen = await go('/go')
     fault(seen.bad, `${time} /go`)
-    const rows = seen.text.match(/\nNext\n([^\n]+)\n[^\n]*\n*Sleep\n([^\n]+)\n[^\n]*\n*Book\n([^\n]+)/)
+    const rows = seen.text.match(/\nNext\n([^\n]+)\n[^\n]*\n*Sleep\n(?:tonight\n)?([^\n]+)\n[^\n]*\n*Book\n([^\n]+)/)
     out.steps.push({ time, plan: t.text, says: seen.h, next: rows?.[1], sleep: rows?.[2], book: rows?.[3] })
     // The headline is the step itself, or what follows from it on the way. "Rest day" on a day of travel means this is no longer the plan.
     if (d && !sameThing(t.text, seen.h))
