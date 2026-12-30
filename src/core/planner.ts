@@ -141,6 +141,8 @@ export const legsOn = (pack: TripPack, src: TripDay, plan?: Plan): Leg[] => {
 export const sits = (plan: Plan, d: { date: string; src: TripDay }, leg: Leg): string =>
   addDays(d.date, daysBetween(d.src.date, leg.date) + (plan.later[leg.id] ?? 0))
 /** The day an option really leaves, given the day this leg sits on. */
+/** Trains without a single unreserved coach. Whoever has no berth stays on the platform. */
+export const reservedOnly = (o: LegOption) => /rajdhani|vande bharat|shatabdi|tejas|duronto|humsafar|\bgarib rath/i.test(o.name)
 export const leaves = (o: LegOption, date: string) => addDays(date, o.depDayOffset ?? 0)
 export const departure = (o: LegOption, date: string): number | null => (o.dep ? istToMs(leaves(o, date), o.dep) : null)
 export const arrival = (o: LegOption, date: string): number | null => {
@@ -161,9 +163,23 @@ const FAR_KM = 40
 export function apart(a: Spot | undefined, b: { lat?: number | null; lng?: number | null } | undefined): boolean {
   return (kmTo(a, b) ?? 0) > FAR_KM
 }
+/** Planned as staying in a train he sits in already. A day later he boards it here, and that is another ticket. */
+const onBoard = (o: LegOption) => /^On your .* ticket/i.test(o.book.where)
+const boards = (o: LegOption, later: number): LegOption =>
+  later > 0 && onBoard(o)
+    ? {
+        ...o,
+        book: {
+          ...o.book,
+          where: 'Station counter, or IRCTC',
+          rule: 'general',
+          note: 'Buy a new ticket from here. The one you had was for the day before.',
+        },
+      }
+    : o
 export const optionOf = (leg: Leg, plan: Plan): LegOption => {
   const i = plan.options[leg.id] ?? 0
-  const o = i === 0 ? leg.primary : (leg.planB[i - 1] ?? leg.primary)
+  const o = boards(i === 0 ? leg.primary : (leg.planB[i - 1] ?? leg.primary), plan.later[leg.id] ?? 0)
   const two = plan.seconds[leg.id]
   if (two && o.onward)
     return {
@@ -180,6 +196,8 @@ export const optionOf = (leg: Leg, plan: Plan): LegOption => {
     }
   const mine = plan.times[leg.id]
   if (!mine) return o
+  // A cab to the station, whenever he calls it: the train from there still has its own hours.
+  if (mine.loose && o.onward?.dep) return { ...o, dep: mine.dep, arr: null }
   return {
     ...o,
     dep: mine.dep,
@@ -233,6 +251,8 @@ export interface Moment {
   option?: LegOption
   /** How late it is known to be, in minutes. */
   delay?: number
+  /** When it comes in on paper, if `end` is the later hour of these weeks. On a good day it is in by then, so the alarm obeys this one. */
+  paper?: number
   /** The same train goes on after this stop, and he with it: one ride, one night, one alarm. */
   on?: Moment
   /** Nobody publishes its time. `start` and `end` are only there to keep the order, and must never be shown. */
@@ -338,7 +358,14 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
     const came = last?.leg && last.option ? landing(last.leg, last.option) : undefined
     const by = beThereBy(m) ?? m.start
     // In the morning he comes from his bed. Later he stands where the journey he missed would have left.
-    const slept = Number(istTime(by).slice(0, 2)) < 12 && (!last || last.end < by - 8 * HOUR) ? bedOn(addDays(istDate(by), -1)) : undefined
+    const next0 = (plan.later[m.leg.id] ?? 0) > 0 && last && istDate(last.end) < istDate(by)
+    const slept =
+      Number(istTime(by).slice(0, 2)) < 12 && (!last || last.end < by - 8 * HOUR)
+        ? bedOn(addDays(istDate(by), -1))
+        : // A day later and only in the evening: he starts from the bed he had, not from the place he missed it at.
+          next0
+          ? nearBed(m.leg.primary.from, addDays(istDate(by), -1))
+          : undefined
     const stood = slept && !apart(slept, m.leg.primary.from) ? slept : came && last && other(last) ? came : m.leg.primary.from
     // From the same stand as always, the page already says when to leave for it.
     const same = !other(m) || (!(came && last && other(last)) && hop(m.leg.primary.from, o.from) === null)
@@ -346,8 +373,16 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
     if (km !== null && !apart(came, stood)) {
       // Down late in the evening, on early next morning from another station: he crosses the town now and sleeps there, not at dawn.
       const eve =
-        stood !== slept && last && istDate(last.end) < istDate(by) && by - last.end > 6 * HOUR && Number(istTime(by).slice(0, 2)) < 12
-      const start = eve ? last.end : Math.min(by - 10 * MIN, Math.max(last?.end ?? 0, by - hopTime(km)))
+        o.mode !== 'flight' &&
+        stood !== slept &&
+        last &&
+        istDate(last.end) < istDate(by) &&
+        by - last.end > 6 * HOUR &&
+        Number(istTime(by).slice(0, 2)) < 12
+      // Not before he has missed the one that leaves from here.
+      const start = eve
+        ? Math.max(last.end, stood === m.leg.primary.from ? (departure(m.leg.primary, m.leg.date) ?? 0) : 0)
+        : Math.min(by - 10 * MIN, Math.max(last?.end ?? 0, by - hopTime(km)))
       const name = o.mode === 'train' && !/station|junction|cantt|central/i.test(o.from.name) ? `${o.from.name} station` : o.from.name
       put(m, 'to', start, eve ? start + hopTime(km) : by, o.from, going(name, km, stood.name) + (eve ? ' Sleep there.' : ''))
     }
@@ -442,7 +477,10 @@ const PAPER = /\s*[^.]*\b(on paper|timetable says|lately|expect about|likely rea
 const LEAVE = /\b(leave|put|drop) (the|your) bag\b/i
 const FETCH = /(^|\band |(?<=\. ))(fetch|collect) (the|your) bag( (from|at) [^.,]+)?( and |\. ?|$)/i
 const say = (m: Moment, off: RegExp): Moment[] => {
-  const text = m.item.text.replace(off, '').trim()
+  const text = m.item.text
+    .replace(off, '')
+    .trim()
+    .replace(/[\s,]*\b(and|then)$/i, '.')
   return text ? [{ ...m, item: { ...m.item, text: text.charAt(0).toUpperCase() + text.slice(1) } }] : []
 }
 const ROOM_IN = /^check in\b[^.]*\.?/i
@@ -648,9 +686,10 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         changed = true
       }
       // Taken instead of the planned one: what follows has to wait until it is really in.
+      const paper = end
       if (other && !late && !guess && option.lately && !option.onward) end = usual(end, option.lately)
       const goal = landing(leg, option)
-      const own2 = (plan.options[leg.id] ?? 0) > 0
+      const own2 = (plan.options[leg.id] ?? 0) > 0 || (onBoard(leg.primary) && (plan.later[leg.id] ?? 0) > 0)
       const m: Moment = {
         key,
         n: n++,
@@ -675,6 +714,7 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
         leg,
         option,
         ...(late && !held ? { delay: late.mins } : {}),
+        ...(end > paper ? { paper } : {}),
         ...(guess ? { guess } : {}),
         ...(plan.times[leg.id]?.loose ? { loose: true } : {}),
         ...(lost
@@ -903,9 +943,13 @@ export function nightAt(pack: TripPack, plan: Plan, line: Moment[], at: number, 
     ((plan.options[missed.leg.id] ?? 0) > 0 || (plan.later[missed.leg.id] ?? 0) > 0) &&
     !apart(w.spot, missed.leg.primary.from) &&
     (departure(missed.leg.primary, missed.leg.date) ?? three) < three
-      ? missed.leg.primary.from
+      ? missed.option && missed.option.mode !== 'flight' && !apart(missed.option.from, missed.leg.primary.from)
+        ? missed.option.from
+        : missed.leg.primary.from
       : undefined
   const spot = stood ?? w.spot
+  // Between two flights the bed belongs beside the airport.
+  const changing = legs.some((m) => m.change && m.change.spot === w.spot)
   // A flight at seven in the morning, taken instead of another one: the bed belongs beside the airport, not across the city.
   const dawn = legs.find((m) => m.start > three)
   const changed = (m: Moment) => (plan.options[m.leg?.id ?? ''] ?? 0) > 0 || (plan.later[m.leg?.id ?? ''] ?? 0) > 0
@@ -916,6 +960,11 @@ export function nightAt(pack: TripPack, plan: Plan, line: Moment[], at: number, 
   const rest = pack.days.filter((d) => !pages.some((x) => x.src === d)).map((src) => ({ src, date: src.date }))
   const near = [...pages, ...rest]
     .filter((d) => d.src.stay?.lat != null && !isBerth(d.src) && !apart(spot, d.src.stay))
+    // Stranded at a stand, he sleeps beside it, not in the bed of the next town that he did not reach.
+    .filter(
+      (d) =>
+        (!stood && !changing) || (stood && missed?.option?.mode === 'flight') || (d.src.stay ? (kmTo(spot, d.src.stay) ?? 0) : 99) <= 10,
+    )
     .sort((a, b) => Math.abs(daysBetween(tonight, a.date)) - Math.abs(daysBetween(tonight, b.date)))
   const unsure = legs.find((m) => m.guess && m.start > at && m.start < three + 24 * HOUR)
   return { kind: 'bed', spot, day: near[0]?.src, ...(unsure ? { unsure } : {}) }
@@ -1083,8 +1132,9 @@ export function waysOn(
   const today = addDays(date, gone)
   const dark = Boolean(leg.latest && after > istToMs(today, leg.latest))
   for (const later of gone ? [gone - 1, gone, gone + 1] : [0, 1])
-    for (const [option, o] of [leg.primary, ...leg.planB].entries()) {
+    for (const [option, o0] of [leg.primary, ...leg.planB].entries()) {
       const day = addDays(date, later)
+      const o = boards(o0, later)
       // The one he missed goes again in a few minutes, until the last one of the day.
       const again = Boolean(o.till && later === gone && after + 10 * MIN < istToMs(day, o.till) && !(leg.latest && dark))
       if (not && not.option === option && not.later === later && !again) continue
@@ -1129,9 +1179,11 @@ export function waysOn(
           ? o.lately && !o.onward
             ? usual(paper, o.lately)
             : paper
-          : o.durationMin && !(o.onward && goes === null)
-            ? (goes ?? about ?? Number.NaN) + o.durationMin * MIN || null
-            : null
+          : goes === null && o.onward?.dep && o.onward.arr && !timeUnknown(o)
+            ? arrival(o, day)
+            : o.durationMin && !(o.onward && goes === null)
+              ? (goes ?? about ?? Number.NaN) + o.durationMin * MIN || null
+              : null
       out.push({
         option,
         later,
@@ -1214,7 +1266,7 @@ export function choices(
     (c.breaks ? (c.mend ? 40 : 100) : c.turn !== undefined ? 60 : 0) +
     10 * (c.o.loses?.length ?? 0) +
     // Every berth was taken. That is a hope, not a way on: it stands behind whatever has a seat for him.
-    (c.o.full ? 95 : c.o.unsure ? 1 : 0) +
+    (c.held ? 0 : c.o.full ? (reservedOnly(c.o) ? 400 : 95) : c.o.unsure ? 1 : 0) +
     (c.weak ? 2 : 0) -
     (c.held && !c.o.loses?.length ? 200 : 0)
   // Missed: what arrives first stands first. Still ahead: there is time, so the order I wrote down before the trip counts.

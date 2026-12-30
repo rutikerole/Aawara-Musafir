@@ -14,6 +14,7 @@ import {
   optionName,
   plainName,
   repairs,
+  reservedOnly,
   type Second as SecondLeg,
   secondWays,
   setDelay,
@@ -134,7 +135,11 @@ export function Ways({
             {w.o.full && !w.held && (
               <span className="warn">
                 Every class was waitlisted when I looked.{' '}
-                {w.o.mode === 'train' ? 'Without a berth it means the general coach.' : 'Ask before you count on it.'}
+                {w.o.mode !== 'train'
+                  ? 'Ask before you count on it.'
+                  : reservedOnly(w.o)
+                    ? 'It has no general coach: without a confirmed ticket you cannot board.'
+                    : 'Without a berth it means the general coach.'}
               </span>
             )}
             {w.breaks?.leg && (

@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { kmBetween } from '../../src/atlas/project'
 import { bookings } from '../../src/core/bookings'
 import { istDate, istTime, istToMs } from '../../src/core/clock'
-import { getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
+import { alarmFor, getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
 import {
   buildPlan,
   byWhen,
+  choices,
   focusAt,
   inBy,
   legsInHand,
@@ -15,6 +17,7 @@ import {
   offKey,
   type PlanOp,
   repairs,
+  reservedOnly,
   setDelay,
   settle,
   takeWay,
@@ -152,7 +155,11 @@ for (const [name, pack] of packs) {
           const at = ride.start - HOUR
           if (secondTicket(l, at, none)?.m.key !== ride.key) continue
           seen++
-          expect(row(ops, at).book.small, `${m.leg!.id} ${o.name}`).toContain('second ticket')
+          // First the ticket for the first train, then the one for the second. Sitting in the first, only the second is left.
+          const before = row(ops, at)
+          if (!before.book.small.includes('second ticket')) expect(before.ticket?.leg.id, `${m.leg!.id} ${o.name}`).toBe(m.leg!.id)
+          if (ride.change.leaves > ride.start + 10 * MIN)
+            expect(row(ops, ride.start + 5 * MIN).book.small, `${m.leg!.id} ${o.name}`).toContain('second ticket')
           expect(row(ops, at, new Set([secondKey(ride)])).book.small).not.toContain('second ticket')
         }
       if (real) expect(seen).toBeGreaterThan(3)
@@ -257,6 +264,108 @@ for (const [name, pack] of packs) {
           })
         }
       expect(bad).toEqual([])
+    })
+
+    it('hour of leaving, hour of coming in, days between them and length agree on every ride', () => {
+      const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
+      const bad: string[] = []
+      for (const leg of pack.legs)
+        for (const o of [leg.primary, ...leg.planB]) {
+          if (!o.dep || !o.arr || !o.durationMin || o.onward) continue
+          const by = m(o.arr) - m(o.dep) + (o.arrDayOffset ?? 0) * 1440
+          if (Math.abs(by - o.durationMin) > 20) bad.push(`${leg.id} ${o.name}: ${by} and ${o.durationMin} minutes`)
+        }
+      expect(bad).toEqual([])
+    })
+
+    it('a full train without a general coach is never the best way on while another one goes', () => {
+      for (const m of rides) {
+        const ways = choices(pack, [], m, m.start + 20 * MIN, { option: 0, later: 0 })
+        const first = ways[0]
+        if (first?.o.full && reservedOnly(first.o))
+          expect(
+            ways.every((w) => w.o.full && reservedOnly(w.o)),
+            m.leg?.id,
+          ).toBe(true)
+      }
+    })
+
+    it('a train that is usually late: on board, the alarm is for the day on which it is not', () => {
+      let seen = 0
+      for (const m of rides)
+        for (const w of waysOn(pack, m.leg!, m.date, m.start + 20 * MIN)) {
+          if (w.paper === undefined || w.leaves === null || w.paper - w.leaves < 2 * HOUR) continue
+          const l = moments(pack, buildPlan(pack, takeWay([], m.leg!.id, w)))
+          const r = l.find((x) => x.leg?.id === m.leg?.id)
+          if (!r || r.cannot || r.end - r.paper! < HOUR) continue
+          seen++
+          const own = l.some((x) => x.item.kind === 'sleep' && x.start >= r.start && x.start < r.end && /alarm/i.test(x.item.text))
+          if (own) continue
+          const t = istToMs(istDate(r.paper!), alarmFor(l, r, r.end, r.start + MIN))
+          expect(t > r.paper! ? t - 24 * HOUR : t, `${m.leg?.id} ${w.o.name}`).toBeLessThan(r.paper!)
+        }
+      if (real) expect(seen).toBeGreaterThan(2)
+    })
+
+    it('a ride in the same berth, taken a day later, is boarded like any other and needs a new ticket', () => {
+      for (const m of rides.filter((x) => /^On your .* ticket/.test(x.option!.book.where))) {
+        const ops: PlanOp[] = [{ kind: 'option', id: 'o', legId: m.leg!.id, option: 0, later: 1 }]
+        const x = moments(pack, buildPlan(pack, ops)).find((y) => y.leg?.id === m.leg?.id)!
+        expect(x.item.text).not.toMatch(/stay in your berth/i)
+        expect(x.option!.book.where).not.toMatch(/^On your/)
+        for (const w of waysOn(pack, m.leg!, m.date, m.start + 20 * MIN)) if (w.later) expect(w.o.book.where).not.toMatch(/^On your/)
+      }
+    })
+
+    it('stranded until tomorrow, the bed is in the town of the next ride, not in one he did not reach', () => {
+      const bad: string[] = []
+      for (const m of rides)
+        for (const w of waysOn(pack, m.leg!, m.date, m.start + 20 * MIN)) {
+          if (w.leaves === null || istDate(w.leaves) === istDate(m.start) || w.o.mode === 'flight') continue
+          const ops = takeWay([], m.leg!.id, w)
+          const plan = buildPlan(pack, ops)
+          const l = moments(pack, plan)
+          const at = istToMs(istDate(w.leaves), '02:00')
+          if (at < m.start || l.some((x) => x.leg && x.start < at && x.end > at)) continue
+          const n = nightAt(pack, plan, l, at, none)
+          if (n?.kind !== 'bed' || !n.day?.stay?.lat || !n.day.stay.lng) continue
+          const { lat, lng } = w.o.from
+          if (lat == null || lng == null) continue
+          const km = kmBetween([n.day.stay.lng, n.day.stay.lat], [lng, lat])
+          if (km > 15) bad.push(`${m.leg?.id} ${w.o.name}: ${n.day.stay.area}, ${Math.round(km)} km from ${w.o.from.name}`)
+        }
+      expect(bad).toEqual([])
+    })
+
+    it('a cab to the station and then a train: he is in the train, too, not at its end after an hour', () => {
+      for (const m of rides)
+        for (const [i, o] of m.leg!.planB.entries()) {
+          if (o.dep || !o.onward?.dep || !o.onward.arr || o.mode === 'flight') continue
+          for (const w of waysOn(pack, m.leg!, m.date, m.start + 20 * MIN).filter((x) => x.option === i + 1)) {
+            const l = moments(pack, buildPlan(pack, takeWay([], m.leg!.id, w)))
+            const r = l.find((x) => x.leg?.id === m.leg!.id)!
+            if (r.guess || r.cannot) continue
+            expect(istTime(r.end), `${m.leg!.id} ${o.name}`).toBe(o.onward.arr)
+            expect(r.change?.leaves && istTime(r.change.leaves)).toBe(o.onward.dep)
+          }
+        }
+    })
+
+    it('when a way must be chosen first, nobody claims that every seat is booked', () => {
+      for (const m of rides) {
+        const l = moments(pack, buildPlan(pack, [{ kind: 'delay', id: 'd', legId: m.leg!.id, mins: 600, from: 'way' }]))
+        const stuck = l.find((x) => x.cannot?.why === 'time')
+        if (!stuck) continue
+        const g = row([{ kind: 'delay', id: 'd', legId: m.leg!.id, mins: 600, from: 'way' }], stuck.start + 26 * HOUR)
+        expect(g.book.small, m.leg!.id).not.toMatch(/every seat ahead is booked/i)
+      }
+    })
+
+    it('no sentence ends with "and"', () => {
+      for (const m of rides)
+        for (const w of waysOn(pack, m.leg!, m.date, m.start + 20 * MIN))
+          for (const x of moments(pack, buildPlan(pack, takeWay([], m.leg!.id, w))))
+            expect(x.item.text, `${m.leg?.id} ${w.o.name}`).not.toMatch(/\b(and|then|or)\.?$/i)
     })
 
     it('without a state, no word is left that was written for it', () => {

@@ -1,6 +1,6 @@
 import { daysBetween, istDate, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
-import { departure, leaves, legOf, legsOn, type Plan, sits } from './planner'
+import { apart, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, sits } from './planner'
 import { ticketOf } from './tickets'
 import type { TodoPart, TripPack } from './types'
 
@@ -117,6 +117,14 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       const d = p.day === undefined ? undefined : dates.get(p.day)
       if (!d || p.day === undefined) return []
       last = Math.max(last, istToMs(d.date, '23:00'))
+      // He ends that day in another town now, by another way. Nobody needs a bed where he does not come.
+      const way =
+        d.type === 'trip'
+          ? d.src.timeline.flatMap((t) => (t.legId && plan.options[t.legId] ? [legOf(pack, t.legId)] : [])).at(-1)
+          : undefined
+      const to = way && landing(way, optionOf(way, plan))
+      if (d.type === 'trip' && to && d.src.stay && !isBerth(d.src) && apart(to, d.src.stay) && !apart(way?.primary.to, d.src.stay))
+        return []
       return [{ ...p, key: k, date: d.date, done: said || have.beds.has(p.day) || istDate(at) > d.date }]
     })
     if (x.parts?.length && parts.every((p) => p.done)) continue

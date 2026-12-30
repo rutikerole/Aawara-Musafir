@@ -8,6 +8,7 @@ import {
   type Focus,
   focusAt,
   landing,
+  leaves,
   lostTrack,
   type Moment,
   moments,
@@ -102,7 +103,7 @@ export function nextToBook(
 }
 
 /** When to wake up on board. If the plan's own step names an hour, that one: two alarm times for one night are worse than none. */
-export function alarmFor(line: Moment[], m: Moment, stop: number): string {
+export function alarmFor(line: Moment[], m: Moment, stop: number, now = 0): string {
   const said =
     !m.delay && line.find((x) => !x.leg && x.item.kind === 'sleep' && x.start >= m.start && x.start < stop && /alarm/i.test(x.item.text))
   const hour = said && said.item.text.match(/alarms? (?:at|for) (\d\d:\d\d)/i)?.[1]
@@ -111,7 +112,9 @@ export function alarmFor(line: Moment[], m: Moment, stop: number): string {
     const own = istToMs(istDate(said.start), hour)
     if ((own > said.start ? own : own + 24 * HOUR) < stop) return hour
   }
-  return istTime(Math.floor((stop - 45 * 60_000) / 300_000) * 300_000)
+  // Usually late, on paper hours earlier, and the train goes on after his stop: the alarm is for the good day.
+  const paper = m.paper !== undefined && stop === m.end && m.paper - 45 * 60_000 > Math.max(now, m.start) ? m.paper : stop
+  return istTime(Math.floor((paper - 45 * 60_000) / 300_000) * 300_000)
 }
 
 export const BARE_SLEEP = /^Sleep\.?$/
@@ -168,12 +171,15 @@ export function ringsAt(line: Moment[], now: number, done: ReadonlySet<string>):
   const hour = Number(istTime(now).slice(0, 2))
   if (hour >= 10 && hour < 20) return null
   const three = istToMs(hour >= 3 && hour < 10 ? istDate(now) : addDays(nightDate(now), 1), '03:00')
+  // He sleeps where he changes: the second train has its own alarm.
+  const two = secondPart(line, now)
+  if (two?.night && (hour < 10 || hour >= 20)) return two.wake > now ? two.wake : null
   const { riding } = whereAt(line, now, done)
   if (riding) {
     const last = throughTo(riding)
     const stop = riding.change && riding.change.at > now ? riding.change.at : last.end
     if (riding.guess || riding.start > three || stop < three) return null
-    const at = istToMs(istDate(stop), alarmFor(line, riding, stop))
+    const at = istToMs(istDate(stop), alarmFor(line, riding, stop, now))
     const ring = at > stop ? at - 24 * HOUR : at
     return ring > now ? ring : null
   }
@@ -344,27 +350,33 @@ export function glance(t: {
       big: `On the ${m.option ? RIDE[m.option.mode] : 'way'} to ${m.change && m.change.at > now ? m.change.spot.name : last.option === last.leg?.primary ? last.leg?.to : last.leg && last.option ? landing(last.leg, last.option).name : ''}`,
       small: m.guess
         ? 'Its times are not known yet.'
-        : `${unsure ? 'Only with CNF or RAC. ' : ''}${istTime(m.change?.leaves && m.change.at <= now ? m.change.leaves : m.start)} to ${istTime(stop)}. Alarm at ${alarmFor(line, m, stop)}.`,
+        : `${unsure ? 'Only with CNF or RAC. ' : ''}${istTime(m.change?.leaves && m.change.at <= now ? m.change.leaves : m.start)} to ${istTime(stop)}. Alarm at ${alarmFor(line, m, stop, now)}${m.paper !== undefined && stop === m.end && now < m.paper - 45 * MIN ? `, because on paper it is in at ${istTime(m.paper)}` : ''}.`,
       tone: 'plain',
     }
   } else {
     const stay = night.day?.stay
     const mine = night.day && t.beds.get(night.day.day)
+    // A flight of tomorrow says nothing about tonight.
+    const open = night.unsure?.option && leaves(night.unsure.option, night.unsure.date) === nightDate(now) ? night.unsure : undefined
+    const flies = open?.option?.mode === 'flight' ? open : undefined
+    const rolls = flies ? undefined : open
     sleep = {
       big: mine?.name || sleepsIn(night),
-      small: night.unsure
-        ? night.unsure.option && night.spot === night.unsure.option.from
+      small: flies
+        ? flies.option && night.spot === flies.option.from
           ? 'It does not look like that flight goes today.'
           : 'Only if that flight goes today.'
-        : night.early
-          ? `Your flight leaves at ${istTime(night.early.start)}. Stay close to the airport.`
-          : mine
-            ? (stay?.area ?? '')
-            : stay
-              ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
-              : done.has(roomKey(now))
-                ? 'You have a room.'
-                : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 || Number(istTime(now).slice(0, 2)) < 5 ? 'Take one now.' : 'Take one before dark.'}`,
+        : rolls?.option
+          ? `Only if that ${RIDE[rolls.option.mode]} does not go tonight.`
+          : night.early
+            ? `Your flight leaves at ${istTime(night.early.start)}. Stay close to the airport.`
+            : mine
+              ? (stay?.area ?? '')
+              : stay
+                ? `No hotel saved yet.${stay.priceInr ? ` ${inr(stay.priceInr[0])}\u2060–\u2060${inr(stay.priceInr[1]).slice(1)}.` : ''}`
+                : done.has(roomKey(now))
+                  ? 'You have a room.'
+                  : `No bed was planned here. ${Number(istTime(now).slice(0, 2)) >= 18 || Number(istTime(now).slice(0, 2)) < 5 ? 'Take one now.' : 'Take one before dark.'}`,
       tone: mine ? 'ok' : 'plain',
     }
     // From three in the morning this line speaks of the next bed. That alarm is not for it.
@@ -397,12 +409,17 @@ export function glance(t: {
   // The second half of a journey he took instead of the planned one: a ticket of its own, and nothing in the list knows of it.
   const half = secondTicket(line, now, done, stuck?.n)
   let book: Row
-  if (half)
+  // First things first: without the first ticket the second one is worth nothing.
+  const whole = half && half.m.start > now && next?.b.leg.id === half.m.leg?.id && next?.b.status !== 'waitlisted'
+  const waits = !next && t.bookings.some((b) => skip.has(b.leg.id) && b.departs > now && b.status === 'to-book')
+  if (half && !whole)
     book = {
       big: `${dayWord(istDate(half.leaves), today) === 'today' ? '' : `${cap(dayWord(istDate(half.leaves), today))}, `}${istTime(half.leaves)} from ${half.from} to ${half.to}`,
       small: 'The second ticket of this journey. Book it now.',
       tone: 'now',
     }
+  else if (!next && waits)
+    book = { big: 'Wait with booking', small: 'First choose how you go on. What comes after hangs on it.', tone: 'plain' }
   else if (!next) book = { big: 'Nothing to book', small: 'Every seat ahead is booked, or bought on the spot.', tone: 'ok' }
   else {
     const { b, due } = next

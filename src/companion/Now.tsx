@@ -362,6 +362,8 @@ function Stuck({ m }: { m: Moment }) {
   if (!m.cannot || !m.leg || !m.option) return null
   const { arrives, from, at, why, say, option } = m.cannot
   const gone = m.start < now
+  // He is there at a good hour, only on another day: the dark is not what stops him.
+  const passed = istDate(arrives) > m.date && istTime(arrives) < (m.leg.latest ?? m.option.till ?? '00:00')
   // The day itself is lost: moving the whole plan is the first answer, not the last.
   const dayLate = istDate(arrives) > istDate(m.start) || arrives - m.start > 6 * 3600_000
   const late = (
@@ -387,7 +389,9 @@ function Stuck({ m }: { m: Moment }) {
         {gone && why !== 'dark' && why !== 'dead'
           ? `${m.leg.from} to ${m.leg.to}: choose again`
           : why === 'dark'
-            ? `Do not start for ${m.leg.to} today`
+            ? passed
+              ? `Too late for ${m.leg.to} on the planned day`
+              : `Do not start for ${m.leg.to} today`
             : why === 'dead'
               ? say
               : why === 'place'
@@ -407,9 +411,11 @@ function Stuck({ m }: { m: Moment }) {
         {why === 'dead'
           ? ''
           : why === 'dark'
-            ? m.leg.latest
-              ? `After ${m.leg.latest} that road gets dark before you arrive. Sleep in ${m.leg.from} and go in the morning.`
-              : `The last one leaves at ${m.option.till}. Sleep in ${m.leg.from} and go in the morning.`
+            ? passed
+              ? `The plan had it on ${prettyDate(m.date)}. Choose what goes now.`
+              : m.leg.latest
+                ? `After ${m.leg.latest} that road gets dark before you arrive. Sleep in ${m.leg.from} and go in the morning.`
+                : `The last one leaves at ${m.option.till}. Sleep in ${m.leg.from} and go in the morning.`
             : why === 'place'
               ? `${optionName(m.option)} leaves from ${m.option.from.name}. Choose one that leaves from where you are.`
               : `${optionName(m.option)} to ${m.leg.to} ${gone ? 'left' : 'leaves'} at ${istTime(m.start)}${istDate(arrives) !== istDate(m.start) ? ` on ${prettyDate(istDate(m.start))}` : ''}.${m.option.mode === 'flight' ? ' You must be at the airport two hours before, and the road there takes time.' : ''}`}
@@ -554,7 +560,7 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
           {m.start > t.now && !m.guess && `It leaves at ${istTime(m.start)}. `}
           {m.guess
             ? 'I do not know its times yet. Look them up before dark.'
-            : `${place} at about ${istTime(until)}. Set an alarm for ${alarmFor(t.line, m, until)}.`}
+            : `${place} at about ${istTime(until)}. Set an alarm for ${alarmFor(t.line, m, until, t.now)}.`}
         </p>
       </section>
     )
@@ -770,7 +776,7 @@ export function Now() {
       <>
         <p className="when">Nothing for {duration(until - t.now)}</p>
         <h1 className="huge">
-          {late || hour < 7 ? 'Sleep.' : 'You are free.'} Nothing until {istTime(until)}
+          {late || ring !== null ? 'Sleep.' : 'You are free.'} Nothing until {istTime(until)}
         </h1>
         <p className="lead">Then: {next.item.text}</p>
       </>
