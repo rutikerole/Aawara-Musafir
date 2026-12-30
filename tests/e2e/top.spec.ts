@@ -206,7 +206,7 @@ test.describe('the light version', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
   test('says at once what this is', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('28 states. One person walking.')).toBeInViewport()
+    await expect(page.getByText('28 states. One real person walking.')).toBeInViewport()
   })
 })
 

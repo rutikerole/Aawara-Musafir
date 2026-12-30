@@ -1547,7 +1547,9 @@ export function choices(
     10 * (c.o.loses?.length ?? 0) +
     // Every berth was taken. That is a hope, not a way on: it stands behind whatever has a seat for him.
     (c.held ? 0 : c.o.full ? (reservedOnly(c.o) ? 400 : 95) : c.o.unsure ? 1 : 0) +
-    (c.weak ? 2 : 0) -
+    (c.weak ? 2 : 0) +
+    // It starts in another town. First whatever can fetch him where he stands.
+    (c.o.reach && apart(him.at ?? leg.primary.from, c.o.from) ? 3 : 0) -
     (c.held && !c.o.loses?.length ? 200 : 0)
   // Missed: what arrives first stands first. Still ahead: there is time, so the order I wrote down before the trip counts.
   // Hours late, the one written first is not the point any more: he wants to get there.

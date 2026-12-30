@@ -278,6 +278,11 @@ export function unsaid(line: Moment[], bookings: BookingView[], now: number, don
   const left = line.filter((m) => m.leg && !m.cannot && m.start <= now && now < m.end + 30 * HOUR).findLast(open)
   return left && !done.has(left.key) && !done.has(offKey(left)) && !line.some((m) => m.n > left.n && done.has(m.key)) ? left : undefined
 }
+/** What he came with was late and left him less than fifty minutes for the change. Returns that late ride. */
+export function hurried(line: Moment[], m: Moment): Moment | undefined {
+  const before = line.findLast((x) => x.leg && !x.cannot && x.n < m.n)
+  return before?.delay && !m.loose && !m.guess && spare(before, m) < 50 * MIN ? before : undefined
+}
 /** The hour of a ride without a timetable is made up. As long as he has not typed it in, it is still one to book, not one he sits in. */
 export const stillOpen = (list: BookingView[], line: Moment[], now: number, done: ReadonlySet<string>): BookingView[] =>
   list.map((b) => {
@@ -489,8 +494,8 @@ export function glance(t: {
           tone: by !== null && by - now < HOUR ? 'now' : 'plain',
         }
     // What he came with is late, and it eats the time to change. He has to know that hours before, not on the platform.
-    const before = line.findLast((m) => m.leg && !m.cannot && m.n < leg.n)
-    if (before?.delay && before.end > now - HOUR && by !== null && !leg.loose && !leg.guess && spare(before, leg) < 50 * MIN) {
+    const before = hurried(line, leg)
+    if (before && before.end > now - HOUR && by !== null) {
       const after = waysOn(t.pack, leg.leg, leg.date, leg.start + 10 * MIN)
         .filter((w) => w.o !== leg.option && w.leaves && w.leaves < leg.start + 6 * HOUR && !w.o.full && w.o.mode !== 'cab')
         .sort((a, b) => (a.leaves ?? 0) - (b.leaves ?? 0))[0]

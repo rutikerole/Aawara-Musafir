@@ -70,7 +70,7 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
         )}
       </header>
       <p className={low ? 'hint still tall' : 'hint still'}>
-        28 states. One person walking.
+        28 states. One real person walking.
         <br />
         <b>{low ? 'Your battery is low, so he holds still to save it.' : 'Scroll, and turn the prints.'}</b>
       </p>

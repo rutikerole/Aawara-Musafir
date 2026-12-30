@@ -9,6 +9,7 @@ import {
   dayWord,
   getUp,
   glance,
+  hurried,
   needsRoom,
   RIDE,
   type Row,
@@ -1146,6 +1147,12 @@ export function Now() {
                     ? `, ${duration(((before ? change.late : current.delay) ?? 0) * 60_000)} late`
                     : ''}
                   {!before && lately(ends ?? current)}
+                </>
+              )}
+              {!t.done.has(current.key) && t.now < current.start + 3 * 3600_000 && hurried(t.line, current) && (
+                <>
+                  <br />
+                  You had little time to change. Not on it? Tap "It broke".
                 </>
               )}
             </p>

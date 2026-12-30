@@ -838,6 +838,7 @@ test('no ride that still goes saves the day: the plan that does is one tap, on t
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.stuck')).toHaveCount(0)
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('.toast')).toHaveCount(0)
   await page.goto('/plan')
   await expect(page.locator('main')).not.toContainText('You changed the plan')
 })

@@ -554,7 +554,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
 
         {!moved && shot === -1 && (
           <p className={linked ? `hint ${told ? 'high' : 'wait'}` : 'hint'}>
-            <span>28 states. One person walking.</span>
+            <span>28 states. One real person walking.</span>
             <b>Scroll, and he walks.</b>
           </p>
         )}

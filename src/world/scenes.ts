@@ -10562,9 +10562,11 @@ export const SCENES: Record<StateCode, Scene> = {
           .add(disc(0.37, 0.05), paper)
           .add(disc(0.325, 0.06), hot)
           .add(ringG(0.27, 0.245, 0.09), paper)
-          .box(paper, 0.01, -0.16, 0, 0.075, 0.32, 0.075)
-          .box(paper, -0.045, 0.085, 0, 0.09, 0.06, 0.075, 0, 0.6)
-          .box(paper, 0.01, -0.17, 0, 0.2, 0.055, 0.075)
+        // A one that reads as a one from either side.
+        for (const f of [1, -1])
+          q.box(paper, 0.01 * f, -0.16, 0.02 * f, 0.075, 0.32, 0.035)
+            .box(paper, -0.045 * f, 0.085, 0.02 * f, 0.09, 0.06, 0.035, 0, 0.6 * f)
+            .box(paper, 0.01 * f, -0.17, 0.02 * f, 0.2, 0.055, 0.035)
       },
       (m, t, p) => {
         const s = clamp01((p - 0.27) / (HIT - 0.27))

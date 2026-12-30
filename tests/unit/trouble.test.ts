@@ -11,6 +11,7 @@ import {
   dueSay,
   getUp,
   glance,
+  hurried,
   namesBoth,
   rideDues,
   secondKey,
@@ -1597,5 +1598,61 @@ describe('the tenth reader, and the tenth check of the facts', () => {
     expect(first?.id).toBe('bed')
     expect(second).toMatchObject({ id: 'train', say: 'Waitlisted. Look now and then if it is confirmed.', mark: undefined })
     expect(list('booked').map((d) => d.id)).toEqual(['bed'])
+  })
+
+  it('a way that starts in another town stands behind one that fetches him where he is', () => {
+    const pack = fixture()
+    const leg = pack.legs[4]!
+    const far = { name: 'Far Junction', lat: (leg.primary.from.lat ?? 0) + 0.5, lng: leg.primary.from.lng }
+    const { onward: _, ...plain } = leg.planB[0] ?? leg.primary
+    const train = {
+      ...plain,
+      mode: 'train',
+      name: 'Far Express',
+      number: '99991',
+      from: far,
+      reach: true,
+      dep: '23:00',
+      arr: '23:50',
+      durationMin: 50,
+      arrDayOffset: 0,
+      confidence: 'verified',
+    }
+    const cab = {
+      ...plain,
+      mode: 'cab',
+      name: 'Cab all the way',
+      number: undefined,
+      from: leg.primary.from,
+      dep: undefined,
+      arr: undefined,
+      durationMin: 200,
+      confidence: 'single',
+    }
+    leg.planB = [train, cab] as unknown as typeof leg.planB
+    const m = moments(pack, buildPlan(pack, [])).find((x) => x.leg?.id === leg.id)!
+    const list = choices(pack, [], m, Math.min(m.start + HOUR, istToMs(m.date, '20:00')), { option: 0, later: 0 })
+    const names = list.map((c) => c.o.name)
+    expect(names).toContain('Far Express')
+    expect(names.indexOf('Cab all the way')).toBeLessThan(names.indexOf('Far Express'))
+  })
+  it('the train was hours late and left him no time to change: the app says so instead of trusting that he made it', () => {
+    const pack = fixture()
+    const line0 = moments(pack, buildPlan(pack, []))
+    const rides = line0.filter((x) => x.leg)
+    let seen = 0
+    for (const [i, m] of rides.entries()) {
+      const next = rides[i + 1]
+      if (!next || next.guess || next.loose) continue
+      const room = Math.round((next.start - m.end) / 60_000) - 40
+      if (room < 30 || room > 1200) continue
+      const line = moments(pack, buildPlan(pack, setDelay([], m.leg!.id, room, 'start')))
+      const then = line.find((x) => x.leg?.id === next.leg!.id)
+      if (!then || then.cannot) continue
+      expect(hurried(line, then)?.leg?.id).toBe(m.leg!.id)
+      expect(hurried(line0, next)).toBeUndefined()
+      seen++
+    }
+    expect(seen).toBeGreaterThan(0)
   })
 })
