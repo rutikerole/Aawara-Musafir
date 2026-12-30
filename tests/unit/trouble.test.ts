@@ -5,7 +5,7 @@ import { sceneAt } from '../../src/companion/map/where'
 import { bookings, chartBy } from '../../src/core/bookings'
 import { addDays, istDate, istTime, istToMs, prettyDate } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
-import { alarmFor, getUp, glance, rideDues, secondKey, secondTicket, stillOpen, unsaid } from '../../src/core/glance'
+import { alarmFor, dueSay, getUp, glance, rideDues, secondKey, secondTicket, stillOpen, unsaid } from '../../src/core/glance'
 import { looseRooms, looseTickets } from '../../src/core/held'
 import {
   apart,
@@ -1169,6 +1169,9 @@ describe('the tenth reader, and the tenth check of the facts', () => {
     expect(first('10:40')).toBe('move')
     expect(first('19:30')).toBe('move')
     expect(first('20:30')).toBe('beds')
+    const due = dueList(pack, plan0(pack), istToMs(day, '10:40'), { checks: none, tickets: [], beds: new Set() })[0]!
+    expect(dueSay(due, istToMs(day, '10:40'))).toBe('Do it now, it closes at 19:55.')
+    expect(dueSay({ ...due, mark: 'Tatkal opens' }, istToMs(day, '10:40'))).toBe('Open since 10:30.')
   })
 
   it.each(packs)('a plan that hangs on a full train is not the first advice while another costs as much: %s', (_, pack) => {

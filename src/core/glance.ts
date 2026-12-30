@@ -79,6 +79,9 @@ export function dueSay(d: Due, now: number): string {
   if (d.past) return `Was for ${day}.`
   // Only an hour that somebody else set is a deadline. The others are the order I would do them in, and say so.
   if (!d.fixed) return d.late ? `Planned for ${day}.` : `${cap(day)}, about ${istTime(d.due)}.`
+  const shuts = d.late && /^closes? (\d\d:\d\d)$/.exec(d.mark ?? '')
+  if (shuts) return `Do it now, it closes at ${shuts[1]}.`
+  if (d.late && /\bopens$/.test(d.mark ?? '')) return `Open since ${day === 'today' ? '' : `${day}, `}${istTime(d.due)}.`
   if (d.late) return `Late: was due ${day}, ${istTime(d.due)}.`
   return `${day === 'today' ? `Today by ${istTime(d.due)}, in ${duration(d.due - now)}` : `${cap(day)} by ${istTime(d.due)}`}.`
 }

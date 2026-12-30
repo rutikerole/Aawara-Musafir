@@ -83,3 +83,6 @@ Read this before every round of work.
 - **One fact, one tap.** "Done" in the list and "booked" on the ticket were two records of the same thing. He told the app once, and it asked him again the next day, with "Buy it now".
 - **A list of duties has to fit into the hours that are left.** Every step of the guide was right, and together they needed a morning of nine hours. Lay the list on a clock before calling it a guide.
 - **What disappears needs a word.** A flight that could no longer be caught simply was not in the list. He saw it on the board of the airport and trusted the app less.
+- **Ask where a thing begins.** The seat list of a train closes hours before it leaves its first station, not his. For a train that comes from far away that is the day before, and the app was still saying "book it now".
+- **A button that is right by day is wrong at four in the morning.** "Done" is fine for a walk through a bazaar. Before the alarm has rung there is nothing to be done, so there is no such button.
+- **What he says about himself counts at once.** He said "I am ill" and put the phone away. The app had waited for the next page, where he would choose a plan, and at noon it sent him up a hill.
