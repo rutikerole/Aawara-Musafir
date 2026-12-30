@@ -82,7 +82,7 @@ export const PLACES: Record<StateCode, Place> = {
     spot: 'Chitrakote on the Indravati',
     lat: 19.2,
     lng: 81.7,
-    look: 200,
+    look: 75,
     far: 45,
     wide: 60,
     lift: 6,

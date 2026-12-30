@@ -1,4 +1,4 @@
-import { type Object3D, Shape, ShapeGeometry, Vector2 } from 'three'
+import { CircleGeometry, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three'
 import type { StateCode } from '../core/types'
 import type { Kit, P2, P3 } from './kit'
 import type { Ink } from './print'
@@ -157,6 +157,21 @@ const DROP: P2[] = [
   [-0.36, 0.56],
   [-0.12, 0.8],
 ]
+/** Water in a wide curtain: a long strand with no corner anywhere. */
+const STRAND: P2[] = soft(
+  [
+    [0, 1],
+    [0.26, 0.86],
+    [0.46, 0.5],
+    [0.4, 0.16],
+    [0.12, 0],
+    [-0.16, 0],
+    [-0.42, 0.18],
+    [-0.46, 0.5],
+    [-0.24, 0.86],
+  ],
+  2,
+)
 /**
  * Water that falls: drops let go at the rim, get faster and longer, and are cut off by the pool. It is never still.
  * lane: where drop i comes down, x and z, turned by, height of the rim and of the pool, and how wide it is.
@@ -168,10 +183,15 @@ const falls = (
   lane: (i: number) => [number, number, number, number, number, number],
   secs = 1.5,
   long = 0.6,
+  shape = DROP,
 ) =>
   c.swarm(
     n,
-    (q) => q.bright(ink === paper).cut(ink, 0, 0, 0, DROP, 0.06),
+    (q) => {
+      q.bright(ink === paper || ink === sky)
+      if (shape === DROP) q.cut(ink, 0, 0, 0, DROP, 0.06)
+      else q.add(new ShapeGeometry(new Shape(shape.map(([x, y]) => new Vector2(x, y)))), ink)
+    },
     (i, t) => {
       const [x, z, ry, rim, pool, w] = lane(i)
       const h = rim - pool
@@ -647,63 +667,85 @@ export const SCENES: Record<StateCode, Scene> = {
   },
   // A horseshoe of falling water, a third of a kilometre wide, and one small boat that goes to look.
   CG(k, c) {
-    c.ground(-0.9, deep)
-    bank(k, land, 0.9)
-    path(k)
+    const POOL = -0.25
+    c.ground(POOL, deep)
+    c.ride()
     const H = 10.6
     // Along the horseshoe: 0 is its left end, 3.14 its right end. `out` steps away from the rock towards him.
-    const at3 = (a: number, y: number, out = 0): P3 => [5 - Math.cos(a) * (20 - out), y, -14 - Math.sin(a) * (13 - out)]
-    const arc = (a: number, b: number, y: (a: number) => number, out = 0) => {
-      const n = Math.max(1, Math.round((b - a) / 0.1))
-      return Array.from({ length: n + 1 }, (_, i) => at3(a + ((b - a) * i) / n, y(a + ((b - a) * i) / n), out))
+    const at3 = (a: number, y: number, out = 0): P3 => [5 - Math.cos(a) * (18 - out), y, -6 - Math.sin(a) * (12 - out)]
+    const arc = (a: number, b: number, y: (a: number) => number, out: (a: number) => number = () => 0, fine = 0.1) => {
+      const n = Math.max(1, Math.round((b - a) / fine))
+      return Array.from({ length: n + 1 }, (_, i) => at3(a + ((b - a) * i) / n, y(a + ((b - a) * i) / n), out(a + ((b - a) * i) / n)))
     }
     const lip = (a: number) => H + Math.sin(a * 5.2) * 0.22
     k.strip(
       deep,
-      arc(0, Math.PI, () => -1, 0.5),
+      arc(
+        0,
+        Math.PI,
+        () => -1,
+        () => 0.5,
+      ),
       arc(0, Math.PI, (a) => lip(a) + 0.1),
     )
     for (const s of [-1, 1]) {
       const end = s < 0 ? 0 : Math.PI
       const wing = (y: number, out: number): P3[] => [
         at3(end, y, out),
-        [5 + s * 26, y + (y > 0 ? 0.7 : 0), -13 + out],
-        [5 + s * 34, y + (y > 0 ? 0.2 : 0), -15 + out],
-        [5 + s * 62, y + (y > 0 ? 1 : 0), -13 + out],
+        [5 + s * 20.5, y + (y > 0 ? 0.7 : 0), -12 + out],
+        [5 + s * 34, y + (y > 0 ? 0.2 : 0), -17 + out],
+        [5 + s * 62, y + (y > 0 ? 1 : 0), -17 + out],
       ]
       k.strip(deep, wing(-1, 0.5), wing(H + 0.1, 0)).strip(land, wing(H - 0.5, 0.12), wing(H + 0.35, 0.05))
-      k.box(land, 5 + s * 45, -1, -9.5, 44, 0.7, 9)
+      for (const [i, y] of [1.6, 3.1, 4.7, 6.6, 8.3, 2.3, 5.4].entries())
+        k.box(i % 2 ? land : key, 5 + s * (33 + ((i * 5) % 7) * 3.4), y, -16.6, 3 + (i % 3) * 1.6, 0.17, 0.3)
+      k.box(land, 5 + s * 47, -0.7, -14, 46, 0.7, 7)
     }
     // The bed of the rock lies in level layers.
     for (let i = 0; i < 40; i++) {
       const a = 0.05 + c.rnd() * 3.0
       const y = 1.4 + (i % 5) * 1.9 + c.rnd() * 0.3
       const b = a + 0.08 + c.rnd() * 0.16
+      const near = () => 0.42
       k.strip(
         i % 4 ? key : land,
-        arc(a, b, () => y, 0.42),
-        arc(a, b, () => y + 0.16, 0.42),
+        arc(a, b, () => y, near),
+        arc(a, b, () => y + 0.16, near),
       )
     }
     const water = [
-      [0.2, 0.44, 0.1],
-      [0.56, 1.78, 0.56],
-      [1.87, 2.32, 0.2],
-      [2.5, 2.88, 0.14],
+      [0.24, 0.5, 0.1],
+      [0.66, 1.8, 0.56],
+      [1.95, 2.36, 0.2],
+      [2.56, 2.9, 0.14],
     ] as const
-    k.bright()
-    for (const [a, b] of water)
-      k.strip(
-        sky,
-        arc(a, b, () => -0.9, 1),
-        arc(a, b, (q) => lip(q) - 0.5, 0.7),
-      ).strip(
-        paper,
-        arc(a, b, (q) => lip(q) - 0.5, 0.7),
-        arc(a, b, (q) => lip(q) + 0.12, 0),
-      )
-    k.bright(false)
-    // Low-discrepancy steps, so the drops share the width evenly without standing in rows.
+    // A curtain with folds in it. It leaves the rock in one round shoulder, and is wider and deeper folded where it lands.
+    const fold = (a: number) => Math.sin(a * 31 + Math.sin(a * 13) * 1.6) * 0.5 + Math.sin(a * 67) * 0.18
+    for (const [a, b] of water) {
+      const row = (y: number, out: number, deepness: number, wide: number): P3[] =>
+        Array.from({ length: 65 }, (_, i) => {
+          const u = i / 64
+          const q = mix(a, b, u)
+          return at3(q + (u - 0.5) * wide, y > H - 1 ? y + lip(q) - H : y, out + fold(q) * deepness)
+        })
+      const rows = [
+        row(H + 0.12, -0.5, 0, -0.02),
+        row(H + 0.02, 0.45, 0.05, 0),
+        row(H - 0.7, 0.95, 0.2, 0.02),
+        row(H * 0.5, 1.25, 0.5, 0.05),
+        row(-0.6, 1.5, 0.8, 0.1),
+      ]
+      // Two whites side by side, one a little in the shade of the other.
+      k.bright()
+      for (let j = 0; j < 64; j++) {
+        const q = mix(a, b, (j + 0.5) / 64)
+        const dim = fold(q) < -0.16
+        for (let i = 1; i < rows.length; i++)
+          k.strip(dim && i > 1 ? sky : paper, (rows[i] as P3[]).slice(j, j + 2), (rows[i - 1] as P3[]).slice(j, j + 2))
+      }
+      k.bright(false)
+    }
+    // Low-discrepancy steps, so the water shares the width evenly without standing in rows.
     const lane = (i: number, out: number, w: number): [number, number, number, number, number, number] => {
       let u = (i * 0.7548777 + 0.31) % 1
       let s = 0
@@ -711,45 +753,103 @@ export const SCENES: Record<StateCode, Scene> = {
       const [a, b, share] = water[s] as (typeof water)[number]
       const q = a + (b - a) * (u / share)
       const [x, , z] = at3(q, 0, out)
-      return [x, z, Math.atan2(Math.cos(q), Math.sin(q)), lip(q) + 0.05, -0.9, w * (0.7 + ((i * 11) % 9) / 13)]
+      return [x, z, Math.atan2(Math.cos(q), Math.sin(q)), H - 0.95, POOL, w * (0.7 + ((i * 11) % 9) / 13)]
     }
-    falls(c, 110, paper, (i) => lane(i, 1.15, 0.62), 1.7, 0.8)
-    falls(c, 90, land, (i) => lane(i * 3 + 1, 1.12, 0.26), 1.6, 0.55)
-    falls(c, 40, deep, (i) => lane(i * 5 + 2, 1.1, 0.3), 1.8, 0.4)
+    // Two whites that hardly differ, long and round at both ends: this is what the eye follows down.
+    falls(c, 100, sky, (i) => lane(i * 3 + 1, 1.95, 0.27), 1.9, 0.95, STRAND)
+    falls(c, 90, paper, (i) => lane(i, 2.05, 0.42), 1.7, 1.05, STRAND)
+    // Where it lands nobody has ever seen the rock. It stands in its own cloud.
     foam(
       c,
-      46,
+      30,
       (i) => {
-        const [x, z] = lane(i, 1.7 + (i % 3) * 0.7, 1)
-        return [x, -0.95, z]
+        const [x, z] = lane(i, 2.8 + (i % 3) * 0.9, 1)
+        return [x, POOL + 0.15, z]
       },
-      0.72,
+      1.3,
+    )
+    c.swarm(
+      26,
+      (q) =>
+        q
+          .bright()
+          .ball(paper, 0, 0, 0, 1, 0.72, 1)
+          .ball(paper, 0.95, -0.12, 0.1, 0.66, 0.72, 1)
+          .ball(paper, -0.9, -0.1, 0.05, 0.74, 0.72, 1),
+      (i, t) => {
+        const f = (t * 0.09 + i * 0.618) % 1
+        const [x, z] = lane(i * 5 + 2, 2.5 + (i % 2) * 0.5, 1)
+        return [x + Math.sin(i + t * 0.3) * 0.5, POOL + 0.2 + f * 3.4, z, 0, Math.sin(f * Math.PI) * (0.8 + (i % 3) * 0.3) + 0.001, 0.8]
+      },
+    )
+    // Where he is with his boat, up to the photographs: in under it, as near as the boatmen dare.
+    const him = (p: number): P3 => {
+      const w = p < 0.1 ? p * 4 : p < 0.46 ? 0.4 + ((p - 0.1) / 0.36) * 0.14 : 0.54 + Math.min(1, (p - 0.46) / 0.04) * 0.06
+      const [y, z] = wayAt(SHOTS.CG.way, w)
+      return [(w - 0.5) * 64, y, z]
+    }
+    // The sun is behind him and the air is water. Everyone in the boat has the bow to himself, so it comes along.
+    for (const [ink, from, rows, size] of [
+      [hot, 6.3, 3, 0.3],
+      [land, 5.55, 2, 0.27],
+      [deep, 5.05, 2, 0.25],
+    ] as const) {
+      const N = 58
+      c.swarm(
+        N * rows,
+        (q) => q.bright().add(new CircleGeometry(0.5, 9), ink),
+        (n, t, p) => {
+          const row = n % rows
+          const u = (Math.floor(n / rows) + (row % 2) * 0.5) / N
+          const on = ease(u * 0.085 + 0.29, u * 0.085 + 0.315, p) * (1 - ease(0.49, 0.53, p))
+          const [hx, , hz] = him(p)
+          if (on < 0.01) return [hx, -9, hz, 0, 0.001]
+          const a = Math.PI * (1.03 - u * 1.06)
+          const r = from - row * 0.25
+          // Red runs out into small dots, as a printer would make yellow.
+          const s = ink === hot && row === 2 ? 0.6 : 1
+          return [hx + 2.3 + Math.cos(a) * r, -0.5 + Math.sin(a) * r, hz - 3.4, 0, size * s * on * (1 + Math.sin(t * 2.4 + u * 26) * 0.1)]
+        },
+      )
+    }
+    // Fine rain on his hat.
+    c.swarm(
+      60,
+      (q) => q.bright().ball(paper, 0, 0, 0, 0.05, 1.8, 0),
+      (i, t, p) => {
+        const f = (t * (0.5 + (i % 5) * 0.06) + i * 0.618) % 1
+        const [hx, , hz] = him(p)
+        const on = ease(0.28, 0.36, p) * (1 - ease(0.49, 0.52, p))
+        return [hx + (((i * 37) % 60) / 60 - 0.35) * 8 - f * 0.8, 5.4 - f * 5.6, hz - 1.6 + (i % 5) * 0.7, 0, on + 0.001]
+      },
     )
     c.inst(
       (q) => tree(q, 0, 0, 0, 1.2, deep, c.rnd),
       [
-        ...Array.from({ length: 30 }, (_, i): [number, number, number, number, number] => {
-          const [x, , z] = at3(0.05 + i * 0.105, 0, -2.5 - (i % 3))
-          return [x, H - 1.4, z, i, 0.8 + ((i * 7) % 5) * 0.16]
+        ...Array.from({ length: 22 }, (_, i): [number, number, number, number, number] => {
+          const [x, , z] = at3(0.05 + i * 0.144, 0, -2.5 - (i % 3))
+          return [x, H - 1.4, z, i, 0.9 + ((i * 7) % 5) * 0.17]
         }),
-        ...spread(16, c.rnd, -58, -20, -16, -20, H, 0.8, 1.3),
-        ...spread(14, c.rnd, 30, 62, -16, -20, H, 0.8, 1.3),
-        ...spread(12, c.rnd, -46, -17, -7, -11, -0.4, 0.8, 1.4),
-        ...spread(13, c.rnd, 27, 56, -7, -11, -0.4, 0.8, 1.4),
+        ...spread(9, c.rnd, -58, -20, -20, -23, H, 0.9, 1.4),
+        ...spread(8, c.rnd, 30, 62, -20, -23, H, 0.9, 1.4),
+        ...spread(7, c.rnd, -46, -19, -12, -15, -0.1, 0.8, 1.4),
+        ...spread(7, c.rnd, 30, 56, -12, -15, -0.1, 0.8, 1.4),
       ],
     )
-    c.inst((q) => q.ball(key, 0, 0, 0, 0.8, 0.55), spread(16, c.rnd, -20, 30, -4, -10, -0.95, 0.5, 1.6))
+    c.inst(
+      (q) => q.ball(key, 0, 0, 0, 0.8, 0.5),
+      spread(13, c.rnd, -30, 30, 4, -14, POOL - 0.05, 0.5, 1.5, (_x, z) => z > -9 && z < 3),
+    )
     c.move(
       (q) => {
         boat(q, 0, 0, 0, key, 0.8, hot)
         for (let j = 0; j < 3; j++) person(q, -0.9 + j * 0.8, 0.35, 0, ([hot, paper, hot] as const)[j], null, 0.8)
       },
       (m, t) => {
-        m.position.set(5 + Math.sin(t * 0.12) * 5, -0.92 + Math.sin(t * 1.4) * 0.07, -10.5)
+        m.position.set(11.5 + Math.sin(t * 0.12) * 2.4, POOL - 0.02 + Math.sin(t * 1.4) * 0.07, -11.5)
         m.rotation.z = Math.sin(t * 1.1) * 0.05
       },
     )
-    front(c, 9, deep, 0.8)
   },
   // Four minarets, boulders balanced since before anyone counted, and tea poured from as high as an arm goes.
   TG(k, c) {
@@ -4632,7 +4732,7 @@ export const SCENES: Record<StateCode, Scene> = {
       },
     )
     c.swarm(
-      48,
+      32,
       (q) =>
         q.cut(
           land,

@@ -84,8 +84,27 @@ export const SHOTS: Record<StateCode, Shot> = {
   RJ: { best: 0.27, at: -0.55, far: 1.45, up: 2.2, aim: 6.4, disc: 1.45, move: { far: 0.5, up: 3 } },
   GJ: { best: 0.31, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
   MP: { at: -0.6, far: 1.15, up: 1.5, aim: 6, move: { turn: 12, far: 0.25 } },
-  // The roar first, then the falls, and only then the name.
-  CG: { words: [0.2, 0.43], disc: 0, at: -0.62, far: 1.05, up: 2.4, aim: 7.6, move: { aim: 3.5 } },
+  // The roar and the name in the mist, then the falls, and he goes in under them.
+  CG: {
+    words: [0.05, 0.22],
+    best: 0.43,
+    disc: 0,
+    at: -0.62,
+    far: 1.05,
+    up: 2.2,
+    aim: 6.4,
+    road: [
+      [0.1, 0.4],
+      [0.46, 0.54],
+    ],
+    move: { aim: 2.6 },
+    way: [
+      [0.41, 0, 0],
+      [0.5, 0, -5.5],
+      [0.66, 0, -5.5],
+      [0.76, 0, 0],
+    ],
+  },
   TG: {
     best: 0.41,
     at: -0.5,
