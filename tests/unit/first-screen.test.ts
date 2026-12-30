@@ -30,16 +30,22 @@ const HALF = 1800_000
 const HOUR = 2 * HALF
 const packs: [string, TripPack][] = [['the made-up trip', fixture()]]
 if (existsSync(REAL)) packs.push(['the real trip', JSON.parse(readFileSync(REAL, 'utf8')) as TripPack])
-const none = new Set<string>()
 const when = (n: number) => `${istDate(n).slice(5)} ${istTime(n)}`
 
-function told(pack: TripPack, ops: PlanOp[], from: number, hours: number): string[] {
+function told(pack: TripPack, ops: PlanOp[], from: number, hours: number, ticks = false): string[] {
   const plan = buildPlan(pack, ops)
   const out: string[] = []
   const still = moments(pack, plan)
+  const done = new Set<string>()
   for (let t = from; t < from + hours * HOUR; t += HALF) {
-    const line = still.some((m) => m.guess) ? moments(pack, plan, { now: t, done: none }) : still
-    const f = focusAt(line, t, none)
+    const line = still.some((m) => m.guess) ? moments(pack, plan, { now: t, done }) : still
+    // One kind of traveller never ticks anything. The other taps the big button at every step.
+    if (ticks) for (const m of line) if (m.start <= t && m.start >= from && !m.cannot && !focusAt(line, t, done).stuck) done.add(m.key)
+    const f = focusAt(line, t, done)
+    const on = line.find(
+      (m) => m.leg && !m.cannot && !m.guess && m.start >= from && m.start <= t && m.end > t && (!f.stuck || m.n < f.stuck.n),
+    )
+    if (on && !(f.current && f.current.n >= on.n)) out.push(`${when(t)} on board ${on.option?.name}, and the screen does not know it`)
     if (f.current?.guess) out.push(`${when(t)} on the way with ${f.current.option?.name}, whose time nobody knows`)
     // Every journey that still holds is announced before it leaves.
     const due = line.filter((m) => m.leg && !m.cannot && m.start > t && m.start < t + 3 * HOUR && (!f.stuck || m.n < f.stuck.n))
@@ -59,7 +65,7 @@ function told(pack: TripPack, ops: PlanOp[], from: number, hours: number): strin
         out.push(`${when(t)} "${m.item.text.slice(0, 40)}", but he takes ${ride.option.number}`)
     }
     // A change of train is announced.
-    const w = whereAt(line, t, none)
+    const w = whereAt(line, t, done)
     const via = w.riding?.option?.onward
     if (w.riding && via?.dep && w.riding.option?.to.name !== via.to?.name && !w.riding.change)
       out.push(`${when(t)} a hidden change on ${w.riding.option?.name}`)
@@ -76,10 +82,18 @@ for (const [name, pack] of packs)
         if (!m.leg) continue
         const after = m.start + 10 * 60_000
         for (const w of waysOn(pack, m.leg, m.date, after, { option: 0, later: 0 }))
-          for (const x of told(pack, setOption([], m.leg.id, w.option, w.later), after, 48))
-            bad.push(`${m.leg.id}, ${w.o.name}${w.later ? ' next day' : ''}: ${x}`)
+          for (const ticks of [false, true])
+            for (const x of told(pack, setOption([], m.leg.id, w.option, w.later), after, 48, ticks))
+              bad.push(`${m.leg.id}, ${w.o.name}${w.later ? ' next day' : ''}${ticks ? ', ticking' : ''}: ${x}`)
       }
       expect([...new Set(bad)].join('\n')).toBe('')
+    })
+    it('tells whoever ticks every step the same as whoever ticks none, on the plan as it is', () => {
+      const first = istToMs(pack.startDate, '06:00')
+      const hours = ((base.at(-1)?.end ?? first) - first) / HOUR
+      expect(hours).toBeGreaterThan(24)
+      expect(told(pack, [], first, hours).join('\n')).toBe('')
+      expect(told(pack, [], first, hours, true).join('\n')).toBe('')
     })
     it('keeps him on board after "I am on it", until the train is really in or he says that he has arrived', () => {
       const bad: string[] = []
