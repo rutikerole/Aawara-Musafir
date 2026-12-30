@@ -309,7 +309,7 @@ export const PLACES: Record<StateCode, Place> = {
     wind: 0.8,
     weather: 'snow',
     snowline: 3000,
-    line: 'The train is slower than the snow.',
+    line: 'No hoop, no train. He has the hoop.',
   },
   UK: {
     spot: 'Rishikesh',

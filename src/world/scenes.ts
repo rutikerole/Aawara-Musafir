@@ -4454,7 +4454,9 @@ export const SCENES: Record<StateCode, Scene> = {
         return [x + Math.sin(i * 2.4) * age, 2.7 + age * 4.4, z - age * 0.8, i, (0.34 + age * 1.5) * Math.min(1, (1 - age) * 3)]
       },
     )
-    // The token for the next stretch: a hoop on his arm, then on the stoker's. Without it no train may go on.
+    // The token for the next stretch: a hoop on a hook beside the line, then in his hand, then on the stoker's arm. Without it no train may go on.
+    for (let i = 0; i < 6; i++) k.box(i % 2 ? paper : hot, 1.66, i * 0.4, 0.3, 0.15, 0.4, 0.15)
+    k.box(key, 1.3, 2.13, 0.3, 0.88, 0.08, 0.1).box(key, 0.9, 2.08, 0.3, 0.07, 0.18, 0.1).ball(hot, 1.66, 2.48, 0.3, 0.15)
     c.move(
       (q) =>
         q
@@ -4465,13 +4467,12 @@ export const SCENES: Record<StateCode, Scene> = {
         const [x, z, ry] = rail(train(p, t))
         const arm: P3 = [x + (Math.cos(ry) * -0.7 + Math.sin(ry) * -1.3) * S, 1.5, z + (Math.cos(ry) * -1.3 - Math.sin(ry) * -0.7) * S]
         const f = ease(0, 1, clamp01((1.5 - arm[0]) / 1.4))
-        const up = ease(0.27, 0.31, p)
-        const walked = Math.min(0, p < 0.1 ? p * 4.2 - 0.5 : p - 0.18) * 64
-        const own: P3 = [walked + 0.4 + up * 0.5, 0.86 + up * 0.74, 0.34]
+        // It hangs on its hook until his hand is there.
+        const own: P3 = [0.92, 1.6, 0.34]
         const got = p < 0.3 ? 0 : f
         m.visible = p > 0.02 && p < 0.6
         m.position.set(mix(own[0], arm[0], got), mix(own[1], arm[1] - 0.42, got) + Math.sin(got * Math.PI) * 0.35, mix(own[2], arm[2], got))
-        m.rotation.set(0, 0, Math.sin(t * 1.6) * 0.08 + (got > 0 ? Math.sin(t * 7) * 0.22 : 0))
+        m.rotation.set(0, 0, Math.sin(t * 1.6) * 0.05 + (got > 0 ? Math.sin(t * 7) * 0.22 : 0))
       },
     )
     // The signal: down means come.
