@@ -476,12 +476,13 @@ function BackupNudge() {
 function Before() {
   const t = useTrip()
   const first = t.line[0]
+  const ride = t.line.find((m) => m.leg)
   const [d] = useDues().filter((x) => !x.past)
   return (
     <main className="page now">
       <p className="kicker">
         {prettyDate(t.today)}
-        {first && <span>Leaves in {duration(first.start - t.now)}</span>}
+        {ride && <span>First ride in {duration(ride.start - t.now)}</span>}
       </p>
       {d ? (
         <>
