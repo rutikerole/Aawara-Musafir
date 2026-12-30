@@ -904,7 +904,8 @@ export class Engine {
       // He turns into his road, and half towards a camera that walks round him, so his outline stays his own.
       turn: Math.atan2(wz - ahead, 0.006 * L) * 0.85 * (1 - still) + ((shot.turn * Math.PI) / 180) * 0.6 + spin,
       stride: this.stride,
-      going: clamp(this.speed / 1.6),
+      // A slow step is as long as a quick one, it only comes less often. With shorter ones his feet would slide.
+      going: smooth(0.03, 0.5, this.speed),
       riding: afloat,
       bare: Boolean(place.bare && u > place.bare[0] && u < place.bare[1]),
       time,

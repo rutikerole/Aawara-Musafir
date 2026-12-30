@@ -822,3 +822,22 @@ test('the road opens at today, and a day looked at does not lose the place', asy
   await page.goto('/plan')
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
+
+test('no ride that still goes saves the day: the plan that does is one tap, on the first screen, and can be taken back', async ({
+  page,
+}) => {
+  // One train a day and nothing else, and what comes after it cannot wait.
+  const p = fixture()
+  for (const l of p.legs) l.planB = []
+  await open(page, '2027-01-08T14:30', p)
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I missed it' }).click()
+  const card = page.getByRole('dialog').locator('.option.whole')
+  await expect(card).toContainText('What I would do')
+  await card.getByRole('button', { name: 'Change the plan to this' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.stuck')).toHaveCount(0)
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await page.goto('/plan')
+  await expect(page.locator('main')).not.toContainText('You changed the plan')
+})

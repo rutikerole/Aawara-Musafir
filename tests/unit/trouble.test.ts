@@ -40,6 +40,7 @@ import {
   takeWay,
   waysOn,
   whereAt,
+  wholeAgain,
 } from '../../src/core/planner'
 import { dueList } from '../../src/core/todo'
 import type { TripPack } from '../../src/core/types'
@@ -1349,5 +1350,33 @@ describe('the tenth reader, and the tenth check of the facts', () => {
     expect(sleepsIn({ kind: 'bed', spot: { ...spot, name: 'Small Junction' } } as Parameters<typeof sleepsIn>[0])).toBe(
       'A room near Small Junction',
     )
+  })
+
+  it('every ride that still goes breaks the next one: then there is a plan that holds, and it is the least loss', () => {
+    let seen = 0
+    for (const [name, pack] of packs)
+      for (const m of moments(pack, buildPlan(pack, []))) {
+        if (!m.leg || m.guess || m.cannot || !m.option?.dep) continue
+        for (const h of [4, 8]) {
+          const ops = setDelay([], m.leg.id, h * 60, 'way')
+          const line = moments(pack, buildPlan(pack, ops))
+          const me = line.find((x) => x.key === m.key)!
+          const next = line.find((x) => x.leg && x.n > me.n)
+          if (!next?.cannot || !next.leg) continue
+          const list = choices(pack, ops, next, me.end + 30 * MIN, undefined, { at: next.cannot.at })
+          if (list.some((w) => (!w.breaks || w.mend) && w.turn === undefined)) continue
+          const at = m.start + HOUR
+          const r = wholeAgain(pack, ops, at, next.leg.id)
+          expect(r, `${name}: ${m.leg.id} ${h} h late`).toBeDefined()
+          const after = moments(pack, r!.plan).filter((x) => x.leg && x.start > at && x.start < at + 96 * HOUR)
+          expect(
+            after.filter((x) => x.cannot).map((x) => x.leg!.id),
+            `${name}: ${m.leg.id} ${h} h late, ${r!.title}`,
+          ).toEqual([])
+          expect(r!.loses.length + r!.daysLate, r!.title).toBeLessThanOrEqual(1)
+          seen++
+        }
+      }
+    if (existsSync(REAL)) expect(seen).toBeGreaterThan(2)
   })
 })

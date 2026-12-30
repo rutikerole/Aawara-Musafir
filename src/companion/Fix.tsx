@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { secondKey } from '../core/glance'
@@ -19,6 +19,7 @@ import {
   offKey,
   optionName,
   plainName,
+  type Repair,
   repairs,
   reservedOnly,
   type Second as SecondLeg,
@@ -31,6 +32,7 @@ import {
   takeWay,
   throughTo,
   whereAt,
+  wholeAgain,
 } from '../core/planner'
 import { ticketOf } from '../core/tickets'
 import { Call, Sheet, Top, Trust, toast, Written } from '../ui/kit'
@@ -77,8 +79,54 @@ export function Ways({
     [t.pack, t.ops, m, minute, skip, mine],
   )
   const leg = m.leg
+  const hard = Boolean(leg && (m.cannot || m.start <= t.now) && !list.some((w) => (!w.breaks || w.mend) && w.turn === undefined))
+  const [whole, setWhole] = useState<Repair>()
+  // Worked out after the list is on the screen: on a small phone it takes a moment. Once, so that nothing moves while he reads.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not change the answer under his thumb
+  useEffect(() => {
+    if (!hard || !leg) return setWhole(undefined)
+    const id = setTimeout(() => setWhole(wholeAgain(t.pack, t.ops, t.now, leg.id, t.tickets)), 30)
+    return () => clearTimeout(id)
+  }, [t.pack, t.ops, m.key, hard])
   if (!leg) return null
   const day = istDate(t.now)
+  const then = whole && moments(t.pack, whole.plan).find((x) => x.leg && !x.cannot && x.start > t.now && x.n >= m.n)
+  const answer = whole && (
+    <div className="option whole">
+      <span className="best">What I would do</span>
+      <b>{whole.title}</b>
+      <span>
+        {list[0] && list[0].turn !== undefined && !list[0].breaks
+          ? `You would get to ${leg.to} only to turn round.`
+          : `No ride that still goes gets you to ${leg.to} and to the next one in time.`}{' '}
+        {whole.loses.length > 0
+          ? `Without ${whole.loses.map((c) => STATES[c].name).join(' and ')} the rest of the plan holds${whole.daysLate ? ', a day later' : ''}.`
+          : whole.daysLate
+            ? 'A day later everything fits again.'
+            : 'The spare day makes up for it, and the rest of the plan holds.'}
+      </span>
+      {then?.leg && then.option && (
+        <span>
+          Then: {plainName(then.option)} to {goalOf(then)}, {istTime(then.start)} on {prettyDate(istDate(then.start))}.
+        </span>
+      )}
+      <button
+        type="button"
+        className="btn main"
+        onClick={async () => {
+          if (!(await setOps(whole.ops))) return
+          await forget(m, checks)
+          toast('Plan changed.', () => undoOps())
+          onTaken?.()
+        }}
+      >
+        Change the plan to this
+      </button>
+      <a {...link(`/fix?why=late&leg=${leg.id}`)} className="btn" onClickCapture={onTaken}>
+        Show me other plans
+      </a>
+    </div>
+  )
   const take = async (w: Choice) => {
     const own = takeWay(t.ops, leg.id, w)
     const ops = w.mend && w.breaks?.leg ? takeWay(own, w.breaks.leg.id, w.mend) : own
@@ -111,10 +159,16 @@ export function Ways({
   )
   const first = leavesFirst(list, t.now)
   if (!list.length && !called.length)
-    return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
+    return (
+      <>
+        {answer}
+        <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
+      </>
+    )
   return (
     <>
-      {m.start <= t.now && list[0] && (list[0].breaks ? !list[0].mend : list[0].turn !== undefined) && !list[0].held && (
+      {answer}
+      {!whole && m.start <= t.now && list[0] && (list[0].breaks ? !list[0].mend : list[0].turn !== undefined) && !list[0].held && (
         <div className="option">
           <span className="best">Best way on</span>
           <b>Change the plan by a day</b>

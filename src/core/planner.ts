@@ -2294,6 +2294,20 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
   return out.sort((a, b) => a.score - b.score)
 }
 
+/**
+ * Every ride that still goes makes him miss the next one. Then the best answer is not a ride at all but another plan: leave one thing out,
+ * and the rest holds. The first one that leaves no ride out of reach in the days ahead, without losing a day if that can be.
+ */
+export function wholeAgain(pack: TripPack, ops: PlanOp[], at: number, missed: string, tickets: TicketRow[] = []): Repair | undefined {
+  const holds = (r: Repair) =>
+    !moments(pack, r.plan).some((x) => x.leg && x.cannot && x.start > at - 12 * HOUR && x.start < at + 96 * HOUR) &&
+    !r.problems.some((p) => !p.soft && !p.fix && p.legId)
+  return (
+    repairs(pack, ops, { lostDays: 0, reason: 'late', at }, tickets).find(holds) ??
+    repairs(pack, ops, { lostDays: 1, reason: 'late', at, missed }, tickets).find(holds)
+  )
+}
+
 /** The plan without the words for a state that he has dropped: another ticket, another place to get down. */
 export function settle(pack: TripPack, ops: PlanOp[]): TripPack {
   if (!pack.without?.length || !ops.some((x) => x.kind === 'cut')) return pack
