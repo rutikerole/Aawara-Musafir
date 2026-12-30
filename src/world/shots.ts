@@ -300,7 +300,7 @@ export const SHOTS: Record<StateCode, Shot> = {
     move: { up: -9, aim: 4, far: -0.35 },
   },
   OD: {
-    inks: [[0.58, 0.86, ['#ff9d86', '#f0421c', '#c98a6a', '#31507c', '#1a1a38']]],
+    inks: [[0.58, 0.86, ['#ff8f7a', '#ff5a24', '#b9788c', '#33508c', '#16173a']]],
     words: [0.02, 0.1],
     // The name is gone before the horses wake.
     best: 0.47,

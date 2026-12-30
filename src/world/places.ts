@@ -202,7 +202,7 @@ export const PLACES: Record<StateCode, Place> = {
     line: 'The ground is red and it bites.',
   },
   OD: {
-    dusk: 0.45,
+    dusk: 0.8,
     spot: 'Konark, by the sea',
     lat: 19.887,
     lng: 86.095,

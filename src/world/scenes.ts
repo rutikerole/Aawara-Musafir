@@ -4049,6 +4049,44 @@ export const SCENES: Record<StateCode, Scene> = {
     person(k, -7.4, 0, -8.6, paper)
     birds(c, 10, -24)
     front(c, 14, deep, 0.8)
+
+    // In the evening they pull lamps up tall poles by the shore, so that whoever is up there finds the way home. It works for wheels, too.
+    const G = spotX('OD')
+    const mast = (i: number): P3 => [G - 9.5 + i * 2.35, 7.4 + ((i * 5) % 7) * 0.75, -8.6 - (i % 3) * 1.1]
+    c.swarm(
+      13,
+      (q) => q.beam(key, [0, 0, 0], [0, 1, 0], 0.07).box(key, 0.31, 0.99, 0, 0.7, 0.009, 0.07),
+      (i, _, p) => {
+        const [x, y, z] = mast(i)
+        return [x, 0, z, 0, p > 0.7 ? 1 : 0.001, y]
+      },
+    )
+    c.swarm(
+      13,
+      (q) =>
+        q
+          .bright()
+          .turn(
+            hot,
+            0,
+            -1.05,
+            0,
+            [
+              [0.16, 0],
+              [0.46, 0.3],
+              [0.46, 0.7],
+              [0.16, 1],
+            ],
+            7,
+          )
+          .ball(paper, 0, -0.55, 0.34, 0.26, 1.2, 1)
+          .beam(paper, [0, -1.05, 0], [0, -1.6, 0], 0.06),
+      (i, t, p) => {
+        const [x, y, z] = mast(i)
+        const up = ease(0.835 + ((i * 5) % 13) * 0.004, 0.885 + ((i * 5) % 13) * 0.004, p)
+        return [x + 0.6, 1.4 + up * (y - 1.5), z, 0, p > 0.7 ? 1.05 : 0.001, 1, Math.sin(t * 1.3 + i) * 0.1]
+      },
+    )
   },
   // Howrah Bridge, a yellow taxi, the ferry.
   WB(k, c) {
