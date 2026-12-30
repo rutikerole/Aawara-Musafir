@@ -7,9 +7,11 @@ import {
   type Choice,
   choices,
   goalOf,
+  inBy,
   landing,
   lastCall,
   leaves,
+  leavesFirst,
   legsInHand,
   type Moment,
   moments,
@@ -106,6 +108,7 @@ export function Ways({
   const called = lastCall(t.pack, leg, m.date, t.now, t.plan.called, m.cannot?.at).filter(
     (w) => !(not && w.option === not.option) && !list.some((x) => x.option === w.option && x.later === 0),
   )
+  const first = leavesFirst(list, t.now)
   if (!list.length && !called.length)
     return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
   return (
@@ -123,6 +126,12 @@ export function Ways({
             Show me how
           </a>
         </div>
+      )}
+      {first?.leaves && (
+        <p className="warn">
+          {plainName(first.o)} leaves in {duration(first.leaves - t.now)}, at {istTime(first.leaves)}. It was full. Ask the counter for a
+          berth first, and look up the other way after that.
+        </p>
       )}
       {called.map((w) => (
         <div key={`late.${w.option}`} className="option">
@@ -534,7 +543,7 @@ export function Fix() {
               <>
                 <li>
                   Stay where you are and lie down. You get down at {off ? off.spot.name : goalOf(last)}, about{' '}
-                  {istTime(off ? off.at : last.end)}. Take a room near it, and no other ride today.
+                  {istTime(off ? off.at : inBy(last))}. Take a room near it, and no other ride today.
                 </li>
                 {riding.option?.mode === 'train' && (
                   <li>

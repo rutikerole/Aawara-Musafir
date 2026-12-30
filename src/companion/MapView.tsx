@@ -319,6 +319,15 @@ export function MapView() {
   }, [])
 
   const bedStop = night?.kind === 'bed' ? stops.find((x) => x.date === nightDate(t.now)) : undefined
+  /** Where the ride he sits in, or the next one within a day, takes him. From far away this is the one name he looks for. */
+  const toward = useMemo(() => {
+    const m = t.line.find((x) => x.leg && x.option && !x.cannot && !t.done.has(x.key) && x.end > t.now && x.start < t.now + 24 * 3600_000)
+    if (!m?.leg || !m.option || t.phase !== 'during') return undefined
+    const to = landing(m.leg, m.option)
+    if (to.lat == null || to.lng == null) return undefined
+    const [x, y] = project(to.lat, to.lng)
+    return { x, y, name: shortName(m.option === m.leg.primary ? m.leg.to : to.name) }
+  }, [t.line, t.done, t.now, t.phase])
   const draw = useCallback(() => {
     raf.current = 0
     const c = cv.current
@@ -477,7 +486,7 @@ export function MapView() {
         if (x > 0 && y > 0 && x < W && y < H) walker(g, x, y, ink.night ? '#fdf0d0' : ink.key, ink.mark)
       }
     } else
-      far(g, {
+      c.dataset.names = far(g, {
         v,
         W,
         H,
@@ -488,6 +497,7 @@ export function MapView() {
         seat: seat ?? (from ? project(...from) : here ? [here.x, here.y] : null),
         here,
         bed: bedStop,
+        toward,
         // Every town of today's rides has its name, also one where he only changes trains.
         ends:
           t.phase === 'during'
@@ -530,7 +540,27 @@ export function MapView() {
     g.fillRect(x0, y0 - 3, km * unit, 3)
     g.fillRect(x0, y0 - 6, 2, 6)
     g.fillRect(x0 + km * unit - 2, y0 - 6, 2, 6)
-  }, [stops, segs, spots, walked, me, mine, here, all, scene, standing, stopping, goal, line, from, free, t.phase, t.today, bedStop])
+  }, [
+    stops,
+    segs,
+    spots,
+    walked,
+    me,
+    mine,
+    here,
+    all,
+    scene,
+    standing,
+    stopping,
+    goal,
+    line,
+    from,
+    free,
+    t.phase,
+    t.today,
+    bedStop,
+    toward,
+  ])
 
   const paint = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(draw)
@@ -1371,6 +1401,8 @@ function far(
     here?: Stop
     /** Where he sleeps tonight. */
     bed?: Stop
+    /** The town the next ride goes to. */
+    toward?: { x: number; y: number; name: string }
     ends: { x: number; y: number; name: string }[]
     /** On the way: the place where he gets down. */
     to?: string
@@ -1380,7 +1412,7 @@ function far(
     scale: At
     boxes: Box[]
   },
-) {
+): string {
   const { v, W, H, S, ink, stops, spots, seat, here, me } = o
   const { night, key, blank, mark, fg } = ink
   // The count in the corner is there first.
@@ -1538,14 +1570,56 @@ function far(
   }
   if (w0) {
     walker(g, w0[0], w0[1], night ? '#fdf0d0' : key, mark)
+    // From far away the town he is going to carries its own name. Twice is once too often.
     const name = o.to
-      ? `To ${shortName(o.to)}`
+      ? v.k > 0.62 || !o.toward
+        ? `To ${shortName(o.to)}`
+        : ''
       : o.town
         ? o.town
         : here && Math.hypot((here.x - (seat as At)[0]) * v.k, (here.y - (seat as At)[1]) * v.k) < 30
           ? here.name
           : ''
     if (name) word(name, w0[0] + 20, w0[1] + 5, 16, 800, undefined, undefined, 40)
+  }
+  // The two names he looks for at any distance: where the next ride ends, and where the bed is.
+  for (const e of [o.toward, o.bed]) {
+    if (!e) continue
+    const [x, y] = S(e.x, e.y)
+    if (w0 && Math.hypot(x - w0[0], y - w0[1]) < 5) continue
+    const name = e.name.replace(/ Junction$| \(.*\)$/g, '')
+    if (v.k > 0.62) word(name, x + 15, y + 5, 15, 800, undefined, undefined, 30)
+    else if (x > 0 && y > 0 && x < W && y < H && !said.some((q) => q[0] === name)) {
+      // The whole country on a phone: his days lie close together there. The name stands where there is room, on a thread.
+      g.font = '800 14px Anek, system-ui, sans-serif'
+      const w = g.measureText(name).width
+      const spot = [26, 40, 56, 74, 94, 116]
+        .flatMap((r) => [0, 30, -30, 180, 150, 210, 60, -60, 120, 240, 90, 270].map((deg) => [r, (deg * Math.PI) / 180] as const))
+        .map(([r, a]) => {
+          const [cx, cy] = [x + Math.cos(a) * r, y + Math.sin(a) * r]
+          return { cx, cy, left: Math.cos(a) > 0.3 ? cx : Math.cos(a) < -0.3 ? cx - w : cx - w / 2 }
+        })
+        .find((p) => p.left > 4 && p.left + w < W - 4 && free(p.left - 3, p.cy - 10, w + 6, 20))
+      if (!spot) continue
+      said.push([name, x, y])
+      for (const [color, wide] of [
+        [night ? '#0b1026' : blank, 5],
+        [night ? '#fdf0d0' : key, 2],
+      ] as const) {
+        g.strokeStyle = color
+        g.lineWidth = wide
+        g.beginPath()
+        g.moveTo(x, y)
+        g.lineTo(spot.cx, spot.cy)
+        g.stroke()
+      }
+      g.lineWidth = 4
+      g.lineJoin = 'round'
+      g.strokeStyle = night ? '#0b1026' : blank
+      g.strokeText(name, spot.left, spot.cy + 5)
+      g.fillStyle = night ? '#fdf0d0' : key
+      g.fillText(name, spot.left, spot.cy + 5)
+    }
   }
   if (v.k > 0.62)
     for (const e of o.ends) {
@@ -1604,4 +1678,6 @@ function far(
     g.strokeStyle = '#fff'
     g.stroke()
   }
+  // For the tests: which towns have their name.
+  return said.map((q) => q[0]).join('|')
 }

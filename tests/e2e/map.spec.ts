@@ -72,6 +72,31 @@ test('the pictures of the states are fetched for whoever comes closer, never whi
   await expect.poll(() => asked.length).toBeGreaterThan(0)
 })
 
+test('from far away the map names where the next ride ends, and where the bed of tonight is', async ({ page }) => {
+  const names = () =>
+    page
+      .locator('canvas')
+      .first()
+      .evaluate((c) => ((c as HTMLCanvasElement).dataset.names ?? '').split('|'))
+  let looked = 0
+  for (const [time, next] of [
+    ['2027-01-05T10:00', 'Town 7'],
+    ['2027-01-06T17:00', 'Town 8'],
+    ['2027-01-12T10:00', 'Town 14'],
+  ] as const) {
+    if (looked++) {
+      await page.clock.setSystemTime(ist(time))
+      await page.goto('/map')
+    } else await street(page, time)
+    // On board the map opens on the whole country by itself.
+    await expect(page.locator('main')).toContainText('All India')
+    const country = page.getByRole('button', { name: 'All India' })
+    if (await country.count()) await country.click()
+    await expect.poll(() => scale(page)).toBeLessThan(1)
+    await expect.poll(names, time).toContain(next)
+  }
+})
+
 test('streets, day and country always land on something, also when the train is still rolling', async ({ page }) => {
   await street(page, '2027-01-05T20:15')
   const close = await scale(page)

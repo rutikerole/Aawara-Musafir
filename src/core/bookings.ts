@@ -31,6 +31,8 @@ export interface BookingView {
   /** He typed in the time himself. */
   timed?: boolean
   opens: number | null
+  /** For a train: when its first chart is made, at the latest. */
+  chart: number
   departs: number
   arrives: number
   urgency: Urgency
@@ -41,11 +43,16 @@ const DAY = 86_400_000
 /**
  * When the first chart is made at the latest: by 20:00 the evening before for a train that leaves from 05:01 to 14:00, and ten
  * hours ahead for the others. After that there is no Tatkal and no waiting list, only what is left over, as "current booking".
- * Counted from his station. Where the train starts it may be earlier.
+ * Counted from where the train starts. One that set out the evening before has its chart long before he boards it.
  */
 export function chartBy(departs: number): number {
   const h = istTime(departs)
   return h > '05:00' && h <= '14:00' ? istToMs(addDays(istDate(departs), -1), '20:00') : departs - 10 * 3600_000
+}
+/** The same for a ride he boards on that day, wherever it comes from. */
+export function chartFor(option: LegOption, boards: string, planned: string, departs: number): number {
+  const { originTime } = option.book
+  return chartBy(originTime ? Math.min(departs, istToMs(addDays(boards, -originOffset(option, planned)), originTime)) : departs)
 }
 export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: number): BookingView[] {
   const out: BookingView[] = []
@@ -69,6 +76,7 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
       const arrives = (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
+      const chart = option.mode === 'train' ? chartFor(option, date, planned, departs) : Number.POSITIVE_INFINITY
       const left = departs - at
       const held = ticket?.status === 'booked' || ticket?.status === 'waitlisted'
       const wrongDay = ticket && held && ticket.date && ticket.date !== date ? ticket.date : undefined
@@ -80,7 +88,7 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
         [urgency, say] = ['done', status === 'booked' ? 'Booked' : 'No ticket needed']
       else if (departs < at) [urgency, say] = ['missed', 'This one has left']
       else if (status === 'waitlisted') [urgency, say] = ['now', 'Waitlisted. Line up plan B before the chart is made.']
-      else if (option.mode === 'train' && at >= chartBy(departs) && option.book.rule !== 'on-the-spot')
+      else if (option.mode === 'train' && at >= chart && option.book.rule !== 'on-the-spot')
         [urgency, say] = ['now', 'The first chart is made. What is left is "current booking" in IRCTC, or ask at the counter']
       else if (left < (option.mode === 'flight' ? 3 : 2) * 3600_000 && option.book.rule !== 'on-the-spot')
         [urgency, say] = [
@@ -121,6 +129,7 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
         ticket,
         others,
         opens,
+        chart,
         departs,
         arrives,
         urgency,

@@ -19,6 +19,7 @@ import {
   inBy,
   isBerth,
   leaves,
+  leavesFirst,
   legsInHand,
   type Moment,
   moments,
@@ -1109,5 +1110,85 @@ describe('the ninth reader, tired', () => {
         })
         if (goes.length) expect(chartBy(Math.max(...goes)) + 24 * HOUR, `${when(t)} ${d.title}`).toBeGreaterThan(t)
       }
+  })
+})
+
+describe('the tenth reader, and the tenth check of the facts', () => {
+  const plan0 = (pack: TripPack) => buildPlan(pack, [])
+
+  it('the chart belongs to the hour the train leaves its first station, not to the hour he boards it', () => {
+    const pack = fixture()
+    const leg = pack.legs.find((l) => l.date === '2027-01-05')!
+    leg.primary.dep = '11:10'
+    leg.primary.book = { ...leg.primary.book, rule: 'general', originDate: '2027-01-04', originTime: '20:25' }
+    const at = (t: string) => bookings(pack, plan0(pack), [], istToMs('2027-01-04', t)).find((b) => b.leg.id === leg.id)!
+    expect(when(at('09:00').chart)).toBe('01-04 10:25')
+    expect(at('10:20').say).toBe('You can book this now')
+    expect(at('10:30').say).toContain('The first chart is made')
+    // A train that starts where he boards it keeps its own hour.
+    leg.primary.book.originDate = '2027-01-05'
+    leg.primary.book.originTime = '11:10'
+    expect(when(at('09:00').chart)).toBe('01-04 20:00')
+  })
+
+  it.each(packs)('no chart later than the one at the first station, and none after the train: %s', (_, pack) => {
+    for (const b of bookings(pack, plan0(pack), [], istToMs(pack.startDate, '00:10')))
+      if (b.option.mode === 'train') {
+        expect(b.chart, b.option.number ?? '').toBeLessThanOrEqual(chartBy(b.departs))
+        expect(b.chart, b.option.number ?? '').toBeLessThan(b.departs - 9 * HOUR)
+      }
+  })
+
+  it('a train that was full and leaves within the hour gets a line above the ways, and the ways keep their order', () => {
+    const now = istToMs('2027-01-05', '22:50')
+    const way = (name: string, leaves: number | null, full: boolean, held = false) =>
+      ({ o: { name, full, mode: 'train' }, leaves, held }) as unknown as Parameters<typeof leavesFirst>[0][number]
+    const plane = way('a flight', null, false)
+    expect(leavesFirst([plane, way('soon', now + 35 * MIN, true)], now)?.o.name).toBe('soon')
+    expect(leavesFirst([plane, way('later', now + 5 * HOUR, true)], now)).toBeUndefined()
+  })
+
+  it.each(packs)('something late for more than a week does not stand on top any more: %s', (_, pack) => {
+    for (const d of pack.days.slice(12)) {
+      const at = istToMs(d.date, '12:00')
+      const list = dueList(pack, plan0(pack), at, { checks: none, tickets: [], beds: new Set() }).filter((x) => !x.past)
+      const top = list[0]
+      const other = list.find((x) => x.due !== null && x.due > at && x.due - at < 2 * HOUR)
+      if (top?.due && other) expect(at - top.due, `${d.day} ${top.title}`).toBeLessThan(7 * 24 * HOUR)
+    }
+  })
+
+  it('what shuts today comes before what is only late', () => {
+    const pack = fixture()
+    const day = pack.days[4]!.date
+    pack.todo = [
+      { id: 'beds', title: 'Book two beds', why: '', by: `${addDays(day, -1)}T18:00` },
+      { id: 'move', title: 'Move your boarding', why: '', by: `${day}T10:30`, mark: 'closes 19:55', until: `${day}T20:00` },
+    ] as TripPack['todo']
+    const first = (t: string) => dueList(pack, plan0(pack), istToMs(day, t), { checks: none, tickets: [], beds: new Set() })[0]?.id
+    expect(first('10:40')).toBe('move')
+    expect(first('19:30')).toBe('move')
+    expect(first('20:30')).toBe('beds')
+  })
+
+  it.each(packs)('a plan that hangs on a full train is not the first advice while another costs as much: %s', (_, pack) => {
+    for (const d of pack.days.slice(2, -3)) {
+      const list = repairs(pack, [], { lostDays: 1, reason: 'late', at: istToMs(d.date, '09:00') })
+      const hangs = (r: (typeof list)[number]) =>
+        r.cuts.some((c) =>
+          c.swap?.some((x) =>
+            x.timeline.some((i) => {
+              const l = pack.legs.find((y) => y.id === i.legId)
+              return l && [l.primary, ...l.planB][r.plan.options[l.id] ?? 0]?.full
+            }),
+          ),
+        )
+      const [a] = list
+      if (!a || !hangs(a)) continue
+      const same = list.find(
+        (r) => !hangs(r) && r.loses.length <= a.loses.length && r.daysLate <= a.daysLate && r.problems.length <= a.problems.length,
+      )
+      expect(same?.title, `${d.day}: ${a.title}`).toBeUndefined()
+    }
   })
 })

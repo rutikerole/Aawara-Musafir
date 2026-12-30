@@ -1,5 +1,6 @@
 import { addDays, daysBetween, dowOf, istDate, istTime, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
+import { ticketOf } from './tickets'
 import type { Cut, FogCancellation, Leg, LegOption, Permit, StateCode, TimelineItem, TripDay, TripPack } from './types'
 
 /** `second`: the train after the change is late, not the first one. */
@@ -1537,6 +1538,17 @@ export function choices(
   const there = (c: Choice) => c.arrives ?? (c.leaves ?? c.about ?? after + 5 * HOUR) + 12 * HOUR
   return list.sort((a, b) => worth(a) - worth(b) || (early ? a.later - b.later || a.option - b.option : there(a) - there(b)))
 }
+/**
+ * Nobody knows when the first way in the list goes, and a full train that takes people without a berth leaves within the hour and a half.
+ * It stays behind in the list, but he has to hear of it now: the other one can still be looked up when it has left.
+ */
+export function leavesFirst(list: Choice[], now: number): Choice | undefined {
+  if (!list[0] || list[0].held || list[0].leaves !== null) return undefined
+  return list.find(
+    (c) =>
+      c.leaves !== null && c.leaves > now && c.leaves - now < 90 * MIN && c.o.full && !c.breaks && !c.o.loses?.length && !reservedOnly(c.o),
+  )
+}
 /** His ride is hours late and has not left yet. Something else that surely goes and is there clearly sooner, if there is one. */
 export function sooner(pack: TripPack, ops: PlanOp[], m: Moment, now: number): Choice | undefined {
   if (!m.leg || (m.delay ?? 0) < 120 || m.start <= now || m.cannot) return undefined
@@ -2157,6 +2169,11 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
       rough * 6 +
       daysLate * 14 +
       risk * (ask.reason === 'late' ? 2 : 4) +
+      // A way that hangs on a full train is no way yet.
+      used
+        .flatMap((c) => c.swap?.flatMap((x) => x.timeline.flatMap((i) => legOf(pack, i.legId ?? '') ?? [])) ?? [])
+        .filter((l) => optionOf(l, plan)?.full && ticketOf(tickets, l.id, plan.options[l.id] ?? 0)?.status !== 'booked').length *
+        8 +
       problems.filter((p) => !p.fix && !p.soft && !p.ways?.length).length * 5 +
       problems.length
     return { id, title, say, ops: all, plan, daysLate, loses, problems, cuts: used, score }

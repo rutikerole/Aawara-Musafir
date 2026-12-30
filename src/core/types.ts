@@ -79,7 +79,15 @@ export interface LegOption extends Claim {
   km?: number | null
   fare?: { lowInr?: number | null; highInr?: number | null; cls?: string | null; note?: string | null; seenOn?: string | null } | null
   /** openNow: normal seats are already on sale, so Tatkal is only the backup. */
-  book: { where: string; url?: string | null; rule: BookRule; originDate?: string | null; note?: string | null; openNow?: boolean }
+  book: {
+    where: string
+    url?: string | null
+    rule: BookRule
+    originDate?: string | null /** When it leaves its first station. The chart is made for that hour. */
+    originTime?: string
+    note?: string | null
+    openNow?: boolean
+  }
   fog?: { status: 'not-listed' | 'cancelled' | 'partly-cancelled' | 'unknown' | 'n/a'; note?: string | null } | null
   seatsSeen?: string | null
   /** Every class I saw on that day was waitlisted. */

@@ -4,6 +4,10 @@ import { fixture } from '../fixture'
 import { expect, ist, open, test } from './kit'
 
 /** The first screen, half asleep: what now, what leaves next, where he sleeps, what he must do himself. */
+const at = async (page: Page, when: string) => {
+  await page.clock.setSystemTime(ist(when))
+  await page.goto('/go')
+}
 const withPack = async (page: Page, when: string, change: (p: ReturnType<typeof fixture>) => void) => {
   const p = fixture()
   change(p)
@@ -252,4 +256,33 @@ test('"Done" on a booking marks the ticket itself, and undo takes both back', as
   await page.getByRole('button', { name: /undo/i }).click()
   await expect.poll(kept).toEqual(['to-book'])
   await expect(page.locator('h1')).toHaveText('Book the first train')
+})
+
+test('ill, said on the first screen: it stays said, no sight before noon, and one tap when he is well', async ({ page }) => {
+  await withPack(page, '2027-01-05T09:00', (p) => {
+    for (const d of p.days) for (const x of d.timeline) if (d.date === '2027-01-05' && x.kind !== 'move') x.kind = 'see'
+  })
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I am ill' }).click()
+  await expect(page.locator('main')).toContainText('First you, then the plan')
+  // He puts the phone away without choosing a plan.
+  await at(page, '2027-01-05T10:30')
+  await expect(page.locator('.nudge').first()).toContainText('You are ill')
+  await expect(page.locator('main h1')).toContainText(/^Lie down\./)
+  await expect(page.locator('main')).toContainText('This can wait:')
+  await page.getByRole('button', { name: 'I am well again' }).click()
+  await expect(page.locator('main h1')).not.toContainText('Lie down')
+  await expect(page.locator('main')).not.toContainText('You are ill')
+})
+
+test('before the alarm has rung there is nothing to tick off: sleepy taps never carry him past it', async ({ page }) => {
+  await withPack(page, '2027-01-06T04:00', (p) => {
+    for (const d of p.days) for (const x of d.timeline) if (/breakfast/i.test(x.text)) x.at = '06:15'
+  })
+  const thumb = page.locator('.thumb')
+  await expect(page.locator('main h1')).toContainText('Sleep')
+  await expect(thumb.getByRole('button', { name: 'It broke' })).toBeVisible()
+  await expect(thumb.getByRole('button', { name: 'Done', exact: true })).toHaveCount(0)
+  await at(page, '2027-01-06T06:20')
+  await expect(thumb.getByRole('button', { name: 'Done', exact: true })).toBeVisible()
 })

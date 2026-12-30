@@ -53,6 +53,7 @@ import { Call, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Second, Ways } from './Fix'
+import { log } from './Self'
 import { type Bed, saved, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
 import { TodoBody, TodoList, useDues, useFinish, When } from './Todo'
 import './now.css'
@@ -920,11 +921,15 @@ export function Now() {
   const tonight = t.plan.days.find((d) => d.date === nightDate(t.now))
   // The chart is made hours before the train goes. That is when he has to look, not half an hour before it.
   const charted = main?.leg ? main : moving ? undefined : t.line.find((m) => m.leg && m.start > t.now)
+  const charts = (m: Moment) => t.bookings.find((b) => b.leg.id === m.leg?.id)?.chart ?? chartBy(m.start)
   const wait =
     charted?.leg &&
     !charted.cannot &&
     // At night he may sleep on: eight hours before is early enough to be woken by it.
-    t.now >= (main === charted ? chartBy(charted.start) : Math.max(chartBy(charted.start), charted.start - 8 * 3600_000)) &&
+    t.now >=
+      (main === charted || (istTime(t.now) >= '07:00' && istTime(t.now) < '22:00')
+        ? charts(charted)
+        : Math.max(charts(charted), charted.start - 8 * 3600_000)) &&
     t.bookings.find((b) => b.leg.id === charted.leg?.id)?.status === 'waitlisted'
   // It left with him or without him. Until he has said which, no berth is his and no town at the other end either.
   const asked = unsaid(t.line, t.bookings, t.now, t.done)
@@ -971,8 +976,11 @@ export function Now() {
     !riding &&
     t.now - main.start > 2 * 3600_000 &&
     !/\b(no|without an?) alarm\b/i.test(main.item.text)
+  // He said that he is ill: no temple on a hill is worth it.
+  const sick = t.body.ill && main?.item.kind === 'see'
+  const words = lying ? 'Sleep.' : sick ? `Lie down. This can wait: ${main?.item.text}` : ''
   const [title, more] = split(
-    headline(lying && main ? { ...main, item: { ...main.item, text: 'Sleep.' } } : main, getUp(t.line, t.now, t.done), g.wake),
+    headline(words && main ? { ...main, item: { ...main.item, text: words } } : main, getUp(t.line, t.now, t.done), g.wake),
   )
   // In the evening the Sleep row says it, but not when he sleeps on board: then the ride before that sleep needs its own alarm.
   const nap = !current && night?.kind === 'ride' && night.m.start > t.now && (hour >= 20 || hour < 3) ? (byWhen(t.line, night.m) ?? 0) : 0
@@ -1163,9 +1171,17 @@ export function Now() {
         {g.todo && <Line word="To do" row={g.todo} to="/lists" id="todo" />}
       </ul>
       {t.body.ill && (
-        <a {...link('/fix?why=ill')} className="nudge p-stop">
-          <b>You are ill. The next train can wait.</b> <span>Tap for what to do now, and a plan with a rest day.</span>
-        </a>
+        <section className="nudge p-stop">
+          <b>You are ill. The next train can wait.</b>
+          <span className="row wrap">
+            <a {...link('/fix?why=ill')} className="btn">
+              What to do now
+            </a>
+            <button type="button" className="btn" onClick={() => log('ill', 0)}>
+              I am well again
+            </button>
+          </span>
+        </section>
       )}
       {called && moving && <Called m={called} below />}
       {stuck && lost && <WhereAreYou m={stuck} />}
@@ -1292,6 +1308,11 @@ export function Now() {
           <a {...link(`/tickets/${current.leg.id}`)} className="btn main">
             {ticketWord(current, 'Add my ticket')}
           </a>
+        ) : main && ring && !main.leg && (main.start > t.now || (hour >= 3 && hour < 10)) ? (
+          // The alarm has not rung yet. Three sleepy taps on "Done" must not carry him past it.
+          <a {...link(nextLeg?.leg ? `/tickets/${nextLeg.leg.id}` : `/plan/${day?.day ?? 1}`)} className="btn main">
+            {nextLeg?.leg ? ticketWord(nextLeg) : 'See the whole day'}
+          </a>
         ) : main ? (
           <button
             type="button"
@@ -1333,7 +1354,16 @@ export function Now() {
         </button>
       </div>
       <BackupNudge />
-      {broke && <Broke onClose={() => setBroke(false)} onDay={(r, leg) => go(`/fix?why=${r}${leg ? `&leg=${leg}` : ''}`)} />}
+      {broke && (
+        <Broke
+          onClose={() => setBroke(false)}
+          onDay={async (r, leg) => {
+            // Said once is said. Whoever is ill and puts the phone away must not be sent up to a temple at noon.
+            if (r === 'ill' && !t.body.ill) await log('ill', 1)
+            go(`/fix?why=${r}${leg ? `&leg=${leg}` : ''}`)
+          }}
+        />
+      )}
     </main>
   )
 }

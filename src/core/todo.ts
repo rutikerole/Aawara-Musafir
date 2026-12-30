@@ -1,4 +1,4 @@
-import { chartBy } from './bookings'
+import { chartFor } from './bookings'
 import { addDays, daysBetween, istDate, istTime, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
 import { apart, calledKey, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, permitNow, sits } from './planner'
@@ -123,6 +123,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     if (x.state && !plan.states.includes(x.state)) continue
     const moved = home ? daysBetween(home.src.date, home.date) : 0
     let last = 0
+    let charts = 0
     /** The words name the day he travels. When the plan moves, that day moves in them too, and in the link to the seats. */
     const moves: [string, string][] = (x.parts ?? []).flatMap((p) => {
       const leg = p.leg ? legOf(pack, p.leg) : undefined
@@ -174,6 +175,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
         const gone = off !== null && off + (plan.delays[p.leg]?.mins ?? 0) * 60_000 + 10 * 60_000 < at
         const go = departure(o, day) ?? istToMs(leaves(o, day), '20:00')
         last = Math.max(last, go)
+        charts = Math.max(charts, chartFor(o, leaves(o, day), leaves(o, leg.date), go))
         const t = ticketOf(have.tickets, p.leg, p.option ?? 0)
         const held = t?.status === 'booked' || t?.status === 'waitlisted'
         // The plan has moved, and what he bought is for the old day.
@@ -204,7 +206,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     const by = x.by ?? (x.on ? `${x.on}T20:00` : undefined)
     const due = by ? ms(by) + moved * 24 * HOUR : null
     // After the chart nobody sells Tatkal any more.
-    const chart = /\btatkal\b/i.test(x.title) && x.parts?.some((p) => p.leg) && last ? chartBy(last) : Number.POSITIVE_INFINITY
+    const chart = /\btatkal\b/i.test(x.title) && x.parts?.some((p) => p.leg) && last ? charts : Number.POSITIVE_INFINITY
     const until0 = x.until ? ms(x.until) + moved * 24 * HOUR : last || null
     const until = until0 === null ? null : Math.min(until0, chart)
     /** The print shop is shut, and he can do nothing about it before it opens. */
@@ -218,14 +220,14 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     const fixed = WINDOW.test(x.mark ?? '')
     // Late and still useful comes first. Late for days already, it must not hide what he has to do within the next hours.
     // Late with no end ("print your papers") waits longer still, but not on the day it was meant for: ten minutes late is not late.
-    // A window that opens within the hour does not wait for anything.
+    // A window that opens within the hour, or shuts today, does not wait for anything.
     const rank = past
       ? Number.MAX_SAFE_INTEGER
       : today
         ? at - 3
         : shut
           ? opens
-          : due !== null && fixed && !late && due - at < HOUR
+          : due !== null && fixed && (late ? until !== null && until - at < 12 * HOUR : due - at < HOUR)
             ? at - 2
             : due === null
               ? Number.MAX_SAFE_INTEGER - 1
@@ -233,7 +235,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
                 ? due
                 : until === null && at - due > 14 * HOUR
                   ? at + 12 * HOUR
-                  : until === null || at - due < 24 * HOUR || until - at < 36 * HOUR
+                  : until === null || at - due < 24 * HOUR || (until - at < 36 * HOUR && at - due < 7 * 24 * HOUR)
                     ? at - 1
                     : at + 3 * HOUR
     out.push({

@@ -1,4 +1,4 @@
-import { type BookingView, chartBy } from './bookings'
+import type { BookingView } from './bookings'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
 import { inr } from './money'
 import {
@@ -336,6 +336,16 @@ export function rideDues(t: {
       ]
     : []
   const own = [...second, ...rides].filter((d) => !t.checks.has(d.key))
+  // Tickets for rides that hang on a choice he has not made yet step back behind everything he can do now.
+  const hangs = (d: Due) => {
+    const open = d.parts.filter((p) => !p.done)
+    return !d.past && open.length > 0 && open.every((p) => p.leg !== undefined && skip.has(p.leg))
+  }
+  if (t.dues.some(hangs)) {
+    const wait = t.dues.filter(hangs).map((d): Due => ({ ...d, late: false, say: 'Wait with this one. First choose how you go on.' }))
+    const rest = t.dues.filter((d) => !hangs(d))
+    t = { ...t, dues: [...rest.filter((d) => !d.past), ...wait, ...rest.filter((d) => d.past)] }
+  }
   if (!own.length) return t.dues
   // Where its hour puts it. The written list keeps its own order.
   const out = [...t.dues]
@@ -548,14 +558,21 @@ export function glance(t: {
   // First things first: without the first ticket the second one is worth nothing.
   const whole = half && half.m.start > now && next?.b.leg.id === half.m.leg?.id && next?.b.status !== 'waitlisted'
   const waits = !next && t.bookings.some((b) => skip.has(b.leg.id) && b.departs > now && b.status === 'to-book')
+  // No way to the next town yet, and the seat would be for a ride after that one. Only a window that opens now is worth a word before he has chosen.
+  const race = next?.b.opens != null && next.b.opens - now < 14 * HOUR && now - next.b.opens < HOUR
+  const idle = Boolean(stuck?.leg && (lost || stuck.cannot) && next && next.b.departs > stuck.start && !race)
   if (half && !whole)
     book = {
       big: `${dayWord(istDate(half.leaves), today) === 'today' ? '' : `${cap(dayWord(istDate(half.leaves), today))}, `}${istTime(half.leaves)} from ${half.from} to ${half.to}`,
       small: 'The second ticket of this journey. Book it now.',
       tone: 'now',
     }
-  else if (!next && waits)
-    book = { big: 'Wait with booking', small: 'First choose how you go on. What comes after hangs on it.', tone: 'plain' }
+  else if ((!next && waits) || idle)
+    book = {
+      big: 'Wait with booking',
+      small: lost ? 'First say where you are.' : 'First choose how you go on. What comes after hangs on it.',
+      tone: 'plain',
+    }
   else if (!next)
     book = {
       big: 'Nothing to book',
@@ -570,14 +587,18 @@ export function glance(t: {
     const m = line.find((x) => x.leg?.id === b.leg.id)
     const on = m?.on && throughTo(m).leg?.to
     const opens = b.opens !== null && b.opens > now ? b.opens : null
-    const charted = b.option.mode === 'train' && b.option.book.rule !== 'on-the-spot' && !b.wrongDay && now >= chartBy(b.departs)
+    const charted = b.option.mode === 'train' && b.option.book.rule !== 'on-the-spot' && !b.wrongDay && now >= b.chart
     const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep || b.timed ? istTime(b.departs) : 'time not known'}.`
     const tatkal = opens && `Tatkal opens ${istDate(opens) === today ? '' : `${dayWord(istDate(opens), today)}, `}${istTime(opens)}`
     book = {
       big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : `${cap(RIDE[b.option.mode])}, ${b.leg.from}`} to ${b.option === b.leg.primary ? (on ? `${on}${b.leg.to.match(/ \(.*\)$/)?.[0] ?? ''}` : b.leg.to) : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
       small:
         b.status === 'waitlisted'
-          ? `Waitlisted. ${goes}`
+          ? charted
+            ? `Waitlisted. The chart is made: look for CNF or RAC now. ${goes}`
+            : b.departs - now < 36 * HOUR
+              ? `Waitlisted. Look again at ${istTime(b.chart)}${istDate(b.chart) === today ? '' : ` ${dayWord(istDate(b.chart), today)}`}, when the chart is made. Have a second way ready.`
+              : `Waitlisted. ${goes}`
           : charted
             ? `Chart made. Try "current booking" in IRCTC, or the counter. ${goes}`
             : b.departs - now < (b.option.mode === 'train' ? 4 : 3) * HOUR

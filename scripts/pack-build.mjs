@@ -161,6 +161,8 @@ for (const l of legs)
       notes.push(`${at}: no reading from NTES, run node scripts/trains.mjs`)
       continue
     }
+    const first = Object.values(r.stops)[0]
+    if (first?.[1] === 'SRC' && o.book) o.book.originTime = first[2]
     const [a, b] = [r.stops[o.from.code], r.stops[o.to.code]]
     if (a && a[2] !== o.dep) bad(`${at} leaves ${o.from.code} at ${o.dep}, the railway says ${a[2]}`)
     if (b && b[1] !== o.arr) bad(`${at} reaches ${o.to.code} at ${o.arr}, the railway says ${b[1]}`)
