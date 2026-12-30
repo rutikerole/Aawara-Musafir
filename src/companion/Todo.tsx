@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { istDate, prettyDate } from '../core/clock'
-import { dueSay } from '../core/glance'
+import { dueSay, rideDues } from '../core/glance'
 import { legOf } from '../core/planner'
 import { saveTicket } from '../core/tickets'
 import { type Due, type DuePart, dueList } from '../core/todo'
@@ -8,9 +8,12 @@ import { Check, toast } from '../ui/kit'
 import { saved, tickAll, toggleCheck, useChecks, useTrip } from './store'
 
 export function useDues(): Due[] {
-  const { pack, plan, now, tickets, beds } = useTrip()
+  const { pack, ops, plan, now, tickets, beds, line, done, focus, bookings } = useTrip()
   const checks = useChecks()
-  return useMemo(() => dueList(pack, plan, now, { checks, tickets, beds: new Set(beds.keys()) }), [pack, plan, now, checks, tickets, beds])
+  return useMemo(() => {
+    const dues = dueList(pack, plan, now, { checks, tickets, beds: new Set(beds.keys()) })
+    return rideDues({ pack, ops, line, now, done, focus, bookings, dues, checks })
+  }, [pack, ops, plan, now, checks, tickets, beds, line, done, focus, bookings])
 }
 
 /** The hour it has to be done by, in words nobody has to work out. */

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { chartBy } from '../core/bookings'
 import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
@@ -16,6 +16,7 @@ import {
   roomKey,
   secondKey,
   secondTicket,
+  unsaid,
 } from '../core/glance'
 import { looseRooms, looseTickets } from '../core/held'
 import { inr } from '../core/money'
@@ -38,7 +39,9 @@ import {
   type PlanOp,
   plainName,
   secondPart,
+  setCalled,
   setTimes,
+  sooner,
   stateAt,
   throughTo,
   waysOn,
@@ -231,9 +234,15 @@ function SecondTicket({ m }: { m: Moment }) {
 
 function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
   const t = useTrip()
+  const [odd, setOdd] = useState<{ dep: string; arr: string } | null>(null)
   if (!m.leg || !m.option) return null
   const o = m.option
   const leg = m.leg
+  const past = (dep: string) => istToMs(leaves(o, m.date), dep) < t.now - 10 * 60_000
+  const keep = async (x: { dep: string; arr: string }) => {
+    if (await setOps(setTimes(t.ops, t.plan, leg.id, x.dep, x.arr || undefined)))
+      toast(past(x.dep) ? 'Saved. Have a safe ride.' : 'Saved. The rest of the plan counts with it now.')
+  }
   return (
     <section className="block stuck" id="ride">
       <h2>{aboard ? 'On the way, or not left yet?' : 'When does it leave?'}</h2>
@@ -248,12 +257,11 @@ function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
         onSubmit={async (e) => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
-          if (await setOps(setTimes(t.ops, t.plan, leg.id, String(f.get('dep')), String(f.get('arr')) || undefined)))
-            toast(
-              istToMs(leaves(o, m.date), String(f.get('dep'))) < t.now - 10 * 60_000
-                ? `Saved. ${f.get('dep')} has passed, so I count you on board. Not on it? Tap It broke.`
-                : 'Saved. The rest of the plan counts with it now.',
-            )
+          const x = { dep: String(f.get('dep')), arr: String(f.get('arr') ?? '') }
+          // An hour that has gone by: a slip of the thumb, or he sits in it. One tap may not decide that.
+          if (past(x.dep)) return setOdd(x)
+          setOdd(null)
+          await keep(x)
         }}
       >
         <label>
@@ -266,6 +274,17 @@ function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
           Save the times
         </button>
       </form>
+      {odd && (
+        <div className="option" role="alert">
+          <b>{odd.dep} has passed. Are you on it?</b>
+          <button type="button" className="btn wide" onClick={() => keep(odd)}>
+            Yes, I am on it
+          </button>
+          <button type="button" className="btn wide" onClick={() => setOdd(null)}>
+            No, I type it again
+          </button>
+        </div>
+      )}
       <button type="button" className="btn wide" onClick={() => toggleCheck(`do.${m.key}`, true)}>
         I am already in {goalOf(m)}
       </button>
@@ -318,8 +337,54 @@ function Waitlisted({ m }: { m: Moment }) {
   )
 }
 
+/** His ticket is cancelled. By him, or by them? Only he knows, and it decides if he goes to the station. */
+function Called({ m, below }: { m: Moment; below?: boolean }) {
+  const t = useTrip()
+  if (!m.leg || !m.option) return null
+  const { leg, option } = m
+  const gone = m.start <= t.now
+  const row = t.bookings.find((b) => b.leg.id === leg.id)?.ticket
+  return (
+    <>
+      {!below && (
+        <p className="when">
+          Planned for {dayWord(istDate(m.start), t.today)}, {istTime(m.start)}
+        </p>
+      )}
+      {!below && <h1 className="huge">{gone ? 'Did you get on?' : `Is the ${istTime(m.start)} cancelled?`}</h1>}
+      <section className="block stuck">
+        <h2>Your ticket for {plainName(option)} is cancelled</h2>
+        <p>Did they cancel the {RIDE[option.mode]}, or did you only give back the ticket?</p>
+        <button
+          type="button"
+          className="btn main wide"
+          onClick={async () => {
+            if (await setOps(setCalled(t.ops, t.plan, m))) toast('Do not go there for it. Choose another way.', () => undoOps())
+          }}
+        >
+          {gone ? 'No. It did not go, or not with me' : 'They cancelled it. It does not go'}
+        </button>
+        <button
+          type="button"
+          className="btn wide"
+          onClick={async () => {
+            if (!row || !(await saved(() => saveTicket({ ...row, legId: leg.id }, { status: 'to-book' })))) return
+            if (gone) await toggleCheck(`do.${m.key}`, true)
+            toast(gone ? 'Good. Have a safe ride.' : 'Good. It stays in the plan, and you need a new ticket.')
+          }}
+        >
+          {gone ? 'Yes, I am on it' : 'It goes. I only gave back my ticket'}
+        </button>
+      </section>
+    </>
+  )
+}
+
 function Departure({ m }: { m: Moment }) {
-  const { now, pack, line, today } = useTrip()
+  const { now, pack, line, today, ops } = useTrip()
+  const minute = Math.floor(now / 300_000)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every five minutes is often enough
+  const quick = useMemo(() => sooner(pack, ops, m, now), [pack, ops, m.key, m.delay, m.start, minute])
   const o = m.option
   const by = byWhen(line, m)
   if (m.guess) return <AskTime m={m} />
@@ -352,6 +417,20 @@ function Departure({ m }: { m: Moment }) {
       </div>
       <p className="big">{optionName(o)}</p>
       {late && <p className="warn">{late}, as you told me. Check again before you leave.</p>}
+      {quick && (
+        <p className="option">
+          <span className="best">Something else is there sooner</span>
+          <b>{plainName(quick.o)}</b>
+          <span>
+            {quick.leaves
+              ? `Leaves ${istTime(quick.leaves)}${istDate(quick.leaves) === today ? '' : ` on ${prettyDate(istDate(quick.leaves))}`}. `
+              : ''}
+            There about {istTime(quick.arrives ?? 0)}
+            {istDate(quick.arrives ?? 0) === today ? '' : ` on ${prettyDate(istDate(quick.arrives ?? 0))}`}, this one at {istTime(m.end)}
+            {istDate(m.end) === today ? '' : ` on ${prettyDate(istDate(m.end))}`}. Tap "It broke" to take it.
+          </span>
+        </p>
+      )}
       <p>
         {o.from.name}
         {o.from.code ? ` (${o.from.code})` : ''} to {o.to.name}
@@ -678,7 +757,8 @@ function InVain() {
       <h2>Not for you any more</h2>
       {tickets.slice(0, 3).map((x) => (
         <p key={x.row.id}>
-          You still hold {x.name}, {prettyDate(istDate(x.at))}, {istTime(x.at)}. Cancel it for the refund.{' '}
+          You still hold {x.name}, {prettyDate(istDate(x.at))}
+          {x.timed && `, ${istTime(x.at)}`}. Cancel it for the refund.{' '}
           <a {...link(x.row.legId && t.bookings.some((b) => b.leg.id === x.row.legId) ? `/tickets/${x.row.legId}` : '/tickets')}>Open it</a>
         </p>
       ))}
@@ -792,6 +872,10 @@ export function Now() {
   const t = useTrip()
   const [broke, setBroke] = useState(false)
   const dues = useDues()
+  const slow = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && (m.delay ?? 0) >= 120)
+  const minute = Math.floor(t.now / 300_000)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every five minutes is often enough
+  const better = useMemo(() => slow && sooner(t.pack, t.ops, slow, t.now), [t.pack, t.ops, slow?.key, slow?.start, minute])
   if (t.phase === 'before') return <Before />
   if (t.phase === 'after') return <After />
   const { next, later, stuck } = t.focus
@@ -841,17 +925,24 @@ export function Now() {
     t.now >= (main === charted ? chartBy(charted.start) : Math.max(chartBy(charted.start), charted.start - 8 * 3600_000)) &&
     t.bookings.find((b) => b.leg.id === charted.leg?.id)?.status === 'waitlisted'
   // It left with him or without him. Until he has said which, no berth is his and no town at the other end either.
-  const left = t.line
-    .filter((m) => m.leg && !m.cannot && m.start <= t.now && t.now < m.end + 30 * 3600_000)
-    .findLast((m) => t.bookings.find((b) => b.leg.id === m.leg?.id)?.status === 'waitlisted')
-  const asked =
-    left?.leg &&
-    !t.done.has(left.key) &&
-    !t.done.has(offKey(left)) &&
-    !t.line.some((m) => m.n > left.n && t.done.has(m.key)) &&
-    t.bookings.find((b) => b.leg.id === left.leg?.id)?.status === 'waitlisted'
-      ? left
-      : undefined
+  const asked = unsaid(t.line, t.bookings, t.now, t.done)
+  const off = (m?: Moment) => t.bookings.find((b) => b.leg.id === m?.leg?.id)?.ticket?.status === 'cancelled'
+  /** His ticket for the next ride is cancelled, and nobody has said yet if the ride is, too. */
+  const called = asked && off(asked) ? asked : nextLeg && off(nextLeg) && nextLeg.start - t.now < 24 * 3600_000 ? nextLeg : undefined
+  // The first screen must not send him to a train that may not go, nor hide that something else is there sooner.
+  const quick = slow && slow.key === nextLeg?.key ? better : undefined
+  if (called && called === nextLeg)
+    g.ride = {
+      ...g.ride,
+      small: `Your ticket is cancelled. Is the ${RIDE[called.option?.mode ?? 'train']}, too? Answer ${moving ? 'below' : 'above'}.`,
+      tone: 'now',
+    }
+  else if (quick?.leaves)
+    g.ride = {
+      ...g.ride,
+      small: `${duration((nextLeg?.delay ?? 0) * 60_000)} late. ${quick.o.number ?? plainName(quick.o)} at ${istTime(quick.leaves)} is there sooner: tap It broke.`,
+      tone: 'now',
+    }
   // Not answered, and it should be in by now: he is in one of two towns, and the rows must not choose one for him.
   if (asked?.leg && t.now >= asked.end) {
     const either = { big: `${asked.leg.from} or ${asked.leg.to}?`, small: 'First say above if you were let on.', tone: 'now' as const }
@@ -885,7 +976,8 @@ export function Now() {
     : Number.POSITIVE_INFINITY
   const hurry = soonest - t.now < 3 * 3600_000 ? soonest - t.now : undefined
   let head: ReactNode
-  if (asked) head = <Waitlisted m={asked} />
+  if (called && !moving) head = <Called m={called} />
+  else if (asked) head = <Waitlisted m={asked} />
   else if (wait && charted) head = <Waitlisted m={charted} />
   else if (lost)
     head = (
@@ -1041,7 +1133,13 @@ export function Now() {
         <Line word="Next" row={g.ride} to="/plan" id="ride" />
         <Line
           word="Sleep"
-          when={hour >= 3 && hour < 12 && (night?.kind === 'bed' || (night?.kind === 'ride' && night.m.start > t.now)) ? 'tonight' : ''}
+          when={
+            g.sleep.now
+              ? 'now'
+              : hour >= 3 && hour < 12 && (night?.kind === 'bed' || (night?.kind === 'ride' && night.m.start > t.now))
+                ? 'tonight'
+                : ''
+          }
           row={g.sleep}
           to="/plan"
           id="bed"
@@ -1054,6 +1152,7 @@ export function Now() {
           <b>You are ill. The next train can wait.</b> <span>Tap for what to do now, and a plan with a rest day.</span>
         </a>
       )}
+      {called && moving && <Called m={called} below />}
       {stuck && lost && <WhereAreYou m={stuck} />}
       {stuck && near && !lost && <Stuck m={stuck} />}
       {change?.gone && current && (
@@ -1087,7 +1186,7 @@ export function Now() {
       )}
       <InVain />
       {moving && <TicketStrip legId={current?.leg?.id} />}
-      {main && !wait && !asked && (
+      {main && !wait && !asked && !called && (
         <p className="row wrap proof">
           {!main.item.choice && !main.guess && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
           {main.item.lat != null && main.item.lng != null && !riding && (

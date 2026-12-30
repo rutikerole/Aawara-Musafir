@@ -4,7 +4,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import type { BrowserContext, Page } from '@playwright/test'
-import { DIST, PORT } from '../../playwright.config'
+import { DIST } from '../../playwright.config'
 import { test as base, expect, ist, PACK, readyOffline } from './kit'
 import { onDisk } from './steady-kit'
 
@@ -21,10 +21,16 @@ interface Site {
 }
 const test = base.extend<{ site: Site }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright wants the braces
-  site: async ({}, use, info) => {
+  site: async ({}, use) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aawara-line-'))
     fs.cpSync(DIST, dir, { recursive: true })
-    const behind = PORT + 10 + info.parallelIndex
+    // Whatever port is free: a server that somebody left running must not answer in place of this one.
+    const behind = await new Promise<number>((ok) => {
+      const probe = http.createServer().listen(0, () => {
+        const { port } = probe.address() as { port: number }
+        probe.close(() => ok(port))
+      })
+    })
     const srv = spawn('node', ['scripts/serve.mjs', '--port', String(behind), '--dir', dir], { stdio: 'ignore' })
     const asked: string[] = []
     const cut = new Set<string>()

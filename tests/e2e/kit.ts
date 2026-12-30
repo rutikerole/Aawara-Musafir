@@ -17,6 +17,13 @@ export const test = base.extend<{ quiet: string[] }>({
         )
       }
       context.on('page', watch)
+      // Chromium itself writes an error for a request that is under way when the signal goes. The app asks for the clock once after
+      // it has opened, so the signal goes when the page has come to rest. Any request after that still fails the test.
+      const cut = context.setOffline.bind(context)
+      context.setOffline = async (off) => {
+        if (off) await Promise.all(context.pages().map((p) => p.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {})))
+        await cut(off)
+      }
       // The site is lighter on a dying battery. The tests must not depend on the one in this machine.
       await context.addInitScript(() => {
         Object.assign(navigator, { getBattery: async () => ({ level: 1, charging: true }) })

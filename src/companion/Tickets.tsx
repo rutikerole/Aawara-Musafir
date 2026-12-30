@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
-import { addDays, daysBetween, duration, prettyDate } from '../core/clock'
+import { addDays, daysBetween, duration, istDate, istTime, prettyDate } from '../core/clock'
 import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
-import { outOfReach } from '../core/glance'
+import { dayWord, outOfReach, secondKey, secondTicket, unsaid } from '../core/glance'
 import { oddFile } from '../core/journal'
-import { hasLeft, leaves, legOf, offKey, optionName, setOption, strays, whereAt } from '../core/planner'
+import { hasLeft, leaves, legOf, offKey, optionName, setCalled, setOption, strays, whereAt } from '../core/planner'
 import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
 import { shareOrSave, Top, toast, useTyped, Written } from '../ui/kit'
-import { link } from '../ui/router'
+import { go, link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
 import { Ways } from './Fix'
 import { OptionCard } from './PlanView'
-import { setOps, useTrip } from './store'
+import { setOps, tickAll, undoOps, useTrip } from './store'
 
 export const ticketFor = (b: BookingView, option = b.optionIndex): TicketFor => ({
   legId: b.leg.id,
@@ -36,7 +36,7 @@ const GROUPS: [string, (b: BookingView, now: number, left: boolean) => boolean][
   ['Just behind you', (b, now, left) => now >= b.arrives + RIDING || (left && b.departs <= now)],
 ]
 
-function Line({ b, now, wait }: { b: BookingView; now: number; wait?: boolean }) {
+function Line({ b, now, wait, say }: { b: BookingView; now: number; wait?: boolean; say?: string }) {
   return (
     <li>
       <a {...link(`/tickets/${b.leg.id}`)}>
@@ -46,11 +46,13 @@ function Line({ b, now, wait }: { b: BookingView; now: number; wait?: boolean })
           </b>
           <span>{optionName(b.option)}</span>
           <span className={`say s-${b.urgency}`}>
-            {b.departs <= now && b.status !== 'booked'
-              ? 'No ticket saved here'
-              : wait && !/booked|waitlisted/.test(b.status)
-                ? 'Wait. First choose how you go on'
-                : b.say}
+            {say
+              ? say
+              : b.departs <= now && b.status !== 'booked'
+                ? 'No ticket saved here'
+                : wait && !/booked|waitlisted/.test(b.status)
+                  ? 'Wait. First choose how you go on'
+                  : b.say}
             {b.ticket?.pnr && b.status !== 'to-book' && `, ${b.ticket.pnr}`}
           </span>
         </span>
@@ -128,6 +130,16 @@ export function Tickets() {
   const { riding } = whereAt(t.line, t.now, t.done)
   const over = (b: BookingView) =>
     riding?.leg?.id !== b.leg.id && t.line.some((m) => m.leg?.id === b.leg.id && (t.done.has(m.key) || t.done.has(offKey(m))))
+  const asked = unsaid(t.line, t.bookings, t.now, t.done)
+  /** What only the timeline knows of a ride he is in the middle of. */
+  const sayOf = (b: BookingView) => {
+    if (asked?.leg?.id === b.leg.id) return 'Were you let on? Say it on the first page'
+    const c = t.line.find((m) => m.leg?.id === b.leg.id)?.change
+    return b.departs <= t.now && c?.leaves && !c.gone && t.now >= c.at && t.now < c.leaves
+      ? `First part done. Next: ${dayWord(istDate(c.leaves), t.today)}, ${istTime(c.leaves)} from ${c.from ?? c.spot.name}`
+      : undefined
+  }
+  const half = secondTicket(t.line, t.now, t.done)
   const count = (s: TicketStatus) => t.bookings.filter((b) => b.status === s).length
   const missing = live.filter((b) => b.departs > t.now && b.status === 'to-book' && b.urgency !== 'on-the-spot').length
   return (
@@ -177,6 +189,25 @@ export function Tickets() {
           ))}
         </details>
       )}
+      {half && (
+        <section className="block stuck">
+          <h3>The second ticket of a journey</h3>
+          <p>
+            <b>
+              {half.from} to {half.to}
+            </b>
+            <br />
+            {dayWord(istDate(half.leaves), t.today)}, {istTime(half.leaves)}. It is a ticket of its own. Book it now.
+          </p>
+          <button
+            type="button"
+            className="btn wide"
+            onClick={async () => (await tickAll([`do.${secondKey(half.m)}`])) && toast('Good. Both halves are yours.')}
+          >
+            I have it
+          </button>
+        </section>
+      )}
       {GROUPS.map(([name, test]) => {
         const list = live.filter((b) => test(b, t.now, over(b)))
         return list.length ? (
@@ -184,7 +215,7 @@ export function Tickets() {
             <h3>{name}</h3>
             <ul className="tickets">
               {list.map((b) => (
-                <Line key={b.leg.id} b={b} now={t.now} wait={far.has(b.leg.id)} />
+                <Line key={b.leg.id} b={b} now={t.now} wait={far.has(b.leg.id)} say={sayOf(b)} />
               ))}
             </ul>
           </section>
@@ -388,6 +419,19 @@ export function Ticket({ legId }: { legId: string }) {
         <section className="block stuck">
           <h2>What still goes</h2>
           <p>If they cancelled it, do not go there for it. Take one of these, and the plan moves with it.</p>
+          {!ride.cannot && !ride.guess && (
+            <button
+              type="button"
+              className="btn wide main"
+              onClick={async () => {
+                if (!(await setOps(setCalled(t.ops, t.plan, ride)))) return
+                toast('The plan knows it now. Choose another way.', () => undoOps())
+                go('/go')
+              }}
+            >
+              They cancelled it. It does not go
+            </button>
+          )}
           <Ways m={ride} after={t.now + 30 * 60_000} not={{ option: b.optionIndex, later: 0 }} />
         </section>
       )}

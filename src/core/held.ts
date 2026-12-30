@@ -32,6 +32,8 @@ export interface LooseTicket {
   row: TicketRow
   name: string
   at: number
+  /** Nobody published its hour, so none may be shown. */
+  timed: boolean
 }
 /** Tickets he still holds for rides he will not be on, the next one first. Before it leaves there may be money back. */
 export function looseTickets(
@@ -56,7 +58,7 @@ export function looseTickets(
       const o = leg && [leg.primary, ...leg.planB][row.option]
       // The date on a ticket is the day it leaves, so the option's own shift must not be counted twice.
       const at = o?.dep && row.date ? istToMs(row.date, o.dep) : row.date ? istToMs(row.date, '23:59') : 0
-      return at > now ? [{ row, name: o ? `${optionName(o)}, ${leg?.from} to ${leg?.to}` : row.title, at }] : []
+      return at > now ? [{ row, name: o ? `${optionName(o)}, ${leg?.from} to ${leg?.to}` : row.title, at, timed: Boolean(o?.dep) }] : []
     })
     .sort((a, b) => a.at - b.at)
 }

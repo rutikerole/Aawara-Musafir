@@ -3,6 +3,7 @@ import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate }
 import { inr } from './money'
 import {
   apart,
+  bedNow,
   buildPlan,
   byWhen,
   type Focus,
@@ -14,7 +15,9 @@ import {
   moments,
   type Night,
   nightDate,
+  offKey,
   type PlanOp,
+  plainName,
   secondPart,
   sleepsIn,
   takeWay,
@@ -32,6 +35,8 @@ export interface Row {
   small: string
   /** now: it cannot wait. ok: nothing to do. */
   tone: 'now' | 'ok' | 'plain'
+  /** The bed he goes to at once, at the end of the night. */
+  now?: boolean
 }
 export interface Glance {
   /** The hour to get up for a ride early in the morning, if no step of the plan names one. */
@@ -243,6 +248,100 @@ export function secondTicket(line: Moment[], now: number, done: ReadonlySet<stri
   return { m, leaves: m.change.leaves, from: m.change.from ?? m.change.spot.name, to: landing(m.leg, m.option).name }
 }
 
+/** It left with him or without him, and no ticket says which: waitlisted, or cancelled. Until he has said it, no page may put him on board. */
+export function unsaid(line: Moment[], bookings: BookingView[], now: number, done: ReadonlySet<string>): Moment | undefined {
+  const open = (m: Moment) => /waitlisted|cancelled/.test(bookings.find((b) => b.leg.id === m.leg?.id)?.ticket?.status ?? '')
+  const left = line.filter((m) => m.leg && !m.cannot && m.start <= now && now < m.end + 30 * HOUR).findLast(open)
+  return left && !done.has(left.key) && !done.has(offKey(left)) && !line.some((m) => m.n > left.n && done.has(m.key)) ? left : undefined
+}
+/** The hour of a ride without a timetable is made up. As long as he has not typed it in, it is still one to book, not one he sits in. */
+export const stillOpen = (list: BookingView[], line: Moment[], now: number, done: ReadonlySet<string>): BookingView[] =>
+  list.map((b) => {
+    const m = line.find((x) => x.leg?.id === b.leg.id)
+    return m?.guess && !m.cannot && !done.has(m.key) && b.departs <= now && !/booked|waitlisted|not-needed/.test(b.status)
+      ? { ...b, departs: m.start, arrives: m.end, urgency: 'now' as const, say: 'I do not know its time. Look it up and book it' }
+      : b
+  })
+/** Rides of the plan as it is now that nothing in his written list speaks of: another way taken, or its second half. */
+export function rideDues(t: {
+  pack: TripPack
+  ops?: PlanOp[]
+  line: Moment[]
+  now: number
+  done: ReadonlySet<string>
+  focus: Focus
+  bookings: BookingView[]
+  dues: Due[]
+  checks: ReadonlySet<string>
+}): Due[] {
+  const skip = outOfReach(t)
+  const blank = { fixed: false, late: false, past: false }
+  const listed = (b: BookingView) =>
+    t.dues.some((d) => !d.past && d.parts.some((p) => p.leg === b.leg.id && (p.option ?? 0) === b.optionIndex)) ||
+    // Ticked off: he has said that he holds it.
+    t.pack.todo.some((x) =>
+      x.parts?.some(
+        (p) =>
+          p.leg === b.leg.id &&
+          (p.option ?? 0) === b.optionIndex &&
+          [...t.checks].some((c) => c === `todo.${x.id}` || c.startsWith(`todo.${x.id}.${b.leg.id}`)),
+      ),
+    )
+  // The plan as it was written has its own list. Only what came into it later has nobody who speaks of it.
+  const written = new Set(t.pack.days.flatMap((d) => d.timeline.flatMap((x) => x.legId ?? [])))
+  const changed = (b: BookingView) => b.optionIndex > 0 || b.sits !== b.leg.date || !written.has(b.leg.id)
+  const rides = t.bookings
+    .filter(
+      (b) =>
+        b.status === 'to-book' &&
+        b.departs > t.now &&
+        b.option.book.rule !== 'on-the-spot' &&
+        changed(b) &&
+        !skip.has(b.leg.id) &&
+        !listed(b),
+    )
+    .map((b): Due => {
+      const key = `todo.ride.${b.leg.id}.${b.optionIndex}@${b.date}`
+      const last = b.departs - 2 * HOUR
+      return {
+        ...blank,
+        id: `ride.${b.leg.id}`,
+        key,
+        title: `Book ${plainName(b.option)}`,
+        why: `${b.leg.from} to ${b.leg.to}, ${prettyDate(b.date)}. ${b.say}.`,
+        url: b.option.book.url,
+        parts: [{ text: plainName(b.option), leg: b.leg.id, option: b.optionIndex, key, date: b.date, done: false }],
+        // A free seat today may be gone tomorrow.
+        due: b.opens !== null && b.opens > t.now ? b.opens : Math.min(last, Math.max(t.now, b.departs - 48 * HOUR)),
+        ticks: [key],
+      }
+    })
+  const half = secondTicket(t.line, t.now, t.done, t.focus.stuck?.n)
+  const second: Due[] = half
+    ? [
+        {
+          ...blank,
+          id: `second.${half.m.key}`,
+          key: `do.${secondKey(half.m)}`,
+          title: `Book the second ticket: ${half.from} to ${half.to}`,
+          why: `It leaves ${dayWord(istDate(half.leaves), istDate(t.now))} at ${istTime(half.leaves)}. It is a ticket of its own.`,
+          parts: [],
+          due: Math.min(half.leaves - 2 * HOUR, t.now + HOUR),
+          ticks: [`do.${secondKey(half.m)}`],
+        },
+      ]
+    : []
+  const own = [...second, ...rides].filter((d) => !t.checks.has(d.key))
+  if (!own.length) return t.dues
+  // Where its hour puts it. The written list keeps its own order.
+  const out = [...t.dues]
+  for (const d of own) {
+    const i = out.findIndex((x) => x.past || x.due === null || (!x.late && x.due > (d.due ?? 0)))
+    out.splice(i < 0 ? out.length : i, 0, d)
+  }
+  return out
+}
+
 export const roomKey = (now: number) => `room.${nightDate(now)}`
 /** A town the plan never meant to sleep in, and the day is nearly over: the name of the place to look for a room. */
 export const needsRoom = (night: Night | null, now: number, done: ReadonlySet<string>): string => {
@@ -428,6 +527,15 @@ export function glance(t: {
     if (wake && !told && (hour < 3 || hour >= 10)) sleep.small += ` Alarm at ${wake}.`
   }
 
+  const own = lost ? undefined : bedNow(line, now)
+  if (own?.stay && !(night?.kind === 'bed' && night.day?.stay?.area === own.stay.area))
+    sleep = {
+      big: own.stay.area,
+      small: `Tonight: ${sleep.big}. ${sleep.small}`,
+      tone: sleep.tone,
+      now: true,
+    }
+
   const skip = outOfReach(t)
   const next = nextToBook(t.bookings, now, skip)
   // The second half of a journey he took instead of the planned one: a ticket of its own, and nothing in the list knows of it.
@@ -478,7 +586,9 @@ export function glance(t: {
   }
   // Nobody prints their tickets after the last landing.
   const live = over ? [] : t.dues.filter((d) => !d.past)
-  const top = live.find((d) => !next || !d.parts.some((p) => !p.done && p.leg === next.b.leg.id)) ?? live[0]
+  const top =
+    live.find((d) => !(half && d.id === `second.${half.m.key}`) && (!next || !d.parts.some((p) => !p.done && p.leg === next.b.leg.id))) ??
+    live[0]
   const todo: Row | undefined = top && {
     big: top.title,
     small: `${dueSay(top, now)}${live.length > 1 ? ` ${live.length - 1} more below.` : ''}`,

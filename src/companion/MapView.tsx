@@ -2,6 +2,7 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { INDIA, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
 import { istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { unsaid } from '../core/glance'
 import {
   arrival,
   departure,
@@ -920,6 +921,8 @@ export function MapView() {
   const street = ground.town && from && mine ? streetAt(ground.town, from) : undefined
   const lost = mine && scene.start && kmBetween(mine.at, scene.start.at) > 40 ? kmBetween(mine.at, scene.start.at) : 0
   const title = mine ? (street ? `On ${street}` : 'You are here') : shortName(scene.start?.name ?? here?.name ?? '')
+  /** Waitlisted, and he has not said yet if he is on it. */
+  const maybe = scene.riding && unsaid(t.line, t.bookings, t.now, t.done) === scene.riding.m
   const under = ahead
     ? scene.riding
       ? `Day ${ahead.day}: you get off here at ${scene.riding.till}`
@@ -929,7 +932,7 @@ export function MapView() {
         ? `Only roughly: within ${kmText(mine.acc / 1000)}`
         : `Your phone says so, within ${Math.max(5, Math.round(mine.acc / 5) * 5)} m`
       : scene.start?.how === 'ahead'
-        ? `You get off here at ${scene.riding?.till}`
+        ? `${maybe ? 'If they let you on: y' : 'Y'}ou get off here at ${scene.riding?.till}`
         : t.phase === 'before'
           ? 'It starts here'
           : lostTrack(t.focus, t.now)
@@ -966,7 +969,8 @@ export function MapView() {
           <b>{walked.size}</b> of {t.plan.states.length} states
           {scene.riding && scene.start && t.phase === 'during' && (
             <small>
-              On the way to {shortName(scene.start.name)}, {scene.riding.till}
+              {maybe ? 'If they let you on: ' : 'On the way to '}
+              {shortName(scene.start.name)}, {scene.riding.till}
             </small>
           )}
           {!scene.riding && scene.town && t.phase === 'during' && (

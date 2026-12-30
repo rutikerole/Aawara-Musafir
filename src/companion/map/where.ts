@@ -1,7 +1,9 @@
 import { kmBetween } from '../../atlas/project'
 import { addDays, dowOf, istDate, istTime, istToMs } from '../../core/clock'
 import {
+  bedNow,
   byWhen,
+  departure,
   inBy,
   isBerth,
   landing,
@@ -192,7 +194,12 @@ export function sceneAt(t: Told): Scene {
     // Time to be on the platform: that is where he is, not at the last temple.
     const soon = line.find((m) => m.leg && m.option && m.n > since && open(m) && !m.guess && m.start > now)
     const by = soon && byWhen(line, soon)
-    const gate = soon && by && now >= by && (!stuck || soon.n < stuck.n) ? at(soon.option?.from) : undefined
+    // The first one left from here without him, and he takes the next: he is still standing there.
+    const left =
+      soon?.leg && soon.option !== soon.leg.primary && !(plan.later[soon.leg.id] ?? 0) ? departure(soon.leg.primary, soon.date) : null
+    const stood = left !== null && left <= now && soon?.leg && at(soon.leg.primary.from)
+    const same = stood && soon && at(soon.option?.from) && far(stood, at(soon.option?.from) as At) < 1
+    const gate = soon && by && (now >= by || same) && (!stuck || soon.n < stuck.n) ? at(soon.option?.from) : undefined
     // Landed long ago, and nothing of the page has begun here: he is in his bed.
     const off = line.filter((m) => m.leg && !m.cannot && m.n === since).at(-1)
     const bed = !step && off && now > off.end + 90 * 60_000 ? nightAt(pack, plan, line, now, done) : undefined
@@ -217,6 +224,8 @@ export function sceneAt(t: Told): Scene {
 
   // ---------- what leaves next ----------
   const ride = line.find((m) => m.leg && m.option && m.n > since && open(m) && m.start > now)
+  /** With a night between its two halves, the first one ends where he sleeps. The first screen says the same. */
+  const over = ride?.change?.leaves && istDate(ride.change.leaves) !== istDate(ride.change.at) ? ride.change.spot.name : undefined
   const part = secondPart(line, now)
   if (!out.riding) {
     // The town by the name the plan gives it. The station can lie in another one.
@@ -228,7 +237,8 @@ export function sceneAt(t: Told): Scene {
     else if (ride?.option && !ride.guess) {
       const end = throughTo(ride)
       const goal =
-        end.leg && end.option === end.leg.primary ? end.leg.to : landing((end.leg ?? ride.leg) as never, end.option ?? ride.option).name
+        over ??
+        (end.leg && end.option === end.leg.primary ? end.leg.to : landing((end.leg ?? ride.leg) as never, end.option ?? ride.option).name)
       out.next = `${ride.option.dep ? '' : 'About '}${clock(ride.start, now)} ${WORD[ride.option.mode]} to ${townName(goal)}`
     }
   }
@@ -238,7 +248,8 @@ export function sceneAt(t: Told): Scene {
     const end = throughTo(ride)
     // The plan calls the town by its name. Another way of going may end somewhere else.
     const town =
-      end.leg && end.option === end.leg.primary ? end.leg.to : landing((end.leg ?? ride.leg) as never, end.option ?? ride.option).name
+      over ??
+      (end.leg && end.option === end.leg.primary ? end.leg.to : landing((end.leg ?? ride.leg) as never, end.option ?? ride.option).name)
     const to = `${WORD[ride.option.mode]} to ${townName(town)}`
     out.goals.push({
       id: 'ride',
@@ -257,11 +268,11 @@ export function sceneAt(t: Told): Scene {
   }
 
   // Between two trains the second one is what leaves next, though it is half of a ride that has begun.
-  const over = !out.riding && part && (!stuck || part.m.n < stuck.n) && at(part.spot)
-  if (part && over && near(over) && !out.goals.some((g) => g.id === 'ride'))
+  const at2 = !out.riding && part && (!stuck || part.m.n < stuck.n) && at(part.spot)
+  if (part && at2 && near(at2) && !out.goals.some((g) => g.id === 'ride'))
     out.goals.push({
       id: 'ride',
-      at: over,
+      at: at2,
       head: `${clock(part.leaves, now)} on to ${townName(part.to)}`,
       name: part.from,
       say: `Be there by ${clock(part.by, now)}. It is a second ticket.`,
@@ -271,7 +282,12 @@ export function sceneAt(t: Told): Scene {
   // ---------- the bed he lies in now ----------
   // At four in the morning "tonight" is the next bed. Whoever stepped out for tea looks for this one.
   const hour = Number(istTime(now).slice(0, 2))
-  if (hour >= 3 && hour < 10 && !out.riding) {
+  const early = out.riding ? undefined : bedNow(line, now)
+  const cot = at(early?.stay)
+  const again = early && nightAt(pack, plan, line, now, done)
+  if (early?.stay && near(cot) && !(again?.kind === 'bed' && again.day?.stay?.area === early.stay.area))
+    out.goals.push({ id: 'other', at: cot as At, head: 'Your bed now', name: areaOf(pack, early.stay.area), soft: 220, glyph: 'bed' })
+  else if (hour >= 3 && hour < 10 && !out.riding) {
     const last = nightAt(pack, plan, line, istToMs(addDays(istDate(now), -1), '22:00'), done)
     const mine = last?.kind === 'bed' && last.day?.stay && !isBerth(last.day) ? last.day.stay : undefined
     // A night the plan never meant: the room is one he found himself, near where he got out.

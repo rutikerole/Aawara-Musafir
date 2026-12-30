@@ -129,6 +129,33 @@ test('a change of plan that a full phone refuses says so, and stays long enough 
   await expect(said).toHaveAttribute('data-on', 'true')
 })
 
+test('they cancelled the next ride: nobody is sent there, another way is offered, and it can be undone', async ({ page }) => {
+  await open(page, '2027-01-01T10:00')
+  const next = page.locator('.glance li').first()
+  const before = await next.innerText()
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.locator('dialog').getByRole('button', { name: 'They cancelled it' }).click()
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await expect(next).toContainText('no way yet')
+  await expect(page.getByRole('heading', { name: /is cancelled/ })).toBeVisible()
+  await expect(page.locator('.stuck').getByRole('button', { name: 'Take this' }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => next.innerText()).toBe(before)
+  await expect(next).not.toContainText('no way yet')
+})
+
+test('a cancelled ticket: he is asked if the ride is off too, and the answer decides', async ({ page }) => {
+  await open(page, '2027-01-01T10:00')
+  await page.locator('.glance a[href^="/tickets/"]').first().click()
+  await page.getByRole('button', { name: 'Cancelled', exact: true }).click()
+  await page.goto('/go')
+  const ask = page.getByText('or did you only give back the ticket?')
+  await expect(ask).toBeVisible()
+  await page.getByRole('button', { name: 'It goes. I only gave back my ticket' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(page.locator('.glance li').first()).not.toContainText('no way yet')
+})
+
 test('the phone throws the whole database away: plan, tickets and words come back', async ({ page, context }) => {
   await open(page, '2027-01-02T09:00')
   await page.goto('/journal/2027-01-02')

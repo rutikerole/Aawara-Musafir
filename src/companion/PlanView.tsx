@@ -1,5 +1,5 @@
 import { STATES } from '../atlas/states'
-import { addDays, istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { addDays, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { fogHit, isEarlier, leaves, legsOn, nightAt, notesOn, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
 import type { Advisory, Leg, LegOption, StateCode, TripDay } from '../core/types'
 import { Top, Trust, toast, Written } from '../ui/kit'
@@ -254,6 +254,11 @@ export function DayView({ n }: { n: number }) {
                 {!x.choice && (x.confidence !== 'verified' || x.sourceIds?.length) ? (
                   <Trust claim={x} sources={t.pack.sources} what={x.text} />
                 ) : null}
+                {leg && (t.plan.delays[leg.id]?.mins ?? 0) > 0 && (
+                  <p className="warn">
+                    {duration((t.plan.delays[leg.id]?.mins ?? 0) * 60_000)} late, as you told me. Below are its hours on paper.
+                  </p>
+                )}
                 {leg && <OptionCard o={optionOf(leg, t.plan)} leg={leg} date={pd?.type === 'trip' ? sits(t.plan, pd, leg) : date} first />}
               </div>
             </li>

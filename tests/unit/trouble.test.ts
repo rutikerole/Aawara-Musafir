@@ -4,10 +4,11 @@ import { kmBetween } from '../../src/atlas/project'
 import { bookings, chartBy } from '../../src/core/bookings'
 import { addDays, istDate, istTime, istToMs, prettyDate } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
-import { alarmFor, getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
+import { alarmFor, getUp, glance, rideDues, secondKey, secondTicket, stillOpen, unsaid } from '../../src/core/glance'
 import { looseRooms, looseTickets } from '../../src/core/held'
 import {
   apart,
+  bedNow,
   beThereBy,
   buildPlan,
   byWhen,
@@ -25,8 +26,10 @@ import {
   problemsIn,
   repairs,
   reservedOnly,
+  setCalled,
   setDelay,
   settle,
+  sooner,
   takeWay,
   waysOn,
   whereAt,
@@ -828,5 +831,133 @@ describe('round 12', () => {
                   `${d.day} ${r.title}: ${o.name}`,
                 ).toBe(true)
             }
+  })
+})
+
+describe('the seventh doubter', () => {
+  const rides = (pack: TripPack) => moments(pack, buildPlan(pack, [])).filter((m) => m.leg && !m.guess && !m.cannot)
+  const known = (m: Moment) => Boolean(m.option?.dep)
+
+  it.each(packs)('a cancelled ride is never offered, never waited for, and undone without a trace: %s', (_, pack) => {
+    for (const m of rides(pack).filter(known)) {
+      const plan = buildPlan(pack, [])
+      const ops = setCalled([], plan, m)
+      const line = moments(pack, buildPlan(pack, ops))
+      const me = line.find((x) => x.leg?.id === m.leg!.id)!
+      expect(me.cannot?.why, m.leg!.id).toBe('dead')
+      expect(me.cannot?.say).toMatch(/is cancelled/)
+      const at = m.start - 3 * HOUR
+      expect(focusAt(line, at, none).stuck?.leg?.id).toBe(m.leg!.id)
+      // Hours after it should have left, nobody is on it.
+      expect(whereAt(line, m.start + HOUR).riding?.leg?.id).not.toBe(m.leg!.id)
+      const ways = choices(pack, ops, me, at)
+      expect(ways.some((w) => w.option === 0 && w.later === 0)).toBe(false)
+      // Another way settles it.
+      const way = ways.find((w) => w.leaves !== null)
+      if (way) {
+        const next = moments(pack, buildPlan(pack, takeWay(ops, m.leg!.id, way))).find((x) => x.leg?.id === m.leg!.id)
+        expect(next?.cannot?.say ?? '').not.toMatch(/is cancelled/)
+      }
+    }
+  })
+
+  it.each(packs)('ill on a day without a ride: stay in bed, and lose nothing: %s', (_, pack) => {
+    const line = moments(pack, buildPlan(pack, []))
+    let seen = 0
+    for (const d of pack.days.slice(1)) {
+      const at = istToMs(d.date, '10:00')
+      const next = line.find((m) => m.leg && m.start > at)
+      if (!next || whereAt(line, at).riding || istDate(beThereBy(next) ?? next.start) === d.date) continue
+      if ((beThereBy(next) ?? next.start) < istToMs(addDays(d.date, 1), '05:00')) continue
+      for (const reason of ['ill', 'rest'] as const) {
+        const [first] = repairs(pack, [], { lostDays: 1, reason, at })
+        expect(first?.id, `${d.day} ${reason}`).toBe('stay')
+        expect(first?.loses).toEqual([])
+        expect(first?.daysLate).toBe(0)
+        // Every ride stands where it stood.
+        const after = moments(pack, first!.plan).filter((m) => m.leg)
+        expect(after.map((m) => `${m.leg!.id} ${m.start}`)).toEqual(line.filter((m) => m.leg).map((m) => `${m.leg!.id} ${m.start}`))
+        // Two days, and one of them is today: only one is lost.
+        const two = repairs(pack, [], { lostDays: 2, reason, at }).find((r) => r.id === 'slide')
+        expect(two?.daysLate).toBe(1)
+        seen++
+      }
+      // In the evening the day that counts is tomorrow.
+      expect(repairs(pack, [], { lostDays: 1, reason: 'ill', at: istToMs(d.date, '20:00') })[0]?.id).not.toBe('stay')
+    }
+    if (pack !== packs[0]?.[1]) expect(seen).toBeGreaterThan(0)
+  })
+
+  it.each(packs)('eight hours late, and something else is there sooner: he is told: %s', (_, pack) => {
+    for (const m of rides(pack).filter(known)) {
+      const ops = setDelay([], m.leg!.id, 480, 'start')
+      const me = moments(pack, buildPlan(pack, ops)).find((x) => x.leg?.id === m.leg!.id)!
+      if (me.cannot) continue
+      const now = m.start - 2 * HOUR
+      const w = sooner(pack, ops, me, now)
+      const all = choices(pack, ops, me, now + 30 * MIN, { option: 0, later: 0 })
+      const good = all.filter(
+        (x) => !x.breaks && !x.weak && !x.o.full && !x.o.loses?.length && x.arrives !== null && x.arrives < me.end - HOUR,
+      )
+      if (good.length) expect(w, m.leg!.id).toBeTruthy()
+      if (w) expect(w.arrives!).toBeLessThan(me.end)
+      // No hour of the train on time stands beside the new ones.
+      for (const x of moments(pack, buildPlan(pack, ops)).filter((x) => !x.leg && x.n < me.n && x.start > m.start && x.start <= me.start))
+        if (/^(be|stand|reach)\b/i.test(x.item.text))
+          for (const h of x.item.text.match(/\d\d:\d\d/g) ?? []) expect(h).toBe(istTime(beThereBy(me)!))
+    }
+  })
+
+  it.each(packs)('every ride he has to buy is on the to-do list, also after he goes another way: %s', (_, pack) => {
+    const list = (ops: PlanOp[], now: number) => {
+      const plan = buildPlan(pack, ops)
+      const line = moments(pack, plan, { now, done: none })
+      const books = stillOpen(bookings(pack, plan, [], now), line, now, none)
+      const focus = focusAt(line, now, none)
+      const checks = none
+      const dues = dueList(pack, plan, now, { checks, tickets: [], beds: new Set() })
+      return { line, books, dues, all: rideDues({ pack, ops, line, now, done: none, focus, bookings: books, dues, checks }) }
+    }
+    for (const m of rides(pack)) {
+      const now = m.start + 5 * MIN
+      const me = moments(pack, buildPlan(pack, [])).find((x) => x.leg?.id === m.leg!.id)!
+      for (const w of choices(pack, [], me, now, { option: 0, later: 0 }).slice(0, 3)) {
+        const { all, books, line } = list(takeWay([], m.leg!.id, w), now)
+        const b = books.find((x) => x.leg.id === m.leg!.id)
+        if (!b || b.status !== 'to-book' || b.option.book.rule === 'on-the-spot' || b.departs <= now) continue
+        if (line.find((x) => x.leg?.id === b.leg.id)?.cannot) continue
+        expect(
+          all.some((d) => !d.past && d.parts.some((p) => p.leg === b.leg.id && (p.option ?? 0) === b.optionIndex)),
+          `${m.leg!.id} by ${w.o.name}`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('a bed for the end of the night is not the bed of the next evening', () => {
+    const pack = packs[0]![1]
+    for (const m of rides(pack).filter((x) => known(x) && Number(istTime(x.end).slice(0, 2)) >= 18)) {
+      const ops = setDelay([], m.leg!.id, 480, 'way')
+      const line = moments(pack, buildPlan(pack, ops))
+      const me = line.find((x) => x.leg?.id === m.leg!.id)!
+      if (istTime(me.end) < '03:00' || istTime(me.end) > '09:00') continue
+      const own = bedNow(line, me.end + 5 * MIN)
+      if (own) expect(apart(me.option!.to, own.stay ?? undefined)).toBe(false)
+    }
+  })
+
+  it('nobody is on board of a waitlisted or cancelled ride before he says so', () => {
+    const pack = packs[0]![1]
+    const plan = buildPlan(pack, [])
+    const line = moments(pack, plan)
+    const m = rides(pack).find((x) => known(x) && x.option?.mode === 'train')!
+    const row = (status: TicketRow['status']) =>
+      [{ id: 'x', legId: m.leg!.id, option: 0, title: '', date: istDate(m.start), status, files: [], at: 0 }] as unknown as TicketRow[]
+    const at = m.start + 20 * MIN
+    for (const status of ['waitlisted', 'cancelled'] as const) {
+      expect(unsaid(line, bookings(pack, plan, row(status), at), at, none)?.key).toBe(m.key)
+      expect(unsaid(line, bookings(pack, plan, row(status), at), at, new Set([m.key]))).toBeUndefined()
+    }
+    expect(unsaid(line, bookings(pack, plan, row('booked'), at), at, none)).toBeUndefined()
   })
 })

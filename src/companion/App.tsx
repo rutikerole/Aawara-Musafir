@@ -329,7 +329,7 @@ function useWrongClock(online: boolean) {
     }
   }, [])
   useEffect(() => {
-    if (!online) return
+    if (!online || !navigator.onLine) return
     let on = true
     fetch('/api/status', { cache: 'no-store' })
       .then((r) => {

@@ -4,6 +4,7 @@ import { type BodyReading, readBody } from '../core/body'
 import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
 import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, type TicketRow, tick, whyNot } from '../core/db'
+import { stillOpen } from '../core/glance'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
 import {
   buildPlan,
@@ -177,7 +178,7 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
       focus: focusAt(line, at, done),
       done,
       tickets,
-      bookings: bookings(pack, plan, tickets, at),
+      bookings: stillOpen(bookings(pack, plan, tickets, at), line, at, done),
       body: readBody(bodyRows, seen),
       bodyRows,
       money,

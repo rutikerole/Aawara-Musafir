@@ -20,8 +20,10 @@ import {
   reservedOnly,
   type Second as SecondLeg,
   secondWays,
+  setCalled,
   setDelay,
   setSecond,
+  sooner,
   takeWay,
   throughTo,
   whereAt,
@@ -29,7 +31,7 @@ import {
 import { ticketOf } from '../core/tickets'
 import { Call, Sheet, Top, Trust, toast, Written } from '../ui/kit'
 import { go, link } from '../ui/router'
-import { setOps, tickAll, useChecks, useTrip } from './store'
+import { setOps, tickAll, undoOps, useChecks, useTrip } from './store'
 
 type Why = 'late' | 'rest' | 'ill'
 
@@ -309,7 +311,12 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
     const line = moments(t.pack, buildPlan(t.pack, ops))
     const me = line.find((x) => x.leg?.id === m.leg?.id)
     const next = me && line.find((x) => x.leg && x.start > m.start && x.leg.id !== m.leg?.id)
-    if (next?.cannot?.why === 'dark') toast(`Too late in the day to start for ${next.leg?.to}. Here is what to do.`)
+    const quick = me && from === 'start' && sooner(t.pack, ops, me, t.now)
+    if (quick)
+      toast(
+        `${plainName(quick.o)}${quick.leaves ? ` leaves at ${istTime(quick.leaves)} and` : ''} is there sooner. Look at it on the first page.`,
+      )
+    else if (next?.cannot?.why === 'dark') toast(`Too late in the day to start for ${next.leg?.to}. Here is what to do.`)
     else if (next?.cannot) toast('Then the next one is gone. Here is what still goes.')
     else if (next && me)
       toast(
@@ -335,7 +342,9 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
 export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Why, missed?: string) => void }) {
   const t = useTrip()
   const { gone, next } = legsInHand(t.line, t.now, t.done)
-  const ahead = t.focus.stuck ?? next
+  // What leaves first comes first. A ride that broke further on has its own place on the first page.
+  const { stuck } = t.focus
+  const ahead = stuck && next && next.n < stuck.n ? next : (stuck ?? next)
   const [which, setWhich] = useState<'gone' | 'ahead'>(gone && (t.now < gone.end || !ahead) ? 'gone' : 'ahead')
   const [what, setWhat] = useState<'missed' | 'late' | null>(null)
   const m = which === 'gone' ? gone : ahead
@@ -393,6 +402,19 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
       {m && change && what === 'missed' && <Second m={m} onTaken={onClose} />}
       {m?.leg && !change && (which === 'ahead' || what === 'missed') && (
         <>
+          {which === 'ahead' && !m.cannot && !m.guess && m.option?.dep && (
+            <button
+              type="button"
+              className="btn wide tall"
+              onClick={async () => {
+                if (!(await setOps(setCalled(t.ops, t.plan, m)))) return
+                toast('The plan knows it now. Choose another way.', () => undoOps())
+                onClose()
+              }}
+            >
+              They cancelled it
+            </button>
+          )}
           <h3>{which === 'gone' ? 'What still goes' : 'Other ways there'}</h3>
           <Ways m={m} after={Math.max(t.now, m.cannot ? m.cannot.arrives + 30 * 60_000 : 0)} not={here} onTaken={onClose} />
           <Written text={m.leg.ifItBreaks} by={daysBetween(m.leg.date, m.date)} />
@@ -464,7 +486,8 @@ export function Fix() {
           // Someone who is ill must not be told to stay put and to catch a train at noon.
           return { ...r, soon: why !== 'late' && ride && ride.start - t.now < 18 * 3600_000 ? ride : undefined }
         })
-        .sort((a, b) => Number(Boolean(a.soon)) - Number(Boolean(b.soon))),
+        // Staying in bed today comes first, also if a train goes tomorrow.
+        .sort((a, b) => Number(Boolean(a.soon) && a.id !== 'stay') - Number(Boolean(b.soon) && b.id !== 'stay')),
     [t.pack, t.ops, days, why, t.today, missed],
   )
   return (

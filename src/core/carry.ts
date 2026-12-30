@@ -122,11 +122,11 @@ export function carry(from: TripPack, to: TripPack, s: Saved): Carried {
       dropped++
       return []
     }
-    if (x.kind === 'option' || x.kind === 'delay' || x.kind === 'there') {
+    if (x.kind === 'option' || x.kind === 'delay' || x.kind === 'there' || x.kind === 'dead') {
       const old = from.legs.find((l) => l.id === x.legId)
       const leg = legs.get(x.legId)
       if (!old || !leg) return lose()
-      if (x.kind !== 'option') return [{ ...x, legId: leg.id }]
+      if (x.kind !== 'option' && x.kind !== 'dead') return [{ ...x, legId: leg.id }]
       const o = optionsOf(old)[x.option]
       const option = o ? optionIn(leg, o, x.option) : -1
       return option < 0 ? lose() : [{ ...x, legId: leg.id, option }]
