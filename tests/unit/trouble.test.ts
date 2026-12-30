@@ -1545,4 +1545,57 @@ describe('the tenth reader, and the tenth check of the facts', () => {
     expect(list(addDays(day, 2), '20:00').find((d) => d.id === 'ring')?.say).toBe('The office opens tomorrow at 09:30.')
     expect(list(addDays(day, 3), '05:00').find((d) => d.id === 'ring')?.say).toBe('The office opens at 09:30.')
   })
+
+  it('the plan that holds after a missed ride never puts him on that ride', () => {
+    let offered = 0
+    for (const [name, pack] of packs)
+      for (const m of moments(pack, buildPlan(pack, []))) {
+        if (!m.leg || !m.option || m.guess || m.cannot) continue
+        for (const late of [0.2, 3]) {
+          const at = m.start + late * HOUR
+          const r = wholeAgain(pack, [], at, m.leg.id)
+          if (!r) continue
+          const line = moments(pack, r.plan)
+          const again = line.find((x) => x.leg?.id === m.leg?.id)
+          const say = `${name} ${m.leg.id} +${late}h: ${r.title}`
+          if (again) expect(again.start, say).toBeGreaterThan(at)
+          // An hour later he is still where that ride left from, and the next one starts there.
+          const now = whereAt(line, at + HOUR)
+          expect(now.riding, say).toBeUndefined()
+          if (now.spot) expect(apart(now.spot, m.option.from), say).toBe(false)
+          offered++
+        }
+      }
+    if (existsSync(REAL)) expect(offered).toBeGreaterThan(10)
+  })
+
+  it('a waitlisted ticket is not to be bought again: the line says look, and steps back', () => {
+    const pack = fixture()
+    const leg = pack.legs[4]!
+    pack.todo = [
+      {
+        id: 'train',
+        title: 'Book the one train',
+        why: '',
+        by: `${pack.startDate}T10:00`,
+        mark: 'seats are going',
+        parts: [{ leg: leg.id, text: 'the one train', option: 0 }],
+      },
+      { id: 'bed', title: 'Find a bed', why: '', by: `${pack.startDate}T14:00` },
+    ] as TripPack['todo']
+    const at = istToMs(pack.startDate, '12:00')
+    const list = (status?: string) =>
+      dueList(pack, buildPlan(pack, []), at, {
+        tickets: (status
+          ? [{ id: 't', legId: leg.id, option: 0, title: '', date: leaves(leg.primary, leg.date), status, files: [], updatedAt: 1 }]
+          : []) as unknown as TicketRow[],
+        beds: new Set<number>(),
+        checks: none,
+      })
+    expect(list()[0]).toMatchObject({ id: 'train', mark: 'seats are going' })
+    const [first, second] = list('waitlisted')
+    expect(first?.id).toBe('bed')
+    expect(second).toMatchObject({ id: 'train', say: 'Waitlisted. Look now and then if it is confirmed.', mark: undefined })
+    expect(list('booked').map((d) => d.id)).toEqual(['bed'])
+  })
 })

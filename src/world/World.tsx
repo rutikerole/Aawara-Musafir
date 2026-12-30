@@ -334,7 +334,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       if (!e) return
       if (!printed) return e.printNow()
       // Nobody has turned a print yet: the walk begins where it begins for everybody, and the dune gets up before his eyes.
-      if (!flatPrint.moved && !first) start = 0.085
+      if (!flatPrint.moved && !first && flatPrint.at === 0 && !walks.current && window.scrollY < 0.12 * screens()) start = 0.085
       else {
         // A few steps, not past the moment he came for.
         goes = 0.03

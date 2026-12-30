@@ -31,6 +31,17 @@
   padding: 7px 10px 8px;
   font-size: 0.94rem;
 }
+@media (max-width: 380px) {
+  .thin .world-foot .pill {
+    padding: 0 8px;
+    font-size: 0.88rem;
+  }
+  .thin .matchbox {
+    padding: 7px 8px 8px;
+    border-right-width: 7px;
+    font-size: 0.84rem;
+  }
+}
 .thin .matchbox::after {
   content: none;
 }

@@ -21,11 +21,13 @@ export function When({ d }: { d: Due }) {
   const { now } = useTrip()
   if (d.say) return <small className="due is-late">{d.say}</small>
   if (d.due === null) return null
+  // "Leave now" is a word for the last hour, not for the whole morning.
+  const soon = d.mark !== 'leave now' || (d.due !== null && d.due - now < 45 * 60_000)
   const hard = Boolean(d.mark) && !d.past
   return (
     <small className={d.fixed && d.late && !d.past ? 'due is-late' : hard && d.due - now < 6 * 3600_000 ? 'due is-near' : 'due'}>
       {dueSay(d, now)}
-      {d.mark && !d.past && !(d.late && d.fixed) && ` ${d.mark[0]?.toUpperCase()}${d.mark.slice(1)}.`}
+      {d.mark && soon && !d.past && !(d.late && d.fixed) && ` ${d.mark[0]?.toUpperCase()}${d.mark.slice(1)}.`}
     </small>
   )
 }

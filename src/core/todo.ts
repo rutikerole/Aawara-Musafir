@@ -11,6 +11,8 @@ export interface DuePart extends TodoPart {
   /** The date it is for in the plan as it is now. */
   date?: string
   done: boolean
+  /** He holds it, and it is waitlisted. */
+  waits?: boolean
 }
 export interface Due {
   id: string
@@ -199,6 +201,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
             ...p,
             key: k,
             date: leaves(o, day),
+            ...(held && !dead && t?.status === 'waitlisted' ? { waits: true } : {}),
             done: (!dead && (said || t?.status === 'booked')) || t?.status === 'not-needed' || go < at || gone,
           },
         ]
@@ -237,30 +240,34 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     // Late and still useful comes first. Late for days already, it must not hide what he has to do within the next hours.
     // Late with no end ("print your papers") waits longer still, but not on the day it was meant for: ten minutes late is not late.
     // A window that opens within the hour, or shuts today, does not wait for anything.
+    /** Everything that is left is waitlisted: bought, and nobody can buy it again. All he can do is look. */
+    const waits = !past && parts.some((p) => !p.done) && parts.every((p) => p.done || p.waits)
     const rank = past
       ? Number.MAX_SAFE_INTEGER
-      : today
-        ? at - 3
-        : shut
-          ? opens
-          : due !== null && fixed && (late ? until !== null && until - at < 12 * HOUR : due - at < HOUR)
-            ? at - 2
-            : due === null
-              ? Number.MAX_SAFE_INTEGER - 1
-              : !late
-                ? due
-                : until === null && at - due > 14 * HOUR
-                  ? at + 12 * HOUR
-                  : until === null || at - due < 24 * HOUR || (until - at < 36 * HOUR && at - due < 7 * 24 * HOUR)
-                    ? at - 1
-                    : at + 3 * HOUR
+      : waits && !(last > at && last - at < 12 * HOUR)
+        ? at + 12 * HOUR
+        : today
+          ? at - 3
+          : shut
+            ? opens
+            : due !== null && fixed && (late ? until !== null && until - at < 12 * HOUR : due - at < HOUR)
+              ? at - 2
+              : due === null
+                ? Number.MAX_SAFE_INTEGER - 1
+                : !late
+                  ? due
+                  : until === null && at - due > 14 * HOUR
+                    ? at + 12 * HOUR
+                    : until === null || at - due < 24 * HOUR || (until - at < 36 * HOUR && at - due < 7 * 24 * HOUR)
+                      ? at - 1
+                      : at + 3 * HOUR
     out.push({
       id: x.id,
       key,
       title: told(x.title),
       why: told(x.why),
-      mark: x.mark,
-      fixed,
+      mark: waits ? undefined : x.mark,
+      fixed: fixed && !waits,
       url: x.url && told(x.url),
       minutes: x.minutes,
       parts,
@@ -274,6 +281,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
               : `The office opens ${istDate(desk) === istDate(at) ? '' : istDate(desk) === addDays(istDate(at), 1) ? 'tomorrow ' : `on ${prettyDate(istDate(desk))} `}at ${istTime(desk)}.`,
           }
         : {}),
+      ...(waits ? { say: 'Waitlisted. Look now and then if it is confirmed.' } : {}),
       ticks: [key, ...parts.flatMap((p) => (p.date ? [`${p.key}@${p.date}`] : []))],
       rank,
     })

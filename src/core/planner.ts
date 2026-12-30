@@ -2307,9 +2307,16 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
  * and the rest holds. The first one that leaves no ride out of reach in the days ahead, without losing a day if that can be.
  */
 export function wholeAgain(pack: TripPack, ops: PlanOp[], at: number, missed: string, tickets: TicketRow[] = []): Repair | undefined {
-  const holds = (r: Repair) =>
-    !moments(pack, r.plan).some((x) => x.leg && x.cannot && x.start > at - 12 * HOUR && x.start < at + 96 * HOUR) &&
-    !r.problems.some((p) => !p.soft && !p.fix && p.legId)
+  const holds = (r: Repair) => {
+    const line = moments(pack, r.plan)
+    // The ride he missed goes later now, or not at all. Left where it was, the plan would think that he sat in it.
+    const mine = line.find((x) => x.leg?.id === missed)
+    return (
+      !(mine && mine.start <= at) &&
+      !line.some((x) => x.leg && x.cannot && x.start > at - 12 * HOUR && x.start < at + 96 * HOUR) &&
+      !r.problems.some((p) => !p.soft && !p.fix && p.legId)
+    )
+  }
   return (
     repairs(pack, ops, { lostDays: 0, reason: 'late', at }, tickets).find(holds) ??
     repairs(pack, ops, { lostDays: 1, reason: 'late', at, missed }, tickets).find(holds)
