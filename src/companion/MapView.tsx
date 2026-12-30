@@ -48,6 +48,8 @@ interface Seg {
   fly: boolean
   done: boolean
   now: boolean
+  /** The day he sets out on it. */
+  date: string
 }
 interface Spot {
   x: number
@@ -216,6 +218,7 @@ export function MapView() {
             fly: o.mode === 'flight',
             done: on <= t.now && !m?.cannot,
             now: off <= t.now && t.now < on && !m?.cannot,
+            date: istDate(off),
           })
         }
       }
@@ -310,6 +313,7 @@ export function MapView() {
     return { area, boxes, scale: [aside + 14, area[1] + area[3] - 10] }
   }, [])
 
+  const bedStop = night?.kind === 'bed' ? stops.find((x) => x.date === nightDate(t.now)) : undefined
   const draw = useCallback(() => {
     raf.current = 0
     const c = cv.current
@@ -367,8 +371,16 @@ export function MapView() {
       for (const s of segs) {
         if (s.done || s.now) continue
         trace(s)
-        g.strokeStyle = ink.night ? '#fdf0d0' : ink.key
-        g.lineWidth = 2.4 * px
+        const soon = s.date === t.today
+        if (soon) {
+          // Today's own ride lies on a pale band, so that it is found among all the others.
+          g.setLineDash([])
+          g.strokeStyle = ink.night ? '#0b1026' : ink.blank
+          g.lineWidth = 9 * px
+          g.stroke()
+        }
+        g.strokeStyle = soon ? ink.mark : ink.night ? '#fdf0d0' : ink.key
+        g.lineWidth = (soon ? 4.5 : 2.4) * px
         g.setLineDash(s.fly ? [1 * px, 7 * px] : [7 * px, 6 * px])
         g.stroke()
       }
@@ -404,6 +416,13 @@ export function MapView() {
         })()
       : null
 
+    // For the tests: where he stands on the screen.
+    const stands = seat ?? (from ? project(...from) : here ? [here.x, here.y] : null)
+    c.dataset.you = stands
+      ? S(...(stands as At))
+          .map(Math.round)
+          .join()
+      : ''
     if (v.k > 60) {
       const e = line
       const bed = scene.goals.find((x) => x.soft)
@@ -463,6 +482,7 @@ export function MapView() {
         spots,
         seat: seat ?? (from ? project(...from) : here ? [here.x, here.y] : null),
         here,
+        bed: bedStop,
         ...(standing && scene.start ? { to: scene.start.name } : {}),
         ...(!standing && scene.town && t.phase === 'during' ? { town: scene.town } : {}),
         me,
@@ -498,7 +518,7 @@ export function MapView() {
     g.fillRect(x0, y0 - 3, km * unit, 3)
     g.fillRect(x0, y0 - 6, 2, 6)
     g.fillRect(x0 + km * unit - 2, y0 - 6, 2, 6)
-  }, [stops, segs, spots, walked, me, mine, here, all, scene, standing, stopping, goal, line, from, free, t.phase])
+  }, [stops, segs, spots, walked, me, mine, here, all, scene, standing, stopping, goal, line, from, free, t.phase, t.today, bedStop])
 
   const paint = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(draw)
@@ -727,6 +747,9 @@ export function MapView() {
     const [a, b] = r ? [dot(r.from), dot(r.to)] : []
     const him = r && a && b ? [{ x: a.x + (b.x - a.x) * r.part, y: a.y + (b.y - a.y) * r.part }] : []
     const day = [s, ...him, ...(from && s.here ? [dot(from)] : []), ...spots.filter((p) => p.date === s.date)]
+    const rides = segs.filter((x) => x.date === s.date).flatMap((x) => [x.a, x.b].map(([x, y]) => ({ x, y })))
+    // A travelling day is its rides, from where he stands to where the last one ends. Nothing more, or half the picture is sea.
+    if (rides.length) return frame([...day, ...rides], 0.7, 260, 0.9)
     const v = frame(day, 0.62, 260, 2.4)
     // So far out that he sees whole states: then the next town belongs in it too.
     const next = stops[stops.indexOf(s) + 1]
@@ -1319,6 +1342,8 @@ function far(
     spots: Spot[]
     seat: At | null
     here?: Stop
+    /** Where he sleeps tonight. */
+    bed?: Stop
     /** On the way: the place where he gets down. */
     to?: string
     /** Standing still: the town he is in. */
@@ -1451,6 +1476,23 @@ function far(
     const tight = order.some((p) => p !== s && p.day < s.day && Math.hypot((p.x - s.x) * v.k, (p.y - s.y) * v.k) < wide * 1.5)
     // Two nights in one town are one mark.
     if (tight && order.some((p) => p.day < s.day && Math.hypot((p.x - s.x) * v.k, (p.y - s.y) * v.k) < 6)) continue
+    if (s === o.bed && !tight) {
+      g.beginPath()
+      g.roundRect(x - 17, y - 14, 34, 28, 9)
+      g.fillStyle = night ? '#fdf0d0' : key
+      g.fill()
+      g.lineWidth = 2.5
+      g.strokeStyle = night ? '#0b1026' : blank
+      g.stroke()
+      g.save()
+      g.translate(x - 11, y - 11)
+      g.scale(22 / 24, 22 / 24)
+      g.fillStyle = night ? '#0b1026' : blank
+      g.fill(new Path2D(GLYPH.bed))
+      g.restore()
+      taken.push([x - 18, y - 15, 36, 30])
+      continue
+    }
     const r = tight ? 4 : wide
     g.beginPath()
     g.arc(x, y, r, 0, 7)

@@ -244,10 +244,11 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
   - map and headline agree: on the platform before a train, in bed after the last arrival
   - to-dos of a state that was dropped go with it
 - [x] K22 Round 10, the tired traveller. Fixed: a new ride taken after "I am on it" no longer counts as done; the last flight of the evening is offered after a missed one; a night train caught from a waiting room has its alarm; ill on board says where to get down; "current booking" instead of Tatkal in the last hours; a tight change is called tight; tonight on the far map, and the walker always inside "Today"
-- [ ] K23 Round 10, the world: Nagaland, Kerala, Meghalaya, Jharkhand, the ending, a direct link on a slow line; weak photographs
+- [x] K23 Round 10, the world: Nagaland, Kerala, Meghalaya, Jharkhand rethought, the ending closes in print dots, six photographs replaced or cut closer. A direct link on a slow line takes as long as the front page (9.3 s at 400 kbit/s)
 - [x] K24 Round 10, the truth of the trip. Fixed: a permit deadline that was only the closing hour of a phone line; the guide's order and the app's order are one again; one flight home listed without a price says so; the worst lateness of one train
 - [x] K25 A fourth doubter, trouble after tickets and rooms were saved. Fixed: a room belongs to its night, and is named with the hotel's number when that night moves or goes; tickets held in vain stand on the first screen while there is money back; the waitlist screen shows a train that leaves in 25 minutes; the question "were you let on" stays until it is answered; two cuts at once no longer quote the weekdays of the first plan
 - [x] K26 A fifth doubter, buttons, flights and the last days. Fixed: a jeep or cab chosen the evening before goes at its real hour; off a late flight there is an hour more before a train across the city; the end asks "Are you home?" and still shows what goes; ill on the last day, only the way home moves; a help page for flights; no "cancel for the refund" for what has left; check-in keeps its first hour; the old train's hour is gone from the words about sleep
+- [x] K27 Round 11, the tired traveller. Fixed: hours late, no mountain road is started after its last safe hour; a flight and the train behind it count as one rescue; a day of rest or fever has no packing and no sights; permits are asked for the day he really comes in; the room waits for a late train; the far map frames today's rides, marks them, and puts a bed on tonight's town
 
 **Only the traveller**
 

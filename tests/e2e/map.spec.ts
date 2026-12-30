@@ -233,3 +233,34 @@ for (const [w, h] of [
       })
       expect(bad).toEqual([])
     })
+
+test('"Today" always has him in the picture, on every day of the trip', async ({ page }) => {
+  test.setTimeout(90_000)
+  await open(page, '2027-01-01T10:00')
+  await page.goto('/map')
+  const out: string[] = []
+  for (let i = 0; i < 28; i++) {
+    const at = new Date(ist('2026-12-31T10:00').getTime() + i * 86_400_000)
+    await page.clock.setSystemTime(at)
+    await page.reload()
+    await page.getByRole('button', { name: 'Today', exact: true }).click()
+    const map = page.locator('.map canvas')
+    // The flight over the map takes a moment. Then the scale stands still.
+    let old = ''
+    await expect
+      .poll(
+        async () => {
+          const now = `${await map.getAttribute('data-k')} ${await map.getAttribute('data-you')}`
+          const same = now === old
+          old = now
+          return same
+        },
+        { intervals: [200] },
+      )
+      .toBe(true)
+    const box = await map.boundingBox()
+    const [x = -1, y = -1] = ((await map.getAttribute('data-you')) ?? '').split(',').map(Number)
+    if (!box || x < 8 || y < 40 || x > box.width - 8 || y > box.height) out.push(`${at.toISOString()}: ${x},${y}`)
+  }
+  expect(out).toEqual([])
+})

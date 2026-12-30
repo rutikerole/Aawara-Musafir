@@ -78,7 +78,11 @@ const TOWN_KM = 36
 const at = (p?: Partial<Spot> | null): At | undefined => (p?.lat != null && p.lng != null ? [p.lat, p.lng] : undefined)
 const far = (a: At, b: At) => kmBetween(a, b)
 /** Without the town he is in, and without what a tired eye does not need. "On your ticket" stays. */
-export const shortName = (s: string) => s.replace(/, [A-Z][\w.]*( [A-Z][\w.]*)?$/, '').replace(/ (Junction|Jn)$/, '')
+export const shortName = (s: string) =>
+  s
+    .replace(/, [^,]*on your ticket$/i, '')
+    .replace(/, [A-Z][\w.]*( [A-Z][\w.]*)?$/, '')
+    .replace(/ (Junction|Jn)$/, '')
 /** The bus stops where the ticket says, and only the ticket knows. */
 const onTicket = (s: string) => /on your ticket/i.test(s)
 /** The town a journey goes to, not the counter it ends at. */
