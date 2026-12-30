@@ -219,6 +219,8 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.9, 0.74],
       [0.95, 0.94],
     ],
+    // The camera leaves him his height in the boat, so he sits clear of the buttons beside the photographs.
+    keeps: 0.5,
     rows: [0.215, 0.95],
     wins: [0.45, 0.62],
     way: [
