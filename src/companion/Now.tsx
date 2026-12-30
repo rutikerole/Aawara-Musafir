@@ -541,7 +541,7 @@ function After() {
     return (
       <main className="page now">
         <p className="kicker">
-          {last.leg.from} to {last.leg.to}, {istTime(last.start)}
+          {last.option?.from.name ?? last.leg.from} to {goalOf(last)}, {istTime(last.start)}
         </p>
         <h1 className="huge">Are you home?</h1>
         <button type="button" className="btn wide main tall" onClick={() => toggleCheck(`do.${last.key}`, true)}>
@@ -882,6 +882,16 @@ export function Now() {
         <p className="when">Stop here for a moment</p>
         <h1 className="huge">How do you get to {stuck.leg.to}?</h1>
         {hurry !== undefined && <p className="lead">One of the ways below leaves in {duration(hurry)}.</p>}
+      </>
+    )
+  else if (t.plan.ill.includes(t.today) && !main && !(next && istDate(next.start) === t.today))
+    head = (
+      <>
+        <h1 className="huge">Lie down. Get well first.</h1>
+        <p className="lead">Small sips every few minutes, water with ORS. Nothing to catch today.</p>
+        <a {...link('/help')} className="btn wide">
+          It gets worse
+        </a>
       </>
     )
   else if (next && (free || (rest && late)))

@@ -441,7 +441,14 @@ export function glance(t: {
     }
   else if (!next && waits)
     book = { big: 'Wait with booking', small: 'First choose how you go on. What comes after hangs on it.', tone: 'plain' }
-  else if (!next) book = { big: 'Nothing to book', small: 'Every seat ahead is booked, or bought on the spot.', tone: 'ok' }
+  else if (!next)
+    book = {
+      big: 'Nothing to book',
+      small: t.bookings.some((b) => b.departs > now && b.status === 'booked')
+        ? 'Every seat ahead is booked, or bought on the spot.'
+        : 'No ride ahead needs a ticket before you are there.',
+      tone: 'ok',
+    }
   else {
     const { b, due } = next
     const opens = b.opens !== null && b.opens > now ? b.opens : null

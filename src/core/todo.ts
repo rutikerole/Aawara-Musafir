@@ -1,6 +1,6 @@
-import { daysBetween, istDate, istToMs, prettyDate } from './clock'
+import { addDays, daysBetween, istDate, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
-import { apart, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, sits } from './planner'
+import { apart, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, permitNow, sits } from './planner'
 import { ticketOf } from './tickets'
 import type { TodoPart, TripPack } from './types'
 
@@ -68,6 +68,14 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       const was = leg && o && leaves(o, leg.date)
       return was && day && leaves(o, day) !== was ? [[was, leaves(o, day)] as [string, string]] : []
     })
+    // A permit is made out for the day he really comes in.
+    const permit = x.state && /permit/i.test(x.title) ? pack.permits.find((p) => p.state === x.state) : undefined
+    const entry = permit?.entryOn ? permitNow(pack, plan, permit).entry : null
+    if (permit?.entryOn && entry && entry !== permit.entryOn) {
+      const was = home ? addDays(permit.entryOn, moved) : permit.entryOn
+      if (was !== entry) moves.push([was, entry])
+      if (was !== permit.entryOn) moves.push([permit.entryOn, entry])
+    }
     const told = (s: string) => {
       let out = say(s)
       // Each date once, and by way of a mark, so that a day that has moved is not moved again.

@@ -160,7 +160,7 @@ export function Ways({
                   ? `Then it is too late to start for ${w.breaks.leg.to} on the planned day.`
                   : `Then the ${istTime(w.breaks.start)} to ${w.breaks.leg.to} is gone too.`}
                 {w.mend &&
-                  ` Go on with ${plainName(w.mend.o)}, ${istTime(w.mend.leaves ?? 0)} on ${prettyDate(istDate(w.mend.leaves ?? 0))}. I change both, and the rest of the plan holds.`}
+                  ` Go on with ${plainName(w.mend.o)}, ${istTime(w.mend.leaves ?? 0)} on ${prettyDate(istDate(w.mend.leaves ?? 0))}. I change both, and the rest of the plan holds.${w.mend.o.unsure ? ' I could not check its seats: look on IRCTC before you pay for the first one.' : ''}`}
               </span>
             )}
             {w.turn !== undefined && !w.breaks && (

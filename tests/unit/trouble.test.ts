@@ -531,6 +531,36 @@ for (const [name, pack] of packs) {
       expect(says(istToMs(addDays(m.date, 1), '08:00'))).toBe(false)
     })
 
+    it('hours late, nothing starts after the last hour at which the road can be begun', () => {
+      for (const m of rides) {
+        if (!m.leg!.latest) continue
+        for (const mins of [240, 360, 480]) {
+          const got = moments(pack, buildPlan(pack, setDelay([], m.leg!.id, mins, 'start'))).find((x) => x.leg?.id === m.leg!.id)!
+          if (got.start > istToMs(m.date, m.leg!.latest)) expect(got.cannot?.why, m.leg!.id).toBe('dark')
+        }
+      }
+    })
+
+    it('a day of rest or of fever has no packing, no way to the station and no key to hand in', () => {
+      for (const d of pack.days.slice(1, -1))
+        for (const reason of ['rest', 'ill'] as const)
+          for (const r of repairs(pack, [], { lostDays: 1, reason, at: istToMs(d.date, '08:30') }).slice(0, 3)) {
+            const day = moments(pack, r.plan).filter((m) => istDate(m.start) === d.date && m.start > istToMs(d.date, '08:30'))
+            if (day.some((m) => m.leg)) continue
+            for (const m of day) {
+              expect(m.item.text, `${d.day} ${reason}`).not.toMatch(/\b(check out|hand in the key)\b/i)
+              if (reason === 'ill') expect(m.item.kind, `${d.day} ${m.item.text}`).not.toBe('eat')
+            }
+          }
+    })
+
+    it.runIf(real)('the last night train to Gaya is gone: the flight and the train behind it come first, and keep the trip whole', () => {
+      const m = rides.find((x) => x.leg!.id === 'L61')!
+      const [first] = choices(pack, [], m, m.start + 5 * MIN, { option: 0, later: 0 })
+      expect(first?.o.mode).toBe('flight')
+      expect(first?.mend).toBeDefined()
+    })
+
     it('before a day of rest nobody sets the alarm of the old morning', () => {
       let seen = 0
       for (const d of pack.days.slice(1)) {
