@@ -971,21 +971,21 @@
   {
     "id": "wb-2",
     "state": "WB",
-    "place": "108 Shiva temples, Kalna",
-    "title": "Two rings of small temples",
-    "alt": "Seen from above, two circles of small temples ring a garden in the middle of a town.",
-    "w": 2200,
-    "h": 1467,
+    "place": "Jor Bangla Temple, Bishnupur",
+    "title": "Two huts baked in clay",
+    "alt": "A red terracotta temple shaped like two thatched huts joined together glows against dark storm clouds, with a clipped green hedge around its base.",
+    "w": 2196,
+    "h": 2200,
     "focal": [
-      0.47,
-      0.45
+      0.5,
+      0.5
     ],
-    "author": "Sudipta Maulik",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Sudipta_Maulik",
+    "author": "Anupam Calcutta",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Anupam_Calcutta",
     "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Concentric_temples_of_Kalna.jpg",
-    "taken": "2020-12"
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:BP8_WK_-_Jore_Bangla_Temple_-_Bishnupur_-_West_Bengal.jpg",
+    "taken": "2018-09"
   },
   {
     "id": "wb-3",
