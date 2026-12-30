@@ -266,7 +266,20 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.56, 0, 0],
     ],
   },
-  UP: { disc: 0, at: -0.55, far: 1.4, up: 6.6, aim: 3.4, move: { up: -4.8, turn: -10 } },
+  UP: {
+    // The name is gone before he puts the lamp on the water.
+    words: [0.03, 0.22],
+    best: 0.41,
+    disc: 0,
+    at: -0.55,
+    far: 0.95,
+    up: 2.6,
+    aim: 4.2,
+    stay: [0.2, 0.47, 0.5],
+    does: 'pay',
+    // Close to him while it is one lamp, and back when it is all of them.
+    thumb: [0.31, 0.45, { far: 0.5, up: 1.6, aim: 1.2 }],
+  },
   HR: {
     // The name is gone before anybody is thrown.
     words: [0.03, 0.21],

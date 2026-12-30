@@ -33,7 +33,7 @@ const MIX: Record<StateCode, Mix> = {
   WB: { city: 1, water: 0.3, train: 0.3, root: 103.8 },
   JH: { city: 0.4, night: 0.7, train: 0.4, root: 82.4 },
   BR: { bell: 0.6, birds: 0.3, wind: 0.2, root: 110 },
-  UP: { water: 0.4, bell: 0.9, birds: 0.5, root: 116.5 },
+  UP: { water: 0.5, bell: 0.9, night: 0.3, root: 116.5 },
   HR: { water: 0.7, birds: 0.6, root: 130.8 },
   PB: { birds: 0.7, wind: 0.3, root: 146.8 },
   HP: { wind: 0.8, train: 0.4, root: 92.5 },

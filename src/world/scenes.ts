@@ -43,8 +43,8 @@ export interface SceneCtx {
   ground: (y: number, ink: Ink) => void
   /** He crosses this one by boat. */
   ride: () => void
-  /** Lamplight or fire: a pool that pushes the night back. */
-  glow: (x: number, y: number, z: number, r: number) => void
+  /** Lamplight or fire: a pool that pushes the night back. Its reach may grow while he is here. */
+  glow: (x: number, y: number, z: number, r: number | ((p: number) => number)) => void
 }
 type Scene = (k: Kit, c: SceneCtx) => void
 
@@ -3514,157 +3514,219 @@ export const SCENES: Record<StateCode, Scene> = {
   },
   // The ghats at sunrise, seen the way everyone first sees them: from the steps.
   UP(k, c) {
-    c.ground(-1.1, deep)
+    c.ground(-1.1, sky)
     k.box(land, 0, -1.1, 0.3, 64.02, 1.1, 3.4)
     path(k)
-    // Eighty ghats in a row: the steps and the houses run on past both ends of the picture.
+    // The ghats after dark: a wide flight of steps, a row of old houses, and not one light yet.
+    // He puts a single lamp on the water. The light goes out from it in a ring, and the whole bank answers.
+    const HAND: P3 = [0.95, 1.42, 0.4]
+    const AFLOAT: P3 = [1.15, -1.02, -3.4]
+    /** How far the light has come, in steps, counted from his lamp. */
+    const reach = (p: number) => ease(0.32, 0.47, p) ** 1.4 * 76
+    const lit = (x: number, z: number, p: number) => clamp01((reach(p) - Math.hypot(x - AFLOAT[0], (z - AFLOAT[2]) * 0.8)) / 3.5)
+    c.glow(...AFLOAT, (p) => 6 + ease(0.31, 0.47, p) * 34)
+
     k.box(land, 0, -1.1, -15, 130, 0.62, 4)
-    for (let s = 0; s < 9; s++) k.box(s % 2 ? sky : land, 0, -1.1, -17 - s * 0.85, 130, 0.9 + s * 0.62, 0.9)
-    const z = -25.5
-    const wall: [number, number, number, Ink][] = [
-      [-18, 7, 8, hot],
-      [-10.5, 6, 6.2, paper],
-      [-4, 5.4, 9.2, land],
-      [2, 5, 6.8, hot],
-      [8, 6, 8.6, paper],
-      [14.4, 5.6, 7, land],
-      [20.4, 5.4, 9, hot],
-      [26.4, 5.6, 5.6, paper],
-      [32.4, 5.8, 7.4, land],
-      [38.6, 6, 5.2, hot],
-      [45, 6, 8.2, paper],
-      [52, 7, 6, land],
-      [-25, 6, 5.4, land],
-      [-31.4, 5.8, 7.2, paper],
-      [-38, 6.4, 5, hot],
-      [-45, 6.6, 7.8, land],
-      [-52, 6.4, 6, paper],
+    const ROWS = 9
+    const step = (s: number): [number, number] => [-0.2 + s * 0.62, -17 - s * 0.85]
+    for (let s = 0; s < ROWS; s++) {
+      const [y, z] = step(s)
+      k.box(deep, 0, -1.1, z, 130, y + 1.02, 0.9).box(land, 0, y - 0.08, z + 0.02, 130, 0.08, 0.92)
+    }
+    // Old houses, all of one ink, so that the lamps have the picture to themselves.
+    const HOUSES = 17
+    const house = (i: number): [number, number] => [(i - 8) * 6.5, 5.7 + ((i * 7) % 5) * 0.85]
+    const WINDOW: P2[] = [
+      [-0.3, 0],
+      [0.3, 0],
+      [0.3, 0.8],
+      [0, 1.12],
+      [-0.3, 0.8],
     ]
-    for (const [x, w, h, ink] of wall) {
-      k.box(ink, x, 4.4, z, w, h, 3).box(key, x, 4.4 + h, z, w + 0.3, 0.16, 3.2)
-      // small pavilions on the roofs, for whoever wants the sun first
-      if (h > 6.9)
+    for (let i = 0; i < HOUSES; i++) {
+      const [x, h] = house(i)
+      k.box(land, x, 4.4, -25.5, 6.2, h, 3).box(deep, x, 4.4 + h, -25.5, 6.6, 0.24, 3.3)
+      if (i % 3 === 1)
         for (const m of [-1, 1]) {
-          const px = x + m * (w / 2 - 0.8)
-          k.box(paper, px, 4.5 + h, z + 0.8, 1, 0.8, 1).box(key, px, 4.6 + h, z + 1.31, 0.5, 0.6, 0.04)
-          onion(k, px, 5.3 + h, z + 0.8, 0.55, ink === hot ? land : hot, paper)
+          k.box(land, x + m * 2.2, 4.6 + h, -24.7, 1.1, 0.8, 1)
+          onion(k, x + m * 2.2, 5.4 + h, -24.7, 0.6, deep, hot)
         }
-      for (let r = 0; r < 3; r++)
-        for (let q = 0; q < 4; q++)
-          k.cut(
-            key,
-            x - w / 2 + (w * (q + 0.5)) / 4,
-            5.2 + r * (h / 3.2),
-            z + 1.53,
-            [
-              [-0.28, 0],
-              [0.28, 0],
-              [0.28, 0.7],
-              [0, 1],
-              [-0.28, 0.7],
-            ],
-            0.05,
-          )
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) k.cut(key, x - 2.25 + q * 1.5, 5.1 + r * 1.65, -23.97, WINDOW, 0.05)
     }
-    // Round towers hold the bank against the river, each with a small dome to sit under.
-    for (const x of [-26.8, 22.6, 34.6, -41]) {
-      k.cyl(land, x, -1.1, -16.4, 1.75, 2.15, 5.2, 12).cyl(key, x, 2.6, -16.4, 1.86, 1.9, 0.14, 12).cyl(sky, x, 4.1, -16.4, 2, 2, 0.26, 12)
-      for (let i = 0; i < 6; i++) k.cyl(paper, x + Math.cos((i * T) / 6) * 1.3, 4.3, -16.4 + Math.sin((i * T) / 6) * 1.3, 0.1, 0.12, 1.3, 5)
-      k.cyl(sky, x, 5.6, -16.4, 1.7, 1.7, 0.16, 12)
-      onion(k, x, 5.7, -16.4, 1.25, hot, paper)
+    for (const n of [0, 1])
+      c.swarm(
+        n ? HOUSES >> 1 : (HOUSES + 1) >> 1,
+        (q) => {
+          q.bright()
+          for (let r = 0; r < 3; r++)
+            for (let w = 0; w < 4; w++)
+              if ((r * 5 + w * 3 + n * 2) % 4 !== 1) q.cut((r + w + n) % 3 ? hot : paper, -2.25 + w * 1.5, r * 1.65, 0, WINDOW, 0.03)
+        },
+        (i, _, p) => {
+          const [x] = house(i * 2 + n)
+          return lit(x, -26, p) > 0.5 ? [x, 5.1, -23.9] : [0, -40, 0, 0, 0.001]
+        },
+      )
+    // Three temples stand in front, far enough apart to be counted.
+    shikhara(k, -13.6, 3.6, -21.6, 11, deep)
+    shikhara(k, 8.4, 3.6, -21.2, 13, deep)
+    shikhara(k, 24.6, 3.6, -21.6, 10.4, deep)
+    shikhara(k, -36, 3.6, -21.6, 11, deep)
+
+    // Clay lamps, five to a bracket, on every step.
+    const flame = (q: Kit, x: number, s: number) =>
+      q.add(new CircleGeometry(0.27 * s, 9), hot, at(x, 0.26 * s, 0)).add(
+        flatOf([
+          [-0.09 * s, 0.1 * s],
+          [0, 0],
+          [0.09 * s, 0.1 * s],
+          [0.07 * s, 0.24 * s],
+          [0, 0.46 * s],
+          [-0.07 * s, 0.24 * s],
+        ]),
+        paper,
+        at(x, 0.06 * s, 0.05),
+      )
+    const SPAN = 4.2
+    const PER = 17
+    c.swarm(
+      ROWS * PER,
+      (q) => {
+        q.bright()
+        for (let i = 0; i < 5; i++) flame(q, (i - 2) * 0.84 + ((i * 3) % 4) * 0.05, 1.12)
+      },
+      (n, t, p) => {
+        const s = n % ROWS
+        const [y, z] = step(s)
+        const x = (Math.floor(n / ROWS) - (PER - 1) / 2) * SPAN + (s % 2) * 0.35
+        const on = lit(x, z, p)
+        if (on <= 0) return [0, -40, 0, 0, 0.001]
+        // They catch with a jump, and then only breathe.
+        return [x, y, z + 0.5, 0, 1, on < 1 ? Math.sin(on * Math.PI * 0.62) * 1.25 : 1 + Math.sin(t * 5 + n * 2.1) * 0.12]
+      },
+    )
+    // And leaf bowls on the water, each with its own bit of light under it.
+    const bowl = (q: Kit) => {
+      q.cyl(key, 0, 0, 0, 0.34, 0.2, 0.16, 8)
+        .bright()
+        .add(new CircleGeometry(0.36, 12), hot, at(0, 0.44, 0))
+      flame(q, 0, 1.35)
+      q.cut(
+        paper,
+        0,
+        0.02,
+        0.45,
+        [
+          [-0.7, 0],
+          [0, 0.07],
+          [0.7, 0],
+          [0, -0.07],
+        ],
+        0.02,
+      )
     }
-    shikhara(k, -7.4, 4.2, -21.5, 8.5, land)
-    shikhara(k, 5, 3.8, -21, 10.5, hot, land)
-    shikhara(k, 11.4, 4.2, -21.5, 7.5, paper)
-    shikhara(k, 29.4, 4.2, -21.5, 9, hot, land)
-    shikhara(k, -34.6, 4.2, -21.5, 8, paper)
-    for (let i = 0; i < 9; i++) {
-      const x = -15 + i * 3.9
-      k.beam(key, [x, -0.4, -15.8], [x, 1.7, -15.8], 0.05)
-        .place(x, 1.4, -15.8, i)
-        .cone(i % 2 ? hot : land, 0, 0, 0, 1.25, 0.6, 9)
-        .home()
-    }
-    for (let i = 0; i < 12; i++)
-      person(k, -16 + i * 3 + c.rnd(), -0.3 + (i % 3) * 0.62, -16.8 - (i % 3) * 0.85, ([paper, hot, land, key] as const)[i % 4])
-    for (let i = 0; i < 4; i++)
+    c.swarm(46, bowl, (i, t, p) => {
+      const x = ((((i * 9.7 + t * 0.25) % 66) + 66) % 66) - 33
+      const z = -2.9 - ((i * 0.618) % 1) * 9.4
+      const on = lit(x, z, p)
+      return on <= 0 ? [0, -40, 0, 0, 0.001] : [x, -1.08 + Math.sin(t * 1.4 + i) * 0.04, z, 0, on * (0.8 + (i % 3) * 0.12)]
+    })
+    // The first one. The girl sells them, he takes it, bends to the river, and lets go.
+    const GIRL: P3 = [2.5, 0, 0.35]
+    person(k, ...GIRL, hot, null, 0.86)
+    k.beam(hot, [2.37, 0.94, 0.4], [1.9, 1.1, 0.5], 0.06).cyl(deep, 3.2, 0, 0.5, 0.46, 0.32, 0.3, 10)
+    for (let i = 0; i < 4; i++) k.cyl(paper, 3.01 + (i % 2) * 0.34, 0.3, 0.4 + (i >> 1) * 0.24, 0.13, 0.08, 0.08, 7)
+    c.move(bowl, (m, t, p) => {
+      const take = ease(0.24, 0.29, p)
+      const go = ease(0.3, 0.345, p)
+      const from: P3 = [1.84, 1.14, 0.55]
+      const v = [0, 1, 2].map((n) => mix(mix(from[n] as number, HAND[n] as number, take), AFLOAT[n] as number, go)) as P3
+      m.position.set(v[0], v[1] + Math.sin(go * Math.PI) * 0.7 + (go === 1 ? Math.sin(t * 1.4) * 0.04 : 0), v[2])
+      m.scale.setScalar(0.62 + go * 0.75)
+    })
+    // The ring itself, running out over the water.
+    c.swarm(
+      72,
+      (q) =>
+        q.bright().cut(
+          paper,
+          0,
+          0,
+          0,
+          [
+            [-0.8, 0],
+            [0, 0.06],
+            [0.8, 0],
+            [0, -0.06],
+          ],
+          0.02,
+        ),
+      (i, _, p) => {
+        const a = ((i % 36) / 36) * T
+        const r = reach(p) * (i < 36 ? 1 : 0.8) + 0.4
+        const [x, z] = [AFLOAT[0] + Math.cos(a) * r, AFLOAT[2] + Math.sin(a) * r * 0.8]
+        if (p < 0.33 || r > 34 || z < -12.8 || z > -1.7) return [0, -40, 0, 0, 0.001]
+        return [x, -1.03, z, 0, 0.7 + r * 0.05]
+      },
+    )
+    // Boats that had been waiting in the dark.
+    for (const [i, [x, z]] of (
+      [
+        [-9.5, -8.6],
+        [9.6, -7],
+        [21, -9.6],
+        [-22, -7.4],
+      ] as P2[]
+    ).entries())
       c.move(
         (q) => {
-          boat(q, 0, 0, 0, i % 2 ? key : deep, 1.05, hot)
-          for (let j = 0; j < 3; j++) person(q, -1 + j, 0.35, 0, ([paper, hot, land] as const)[j % 3], null, 0.75)
+          boat(q, 0, 0, 0, key, 1.15, deep)
+          for (let j = 0; j < 3; j++) person(q, -1.1 + j, 0.35, 0, key, null, 0.8)
         },
         (m, t) => {
-          m.position.set(-18 + i * 10 + Math.sin(t * 0.1 + i) * 4, -1.15 + Math.sin(t * 0.9 + i) * 0.05, -6 - i * 1.9)
+          m.position.set(x + Math.sin(t * 0.13 + i) * 1.1, -1.15 + Math.sin(t * 0.9 + i) * 0.05, z)
           m.rotation.y = i % 2 ? Math.PI : 0
         },
       )
-    c.swarm(
-      18,
-      (q) => q.cyl(hot, 0, 0, 0, 0.2, 0.12, 0.1, 7).ball(paper, 0, 0.18, 0, 0.08),
-      (i, t) => [((i * 6.3 + t * 0.35) % 62) - 31, -1.08, -3.2 - (i % 4) * 0.9],
+    // Everyone who came down for it stands in front of the light.
+    c.inst(
+      (q) => person(q, 0, 0, 0, key, null, 1),
+      Array.from({ length: 26 }, (_, i): [number, number, number, number, number] => [
+        -31 + i * 2.5 + c.rnd(),
+        -0.48,
+        -14.2 - c.rnd(),
+        0,
+        0.85 + c.rnd() * 0.25,
+      ]),
     )
-    // Morning aarti: seven men in a row, one bell, and every lamp goes round at the same moment.
+    // Seven men with seven lamp trees, and every flame goes round at the same moment.
     const PRIESTS = 7
-    const stand = (i: number) => -13.4 + i * 4.4
-    for (let i = 0; i < PRIESTS; i++) {
-      const x = stand(i)
-      k.box(paper, x, -0.48, -13.7, 1.7, 0.5, 1.5).box(hot, x, -0.12, -13.7, 1.76, 0.12, 1.56)
-      person(k, x, 0.02, -13.8, i % 2 ? hot : paper, null, 1.3)
-      k.beam(key, [x - 0.24, 1.5, -13.6], [x - 0.1, 2.5, -13.3], 0.075).beam(key, [x + 0.24, 1.5, -13.6], [x + 0.1, 2.5, -13.3], 0.075)
-    }
-    const round = (i: number, t: number, size: number): [number, number, number] => {
-      const a = -t * 2.3 + Math.PI / 2
-      return [stand(i) + Math.cos(a) * size, 2.85 + Math.sin(a) * size, -13.1]
-    }
-    c.swarm(
-      PRIESTS,
-      (q) => {
-        for (const [y, r] of [
-          [0, 0.42],
-          [0.3, 0.3],
-          [0.56, 0.18],
-        ] as const) {
-          q.cyl(key, 0, y, 0, r, r * 0.7, 0.08, 9)
-          for (let f = 0; f < 5; f++) q.cone(paper, (f / 2 - 1) * r * 0.86, y + 0.08, 0.1, 0.07, 0.24, 5)
-        }
-        q.cyl(key, 0, -0.34, 0, 0.05, 0.05, 1, 5)
-      },
-      (i, t) => round(i, t, 0.72),
-    )
-    // The eye keeps the ring of light a little longer than the flame does.
-    const TAIL = 13
+    const TAIL = 11
+    const stand = (i: number) => -12 + i * 5
+    for (let i = 0; i < PRIESTS; i++) k.box(paper, stand(i), -0.48, -13.4, 1.7, 0.4, 1.3)
+    for (const cloth of [deep, hot])
+      c.swarm(
+        PRIESTS,
+        (q) => {
+          person(q, 0, 0, 0, cloth, null, 1.35)
+          q.beam(key, [-0.24, 1.5, 0.1], [-0.1, 2.5, 0.3], 0.075).beam(key, [0.24, 1.5, 0.1], [0.1, 2.5, 0.3], 0.075)
+        },
+        (i, _, p) => (lit(stand(i), -13, p) > 0 === (cloth === hot) ? [stand(i), -0.08, -13.4] : [0, -40, 0, 0, 0.001]),
+      )
     c.swarm(
       PRIESTS * TAIL,
-      (q) => q.ball(hot, 0, 0, 0, 0.3).ball(paper, 0, 0, 0.2, 0.17),
-      (n, t) => {
-        const j = (n % TAIL) + 1
-        const [x, y, zz] = round(Math.floor(n / TAIL), t - j * 0.13, 0.98)
-        return [x, y + 0.2, zz - 0.1, 0, 1.08 - (j / TAIL) * 0.9]
+      (q) =>
+        q
+          .bright()
+          .add(new CircleGeometry(0.34, 10), hot)
+          .add(new CircleGeometry(0.2, 9), paper, at(0, 0, 0.03)),
+      (n, t, p) => {
+        const j = n % TAIL
+        const x = stand(Math.floor(n / TAIL))
+        const on = lit(x, -13, p)
+        const a = -(t - j * 0.13) * 2.3 + Math.PI / 2
+        return on <= 0 ? [0, -40, 0, 0, 0.001] : [x + Math.cos(a), 3 + Math.sin(a), -12.9 - j * 0.004, 0, on * (1.1 - (j / TAIL) * 0.9)]
       },
-    )
-    // Everyone who got up for it.
-    for (const [n, ink] of [
-      [26, paper],
-      [22, key],
-      [18, hot],
-    ] as const)
-      c.inst(
-        (q) => person(q, 0, 0, 0, ink, null, 0.82),
-        Array.from({ length: n }, (): [number, number, number, number, number] => {
-          const row = Math.floor(c.rnd() * 6)
-          return [c.rnd() * 62 - 31, -0.2 + row * 0.62, -16.9 - row * 0.85, 0, 0.8 + c.rnd() * 0.25]
-        }),
-      )
-    // The winter gulls come for him, as they come for every boat.
-    startle(
-      c,
-      30,
-      paper,
-      0.6,
-      (i) => [-16 + ((i * 5.7) % 34), -0.9, -6 - ((i * 2.3) % 8)],
-      { x: -1, y: 2.6, z: -5.5, r: 7, high: 0.9 },
-      0.14,
-      7,
     )
   },
   // Winter fog, and a pump that coughs twice and then waters the whole field.

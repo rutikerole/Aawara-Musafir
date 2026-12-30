@@ -57,6 +57,8 @@ interface Under {
   y: number
   ink: number
   glow: [number, number, number, number] | null
+  /** How far the light reaches by the time he is so far through the place. Not given: always the same. */
+  grows?: ((p: number) => number) | undefined
 }
 interface Built {
   code: StateCode
@@ -419,7 +421,8 @@ export class Engine {
         ride = true
       },
       glow: (x, y, z, r) => {
-        under.glow = [x, y, z, r]
+        under.glow = [x, y, z, typeof r === 'number' ? r : r(0)]
+        under.grows = typeof r === 'number' ? undefined : r
       },
     }
     SCENES[code](k, ctx)
@@ -539,13 +542,14 @@ export class Engine {
         u.ink = ink
       },
       glow: (x, y, z, r) => {
-        u.glow = [x, y, z, r]
+        u.glow = [x, y, z, typeof r === 'number' ? r : r(0)]
+        u.grows = typeof r === 'number' ? undefined : r
       },
     })
     this.under.set(code, u)
     return u
   }
-  private lay(side: 0 | 1, i: number, x: number) {
+  private lay(side: 0 | 1, i: number, x: number, p: number) {
     const code = this.wrap(i)
     const u = this.groundOf(code)
     const o = this.floors[side]
@@ -554,7 +558,7 @@ export class Engine {
     if (q.uGround) q.uGround.value = PLACES[code].ground
     if (q.uFlat) q.uFlat.value = u.ink
     const g = u.glow
-    if (q.uGlow) (q.uGlow.value as Vector4).set(g ? g[0] + (i + 0.5) * L : 0, g?.[1] ?? 0, g?.[2] ?? 0, g?.[3] ?? 0)
+    if (q.uGlow) (q.uGlow.value as Vector4).set(g ? g[0] + (i + 0.5) * L : 0, g?.[1] ?? 0, g?.[2] ?? 0, u.grows?.(p) ?? g?.[3] ?? 0)
   }
 
   /** How high his road reaches in the picture, 0..1. A photograph that he walks in front of stands above it. */
@@ -719,8 +723,8 @@ export class Engine {
       setInks('uInksA', STATES[A].inks)
       setInks('uInksB', STATES[B].inks)
     }
-    this.lay(0, a, x)
-    this.lay(1, a + 1, x)
+    this.lay(0, a, x, nextSide ? u : 1)
+    this.lay(1, a + 1, x, nextSide ? 0 : u)
     const border = a + 1 <= 0 ? -1e6 : a + 1 >= order.length ? 1e6 : (a + 1) * L
     const skyU = this.sky.material.uniforms as Record<string, { value: never }>
     const pa = PLACES[A]
@@ -846,6 +850,8 @@ export class Engine {
       if (!q.group.visible) continue
       for (const m of q.mats) (m.uniforms.uMine as { value: number }).value = side
       const g = n < i ? 1 : n > i ? 0 : u
+      const grows = this.under.get(q.code)?.grows
+      if (grows) for (const m of q.mats) (m.uniforms.uGlow as { value: Vector4 }).value.w = grows(g)
       for (const m of q.movers) m.f(m.m, tm, g)
       for (const s of q.swarms) {
         for (let k = 0; k < s.n; k++) {
