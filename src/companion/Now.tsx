@@ -54,7 +54,7 @@ import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Second, Ways } from './Fix'
 import { type Bed, saved, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
-import { TodoBody, TodoList, useDues, When } from './Todo'
+import { TodoBody, TodoList, useDues, useFinish, When } from './Todo'
 import './now.css'
 
 /** On Android the maps app opens by itself, with whatever map is saved for no signal. */
@@ -571,6 +571,7 @@ function Before() {
   const first = t.line[0]
   const ride = t.line.find((m) => m.leg)
   const [d] = useDues().filter((x) => !x.past)
+  const finish = useFinish()
   return (
     <main className="page now">
       <p className="kicker">
@@ -585,13 +586,7 @@ function Before() {
             <When d={d} />
           </p>
           <TodoBody d={d} />
-          <button
-            type="button"
-            className="btn main wide tall"
-            onClick={async () => {
-              if (await tickAll(d.ticks)) toast('Done. Here is the next one.', () => tickAll(d.ticks, false))
-            }}
-          >
+          <button type="button" className="btn main wide tall" onClick={() => finish([d], 'Done. Here is the next one.')}>
             Done, next one
           </button>
         </>
@@ -969,7 +964,16 @@ export function Now() {
   const quiet = !t.line.some((m) => m.leg && m.start < t.now && istDate(m.end) === t.today)
   const hour = Number(istTime(t.now).slice(0, 2))
   const late = hour >= 22 || hour < 5
-  const [title, more] = split(headline(main, getUp(t.line, t.now, t.done), g.wake))
+  // Hours after he lay down, "Sleep early" is no advice any more.
+  const lying =
+    main?.item.kind === 'sleep' &&
+    !main.item.ride &&
+    !riding &&
+    t.now - main.start > 2 * 3600_000 &&
+    !/\b(no|without an?) alarm\b/i.test(main.item.text)
+  const [title, more] = split(
+    headline(lying && main ? { ...main, item: { ...main.item, text: 'Sleep.' } } : main, getUp(t.line, t.now, t.done), g.wake),
+  )
   // In the evening the Sleep row says it, but not when he sleeps on board: then the ride before that sleep needs its own alarm.
   const nap = !current && night?.kind === 'ride' && night.m.start > t.now && (hour >= 20 || hour < 3) ? (byWhen(t.line, night.m) ?? 0) : 0
   const ring = ringsAt(t.line, t.now, t.done) ?? (nap - t.now > 1.5 * 3600_000 ? nap - 45 * 60_000 : null)

@@ -1,4 +1,5 @@
-import { addDays, daysBetween, istDate, istToMs, prettyDate } from './clock'
+import { chartBy } from './bookings'
+import { addDays, daysBetween, istDate, istTime, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
 import { apart, calledKey, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, permitNow, sits } from './planner'
 import { ticketOf } from './tickets'
@@ -202,7 +203,16 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     if (x.parts?.length && parts.every((p) => p.done)) continue
     const by = x.by ?? (x.on ? `${x.on}T20:00` : undefined)
     const due = by ? ms(by) + moved * 24 * HOUR : null
-    const until = x.until ? ms(x.until) + moved * 24 * HOUR : last || null
+    // After the chart nobody sells Tatkal any more.
+    const chart = /\btatkal\b/i.test(x.title) && x.parts?.some((p) => p.leg) && last ? chartBy(last) : Number.POSITIVE_INFINITY
+    const until0 = x.until ? ms(x.until) + moved * 24 * HOUR : last || null
+    const until = until0 === null ? null : Math.min(until0, chart)
+    /** The print shop is shut, and he can do nothing about it before it opens. */
+    const hour = Number(istTime(at).slice(0, 2))
+    const shut = /shops shut/i.test(x.mark ?? '') && (hour >= 19 || hour < 8)
+    const opens = shut ? istToMs(addDays(istDate(at), hour >= 19 ? 1 : 0), '08:30') : 0
+    // The ride of today without a ticket stands before everything, also before a window that opens for another day.
+    const today = !/\btatkal\b/i.test(x.title) && last > at && last - at < 12 * HOUR
     const late = due !== null && due < at
     const past = until !== null && until < at
     const fixed = WINDOW.test(x.mark ?? '')
@@ -211,17 +221,21 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     // A window that opens within the hour does not wait for anything.
     const rank = past
       ? Number.MAX_SAFE_INTEGER
-      : due !== null && fixed && !late && due - at < HOUR
-        ? at - 2
-        : due === null
-          ? Number.MAX_SAFE_INTEGER - 1
-          : !late
-            ? due
-            : until === null && at - due > 14 * HOUR
-              ? at + 12 * HOUR
-              : until === null || at - due < 24 * HOUR || until - at < 36 * HOUR
-                ? at - 1
-                : at + 3 * HOUR
+      : today
+        ? at - 3
+        : shut
+          ? opens
+          : due !== null && fixed && !late && due - at < HOUR
+            ? at - 2
+            : due === null
+              ? Number.MAX_SAFE_INTEGER - 1
+              : !late
+                ? due
+                : until === null && at - due > 14 * HOUR
+                  ? at + 12 * HOUR
+                  : until === null || at - due < 24 * HOUR || until - at < 36 * HOUR
+                    ? at - 1
+                    : at + 3 * HOUR
     out.push({
       id: x.id,
       key,
@@ -235,6 +249,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       due,
       late,
       past,
+      ...(shut && !past ? { say: 'The shops open again in the morning.' } : {}),
       ticks: [key, ...parts.flatMap((p) => (p.date ? [`${p.key}@${p.date}`] : []))],
       rank,
     })

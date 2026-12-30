@@ -17,6 +17,7 @@ import {
   choices,
   focusAt,
   inBy,
+  isBerth,
   leaves,
   legsInHand,
   type Moment,
@@ -1064,5 +1065,49 @@ describe('the eighth doubter', () => {
     expect(scene.asked?.key).toBe(m.key)
     expect(scene.start?.how).toBe('last')
     expect(scene.goals).toEqual([])
+  })
+})
+
+describe('the ninth reader, tired', () => {
+  const MOVE = ['see', 'eat', 'move']
+
+  it.each(packs)('a day lost and he slept there: the next morning keeps its own steps: %s', (_, pack) => {
+    const plain = moments(pack, buildPlan(pack, []))
+    let seen = 0
+    for (const d of pack.days.slice(1, -1)) {
+      const at = istToMs(d.date, '08:30')
+      const slide = repairs(pack, [], { lostDays: 1, reason: 'rest', at }).find((r) => r.id === 'slide')
+      if (!slide) continue
+      const line = moments(pack, slide.plan)
+      const next = pack.days[pack.days.indexOf(d) + 1]
+      const on = slide.plan.days.find((x) => x.type === 'trip' && x.src === next)?.date
+      const first = plain.find((m) => m.day === next && m.leg)
+      const came = line.findLast((m) => m.leg && m.day === d)
+      // Only where the ride of the lost day came in on the evening before, and he had a bed.
+      if (!next || !on || !came || came.cannot || isBerth(d) || !((slide.plan.later[came.leg!.id] ?? 0) > 0)) continue
+      // A train that does not run on the new day has no way to its station either.
+      if (first && line.find((x) => x.leg?.id === first.leg!.id)?.cannot) continue
+      // In another train the towns pass at other hours.
+      if (came.option !== plain.find((x) => x.leg?.id === came.leg!.id)?.option) continue
+      for (const m of plain.filter((x) => x.day === next && !x.leg && MOVE.includes(x.item.kind) && (!first || x.n < first.n))) {
+        seen++
+        const now = line.find((x) => x.key === m.key)
+        expect(now, `${d.day}: ${m.item.text}`).toBeDefined()
+        expect(istDate(now!.start), `${d.day}: ${m.item.text}`).toBe(on)
+      }
+    }
+    if (pack.days.length > 20) expect(seen).toBeGreaterThan(5)
+  })
+
+  it.each(packs)('no Tatkal is offered once the chart is made: %s', (_, pack) => {
+    for (let t = istToMs(pack.days[0]!.date, '04:00'); t < istToMs(pack.days.at(-1)!.date, '23:00'); t += 6 * HOUR)
+      for (const d of dueList(pack, buildPlan(pack, []), t, { checks: none, tickets: [], beds: new Set() })) {
+        if (d.past || !/^try tatkal/i.test(d.title)) continue
+        const goes = d.parts.flatMap((p) => {
+          const m = moments(pack, buildPlan(pack, [])).find((x) => x.leg?.id === p.leg)
+          return m ? [m.start] : []
+        })
+        if (goes.length) expect(chartBy(Math.max(...goes)) + 24 * HOUR, `${when(t)} ${d.title}`).toBeGreaterThan(t)
+      }
   })
 })

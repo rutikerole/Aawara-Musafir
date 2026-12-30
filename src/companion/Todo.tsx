@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { istDate, prettyDate } from '../core/clock'
+import { istDate, prettyDate, rehearsalOffset } from '../core/clock'
 import { dueSay, rideDues } from '../core/glance'
 import { legOf } from '../core/planner'
-import { saveTicket } from '../core/tickets'
+import { saveTicket, ticketOf } from '../core/tickets'
 import { type Due, type DuePart, dueList } from '../core/todo'
 import { Check, toast } from '../ui/kit'
 import { saved, tickAll, toggleCheck, useChecks, useTrip } from './store'
@@ -28,6 +28,34 @@ export function When({ d }: { d: Due }) {
       {d.mark && !d.past && !(d.late && d.fixed) && ` ${d.mark[0]?.toUpperCase()}${d.mark.slice(1)}.`}
     </small>
   )
+}
+
+/** "Book …" ticked off as a whole: every ticket in it is booked, on the ticket page too. "Try Tatkal" is not: nobody knows yet if he got one. */
+export function useFinish() {
+  const { pack, tickets } = useTrip()
+  return async (dues: Due[], say: string) => {
+    const ids = dues.flatMap((d) => d.ticks)
+    const mine = rehearsalOffset()
+      ? []
+      : dues
+          .filter((d) => /^(book|safety net|buy|get a berth)/i.test(d.title))
+          .flatMap((d) => d.parts)
+          .flatMap((p) => {
+            const leg = p.leg && !p.done ? legOf(pack, p.leg) : undefined
+            // Waitlisted is what the ticket says, and a tick here does not make it a seat.
+            if (!leg || !p.date || ticketOf(tickets, leg.id, p.option ?? 0)?.status === 'waitlisted') return []
+            return [{ legId: leg.id, option: p.option ?? 0, title: `${leg.from} to ${leg.to}`, date: p.date }]
+          })
+    const mark = async (status: 'booked' | 'to-book') => {
+      for (const of of mine)
+        if (!(await saved(() => saveTicket(of, { status, ...(status === 'booked' ? { date: of.date } : {}) })))) return false
+      return true
+    }
+    if (!(await mark('booked')) || !(await tickAll(ids))) return
+    toast(say, async () => {
+      if (await tickAll(ids, false)) await mark('to-book')
+    })
+  }
 }
 
 /** Each ticket ticks by itself, and lands on the ticket page as booked. */
@@ -78,17 +106,11 @@ export function TodoBody({ d }: { d: Due }) {
 }
 
 function Item({ d }: { d: Due }) {
+  const finish = useFinish()
   const left = d.parts.filter((p) => !p.done).length
   return (
     <li>
-      <button
-        type="button"
-        className="tickbox"
-        aria-label={`Done: ${d.title}`}
-        onClick={async () => {
-          if (await tickAll(d.ticks)) toast('Done. One less.', () => tickAll(d.ticks, false))
-        }}
-      >
+      <button type="button" className="tickbox" aria-label={`Done: ${d.title}`} onClick={() => finish([d], 'Done. One less.')}>
         <span className="tick" aria-hidden="true" />
       </button>
       <details>
@@ -113,6 +135,7 @@ function Item({ d }: { d: Due }) {
 export function TodoList({ limit, skip }: { limit?: number; skip?: string }) {
   const { today } = useTrip()
   const dues = useDues()
+  const finish = useFinish()
   const [all, setAll] = useState(false)
   const live = dues.filter((d) => !d.past && d.id !== skip)
   const past = dues.filter((d) => d.past)
@@ -125,14 +148,7 @@ export function TodoList({ limit, skip }: { limit?: number; skip?: string }) {
         <p className="dim">"By" is a real deadline. "About" is the order I would do them in.</p>
       )}
       {(all || !limit) && late.length > 3 && (
-        <button
-          type="button"
-          className="btn wide"
-          onClick={async () => {
-            const ids = late.flatMap((d) => d.ticks)
-            if (await tickAll(ids)) toast(`${late.length} ticked off.`, () => tickAll(ids, false))
-          }}
-        >
+        <button type="button" className="btn wide" onClick={() => finish(late, `${late.length} ticked off.`)}>
           I did all {late.length} from the days before
         </button>
       )}

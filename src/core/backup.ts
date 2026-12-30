@@ -255,6 +255,7 @@ export interface RestoreResult {
   left?: number
   /** The trip file in the backup does not open here. Everything of his own came in. */
   noPlan?: boolean
+  tickets: number
 }
 type Made = Record<string, unknown> & { id: string; updatedAt: number }
 const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
@@ -309,6 +310,7 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
   if (o.check.fatal) throw new Error(o.check.fatal)
   let pages = 0
   let keptNewer = 0
+  let tickets = 0
   const rows = wholeRows(o.rows)
   const noPlan =
     !(await samePlan(rows, d)) || (o.check.damaged.length > 0 && !rows.kv.some((r) => r.k === 'pack') && !(await d.kv.get('pack')))
@@ -317,6 +319,7 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
     // The step can be tried a second time on a full phone, so it counts from the start.
     pages = 0
     keptNewer = 0
+    tickets = rows.tickets.length
     for (const e of rows.journal) {
       const mine = await d.journal.get(e.id)
       if (!mine) {
@@ -414,7 +417,7 @@ export async function restore(o: Opened, d: AawaraDB = db): Promise<RestoreResul
       left++
     }
   }
-  return { pages, files, keptNewer, ...(left ? { left } : {}), ...(noPlan ? { noPlan } : {}) }
+  return { pages, files, tickets, keptNewer, ...(left ? { left } : {}), ...(noPlan ? { noPlan } : {}) }
 }
 
 /**

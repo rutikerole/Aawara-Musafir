@@ -134,6 +134,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const [auto, setAuto] = useState(false)
   const walks = useRef(false)
   walks.current = auto
+  /** While he looks at a picture or into the box, the road waits. */
+  const looks = useRef(false)
+  looks.current = Boolean(full) || box
   const [moved, setMoved] = useState(() => flatPrint.moved)
   /** Where the page is while he walks by himself. */
   const road = useRef(0)
@@ -336,6 +339,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       if (Math.abs(window.scrollY / screens() - start) > 0.01) return
       const t0 = performance.now()
       const from = start
+      // Whoever opens a friend's link must learn where he is: the name stays until the thumb moves him.
+      if (first) rest = start
       const go = (t: number) => {
         const k = Math.min(1, (t - t0) / (first ? 6500 : 8500))
         const y = from + goes * (1 - (1 - k) ** 1.6)
@@ -401,6 +406,10 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     const step = (t: number) => {
       const dt = Math.min(0.05, (t - t0) / 1000)
       t0 = t
+      if (looks.current) {
+        id = requestAnimationFrame(step)
+        return
+      }
       const at = Math.min(STROLL.length - 1, Math.floor(road.current / screens()))
       road.current += dt * innerHeight * stroll(STROLL[at] as StateCode, road.current / screens() - at)
       window.scrollTo(0, road.current)
@@ -411,12 +420,16 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     const stop = () => setAuto(false)
     window.addEventListener('wheel', stop, { passive: true })
     window.addEventListener('touchmove', stop, { passive: true })
-    window.addEventListener('keydown', stop)
+    const key = () => looks.current || stop()
+    const ground = cv.current
+    ground?.addEventListener('pointerdown', stop)
+    window.addEventListener('keydown', key)
     return () => {
       cancelAnimationFrame(id)
       window.removeEventListener('wheel', stop)
       window.removeEventListener('touchmove', stop)
-      window.removeEventListener('keydown', stop)
+      ground?.removeEventListener('pointerdown', stop)
+      window.removeEventListener('keydown', key)
     }
   }, [auto])
 
@@ -521,7 +534,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </button>
           <button type="button" className="matchbox" onClick={() => setBox(true)}>
             <span>
-              {i + 1} of {STROLL.length}
+              <em>{s.name}</em>, {i + 1} of {STROLL.length}
             </span>
             <b>Which state is yours?</b>
           </button>

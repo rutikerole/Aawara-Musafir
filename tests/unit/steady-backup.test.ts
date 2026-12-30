@@ -61,7 +61,7 @@ describe('a backup that comes back to a phone with too little room', () => {
     expect(await to.tickets.count()).toBe(1)
     expect(r).toMatchObject({ pages: 1, files: 2, left: 3 })
     spy.mockRestore()
-    expect(await restore(o, to)).toEqual({ pages: 0, files: 3, keptNewer: 0 })
+    expect(await restore(o, to)).toEqual({ pages: 0, files: 3, tickets: 1, keptNewer: 0 })
     expect(await to.files.count()).toBe(5)
   })
   it('one row that is not whole does not keep all the others out', async () => {

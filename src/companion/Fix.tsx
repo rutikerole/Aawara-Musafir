@@ -8,6 +8,7 @@ import {
   choices,
   goalOf,
   landing,
+  lastCall,
   leaves,
   legsInHand,
   type Moment,
@@ -102,7 +103,10 @@ export function Ways({
         first3.every((x) => x.leaves === null || x.breaks || x.leaves < after + 30 * 60_000 || (w.leaves as number) < x.leaves - 3600_000),
     )
   const rows = tonight ? [...list.slice(0, 2), tonight, ...list.slice(2).filter((w) => w !== tonight)] : list
-  if (!list.length)
+  const called = lastCall(t.pack, leg, m.date, t.now, t.plan.called, m.cannot?.at).filter(
+    (w) => !(not && w.option === not.option) && !list.some((x) => x.option === w.option && x.later === 0),
+  )
+  if (!list.length && !called.length)
     return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
   return (
     <>
@@ -120,6 +124,20 @@ export function Ways({
           </a>
         </div>
       )}
+      {called.map((w) => (
+        <div key={`late.${w.option}`} className="option">
+          <b>{plainName(w.o)}</b>
+          <span>
+            Leaves {istTime(w.leaves ?? 0)}, in {duration((w.leaves ?? 0) - t.now)}
+          </span>
+          <span className="warn">
+            Bags are shut about an hour before. Only if you stand in the airport: run to the airline desk and ask.
+          </span>
+          <button type="button" className="btn" onClick={() => take({ ...w, weak: false })}>
+            They take me
+          </button>
+        </div>
+      ))}
       {rows.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
         // A bus, train or flight without a known hour. It may be the only way, but nobody can say that the plan holds.

@@ -217,3 +217,39 @@ test('"I got there another way" can be taken back, with the tap itself and from 
   await page.goto('/go')
   await expect(other).toBeVisible()
 })
+
+test('"Done" on a booking marks the ticket itself, and undo takes both back', async ({ page }) => {
+  await withPack(page, '2026-12-30T09:00', (p) => {
+    const leg = p.legs[0]!
+    Object.assign(p, {
+      todo: [
+        {
+          id: 'one',
+          title: 'Book the first train',
+          why: 'It fills up.',
+          by: '2026-12-30T10:00',
+          parts: [{ text: 'The first train', leg: leg.id }],
+        },
+      ],
+    })
+  })
+  const kept = () =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((ok) => {
+          const r = indexedDB.open('aawara')
+          r.onsuccess = () => {
+            const q = r.result.transaction('tickets').objectStore('tickets').getAll()
+            q.onsuccess = () => {
+              r.result.close()
+              ok(q.result.map((t: { status: string }) => t.status))
+            }
+          }
+        }),
+    )
+  await page.getByRole('button', { name: 'Done, next one' }).click()
+  await expect.poll(kept).toEqual(['booked'])
+  await page.getByRole('button', { name: /undo/i }).click()
+  await expect.poll(kept).toEqual(['to-book'])
+  await expect(page.locator('h1')).toHaveText('Book the first train')
+})

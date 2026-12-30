@@ -103,8 +103,8 @@ export function BackupIn({ children }: { children?: ReactNode }) {
       setCut(false)
       await copyPages().catch(() => {})
       toast(
-        r.pages || r.files || !r.noPlan
-          ? `Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}.`
+        r.pages || r.files || r.tickets || !r.noPlan
+          ? `Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}, ${many(r.tickets, 'ticket')}.${r.noPlan ? ' Now load the trip file, and you will see them.' : ''}`
           : 'Nothing in this backup could be read any more. Try an older one.',
       )
       setLeft(

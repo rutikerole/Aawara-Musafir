@@ -216,7 +216,7 @@ describe('backup', () => {
     const fresh = new AawaraDB(`fresh${n++}`)
     const o = await openBackup(b, null)
     expect(o.check).toMatchObject({ ok: true, locked: false, counts: { pages: 2, files: 1, tickets: 1 } })
-    expect(await restore(o, fresh)).toEqual({ pages: 2, files: 1, keptNewer: 0 })
+    expect(await restore(o, fresh)).toEqual({ pages: 2, files: 1, tickets: 1, keptNewer: 0 })
     expect((await fresh.journal.get('2027-01-01'))?.text).toBe('नमस्ते from the sea')
     expect(await (await fresh.files.get(id))?.blob.text()).toBe('jpegjpegjpeg')
     expect(await restore(o, fresh)).toMatchObject({ pages: 0, files: 0 })

@@ -287,6 +287,19 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
+/* As wide as its longest line from the start, so that the button stands still from state to state. */
+.matchbox::after {
+  content: "Arunachal Pradesh, 28 of 28";
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.matchbox em {
+  font-style: normal;
+  font-weight: 800;
+}
 .matchbox i {
   font-style: normal;
 }
@@ -942,6 +955,15 @@
     min-height: 44px;
     padding: 0 13px;
     font-size: 0.9rem;
+  }
+  /* The top of a photograph is part of it. What is on stays, so that he can turn it off. */
+  .world-top .pill {
+    transition: opacity 0.25s;
+  }
+  .world.on-photo:not(.prints) .matchbox:not(:focus-visible),
+  .world.on-photo:not(.prints) .world-top .pill[aria-pressed="false"]:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
   }
   /* Picture and words side by side, both seen at once. */
   .pr-photo {
