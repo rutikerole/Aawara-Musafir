@@ -17,7 +17,7 @@
     'west-bengal': 'WB|পশ্চিমবঙ্গ|19|#10132c|#ffe250',
     jharkhand: 'JH|झारखंड|21|#fff6df|#37583a',
     bihar: 'BR|बिहार|49|#241a1c|#e9ddcb',
-    'uttar-pradesh': 'UP|उत्तर प्रदेश|23|#1f1434|#ffd2ac',
+    'uttar-pradesh': 'UP|उत्तर प्रदेश|23|#fff6df|#7c4b7a',
     haryana: 'HR|हरियाणा|38|#1d2418|#e8f2d8',
     punjab: 'PB|ਪੰਜਾਬ|23|#1a1a2f|#bfe8ff',
     'himachal-pradesh': 'HP|हिमाचल प्रदेश|16|#0b1731|#d0e8f8',

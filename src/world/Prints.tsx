@@ -14,7 +14,7 @@ import { loadTrail, type Trail } from './trail'
 import { slug } from './World'
 
 /** The prints made after dark. A place that turns from night to day is printed at its best moment, so the hour alone does not tell. */
-const DARK_PRINTS = new Set<StateCode>(['GJ', 'JH', 'UK', 'NL', 'MZ'])
+const DARK_PRINTS = new Set<StateCode>(['GJ', 'JH', 'UP', 'UK', 'NL', 'MZ'])
 
 /** The same walk as a stack of prints: for phones without 3D, for tired batteries, and for people who prefer the world to hold still. */
 export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) {

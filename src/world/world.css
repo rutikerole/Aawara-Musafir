@@ -770,6 +770,11 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
+  /* One column, one right edge: upright pictures are as wide as the others, and still whole. */
+  .pr-photo img {
+    width: 100%;
+    max-height: none;
+  }
   .pr-print {
     position: sticky;
     top: 0;
@@ -878,7 +883,8 @@
     font-size: 0.95rem;
   }
   .slip .spot {
-    display: none;
+    font-size: 0.8rem;
+    margin-top: 1px;
   }
   .cap {
     padding: 6px 10px 5px;
@@ -895,7 +901,7 @@
   .world-ui .cap[data-at="right"] {
     top: 66px;
   }
-  /* The buttons join the bar at the top, so the bottom is all land. Over a photograph only the red one stays. */
+  /* The buttons join the bar at the top, so the bottom is all land. */
   .world:not(.prints) .world-foot {
     inset: 0 auto auto auto;
     right: calc(max(16px, env(safe-area-inset-right)) + 116px);
@@ -911,9 +917,17 @@
   .world:not(.prints) .matchbox {
     padding: 3px 12px 4px;
   }
-  .on-photo .world-foot:not(:focus-within) .pill:not([aria-pressed="true"]) {
-    opacity: 0;
-    visibility: hidden;
+  /* Beside a photograph there is room for one of them up there. The other lies under his feet, in his own strip. */
+  .on-photo .world-foot[data-at="left"] .pill,
+  .on-photo .world-foot[data-at="right"] .pill {
+    position: fixed;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .on-photo .world-foot[data-at="left"] .pill {
+    left: max(16px, env(safe-area-inset-left));
+  }
+  .on-photo .world-foot[data-at="right"] .pill {
+    right: max(16px, env(safe-area-inset-right));
   }
   /* Picture and words side by side, both seen at once. */
   .pr-photo {

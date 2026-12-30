@@ -764,7 +764,13 @@ export class Engine {
     // On a wide screen the words sit over the left of the picture, so he never comes close enough to wear them.
     // Between a phone on its side and a desk the slip hangs lowest, over half the height. There he keeps his distance everywhere.
     const hangs = smooth(480, 540, this.high) * (1 - smooth(700, 800, this.high))
-    const back = tall ? 14.6 * shot.far : 15.6 * Math.max(mix(shot.floor, 0.98, hangs), shot.far)
+    let back = tall ? 14.6 * shot.far : 15.6 * Math.max(mix(shot.floor, 0.98, hangs), shot.far)
+    // On a very wide screen the first picture of all would show the next place already. There the camera comes closer.
+    if (i === 0 && !tall) {
+      const span = Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
+      const free = (L - x - SEAM) / (1 - shot.at) / span + heart * 1.1
+      back = mix(Math.max(10, Math.min(back, free)), back, smooth(0.4, 0.5, w))
+    }
     // Solved from where he should stand in the frame, so he is never cut off on a narrow phone or lost on a wide screen.
     const across = (back - heart * 1.1) * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
     const cx = x - clamp(shot.at + heart * 0.05 * (1 - near), -0.86, 0.86) * across + this.tilt.x * 1.4
@@ -776,7 +782,9 @@ export class Engine {
     const lift = (low: number) => eye.y + Math.tan(Math.atan(low * Math.tan(half)) - Math.atan(eye.y / eye.z)) * (eye.z + 14)
     // Wide pictures shot from low down look a little higher, which sets him in the lower half, clear of the words.
     const aim = tall ? shot.aim : Math.max(shot.aim - 0.8, mix(6.4, -9, smooth(2.5, 6, shot.up)))
-    const see = new Vector3(cx + breathe, mix(Math.min(aim, lift(0.8)), lift(tall ? 0.46 : 0.6), near), -14)
+    // Beside a photograph the two buttons lie one above the other in his strip. He stands above both.
+    const foot = this.high > 500 ? Math.min(0.6, 1 - 304 / this.high) : 0.6
+    const see = new Vector3(cx + breathe, mix(Math.min(aim, lift(0.8)), lift(tall ? 0.46 : foot), near), -14)
     // Where his road climbs or leads into the picture, the camera goes with him.
     for (const q of [eye, see]) {
       q.y += wy * (0.92 - (place.keeps ?? 0))
