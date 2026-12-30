@@ -1579,21 +1579,21 @@
   {
     "id": "up-4",
     "state": "UP",
-    "place": "Varanasi ghats",
-    "title": "Varanasi fades into the mist",
-    "alt": "Old riverside buildings and steps line a calm river that disappears into mist.",
+    "place": "Salim Chishti's Tomb, Fatehpur Sikri",
+    "title": "The sun comes in through stone lace",
+    "alt": "Low sun shines through carved marble screens and scatters small spots of light along the floor of a long corridor.",
     "w": 2200,
-    "h": 1463,
+    "h": 1467,
     "focal": [
-      0.35,
-      0.45
+      0.42,
+      0.55
     ],
-    "author": "Marcin Białek",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sfu",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Varanasi_2010_ghats2.JPG",
-    "taken": "2010-12"
+    "author": "Sharvarism",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Sharvarism",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Shaikh_Salim_Chishti_Ka_Maqbara.jpg",
+    "taken": "2024-02"
   },
   {
     "id": "uk-1",
