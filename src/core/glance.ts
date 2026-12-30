@@ -467,7 +467,7 @@ export function glance(t: {
         b.status === 'waitlisted'
           ? `Waitlisted. ${goes}`
           : charted
-            ? `First chart is made. Look for "current booking" in IRCTC, or ask at the counter. ${goes}`
+            ? `Chart made. Try "current booking" in IRCTC, or the counter. ${goes}`
             : b.departs - now < (b.option.mode === 'train' ? 4 : 3) * HOUR
               ? b.say
               : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)

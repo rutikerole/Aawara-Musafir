@@ -51,6 +51,8 @@ interface Seg {
   now: boolean
   /** The day he sets out on it. */
   date: string
+  /** The towns at its two ends. */
+  names: [string, string]
 }
 interface Spot {
   x: number
@@ -220,6 +222,7 @@ export function MapView() {
             done: on <= t.now && !m?.cannot,
             now: off <= t.now && t.now < on && !m?.cannot,
             date: istDate(off),
+            names: [a, b].map((x) => shortName((x as { name?: string }).name ?? '')) as [string, string],
           })
         }
       }
@@ -484,6 +487,13 @@ export function MapView() {
         seat: seat ?? (from ? project(...from) : here ? [here.x, here.y] : null),
         here,
         bed: bedStop,
+        // Every town of today's rides has its name, also one where he only changes trains.
+        ends:
+          t.phase === 'during'
+            ? segs
+                .filter((s) => s.date === t.today || s.now)
+                .flatMap((s) => [s.a, s.b].map((p, i) => ({ x: p[0], y: p[1], name: s.names[i] ?? '' })))
+            : [],
         ...(standing && scene.start ? { to: scene.start.name } : {}),
         ...(!standing && scene.town && t.phase === 'during' ? { town: scene.town } : {}),
         me,
@@ -1349,6 +1359,7 @@ function far(
     here?: Stop
     /** Where he sleeps tonight. */
     bed?: Stop
+    ends: { x: number; y: number; name: string }[]
     /** On the way: the place where he gets down. */
     to?: string
     /** Standing still: the town he is in. */
@@ -1524,6 +1535,22 @@ function far(
           : ''
     if (name) word(name, w0[0] + 20, w0[1] + 5, 16, 800, undefined, undefined, 40)
   }
+  if (v.k > 0.62)
+    for (const e of o.ends) {
+      const [x, y] = S(e.x, e.y)
+      // His own mark, or that of a night in the same town, has its name already.
+      if (!e.name || x < 0 || y < 0 || x > W || y > H || (w0 && Math.hypot(x - w0[0], y - w0[1]) < 26)) continue
+      if (order.some((s) => Math.hypot((s.x - e.x) * v.k, (s.y - e.y) * v.k) < 16)) continue
+      g.beginPath()
+      g.arc(x, y, 6, 0, 7)
+      g.fillStyle = night ? '#fdf0d0' : blank
+      g.fill()
+      g.lineWidth = 2.5
+      g.strokeStyle = night ? '#0b1026' : key
+      g.stroke()
+      taken.push([x - 7, y - 7, 14, 14])
+      word(e.name, x + 12, y + 5, 15, 750, undefined, undefined, 24)
+    }
   for (const s of order) {
     const [x, y] = S(s.x, s.y)
     if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue
