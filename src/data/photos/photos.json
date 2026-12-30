@@ -591,21 +591,21 @@
   {
     "id": "mp-3",
     "state": "MP",
-    "place": "Ram Ghat, Ujjain",
-    "title": "An egret at Ram Ghat",
-    "alt": "A white egret wades through still water in thick blue fog, with the faint outlines of temple spires behind it.",
+    "place": "Rock shelters, Bhimbetka",
+    "title": "Still charging, after all this time",
+    "alt": "Riders with raised weapons, painted in dark red on a pale rock wall, charge on thin-legged horses past men on foot.",
     "w": 2200,
-    "h": 1650,
+    "h": 1458,
     "focal": [
-      0.5,
-      0.52
+      0.62,
+      0.5
     ],
-    "author": "The open draft",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:The_open_draft",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:White-egret.jpg",
-    "taken": "2024-01"
+    "author": "Bernard Gagnon",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Bgag",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bhimbetka_war_scene.jpg",
+    "taken": "2018-03"
   },
   {
     "id": "mp-4",
