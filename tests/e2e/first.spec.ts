@@ -352,3 +352,27 @@ test('the button of the first task is in sight on a small phone, however long it
   await page.locator('main details.more summary').first().click()
   await expect(page.getByText('The last word.')).toBeVisible()
 })
+
+test('a try has two ends: "No luck" books nothing, "I got it" moves the plan to that train, and undo takes it back', async ({ page }) => {
+  const why = 'At 10:00 the seats open.'
+  let other = ''
+  await withPack(page, '2026-12-30T09:00', (p) => {
+    const leg = p.legs.find((l) => l.planB.length > 0)!
+    other = `/tickets/${leg.id}`
+    const parts = [{ leg: leg.id, text: 'the other one', option: 1 }]
+    Object.assign(p, {
+      todo: [{ id: 'tk', title: 'Try Tatkal for the other one', why, by: '2026-12-30T10:00', mark: 'Tatkal opens', parts }],
+    })
+  })
+  await expect(page.locator('h1')).toHaveText('Try Tatkal for the other one')
+  await expect(page.getByRole('button', { name: 'Done, next one' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'No luck' }).click()
+  await expect(page.locator('h1')).toHaveText('You are ready. Sleep now.')
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('button', { name: 'I got it' }).click()
+  await expect(page.locator('.toast')).toContainText('The whole plan uses this one now')
+  await page.goto('/plan')
+  await expect(page.locator('main')).toContainText('You changed the plan')
+  await page.goto(other)
+  await expect(page.locator('main')).toContainText('Booked')
+})

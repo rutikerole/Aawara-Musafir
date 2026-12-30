@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { istDate, istTime, prettyDate, rehearsalOffset } from '../core/clock'
 import { dueSay, rideDues } from '../core/glance'
-import { legOf } from '../core/planner'
+import { legOf, setOption } from '../core/planner'
 import { saveTicket, ticketOf } from '../core/tickets'
-import { type Due, type DuePart, dueList } from '../core/todo'
+import { type Due, type DuePart, dueList, TRIED } from '../core/todo'
 import { Check, toast } from '../ui/kit'
-import { saved, tickAll, toggleCheck, useChecks, useTrip } from './store'
+import { saved, setOps, tickAll, toggleCheck, useChecks, useTrip } from './store'
 
 export function useDues(): Due[] {
   const { pack, ops, plan, now, tickets, beds, line, done, focus, bookings } = useTrip()
@@ -58,6 +58,40 @@ export function useFinish() {
   }
 }
 
+/** A try has two ends. If he got it, the whole plan uses it from now on. If not, nothing is written down as booked. */
+export const tried = (d: Due) => TRIED.test(d.title) && d.parts.length === 1 && Boolean(d.parts[0]?.leg && d.parts[0].date)
+export function Tried({ d, big }: { d: Due; big?: boolean }) {
+  const t = useTrip()
+  const finish = useFinish()
+  const [p] = d.parts
+  const leg = p?.leg ? legOf(t.pack, p.leg) : undefined
+  if (!p || !leg) return null
+  const got = async () => {
+    const option = p.option ?? 0
+    const of = { legId: leg.id, option, title: `${leg.from} to ${leg.to}`, date: p.date ?? '' }
+    const before = t.ops
+    if (!(await saved(() => saveTicket(of, { status: 'booked', date: of.date })))) return
+    const swap = (t.plan.options[leg.id] ?? 0) !== option
+    if (swap && !(await setOps(setOption(before, leg.id, option, t.plan.later[leg.id] ?? 0)))) return
+    if (!(await tickAll(d.ticks))) return
+    toast(swap ? 'Good. The whole plan uses this one now.' : 'Good. It is on your ticket page.', async () => {
+      if (swap) await setOps(before)
+      await saved(() => saveTicket(of, { status: 'to-book' }))
+      await tickAll(d.ticks, false)
+    })
+  }
+  return (
+    <div className="row wrap tried">
+      <button type="button" className={big ? 'btn main tall' : 'btn main'} onClick={got}>
+        I got it
+      </button>
+      <button type="button" className={big ? 'btn tall' : 'btn'} onClick={() => finish([d], 'Noted. The plan stays as it is.')}>
+        No luck
+      </button>
+    </div>
+  )
+}
+
 /** Each ticket ticks by itself, and lands on the ticket page as booked. */
 function Part({ p }: { p: DuePart }) {
   const { pack } = useTrip()
@@ -108,7 +142,7 @@ export function TodoBody({ d, brief }: { d: Due; brief?: boolean }) {
         </>
       )}
       {/* One thing with one part: the big button below says the same. */}
-      {d.parts.length > (brief ? 1 : 0) && (
+      {d.parts.length > (brief ? 1 : 0) && !tried(d) && (
         <div className="parts">
           {d.parts.map((p) => (
             <Part key={p.key} p={p} />
@@ -120,6 +154,7 @@ export function TodoBody({ d, brief }: { d: Due; brief?: boolean }) {
           Open {new URL(d.url).hostname.replace(/^www\./, '')}
         </a>
       )}
+      {!brief && tried(d) && <Tried d={d} />}
     </>
   )
 }

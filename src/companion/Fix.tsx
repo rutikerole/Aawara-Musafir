@@ -41,6 +41,8 @@ import { setOps, tickAll, undoOps, useChecks, useTrip } from './store'
 
 type Why = 'late' | 'rest' | 'ill'
 
+/** A note that names another day than the one he would travel on. */
+const OLD = /^Written for .+?, not for .+?: /
 const forget = async (m: Moment, checks: ReadonlySet<string>) => {
   const said = [m.key, offKey(m), secondKey(m)].map((k) => `do.${k}`).filter((k) => checks.has(k))
   if (said.length) await tickAll(said, false)
@@ -204,6 +206,7 @@ export function Ways({
       ))}
       {rows.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
+        const notes = notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000))
         // A bus, train or flight without a known hour. It may be the only way, but nobody can say that the plan holds.
         const blind = w.leaves === null && /^(bus|train|flight)$/.test(w.o.mode)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
@@ -272,11 +275,24 @@ export function Ways({
             {w.turn !== undefined && !w.breaks && (
               <span className="warn">That leaves you {duration(w.turn)} there before you have to go on.</span>
             )}
-            {notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000)).map((x) => (
-              <span key={x} className="warn">
-                {x}
-              </span>
-            ))}
+            {notes
+              .filter((x) => !OLD.test(x))
+              .map((x) => (
+                <span key={x} className="warn">
+                  {x}
+                </span>
+              ))}
+            {notes.some((x) => OLD.test(x)) && (
+              // Half of it may not be true on this day. Worth knowing, not worth reading first at four in the morning.
+              <details className="more">
+                <summary>What I noted for {prettyDate(leaves(w.o, leg.date))}</summary>
+                {notes
+                  .filter((x) => OLD.test(x))
+                  .map((x) => (
+                    <p key={x}>{x.replace(OLD, '')}</p>
+                  ))}
+              </details>
+            )}
             <span className="row wrap">
               <Trust claim={w.o} sources={t.pack.sources} what={optionName(w.o)} />
               <button type="button" className={best ? 'btn main' : 'btn'} onClick={() => take(w)}>

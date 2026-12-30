@@ -320,7 +320,8 @@ export function rideDues(t: {
         url: b.option.book.url,
         parts: [{ text: plainName(b.option), leg: b.leg.id, option: b.optionIndex, key, date: b.date, done: false }],
         // A free seat today may be gone tomorrow.
-        due: b.opens !== null && b.opens > t.now ? b.opens : Math.min(last, Math.max(t.now, b.departs - 48 * HOUR)),
+        due: b.opens !== null && b.opens > t.now ? b.opens : Math.max(t.now, Math.min(last, b.departs - 48 * HOUR)),
+        ...(last < t.now ? { say: `Now. It leaves at ${istTime(b.departs)}.` } : {}),
         ticks: [key],
       }
     })

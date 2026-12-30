@@ -42,7 +42,7 @@ import {
   whereAt,
   wholeAgain,
 } from '../../src/core/planner'
-import { dueList } from '../../src/core/todo'
+import { dueList, TRIED } from '../../src/core/todo'
 import type { TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
 
@@ -779,7 +779,11 @@ for (const [name, pack] of packs) {
       const have = { tickets: [], beds: new Set<number>() }
       const list = dueList(pack, buildPlan(pack, []), at, { ...have, checks: none })
       const x = list.find(
-        (d) => d.parts.filter((p) => p.leg && p.date).length > 0 && d.parts.every((p) => (p.date ?? '') > addDays(istDate(at), 1)),
+        (d) =>
+          // A try is no booking, whatever came of it.
+          !TRIED.test(d.title) &&
+          d.parts.filter((p) => p.leg && p.date).length > 0 &&
+          d.parts.every((p) => (p.date ?? '') > addDays(istDate(at), 1)),
       )
       if (!x) return expect(real).toBe(false)
       const checks = new Set(x.ticks)
@@ -1378,5 +1382,60 @@ describe('the tenth reader, and the tenth check of the facts', () => {
         }
       }
     if (existsSync(REAL)) expect(seen).toBeGreaterThan(2)
+  })
+
+  it('a safety net is not called useless before he sits in the first train, or holds a sure seat in it', () => {
+    let seen = 0
+    for (const [name, pack] of packs)
+      for (const x of pack.todo) {
+        if (/^try\b/i.test(x.title)) continue
+        for (const p of x.parts ?? []) {
+          const leg = pack.legs.find((l) => l.id === p.leg)
+          const o = leg && p.option ? leg.planB[p.option - 1] : undefined
+          if (!leg || !o || !p.option) continue
+          const plan = buildPlan(pack, [])
+          const line = moments(pack, plan)
+          const ride = line.find((m) => m.leg?.id === leg.id)
+          if (!ride || ride.cannot) continue
+          const spare = {
+            id: `t-${leg.id}-${p.option}`,
+            legId: leg.id,
+            option: p.option,
+            title: '',
+            date: leaves(o, leg.date),
+            status: 'booked',
+            files: [],
+            updatedAt: 1,
+          } as unknown as TicketRow
+          const first = { ...spare, id: `t-${leg.id}-0`, option: 0, date: leaves(leg.primary, leg.date) } as TicketRow
+          const loose = (rows: TicketRow[], now: number, done: ReadonlySet<string> = none) =>
+            looseTickets(pack, bookings(pack, plan, rows, now), rows, line, now, done).map((l) => l.row.id)
+          const before = Math.min(ride.start, istToMs(spare.date, o.dep ?? '12:00')) - 20 * HOUR
+          expect(loose([spare], before), `${name} ${x.id} ${leg.id}`).toEqual([])
+          expect(loose([spare, { ...first, status: 'waitlisted' } as TicketRow], before)).toEqual([])
+          // A sure seat in the first one: now the net costs money for nothing.
+          expect(loose([spare, first], before)).toEqual([spare.id])
+          expect(loose([spare], before, new Set([ride.key]))).toEqual([spare.id])
+          seen++
+        }
+      }
+    if (existsSync(REAL)) expect(seen).toBeGreaterThan(1)
+  })
+
+  it('a try that is ticked off never becomes a booking to change', () => {
+    const pack = fixture()
+    const leg = pack.legs[4]!
+    const part = { leg: leg.id, text: 'the one train', option: 0 }
+    const list = (title: string) => {
+      pack.todo = [{ id: 'x', title, why: '', by: `${pack.startDate}T10:00`, parts: [part] }] as TripPack['todo']
+      const at = istToMs(pack.startDate, '12:00')
+      const plan = buildPlan(pack, [])
+      const have = { tickets: [], beds: new Set<number>() }
+      const [d] = dueList(pack, plan, at, { ...have, checks: none })
+      const slide = repairs(pack, [], { lostDays: 1, reason: 'rest', at }).find((r) => r.id === 'slide')!
+      return dueList(pack, slide.plan, at, { ...have, checks: new Set(d!.ticks) }).map((y) => y.id)
+    }
+    expect(list('Book the one train')).toEqual(['x.moved'])
+    expect(list('Try Tatkal for the one train')).toEqual([])
   })
 })

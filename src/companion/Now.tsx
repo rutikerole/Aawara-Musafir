@@ -57,7 +57,7 @@ import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Second, Ways } from './Fix'
 import { log } from './Self'
 import { type Bed, saved, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
-import { TodoBody, TodoList, useDues, useFinish, When } from './Todo'
+import { TodoBody, TodoList, Tried, tried, useDues, useFinish, When } from './Todo'
 import './now.css'
 
 /** On Android the maps app opens by itself, with whatever map is saved for no signal. */
@@ -589,9 +589,13 @@ function Before() {
             <When d={d} />
           </p>
           <TodoBody d={d} brief />
-          <button type="button" className="btn main wide tall" onClick={() => finish([d], 'Done. Here is the next one.')}>
-            Done, next one
-          </button>
+          {tried(d) ? (
+            <Tried d={d} big />
+          ) : (
+            <button type="button" className="btn main wide tall" onClick={() => finish([d], 'Done. Here is the next one.')}>
+              Done, next one
+            </button>
+          )}
         </>
       ) : (
         <h1 className="huge">You are ready. Sleep now.</h1>

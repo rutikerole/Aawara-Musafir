@@ -2169,24 +2169,25 @@ export function repairs(pack: TripPack, ops: PlanOp[], ask: RepairAsk, tickets: 
     let say = say0
     // Another train does run on the new day, and the app knows which. Somebody with a fever need not tap for it.
     const his = new Set<string>()
+    let found = problemsIn(pack, plan, tickets, ask.at)
     for (let i = 0; i < 6; i++) {
-      const p = problemsIn(pack, plan, tickets, ask.at).find((x) => x.fix && x.legId && !his.has(x.legId) && x.day >= from)
+      const p = found.find((x) => x.fix && x.legId && !his.has(x.legId) && x.day >= from)
       const leg = p?.legId ? legOf(pack, p.legId) : undefined
       if (!p?.fix || !leg) break
       const with_ = setOption(all, leg.id, p.fix.option, plan.later[leg.id] ?? 0)
       const next = buildPlan(pack, with_)
+      const left = problemsIn(pack, next, tickets, ask.at)
+      his.add(leg.id)
       // A stand-in with a trouble of its own is for him to decide.
-      if (problemsIn(pack, next, tickets, ask.at).some((x) => x.legId === leg.id)) {
-        his.add(leg.id)
-        continue
-      }
+      if (left.some((x) => x.legId === leg.id)) continue
       all = with_
       plan = next
+      found = left
       say += ` ${leg.from} to ${leg.to}: with ${p.fix.label}, because the first choice does not run that day.`
     }
     const daysLate = Math.max(0, daysBetween(base.finish, plan.finish))
     const loses = base.states.filter((s) => !plan.states.includes(s))
-    const problems = problemsIn(pack, plan, tickets, ask.at).filter(
+    const problems = found.filter(
       (p) =>
         p.day >= from ||
         lostOps.some((o) => o.kind === 'option' && o.legId === p.legId) ||

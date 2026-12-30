@@ -42,6 +42,8 @@ export interface Have {
 }
 
 const HOUR = 3600_000
+/** Something that may not work out. Done with it is not the same as having got it. */
+export const TRIED = /^(try|no berth)\b/i
 /** In place of a date: that part is not in the plan any more. */
 const NOT_NEEDED = '-'
 const WINDOW = /\b(opens|closes?|leave now|before you sleep|before the train)\b/i
@@ -66,6 +68,8 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
   const partKey = (key: string, p: TodoPart) => `${key}.${p.leg ?? `d${p.day}`}${p.option ? `.${p.option}` : ''}`
   /** Ticked off, and then the plan moved: what he booked is for the old day. Nobody else tells him. */
   const movedSince = (x: TripPack['todo'][number], key: string): (Due & { rank: number }) | undefined => {
+    // "Try Tatkal" ticked off says that he tried, not that he holds anything.
+    if (TRIED.test(x.title)) return
     const old = (x.parts ?? []).flatMap((p) => {
       const k = partKey(key, p)
       const said = marks.get(k)

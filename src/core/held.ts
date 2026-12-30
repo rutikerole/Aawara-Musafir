@@ -1,7 +1,7 @@
 import type { BookingView } from './bookings'
 import { istToMs } from './clock'
 import type { TicketRow } from './db'
-import { legOf, type Moment, optionName, type Plan, strays } from './planner'
+import { legOf, type Moment, offKey, optionName, type Plan, strays } from './planner'
 import type { TripPack } from './types'
 
 export interface Room {
@@ -35,6 +35,17 @@ export interface LooseTicket {
   /** Nobody published its hour, so none may be shown. */
   timed: boolean
 }
+/**
+ * A ticket that the plan itself told him to buy beside the first one: a safety net. It is not in vain before he sits in the first one, or
+ * holds a sure seat in it. Telling him to give it back earlier takes the net away while he is still in the air.
+ */
+export const isSpare = (pack: TripPack, b: BookingView, option: number, line: Moment[], done: ReadonlySet<string>): boolean =>
+  option > 0 &&
+  option !== b.optionIndex &&
+  b.ticket?.status !== 'booked' &&
+  pack.todo.some((x) => !/^try\b/i.test(x.title) && x.parts?.some((p) => p.leg === b.leg.id && p.option === option)) &&
+  !line.some((m) => m.leg?.id === b.leg.id && !m.cannot && (done.has(m.key) || done.has(offKey(m))))
+
 /** Tickets he still holds for rides he will not be on, the next one first. Before it leaves there may be money back. */
 export function looseTickets(
   pack: TripPack,
@@ -48,7 +59,7 @@ export function looseTickets(
   const rows = [
     ...strays(tickets, new Set(bookings.map((b) => b.leg.id))),
     ...bookings.flatMap((b) => [
-      ...b.others,
+      ...b.others.filter((x) => !isSpare(pack, b, x.option, line, done)),
       ...(b.ticket && /booked|waitlisted/.test(b.ticket.status) && (b.wrongDay || dead.has(b.leg.id)) ? [b.ticket] : []),
     ]),
   ]
