@@ -1516,4 +1516,33 @@ describe('the tenth reader, and the tenth check of the facts', () => {
       }
     expect(seen).toBeGreaterThan(0)
   })
+
+  it('nobody is told to ring an office that is shut: it goes back in line until the next working morning', () => {
+    const pack = fixture()
+    // A Friday, whatever the year of the made-up trip.
+    let day = pack.startDate
+    while (!prettyDate(day).startsWith('Fri')) day = addDays(day, 1)
+    pack.todo = [
+      {
+        id: 'ring',
+        title: 'Ring the office',
+        why: '',
+        by: `${day}T09:30`,
+        mark: 'the office opens',
+        until: `${addDays(day, 9)}T16:00`,
+        hours: ['09:30', '16:00'],
+      },
+      { id: 'bed', title: 'Find a bed', why: '', by: `${addDays(day, 1)}T10:00` },
+    ] as TripPack['todo']
+    const list = (d: string, t: string) =>
+      dueList(pack, buildPlan(pack, []), istToMs(d, t), { tickets: [], beds: new Set<number>(), checks: none })
+    expect(list(day, '09:20')[0]?.id).toBe('ring')
+    expect(list(day, '12:00')[0]).toMatchObject({ id: 'ring', late: true })
+    expect(list(day, '12:00')[0]?.say).toBeUndefined()
+    const night = list(day, '23:30')
+    expect(night[0]?.id).toBe('bed')
+    expect(night[1]?.say).toBe(`The office opens on ${prettyDate(addDays(day, 3))} at 09:30.`)
+    expect(list(addDays(day, 2), '20:00').find((d) => d.id === 'ring')?.say).toBe('The office opens tomorrow at 09:30.')
+    expect(list(addDays(day, 3), '05:00').find((d) => d.id === 'ring')?.say).toBe('The office opens at 09:30.')
+  })
 })

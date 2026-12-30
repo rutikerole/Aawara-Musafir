@@ -47,6 +47,15 @@ export const TRIED = /^(try|no berth)\b/i
 /** In place of a date: that part is not in the plan any more. */
 const NOT_NEEDED = '-'
 const WINDOW = /\b(opens|closes?|leave now|before you sleep|before the train)\b/i
+/** The next moment somebody picks up there: now, or the next working morning. */
+export function deskOpens(at: number, [from, to]: [string, string]): number {
+  for (let i = 0; i < 8; i++) {
+    const day = addDays(istDate(at), i)
+    if (/^(Sat|Sun)/.test(prettyDate(day)) || at >= istToMs(day, to)) continue
+    return Math.max(at, istToMs(day, from))
+  }
+  return at
+}
 const ms = (s: string) => istToMs(s.slice(0, 10), s.slice(11, 16) || '20:00')
 
 /** Everything still to do, the most urgent first. What the plan no longer needs is gone, what moved with it has its new date. */
@@ -216,8 +225,10 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     const until = until0 === null ? null : Math.min(until0, chart)
     /** The print shop is shut, and he can do nothing about it before it opens. */
     const hour = Number(istTime(at).slice(0, 2))
-    const shut = /shops shut/i.test(x.mark ?? '') && (hour >= 19 || hour < 8)
-    const opens = shut ? istToMs(addDays(istDate(at), hour >= 19 ? 1 : 0), '08:30') : 0
+    const shops = /shops shut/i.test(x.mark ?? '') && (hour >= 19 || hour < 8)
+    const desk = x.hours && due !== null && due < at ? deskOpens(at, x.hours) : at
+    const shut = shops || desk > at
+    const opens = shops ? istToMs(addDays(istDate(at), hour >= 19 ? 1 : 0), '08:30') : desk
     // The ride of today without a ticket stands before everything, also before a window that opens for another day.
     const today = !/\btatkal\b/i.test(x.title) && last > at && last - at < 12 * HOUR
     const late = due !== null && due < at
@@ -256,7 +267,13 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       due,
       late,
       past,
-      ...(shut && !past ? { say: 'The shops open again in the morning.' } : {}),
+      ...(shut && !past
+        ? {
+            say: shops
+              ? 'The shops open again in the morning.'
+              : `The office opens ${istDate(desk) === istDate(at) ? '' : istDate(desk) === addDays(istDate(at), 1) ? 'tomorrow ' : `on ${prettyDate(istDate(desk))} `}at ${istTime(desk)}.`,
+          }
+        : {}),
       ticks: [key, ...parts.flatMap((p) => (p.date ? [`${p.key}@${p.date}`] : []))],
       rank,
     })

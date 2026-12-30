@@ -694,8 +694,16 @@ for (const [w, h] of [
       await page.goto('/', { waitUntil: 'commit' })
       await expect(page.locator('#boot.on.lit')).toHaveCount(1, { timeout: 10_000 })
       const slip = (await page.locator('.b-wait').boundingBox()) as { y: number }
-      // The print and the walk are the same picture, so the walk says where he stands in it.
+      // The red button is whole, though the phone's own letters are wider than ours.
+      const red = (await page.locator('.matchbox').boundingBox()) as { x: number; width: number }
+      expect(red.x + red.width).toBeLessThanOrEqual(w - 8)
       await expect(page.locator('#boot')).toHaveCount(0, { timeout: 30_000 })
+      // The dune is still asleep when the walk comes: it gets up before his eyes, not behind the print.
+      const at = await page.evaluate(() => (window as never as { __world: { at: number } }).__world.at)
+      expect(at).toBeLessThan(0.2)
+      // The print shows a later moment of the same walk, and there the walk says where he stands in it.
+      await page.evaluate(() => scrollTo(0, 0.4 * innerHeight * 4))
+      await page.waitForTimeout(1500)
       const him = await page.evaluate(() => (window as never as { __world: { him: { bottom: number } } }).__world.him)
       expect(under(him, slip)).toBeLessThanOrEqual(0)
     })

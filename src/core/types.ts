@@ -360,6 +360,8 @@ export interface Todo {
   mark?: string
   /** After this it makes no sense any more. */
   until?: string
+  /** An office that picks up only then, Monday to Friday: ["09:30", "16:00"]. */
+  hours?: [string, string]
   /** Only of use if the plan still goes there. */
   state?: StateCode
   /** Only of use while he travels this journey in this way. */

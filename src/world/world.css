@@ -23,6 +23,17 @@
 .thin .world-foot .pill {
   padding: 0 12px;
 }
+/* The phone's own letters are wider than ours. Here the button is as wide as what it says, or it would be cut at the edge. */
+.thin .world-foot {
+  gap: 8px;
+}
+.thin .matchbox {
+  padding: 7px 10px 8px;
+  font-size: 0.94rem;
+}
+.thin .matchbox::after {
+  content: none;
+}
 .world-canvas {
   position: fixed;
   inset: 0;

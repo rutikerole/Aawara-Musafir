@@ -333,11 +333,15 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     lit.current = (printed) => {
       if (!e) return
       if (!printed) return e.printNow()
-      // A few steps, not past the moment he came for.
-      goes = 0.03
-      // The flat print shows its best moment. The live one starts in the same one, fully inked.
-      start = here()
-      rest = start
+      // Nobody has turned a print yet: the walk begins where it begins for everybody, and the dune gets up before his eyes.
+      if (!flatPrint.moved && !first) start = 0.085
+      else {
+        // A few steps, not past the moment he came for.
+        goes = 0.03
+        // The flat print shows its best moment. The live one starts in the same one, fully inked.
+        start = here()
+        rest = start
+      }
       flatPrint.still()
       window.scrollTo(0, start * screens())
       road.current = window.scrollY

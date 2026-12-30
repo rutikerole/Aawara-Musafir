@@ -134,10 +134,12 @@ const freshPlan = () =>
         const open = indexedDB.open('aawara')
         open.onerror = () => no(open.error)
         open.onsuccess = () => {
-          const t = open.result.transaction(['kv', 'checks', 'tickets'], 'readwrite')
+          const t = open.result.transaction(['kv', 'checks', 'tickets', 'body'], 'readwrite')
           for (const k of ['ops', 'opsAt', 'opsPast', 'beds', 'unticked']) t.objectStore('kv').delete(k)
           t.objectStore('checks').clear()
           t.objectStore('tickets').clear()
+          // "I am ill" was pressed too, and it holds until he says that he is well again.
+          t.objectStore('body').clear()
           t.oncomplete = () => {
             open.result.close()
             ok()
