@@ -1430,26 +1430,25 @@
   {
     "id": "hr-3",
     "state": "HR",
-    "role": "wild",
-    "place": "Sultanpur National Park",
-    "lat": 28.4623,
-    "lng": 76.8902,
-    "title": "He knows you are looking",
-    "alt": "A peacock with a bright blue neck turns its head in front of its own open fan of feathers.",
-    "file": "File:Peacock Plumage.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:Peacock_Plumage.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Peacock_Plumage.jpg",
-    "width": 5184,
-    "height": 3174,
-    "author": "Jatin Sindhu",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Jatin_Sindhu",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "taken": "2015-03",
+    "role": "place",
+    "place": "Jal Mahal, Narnaul",
+    "lat": 28.029253,
+    "lng": 76.102678,
+    "title": "The water palace, past the flowers",
+    "alt": "Red flowers hang close by; behind them, soft in the grey evening, a small domed palace stands in still water with one lamp lit.",
+    "width": 3024,
+    "height": 4032,
+    "author": "Vkvikas3",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Vkvikas3",
+    "taken": "2018-08",
+    "file": "File:Jal Mahal, Narnaul, Haryana 13.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jal_Mahal,_Narnaul,_Haryana_13.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Jal_Mahal%2C_Narnaul%2C_Haryana_13.jpg",
     "focal": [
-      0.53,
-      0.42
-    ],
-    "tiny": "Coordinates are those of the named place, not of the camera."
+      0.5,
+      0.38
+    ]
   }
 ]
