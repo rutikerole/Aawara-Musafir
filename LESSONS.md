@@ -57,3 +57,8 @@ Read this before every round of work.
 - **The coordinates of a step are a claim as well.** "Rest at the hotel" stood on the station, 3.5 km away. Compare every step at a bed with the bed.
 - **Tap the button, then look again an hour later.** Every test tapped "I am on it" or looked at the ride, none did both. The most natural tap of the trip took the journey off the screen.
 - **A runner that presses everything changes the world it runs in.** It must put it back, and compare what it sees with what it expects, or it proves the wrong plan.
+- **A test over all moments needs the moment you mean.** The new test for the map at four in the morning passed at once: the list of times had no four o'clock in it, and it compared degrees with map units. Count what a test has looked at, and demand more than zero.
+- **Look one ride further.** "This breaks the next journey" put a rescue last that was in truth the best one, because the ride after it caught up again.
+- **A hope is not a way on.** A train without one free berth stood first because it kept the plan whole on paper.
+- **An application is not a permit.** Every step after "Apply" (approved, paid, downloaded, printed) needs its own line with its own day.
+- **A date in a box is not a date on the page.** The railway's site keeps the old times on the screen until its button is pressed again. It fooled a careful checker, so it will fool a tired traveller: the app says so now.
