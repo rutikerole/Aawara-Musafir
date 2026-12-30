@@ -1731,40 +1731,36 @@ export const SCENES: Record<StateCode, Scene> = {
           m.scale.setScalar(0.6 + f * 1.9)
         },
       )
+    const body: [number, number][] = [
+      [-1.7, 0],
+      [-1.75, 1.4],
+      [-1.95, 0.8],
+      [-1.95, 1.7],
+      [-1.4, 2.35],
+      [-0.2, 2.6],
+      [0.8, 2.45],
+      [1.35, 2.65],
+      [1.95, 2.5],
+      [2.35, 1.95],
+      [2.45, 1.0],
+      [2.6, 0.35],
+      [2.4, 0.25],
+      [2.2, 0.9],
+      [2.0, 1.45],
+      [1.6, 1.2],
+      [1.05, 1.1],
+      [1.0, 0],
+      [0.5, 0],
+      [0.45, 0.95],
+      [-0.95, 0.95],
+      [-1.15, 0],
+    ]
+    const round = (r: number): [number, number][] =>
+      Array.from({ length: 12 }, (_, i) => [Math.cos((i / 12) * 2 * Math.PI) * r, Math.sin((i / 12) * 2 * Math.PI) * r])
     const elephant = (q: Kit, s: number) =>
       q
         .place(0, 0, 0, 0, s)
-        .cut(
-          key,
-          0,
-          0,
-          0,
-          [
-            [-1.7, 0],
-            [-1.75, 1.4],
-            [-1.95, 0.8],
-            [-1.95, 1.7],
-            [-1.4, 2.35],
-            [-0.2, 2.6],
-            [0.8, 2.45],
-            [1.35, 2.65],
-            [1.95, 2.5],
-            [2.35, 1.95],
-            [2.45, 1.0],
-            [2.6, 0.35],
-            [2.4, 0.25],
-            [2.2, 0.9],
-            [2.0, 1.45],
-            [1.6, 1.2],
-            [1.05, 1.1],
-            [1.0, 0],
-            [0.5, 0],
-            [0.45, 0.95],
-            [-0.95, 0.95],
-            [-1.15, 0],
-          ],
-          1,
-        )
+        .cut(key, 0, 0, 0, body, 1)
         .cut(
           deep,
           1.25,
@@ -1807,10 +1803,34 @@ export const SCENES: Record<StateCode, Scene> = {
     front(c, 24, key, 1.2)
     // And one that nobody saw coming: it crosses between him and us, and takes the light with it.
     c.move(
-      (q) => elephant(q, 2.5),
+      (q) => {
+        // Close by he is more than a shadow: the furnaces light his back, and he has an eye, toes and a fold behind the ear.
+        q.place(0, 0.09, -0.4, 0, 2.5).cut(hot, 0, 0, 0, body, 0.5).home()
+        elephant(q, 2.5)
+        q.place(0, 0, 0, 0, 2.5)
+          .cut(
+            hot,
+            1.22,
+            1.32,
+            0.52,
+            [
+              [-0.53, -0.02],
+              [0.3, 0.06],
+              [0.35, 0.9],
+              [-0.33, 1.1],
+            ],
+            0.06,
+          )
+          .cut(hot, 1.86, 1.98, 0.51, round(0.066), 0.02)
+          .cut(key, 1.866, 1.976, 0.525, round(0.044), 0.02)
+          .cut(paper, 1.88, 1.995, 0.54, round(0.013), 0.02)
+        for (const x of [-1.6, -1.42, -1.24, 0.6, 0.76, 0.92]) q.ball(land, x, 0.05, 0.5, 0.075, 0.9, 2)
+        q.home()
+      },
       (m, t, p) => {
         m.position.set(8.4 + (0.485 - p) * 190, Math.abs(Math.sin(t * 1.5)) * 0.1 - 0.2, 5)
-        m.rotation.y = Math.PI
+        // Mirrored, not turned round: his face is on this side.
+        m.scale.x = -1
         m.visible = p > 0.3 && p < 0.62
       },
     )
