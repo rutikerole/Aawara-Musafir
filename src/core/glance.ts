@@ -123,7 +123,11 @@ export function outOfReach(t: {
   // He has no way to the next town yet. A seat from there that leaves before he can be there is not one to buy.
   if (stuck?.leg && stuck.cannot) {
     const from = Math.max(now, stuck.cannot.arrives)
-    const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, { at: stuck.cannot.at, aboard: stuck.cannot.option.number })
+    const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, {
+      at: stuck.cannot.at,
+      aboard: stuck.cannot.option.number,
+      called: t.ops && buildPlan(t.pack, t.ops).called,
+    })
     if (t.ops && there.length) for (const id of beyond(t.pack, t.ops, stuck, there)) skip.add(id)
     // Nothing goes: two days is as far as I can look.
     let ready = Math.min(...there.map((w) => eta(w, from)), from + 48 * HOUR)

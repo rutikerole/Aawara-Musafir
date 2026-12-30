@@ -1,5 +1,6 @@
 import { kmBetween } from '../../atlas/project'
 import { addDays, dowOf, istDate, istTime, istToMs } from '../../core/clock'
+import { unsaid } from '../../core/glance'
 import {
   bedNow,
   byWhen,
@@ -22,7 +23,7 @@ import type { Mode } from '../../core/types'
 import type { Trip } from '../store'
 
 type At = [number, number]
-export type Told = Pick<Trip, 'pack' | 'plan' | 'line' | 'now' | 'today' | 'done' | 'focus' | 'phase'>
+export type Told = Pick<Trip, 'pack' | 'plan' | 'line' | 'now' | 'today' | 'done' | 'focus' | 'phase'> & Partial<Pick<Trip, 'bookings'>>
 
 /** Something on the map he may want to walk to. */
 export interface Goal {
@@ -60,7 +61,7 @@ export interface Board {
 }
 export interface Scene {
   /** Where he stands. On the way it is the place where he will step out. */
-  start?: { at: At; name: string; how: 'plan' | 'ahead' }
+  start?: { at: At; name: string; how: 'plan' | 'ahead' | 'last' }
   /** On the way: between these two, that far along. */
   riding?: { from: At; to: At; part: number; m: Moment; till: string }
   goals: Goal[]
@@ -74,6 +75,8 @@ export interface Scene {
   next?: string
   /** The next journey is out of reach. Nothing after it is true. */
   stuck?: Moment
+  /** It left with him or without him, and he has not said which. */
+  asked?: Moment
 }
 
 /** In one town: close enough that one map can hold both. */
@@ -138,6 +141,15 @@ export function sceneAt(t: Told): Scene {
   const w = whereAt(line, now, done)
   const out: Scene = { goals: [], boards: [], ...(stuck ? { stuck } : {}) }
 
+  const asked = t.bookings && unsaid(line, t.bookings, now, done)
+  if (asked?.option && now >= asked.end) {
+    // Two towns, and the map does not choose one for him. It shows the last place that is sure.
+    const p = at(asked.option.from)
+    if (p) out.start = { at: p, name: asked.option.from.name, how: 'last' }
+    out.asked = asked
+    return out
+  }
+
   // ---------- where he is ----------
   let since = -1
   let here: At | undefined
@@ -177,7 +189,9 @@ export function sceneAt(t: Told): Scene {
       const [to, gate] = [at(m.item), at(next?.leg?.primary.from)]
       return Boolean(next && next.start > now && next.start - m.start > 12 * 3_600_000 && to && gate && far(to, gate) < 3)
     }
-    const step = line
+    // Ill since that step: two hours later he lies in his bed, not at the sight he had begun with.
+    const sick = plan.still.filter((s) => s + 2 * 3_600_000 < now).at(-1) ?? 0
+    const last = line
       .filter(
         (m) =>
           !again(m) &&
@@ -191,6 +205,7 @@ export function sceneAt(t: Told): Scene {
       .map((m) => ({ m, p: at(m.item) }))
       .filter((x) => x.p && (!p || far(p, x.p) < TOWN_KM))
       .at(-1)
+    const step = last && last.m.start <= sick ? undefined : last
     // Time to be on the platform: that is where he is, not at the last temple.
     const soon = line.find((m) => m.leg && m.option && m.n > since && open(m) && !m.guess && m.start > now)
     const by = soon && byWhen(line, soon)

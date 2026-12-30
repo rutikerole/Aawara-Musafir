@@ -129,7 +129,13 @@ export function Tickets() {
   const far = outOfReach(t)
   const { riding } = whereAt(t.line, t.now, t.done)
   const over = (b: BookingView) =>
-    riding?.leg?.id !== b.leg.id && t.line.some((m) => m.leg?.id === b.leg.id && (t.done.has(m.key) || t.done.has(offKey(m))))
+    riding?.leg?.id !== b.leg.id &&
+    t.line.some(
+      (m) =>
+        m.leg?.id === b.leg.id &&
+        // He told me how late it is, so its hour is the real one. The first page has him in the town by now.
+        (t.done.has(m.key) || t.done.has(offKey(m)) || (Boolean(m.delay) && m.end <= t.now)),
+    )
   const asked = unsaid(t.line, t.bookings, t.now, t.done)
   /** What only the timeline knows of a ride he is in the middle of. */
   const sayOf = (b: BookingView) => {

@@ -1,6 +1,6 @@
 import { addDays, daysBetween, istDate, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
-import { apart, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, permitNow, sits } from './planner'
+import { apart, calledKey, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, permitNow, sits } from './planner'
 import { ticketOf } from './tickets'
 import type { TodoPart, TripPack } from './types'
 
@@ -165,6 +165,8 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
         // He travels it another way now, so this seat is not needed. A spare ticket is only wanted beside the first choice.
         const now = plan.options[p.leg] ?? 0
         if (now !== 0 && now !== (p.option ?? 0)) return []
+        // Cancelled by them: nobody buys it any more.
+        if (plan.called.has(calledKey(p.leg, p.option ?? 0, day))) return []
         // A spare ticket for the train after this one. Ten minutes after this one has left the page takes him to be on it, and the spare is not needed.
         const chosen = [leg.primary, ...leg.planB][now]
         const off = chosen && now !== (p.option ?? 0) ? departure(chosen, day) : null

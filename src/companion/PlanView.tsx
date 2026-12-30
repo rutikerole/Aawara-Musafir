@@ -14,6 +14,13 @@ export function PlanView() {
   const empty = (src: TripDay) =>
     src.timeline.some((x) => x.kind === 'see') &&
     !t.line.some((m) => m.day === src && !m.leg && (m.item.kind === 'see' || m.item.kind === 'eat') && !m.item.anywhere)
+  /** The first ride of a day that was moved: he rests on the day itself and travels on the one put in behind it. */
+  const ridesOn = (date: string) => t.line.filter((m) => m.leg && !m.cannot && !m.on && istDate(m.start) === date)
+  const rested = (i: number) => {
+    const d = t.plan.days[i]
+    if (d?.type !== 'trip' || t.plan.days[i + 1]?.type !== 'free' || !t.plan.still.some((at) => istDate(at) === d.date)) return false
+    return !ridesOn(d.date).length && t.line.some((m) => m.leg && m.day === d.src && istDate(m.start) > d.date)
+  }
   const problems = problemsIn(t.pack, t.plan, t.tickets, t.now).filter((p) => p.date >= addDays(t.today, -2))
   return (
     <main className="page">
@@ -88,8 +95,8 @@ export function PlanView() {
                 <a {...link(`/plan/${d.src.day}`)}>
                   <span className="n">{i + 1}</span>
                   <span className="t">
-                    <b>{d.src.title}</b>
-                    <span>{d.src.states.map((s) => STATES[s].name).join(' → ')}</span>
+                    <b>{rested(i) ? 'Rest' : d.src.title}</b>
+                    <span>{rested(i) ? 'You needed this' : d.src.states.map((s) => STATES[s].name).join(' → ')}</span>
                     {!past && t.ops.length > 0 && empty(d.src) && (
                       <span className="warn">Not as planned: no time is left for its places</span>
                     )}
@@ -103,8 +110,20 @@ export function PlanView() {
                 <div>
                   <span className="n">{i + 1}</span>
                   <span className="t">
-                    <b>{d.reason === 'late' ? 'A lost day' : 'Rest'}</b>
-                    <span>{d.reason === 'gap' ? 'Freed by a state you skipped' : 'You needed this'}</span>
+                    <b>
+                      {ridesOn(d.date)
+                        .map((m) => `${m.leg?.from} to ${m.leg?.to}, ${istTime(m.start)}`)
+                        .join('. ') || (d.reason === 'late' ? 'A lost day' : 'Rest')}
+                    </b>
+                    <span>
+                      {ridesOn(d.date).length
+                        ? 'Moved to this day'
+                        : d.reason === 'gap'
+                          ? 'Freed by a state you skipped'
+                          : d.reason === 'late'
+                            ? 'Lost on the way'
+                            : 'You needed this'}
+                    </span>
                   </span>
                   <span className="d">{prettyDate(d.date)}</span>
                 </div>

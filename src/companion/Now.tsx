@@ -238,6 +238,8 @@ function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
   if (!m.leg || !m.option) return null
   const o = m.option
   const leg = m.leg
+  /** A flight in the plan's own country does not land before it leaves. Two fields filled in the wrong order do that. */
+  const turned = (x: { dep: string; arr: string }) => o.mode === 'flight' && x.arr !== '' && x.arr < x.dep && x.dep < '21:00'
   const past = (dep: string) => istToMs(leaves(o, m.date), dep) < t.now - 10 * 60_000
   const keep = async (x: { dep: string; arr: string }) => {
     if (await setOps(setTimes(t.ops, t.plan, leg.id, x.dep, x.arr || undefined)))
@@ -259,7 +261,7 @@ function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
           const f = new FormData(e.currentTarget)
           const x = { dep: String(f.get('dep')), arr: String(f.get('arr') ?? '') }
           // An hour that has gone by: a slip of the thumb, or he sits in it. One tap may not decide that.
-          if (past(x.dep)) return setOdd(x)
+          if (turned(x) || past(x.dep)) return setOdd(x)
           setOdd(null)
           await keep(x)
         }}
@@ -276,9 +278,11 @@ function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
       </form>
       {odd && (
         <div className="option" role="alert">
-          <b>{odd.dep} has passed. Are you on it?</b>
+          <b>
+            {turned(odd) ? `Leaves ${odd.dep} and lands ${odd.arr}, the next day? Look again.` : `${odd.dep} has passed. Are you on it?`}
+          </b>
           <button type="button" className="btn wide" onClick={() => keep(odd)}>
-            Yes, I am on it
+            {turned(odd) ? 'Yes, the next day' : 'Yes, I am on it'}
           </button>
           <button type="button" className="btn wide" onClick={() => setOdd(null)}>
             No, I type it again
@@ -886,6 +890,9 @@ export function Now() {
   const lost = lostTrack(t.focus, t.now)
   // A train is not "nothing until 06:10": he has to stand there before.
   const until = next ? (byWhen(t.line, next) ?? next.start) : 0
+  /** A ride within the next hours, also one just after midnight: then this is no day of rest any more. */
+  const rides = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && !t.done.has(m.key) && (!stuck || m.n < stuck.n))
+  const tonight0 = Boolean(rides && (byWhen(t.line, rides) ?? rides.start) - t.now < 8 * 3600_000)
   // What comes tomorrow is not something to do now.
   const rest = !current && next && !next.guess && istDate(until - 4 * 3600_000) !== t.today && until - t.now > 8 * 3600_000
   // Nothing for hours: he is free, and that is the news. What comes then stands below it.
@@ -971,7 +978,9 @@ export function Now() {
   const left0 = stuck?.leg && stuck.cannot && stuck.cannot.arrives <= t.now && !moving ? stuck : undefined
   const soonest = left0?.leg
     ? Math.min(
-        ...waysOn(t.pack, left0.leg, left0.date, t.now + 10 * 60_000, undefined, { at: left0.cannot?.at }).flatMap((w) => w.leaves ?? []),
+        ...waysOn(t.pack, left0.leg, left0.date, t.now + 10 * 60_000, undefined, { at: left0.cannot?.at, called: t.plan.called }).flatMap(
+          (w) => w.leaves ?? [],
+        ),
       )
     : Number.POSITIVE_INFINITY
   const hurry = soonest - t.now < 3 * 3600_000 ? soonest - t.now : undefined
@@ -1002,7 +1011,7 @@ export function Now() {
         {hurry !== undefined && <p className="lead">One of the ways below leaves in {duration(hurry)}.</p>}
       </>
     )
-  else if (t.plan.ill.includes(t.today) && !main && !(next && istDate(next.start) === t.today))
+  else if (t.plan.ill.includes(t.today) && !main && !tonight0 && !(next && istDate(next.start) === t.today))
     head = (
       <>
         <h1 className="huge">Lie down. Get well first.</h1>
@@ -1017,13 +1026,15 @@ export function Now() {
       <>
         <p className="when">Nothing for {duration(until - t.now)}</p>
         <h1 className="huge">
-          {late || ring !== null || (hour >= 20 && until - t.now < 9 * 3600_000) ? 'Sleep.' : 'You are free.'} Nothing until{' '}
-          {istTime(until)}
+          {ring !== null || (until - t.now > 3 * 3600_000 && (late || (hour >= 20 && until - t.now < 9 * 3600_000)))
+            ? 'Sleep.'
+            : 'You are free.'}{' '}
+          Nothing until {istTime(until)}
         </h1>
         <p className="lead">Then: {next.item.text}</p>
       </>
     )
-  else if (!current && (t.day?.type === 'free' || rest) && !(next && istDate(next.start) === t.today)) {
+  else if (!current && (t.day?.type === 'free' || rest) && !tonight0 && !(next && istDate(next.start) === t.today)) {
     // Whoever sat in a train today had no day of rest, whatever the calendar calls it.
     const off = quiet
     head = (

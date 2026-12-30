@@ -345,7 +345,10 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
   // What leaves first comes first. A ride that broke further on has its own place on the first page.
   const { stuck } = t.focus
   const ahead = stuck && next && next.n < stuck.n ? next : (stuck ?? next)
-  const [which, setWhich] = useState<'gone' | 'ahead'>(gone && (t.now < gone.end || !ahead) ? 'gone' : 'ahead')
+  const [which, setWhich] = useState<'gone' | 'ahead'>(
+    // On paper it is in. As long as he has not said so, he may still sit in it.
+    gone && (t.now < gone.end || !ahead || t.done.has(gone.key)) ? 'gone' : 'ahead',
+  )
   const [what, setWhat] = useState<'missed' | 'late' | null>(null)
   const m = which === 'gone' ? gone : ahead
   const name = (x: Moment) => (x.option?.number ? x.option.number : (x.option?.name ?? 'it'))
@@ -451,6 +454,18 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
       <button type="button" className="btn wide" onClick={() => onDay('ill', what === 'missed' ? lost : undefined)}>
         I am ill
       </button>
+      {t.ops.length > 0 && (
+        <button
+          type="button"
+          className="btn wide"
+          onClick={async () => {
+            if (await undoOps()) toast('Your last change is taken back.')
+            onClose()
+          }}
+        >
+          Take back my last change
+        </button>
+      )}
       <a {...link('/help')} className="btn wide alarm">
         Something worse
       </a>

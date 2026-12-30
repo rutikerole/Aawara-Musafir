@@ -235,7 +235,7 @@ export function MapView() {
   // ---------- the facts of the close map ----------
   const scene = useMemo(() => {
     if (!ahead) return sceneAt(t)
-    return sceneAt({ ...t, now: ahead.at, today: istDate(ahead.at), focus: focusAt(t.line, ahead.at, t.done) })
+    return sceneAt({ ...t, bookings: undefined, now: ahead.at, today: istDate(ahead.at), focus: focusAt(t.line, ahead.at, t.done) })
   }, [t, ahead])
   const all = t.pack.streets
   const mine = me && !ahead ? me : null
@@ -933,11 +933,13 @@ export function MapView() {
         : `Your phone says so, within ${Math.max(5, Math.round(mine.acc / 5) * 5)} m`
       : scene.start?.how === 'ahead'
         ? `${maybe ? 'If they let you on: y' : 'Y'}ou get off here at ${scene.riding?.till}`
-        : t.phase === 'before'
-          ? 'It starts here'
-          : lostTrack(t.focus, t.now)
-            ? 'I lost track of you. This is the plan'
-            : 'You are here, by the plan'
+        : scene.start?.how === 'last'
+          ? 'The last place I am sure of'
+          : t.phase === 'before'
+            ? 'It starts here'
+            : lostTrack(t.focus, t.now)
+              ? 'I lost track of you. This is the plan'
+              : 'You are here, by the plan'
   const words =
     goal && road
       ? `${goal.head}: ${goal.name}, ${road.foot ? `${minutes(road.km * 1000)} minutes on foot` : kmText(road.km)}, ${wind(road.deg)}.`
@@ -979,7 +981,8 @@ export function MapView() {
               {scene.next && `. ${scene.next}`}
             </small>
           )}
-          {t.phase === 'during' && !ahead && !stuck && tonight && <small className="tonight">Tonight: {tonight}</small>}
+          {scene.asked && <small>Were you let on? Say it on the first screen.</small>}
+          {t.phase === 'during' && !ahead && !stuck && !scene.asked && tonight && <small className="tonight">Tonight: {tonight}</small>}
         </p>
       )}
       <div className="map-dock" ref={dock}>
@@ -1051,7 +1054,12 @@ export function MapView() {
                 <b>You are {kmText(lost)} from where the plan thinks.</b> If something broke, tell me on the first screen.
               </p>
             )}
-            {scene.stuck?.option && (
+            {scene.asked && (
+              <a className="map-note red" {...link('/go')}>
+                <b>Were you let on?</b> Say it on the first screen. Until then I do not know where you are.
+              </a>
+            )}
+            {scene.stuck?.option && scene.stuck.start - t.now < 48 * 3_600_000 && (
               <a className="map-note red" {...link('/go')}>
                 <b>
                   {scene.stuck.leg?.from} to {scene.stuck.leg?.to} is out of reach.

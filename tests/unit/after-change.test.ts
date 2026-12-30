@@ -117,7 +117,11 @@ describe.each(trips)('after a change, on the %s trip', (_, pack) => {
         const name = `${m.leg.id}, ${o.name}`
         const go = after.find((x) => x.key === `${ride.key}.to`)
         const d = km(m.leg.primary.from, o.from)
-        if (d > 3 && d < 110) {
+        // He never went to the airport of a flight he does not take. Already beside the other station, he needs no way there.
+        const page = after.findLast((x) => !x.leg && x.n < ride.n && x.start < ride.start && x.item.lat != null && !x.item.anywhere)
+        const beside = d > 3 && m.leg.primary.mode === 'flight' && !go && page && km(page.item, o.from) < 2.5
+        if (beside) expect(/airport/i.test(page.item.place ?? ''), name).toBe(false)
+        else if (d > 3 && d < 110) {
           to++
           expect(go?.item.text, name).toContain(o.from.name)
           expect(go?.end ?? 0, `${name}: there in time`).toBeLessThanOrEqual(ride.start)
