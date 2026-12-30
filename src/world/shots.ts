@@ -280,8 +280,19 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.85, 0, 0],
     ],
   },
-  // He stops for the beast. It has the right of way.
-  AS: { best: 0.31, at: -0.6, far: 1.35, up: 9, aim: 1.2, slow: 0.47, stay: [0.2, 0.455, 0.5], move: { up: -7.2, aim: 3.4 } },
+  // He stops for the beast. It has the right of way, and he has tea.
+  AS: {
+    words: [0.03, 0.2],
+    best: 0.36,
+    at: -0.72,
+    far: 1.36,
+    up: 7,
+    aim: 2.8,
+    slow: 0.47,
+    stay: [0.2, 0.455, 0.5],
+    does: 'pay',
+    move: { up: -5, aim: 3.2 },
+  },
   AR: { best: 0.42, at: -0.55, far: 1, up: 5, aim: 2.8, lean: 1.5, slow: 0.47, move: { turn: -22 } },
   NL: {
     best: 0.38,

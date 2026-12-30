@@ -370,7 +370,7 @@ export const PLACES: Record<StateCode, Place> = {
     haze: 0.7,
     wind: 0.5,
     snowline: 4200,
-    line: 'Every morning in the country starts here.',
+    line: 'It has the right of way. Offer it tea.',
   },
   AR: {
     spot: 'Ziro valley',

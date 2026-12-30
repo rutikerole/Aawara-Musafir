@@ -4084,20 +4084,19 @@ export const SCENES: Record<StateCode, Scene> = {
   AS(k, c) {
     c.ground(0, deep)
     path(k)
-    for (let row = 0; row < 9; row++) {
-      const z = -4.6 - row * 2.1
-      const n = 22
+    // The first row is round; behind it nobody can tell.
+    for (const [from, to, fine] of [
+      [0, 1, 2],
+      [1, 9, 1],
+    ] as const)
       c.inst(
-        (q) => q.add(bush(1.55, 0.95, 1.3), row % 2 ? land : land),
-        Array.from({ length: n }, (_, i): [number, number, number, number, number] => [
-          -31 + i * 2.95 + (row % 2) * 0.7,
-          0,
-          z,
-          0,
-          0.95 + ((i * 7 + row * 3) % 5) * 0.035,
-        ]),
+        (q) => q.add(bush(1.55, 0.95, 1.3, fine), land),
+        Array.from({ length: (to - from) * 22 }, (_, n): [number, number, number, number, number] => {
+          const row = from + Math.floor(n / 22)
+          const i = n % 22
+          return [-31 + i * 2.95 + (row % 2) * 0.7, 0, -4.6 - row * 2.1, 0, 0.95 + ((i * 7 + row * 3) % 5) * 0.035]
+        }),
       )
-    }
     c.inst(
       (q) => {
         q.beam(key, [0, 0, 0], [0.15, 5.6, 0], 0.09)
@@ -4112,39 +4111,67 @@ export const SCENES: Record<StateCode, Scene> = {
       },
       spread(20, c.rnd, -32, 32, -6, -23, 0, 0.9, 1.35),
     )
-    for (let i = 0; i < 7; i++) {
-      const x = -6 + i * 3.3
-      const z = -5.7 - (i % 3) * 2.1
-      person(k, x, 0.25, z, ([hot, paper, sky, hot] as const)[i % 4], null, 1.05)
-      k.place(x + 0.02, 1.0, z - 0.34)
-        .cone(land, 0, 0, 0, 0.01, 0.01)
-        .turn(
-          land,
-          0,
-          0,
-          0,
-          [
-            [0.18, 0],
-            [0.36, 0.75],
-            [0.4, 0.8],
-          ],
-          8,
-        )
-        .home()
-    }
-    // One horn, two tonnes, and an egret that rides for free. It comes out of the tea, and the two of them look at each other.
+    // The pickers know this noise. Down, and wait, and one eye over the bush.
+    for (const [n, cloth] of ([hot, paper] as const).entries())
+      c.swarm(
+        n ? 4 : 5,
+        (q) => {
+          person(q, 0, 0, 0, cloth, null, 1.05)
+          q.turn(
+            land,
+            0.02,
+            0.75,
+            -0.34,
+            [
+              [0.18, 0],
+              [0.36, 0.75],
+              [0.4, 0.8],
+            ],
+            8,
+          )
+        },
+        (i, t, p) => {
+          const j = i * 2 + n
+          const down =
+            ease(0.2 + j * 0.004, 0.215 + j * 0.004, p) *
+            (1 - ease(0.44, 0.47, p) - ease(0.31 + j * 0.006, 0.33 + j * 0.006, p) * 0.45 * (1 - ease(0.44, 0.47, p)))
+          return [
+            -6 + j * 2.6,
+            0.25 - down * 1.35 + (down < 0.1 ? Math.sin(t * 1.4 + j) * 0.03 : 0),
+            -5.7 - (j % 3) * 2.1,
+            0,
+            1,
+            1,
+            Math.sin(t * 0.8 + j) * 0.03,
+          ]
+        },
+      )
+    // The egrets go first.
+    startle(
+      c,
+      30,
+      paper,
+      0.85,
+      (i) => [-5 + ((i * 7) % 30) * 0.72, 0.95, -4.6 - (i % 5) * 2.1],
+      { x: 3.6, y: 6.6, z: -10, r: 7.5, high: 1.5 },
+      0.17,
+      8,
+    )
+    // One horn, two tonnes, and an egret that rides for free. It comes at him like a lorry, and stops at the smell of his tea.
     const Z = -2.3
-    const S = 1.24
+    const S = 1.2
     const beast = (p: number) => {
-      const come = ease(0.1, 0.27, p)
+      const come = 1 - (1 - clamp01((p - 0.155) / 0.125)) ** 1.7
+      const sip = ease(0.32, 0.345, p) * (1 - ease(0.415, 0.44, p))
       const go = clamp01((p - 0.465) / 0.1)
       return {
-        x: 19 - come * 13.1 + go * 24,
+        x: 30 - come * 25.45 - sip * 0.45 + go * 26,
+        sip,
         turn: ease(0.452, 0.472, p) * Math.PI,
-        there: ease(0.25, 0.3, p) * (1 - ease(0.44, 0.455, p)),
+        there: ease(0.262, 0.285, p) * (1 - ease(0.44, 0.455, p)),
       }
     }
-    const heave = (p: number, t: number) => Math.abs(Math.sin(beast(p).x * 1.9)) * 0.05 * (1 - beast(p).there) + Math.sin(t * 1.7) * 0.012
+    const heave = (p: number, t: number) => Math.abs(Math.sin(beast(p).x * 1.3)) * 0.2 * (1 - beast(p).there) + Math.sin(t * 1.7) * 0.012
     // A point of the beast, in its own measure, wherever it stands and whichever way it is turned.
     const spot = (p: number, t: number, x: number, y: number, z = 0): P3 => {
       const b = beast(p)
@@ -4154,7 +4181,7 @@ export const SCENES: Record<StateCode, Scene> = {
         Z + (Math.cos(b.turn) * z - Math.sin(b.turn) * x) * S,
       ]
     }
-    const shown = (p: number) => p > 0.09 && p < 0.575
+    const shown = (p: number) => p > 0.15 && p < 0.575
     const shade: P3 = [0, -0.76, 0.65]
     const plates: P2[][] = [
       [
@@ -4424,7 +4451,14 @@ export const SCENES: Record<StateCode, Scene> = {
         const b = beast(p)
         m.visible = shown(p)
         m.position.set(...spot(p, t, -1.28, 1.3))
-        m.rotation.set(0, b.turn, 0.1 + b.there * (0.12 + Math.sin(t * 0.9) * 0.07) + Math.sin(b.x * 1.9) * 0.05 * (1 - b.there))
+        m.rotation.set(
+          0,
+          b.turn,
+          0.16 +
+            b.there * (0.06 + Math.sin(t * 0.9) * 0.05 * (1 - b.sip)) -
+            b.sip * (0.27 + Math.sin(t * 5) * 0.03) +
+            Math.sin(b.x * 1.3) * 0.09 * (1 - b.there),
+        )
         m.scale.setScalar(S)
       },
     )
@@ -4471,8 +4505,8 @@ export const SCENES: Record<StateCode, Scene> = {
         },
         (i, t, p) => {
           const b = beast(p)
-          const phase = b.x * 2.1 + i * Math.PI + (near ? 0 : Math.PI / 2)
-          const swing = Math.sin(phase) * 0.34 * (1 - b.there)
+          const phase = b.x * 1.5 + i * Math.PI + (near ? 0 : Math.PI / 2)
+          const swing = Math.sin(phase) * 0.5 * (1 - b.there)
           const [x, y, z] = spot(p, t, i ? 1.3 : -0.86, 0.82 + Math.max(0, Math.cos(phase)) * 0.09 * (1 - b.there), near ? 0.28 : -0.28)
           return shown(p) ? [x, y, z, b.turn, S, 1, swing] : [x, -9, z]
         },
@@ -4566,28 +4600,94 @@ export const SCENES: Record<StateCode, Scene> = {
           : [x - f * 1.5 - i * 0.1, y - f * 0.25 + i * 0.05, z, 0, Math.sin(f * T) * (0.5 + i * 0.12) + 0.01]
       },
     )
-    c.move(
-      (q) => {
-        q.cut(
-          paper,
+    // What it leaves behind on its way: dust, and a good deal of tea.
+    const dust = cloud(c.rnd, 4, 1.6, 0.8)
+    c.swarm(
+      26,
+      (q) =>
+        q
+          .bright()
+          .cut(paper, 0, 0, 0, dust, 0.05)
+          .cut(
+            sky,
+            0.1,
+            0.03,
+            -0.1,
+            dust.map(([x, y]): P2 => [x * 1.12, y * 1.14]),
+            0.04,
+          ),
+      (i, t, p) => {
+        const born = 0.172 + i * 0.0043
+        const f = (p - born) / 0.07
+        if (f <= 0 || f >= 1) return [0, -9, 0, 0, 0.001]
+        // The last of it runs on when the feet have stopped.
+        const x = beast(born).x + 1.2 - ease(0.25, 0.28, born) * f * 3.4
+        return [
+          x + Math.sin(i * 5) * 0.4,
+          0.02 + f * 0.7,
+          Z + 0.7 + (i % 3) * 0.25,
           0,
-          0,
-          0,
-          [
-            [-3, 1],
-            [-2.6, 0],
-            [2.6, 0],
-            [3.2, 1.1],
-          ],
-          1.6,
-        )
-          .box(paper, 0, 1, 0, 4.4, 1, 1.3)
-          .box(hot, 0, 2, 0, 5, 0.18, 1.6)
+          Math.sin(Math.sqrt(f) * Math.PI) * (0.75 + (i % 4) * 0.22) * (1 + Math.sin(t * 2 + i) * 0.04),
+        ]
       },
-      (m, t) => m.position.set(((t * 0.6) % 80) - 40, 0, -32),
     )
-    birds(c, 9, -20, paper)
-    front(c, 18, key, 0.9)
+    c.swarm(
+      48,
+      (q) =>
+        q.cut(
+          land,
+          0,
+          0,
+          0,
+          soft([
+            [0, -0.2],
+            [0.1, 0],
+            [0, 0.24],
+            [-0.1, 0],
+          ]),
+          0.02,
+        ),
+      (i, t, p) => {
+        const born = 0.175 + (i % 24) * 0.0044
+        const f = (p - born) / 0.12
+        if (f <= 0 || f >= 1) return [0, -9, 0, 0, 0.001]
+        const side = ((i * 0.618) % 1) * 2 - 1
+        return [
+          beast(born).x + side * 2.4 * f,
+          0.8 + (5.5 + (i % 5) * 1.3) * f - (6.2 + (i % 5) * 1.3) * f * f + Math.sin(t * 3 + i) * 0.08,
+          Z - 0.8 + (i % 4) * 0.6,
+          i + f * 8,
+          1.3,
+          1,
+          i + f * 11 + Math.sin(t * 2 + i) * 0.3,
+        ]
+      },
+    )
+    // A clay cup, as from every stall along the line.
+    const cup = (p: number): P3 => {
+      const up = ease(0.27, 0.31, p) * (1 - ease(0.4, 0.44, p))
+      const x = (Math.min(0, p < 0.1 ? p * 4.7 - 0.5 : -0.03 + (p - 0.1) * 0.3) + Math.max(0, p - 0.455) * 2.22) * 64
+      return [x + 0.44 + up * 0.36, 0.98 + up * 0.38, 0.32]
+    }
+    c.move(
+      (q) => q.cyl(hot, 0, 0, 0, 0.17, 0.11, 0.3, 9).cyl(paper, 0, 0.29, 0, 0.18, 0.18, 0.04, 9).cyl(key, 0, 0.33, 0, 0.13, 0.13, 0.01, 9),
+      (m, t, p) => {
+        m.visible = p > 0.02 && p < 0.5
+        m.position.set(...cup(p))
+        m.rotation.z = beast(p).sip * (0.3 + Math.sin(t * 5) * 0.06)
+      },
+    )
+    c.swarm(
+      6,
+      (q) => q.bright().ball(paper, 0, 0, 0, 0.12, 1.25, 1),
+      (i, t, p) => {
+        const f = (t * 0.4 + i / 6) % 1
+        const [x, y, z] = cup(p)
+        const on = ease(0.27, 0.3, p) * (1 - ease(0.4, 0.42, p))
+        return [x + Math.sin(i * 2 + f * 5) * 0.12, y + 0.4 + f * 1.1, z, 0, 0.001 + Math.sin(f * Math.PI) * (0.6 + f) * on]
+      },
+    )
+    front(c, 12, key, 0.9)
   },
   // Terraces, pinewood houses, a hanging bridge. The sun gets here first.
   AR(k, c) {
@@ -5726,6 +5826,6 @@ function ringG(outer: number, inner: number, d: number) {
   g.scale(1, 1, Math.max(0.4, d / (outer - inner)))
   return g
 }
-function bush(w: number, h: number, d: number) {
-  return new IcosahedronGeometry(1, 2).scale(w * 0.62, h * 0.62, d * 0.62).translate(0, h * 0.42, 0)
+function bush(w: number, h: number, d: number, detail = 2) {
+  return new IcosahedronGeometry(1, detail).scale(w * 0.62, h * 0.62, d * 0.62).translate(0, h * 0.42, 0)
 }
