@@ -5170,7 +5170,7 @@ export const SCENES: Record<StateCode, Scene> = {
     c.ground(-1.1, sky)
     k.box(land, 0, -1.1, 0.3, 64.02, 1.1, 3.4)
     path(k)
-    // The ghats after dark: a wide flight of steps, a row of old houses, and not one light yet.
+    // The ghats in the last sun: a wide flight of steps, a row of old houses. Then it is dark, and not one lamp yet.
     // He puts a single lamp on the water. The light goes out from it in a ring, and the whole bank answers.
     const HAND: P3 = [0.95, 1.42, 0.4]
     const AFLOAT: P3 = [1.15, -1.02, -3.4]
@@ -5416,6 +5416,139 @@ export const SCENES: Record<StateCode, Scene> = {
           Math.sin(t * 0.8 + i) * 0.1,
         ]
       },
+    )
+
+    // Before that it is an evening like any other. Straw umbrellas, as big as rooms, on every landing.
+    for (const [x, s, r, ink] of [
+      [-24, 1, 1.9, hot],
+      [-17.5, 3, 1.6, paper],
+      [-8.2, 1, 2, paper],
+      [-3.6, 4, 1.5, hot],
+      [3.4, 2, 1.8, hot],
+      [13.4, 1, 2, paper],
+      [17.6, 4, 1.5, hot],
+      [29, 2, 1.9, paper],
+    ] as const) {
+      const [y, z] = step(s)
+      k.beam(key, [x, y, z + 0.4], [x + 0.35, y + 2.5, z + 0.4], 0.08)
+        .place(x + 0.35, y + 2.2, z + 0.4, 0, 1, -0.14)
+        .bright()
+        .dome(ink, 0, 0, 0, r, 0.42, 9)
+        .ball(key, 0, r * 0.42, 0, 0.14, 1, 0)
+        .bright(false)
+        .home()
+    }
+    // Six yards each, washed in the river and laid down the steps to dry.
+    for (const [i, x] of [-28, -20.6, -5.9, 0.6, 5.9, 11, 20.8, 26].entries()) {
+      const [a, b] = [step(5), step(1)]
+      const w = 0.62
+      k.bright()
+        .strip(
+          ([hot, paper, sky] as const)[i % 3] as Ink,
+          [
+            [x, a[0] + 0.12, a[1] + 0.5],
+            [x + w, a[0] + 0.12, a[1] + 0.5],
+          ],
+          [
+            [x - 0.2, b[0] + 0.12, b[1] + 0.62],
+            [x + w - 0.2, b[0] + 0.12, b[1] + 0.62],
+          ],
+        )
+        .bright(false)
+    }
+    // Every roof here belongs to somebody with a kite. When it gets dark they wind them in.
+    c.swarm(
+      15,
+      (q) =>
+        q
+          .bright()
+          .cut(
+            hot,
+            0,
+            0,
+            0,
+            [
+              [0, 0.62],
+              [0.5, 0],
+              [0, -0.62],
+              [-0.5, 0],
+            ],
+            0.03,
+          )
+          .cut(
+            paper,
+            0,
+            0,
+            0.03,
+            [
+              [0, 0.62],
+              [0.5, 0],
+              [0, 0],
+            ],
+            0.02,
+          )
+          .beam(key, [0, -0.6, 0], [-0.3, -1.3, 0], 0.03),
+      (i, t, p) => {
+        const down = ease(0.2 + (i % 5) * 0.016, 0.3 + (i % 5) * 0.016, p)
+        const x = -22 + i * 2.9
+        return [
+          x + Math.sin(t * 0.7 + i * 2) * 1.3,
+          mix(13.6 + ((i * 7) % 6) * 1.15 + Math.sin(t * 1.1 + i) * 0.6, 9, down),
+          -26.5,
+          0,
+          0.001 + (1 - down) * 1.05,
+          1,
+          Math.sin(t * 1.3 + i) * 0.5,
+        ]
+      },
+    )
+    // The low sun lies on the river in pieces, and none of them lies still.
+    c.swarm(
+      40,
+      (q) =>
+        q.bright().cut(
+          paper,
+          0,
+          0,
+          0,
+          [
+            [-1, 0],
+            [0, 0.05],
+            [1, 0],
+            [0, -0.05],
+          ],
+          0.02,
+        ),
+      (i, t, p) => {
+        const z = -2.4 - ((i * 0.618) % 1) * 9.6
+        const on = (1 - ease(0.22, 0.33, p)) * Math.max(0, Math.sin(t * 1.5 + i * 2.4))
+        return [-26 + ((i * 0.7548777) % 1) * 54 + Math.sin(t * 0.3 + i) * 0.6, -1.05, z, 0, 0.001 + on * (0.7 + (i % 3) * 0.3)]
+      },
+    )
+    // A boat that takes people across, all day long, and the man in it who does the work.
+    const row = (t: number) => ((t * 1.25 + 30) % 70) - 35
+    c.move(
+      (q) => {
+        boat(q, 0, 0, 0, hot, 1.25, paper)
+        for (let j = 0; j < 4; j++)
+          person(q, -1.6 + j * 0.8, 0.4, 0, ([paper, key, sky, paper] as const)[j] as Ink, j % 2 ? hot : null, 0.82)
+      },
+      (m, t) => m.position.set(row(t), -1.12 + Math.sin(t * 2) * 0.05, -5.4),
+    )
+    c.swarm(
+      2,
+      (q) => q.beam(key, [0, 0, 0], [0.5, -1.5, 0], 0.06).box(paper, 0.52, -1.75, 0, 0.26, 0.5, 0.05),
+      (i, t) => [row(t) + 1.2 + i * 0.35, 0.2, -4.7 - i * 1.2, 0, 1, 1, Math.sin(t * 2) * 0.55],
+    )
+    startle(
+      c,
+      26,
+      key,
+      0.42,
+      (i) => [-10 + (i % 13) * 1.5, 0.5 + (i % 4) * 0.62, -17.2 - (i % 4) * 0.85],
+      { x: 0, y: 11, z: -19, r: 11 },
+      0.07,
+      10,
     )
   },
   // Winter fog, and a pump that coughs twice and then waters the whole field.

@@ -373,7 +373,11 @@ export const SHOTS: Record<StateCode, Shot> = {
     words: [0.02, 0.17],
     // The name is gone before he puts the lamp on the water.
     best: 0.41,
-    disc: 0,
+    disc: 1.5, // Sunset first. The night comes while the lamp is still in her hand.
+    inks: [
+      [-1, -0.5, ['#ffc98a', '#ff5a2e', '#e58a6c', '#94467c', '#2a1440']],
+      [0.19, 0.31, ['#ffd2ac', '#ff7510', '#daa578', '#7c4b7a', '#1f1434']],
+    ],
     at: -0.55,
     far: 0.95,
     up: 2.6,
