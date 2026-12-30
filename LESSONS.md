@@ -91,3 +91,7 @@ Read this before every round of work.
 - **A message that goes away looks like all is well.** The phone was full, the line said so for five seconds, and he was looking out of the window. What was lost stays on the screen until he has seen it.
 - **Late is not only "missed" or "still fine".** Between the two is "tight", and that is where a man can still do something, if he is told hours before and not on the platform.
 - **If the app knows the answer, it should not ask an ill man to tap for it.** The plan for lost days said "this train does not run, that one does" and left the choice to somebody with a fever.
+- **A safety net is useless only when he has landed.** The app told him to buy a spare, and an hour later to cancel it, because the plan "uses another one". What is held on purpose needs its own word, until the first way is certain.
+- **"Done" is not one answer.** Done with trying is not the same as having got it. Where a thing can fail, the button has two ends.
+- **An animation that sets the scroll position fights the thumb.** It looked like a slow beginning, and it was the page being pulled back sixty times a second. The first touch ends every movement of our own.
+- **What helps you arrive hides what you came for.** The name of the place lay on the lizard. Say it, give five seconds to read it, and step aside.

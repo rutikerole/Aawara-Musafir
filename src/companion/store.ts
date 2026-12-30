@@ -4,7 +4,7 @@ import { type BodyReading, readBody } from '../core/body'
 import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
 import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, NoRoom, type TicketRow, tick, whyNot } from '../core/db'
-import { stillOpen } from '../core/glance'
+import { bothHeld, stillOpen } from '../core/glance'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
 import {
   buildPlan,
@@ -155,11 +155,18 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   useSecondCopy(row ? whole : undefined)
   const pack = useMemo(() => (whole && ops ? settle(whole, ops) : whole), [whole, ops])
   const plan = useMemo(() => (pack && ops ? buildPlan(pack, ops) : null), [pack, ops])
-  const done = useMemo(() => {
+  const said = useMemo(() => {
     const mark = `${ticks()}do.`
     return new Set((checks ?? []).filter((c) => c.startsWith(mark)).map((c) => c.slice(mark.length)))
   }, [checks])
-  const line = useMemo(() => (pack && plan ? moments(pack, plan, { now: at, done }) : []), [pack, plan, at, done])
+  const line = useMemo(() => (pack && plan ? moments(pack, plan, { now: at, done: said }) : []), [pack, plan, at, said])
+  const done = useMemo(() => {
+    const mark = ticks()
+    const both = pack
+      ? bothHeld(pack, line, checks?.flatMap((c) => (c.startsWith(`${mark}todo.`) ? [c.slice(mark.length)] : [])) ?? [])
+      : []
+    return both.length ? new Set([...said, ...both]) : said
+  }, [pack, line, checks, said])
   return useMemo(() => {
     if (pack === undefined || !ops || !tickets || !bodyRows || !money || !checks) return undefined
     if (!pack || !plan) return null

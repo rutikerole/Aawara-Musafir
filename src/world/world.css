@@ -94,9 +94,9 @@
 }
 .world-top .pill[aria-pressed="true"],
 .pill[aria-pressed="true"] {
-  background: var(--w-hot, var(--red));
+  background: #1f1230;
   border-color: var(--w-hot, var(--red));
-  color: #fff;
+  color: var(--paper);
 }
 .arrive {
   position: absolute;
@@ -239,6 +239,19 @@
   }
   .world:not(.prints) .hint > span {
     display: none;
+  }
+}
+/* On an upright screen it waits until the name has been read, and then stands where the name was: down here it would cover his feet. */
+@media (orientation: portrait) {
+  .world:not(.prints) .hint.wait {
+    opacity: 0;
+    animation: none;
+  }
+  .world:not(.prints) .hint.high {
+    top: calc(80px + env(safe-area-inset-top));
+    bottom: auto;
+    left: max(16px, env(safe-area-inset-left));
+    right: auto;
   }
 }
 @keyframes nudge {

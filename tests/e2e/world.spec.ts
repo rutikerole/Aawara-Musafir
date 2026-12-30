@@ -334,9 +334,12 @@ test('on a slow line there are words within two seconds, then the flat print, th
   await expect(page.locator('.strike')).toHaveCount(0)
   await expect(page).toHaveURL(/\/walk\/kerala/)
   await expect(page.locator('.arrive .own')).toHaveText('കേരളം')
-  // He takes his first steps by himself. Nobody has touched the page, so the name of the place is still there after them.
-  await page.waitForTimeout(7500)
-  await expect.poll(() => page.locator('.arrive').evaluate((e) => Number(getComputedStyle(e).opacity))).toBeGreaterThan(0.95)
+  // Nobody has touched the page: there is time to read the name. Then it steps aside for the picture, and the button goes on saying where he is.
+  const name = () => page.locator('.arrive').evaluate((e) => Number(getComputedStyle(e).opacity))
+  await page.waitForTimeout(3000)
+  expect(await name()).toBeGreaterThan(0.95)
+  await expect.poll(name, { timeout: 8000 }).toBeLessThan(0.05)
+  await expect(page.getByRole('button', { name: /Kerala, \d+ of 28/ })).toBeVisible()
 })
 
 test('the first paint knows every state by the name and script the app uses', async ({ page }) => {
@@ -698,3 +701,33 @@ for (const [w, h] of [
     })
   })
 }
+
+test.describe('a thumb on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the very first swipes move the walk, though he has just set off by himself', async ({ page, context }) => {
+    await page.goto('/')
+    await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+    await page.waitForTimeout(700)
+    const hand = await context.newCDPSession(page)
+    for (let k = 0; k < 3; k++) {
+      const before = await page.evaluate(() => scrollY)
+      await hand.send('Input.synthesizeScrollGesture', { x: 200, y: 600, yDistance: -300, speed: 1200, gestureSourceType: 'touch' })
+      expect(await page.evaluate(() => scrollY), `swipe ${k + 1}`).toBeGreaterThan(before + 240)
+    }
+  })
+
+  test("a friend's link says where he is, and then the name steps aside for the picture", async ({ page }) => {
+    await page.goto('/walk/maharashtra')
+    await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
+    await expect(page.locator('.arrive')).toBeVisible()
+    await expect(page.locator('.hint')).toHaveCSS('opacity', '0')
+    await expect(page.locator('.arrive')).toBeHidden({ timeout: 12_000 })
+    // Only now the word about scrolling, up where the name was, and not on his boots.
+    await expect(page.locator('.hint.high')).toBeInViewport()
+    const slip = (await page.locator('.hint').boundingBox()) as { y: number; height: number }
+    const him = await page.evaluate(() => (window as never as { __world: { him: { top: number } } }).__world.him)
+    expect(slip.y + slip.height).toBeLessThan(him.top)
+    await expect(page.getByRole('button', { name: /Maharashtra, 6 of 28/ })).toBeVisible()
+  })
+})

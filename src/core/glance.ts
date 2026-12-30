@@ -237,6 +237,22 @@ export function ringsAt(line: Moment[], now: number, done: ReadonlySet<string>):
 }
 
 export const secondKey = (m: Moment) => `${m.key}.second`
+/** "This train, and that one from there": one line of his list for two tickets. */
+export const namesBoth = (text: string) => (text.match(/\b\d{5}\b/g) ?? []).length > 1
+/** Such a line ticked off: he holds the second half too, and nobody may send him to buy it again. */
+export const bothHeld = (pack: TripPack, line: Moment[], ticked: readonly string[]): string[] =>
+  line.flatMap((m) => {
+    const option = m.leg && m.option ? [m.leg.primary, ...m.leg.planB].indexOf(m.option) : -1
+    if (option < 0 || !m.option?.onward?.dep) return []
+    const held = pack.todo.some((x) =>
+      x.parts?.some((p) => {
+        if (p.leg !== m.leg?.id || (p.option ?? 0) !== option || !namesBoth(p.text)) return false
+        const own = `todo.${x.id}.${p.leg}${option ? `.${option}` : ''}`
+        return ticked.some((c) => c === `todo.${x.id}` || c === own || c.startsWith(`${own}@`))
+      }),
+    )
+    return held ? [secondKey(m)] : []
+  })
 /** A journey taken instead of the planned one, with a change on the way: does he hold the ticket from there? */
 export function secondTicket(line: Moment[], now: number, done: ReadonlySet<string>, before = Number.POSITIVE_INFINITY) {
   const m = line.find(

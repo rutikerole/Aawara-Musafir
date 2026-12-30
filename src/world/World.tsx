@@ -29,6 +29,8 @@ declare global {
 }
 /** Screens of scrolling that one state is worth. */
 export const SEG = 4
+/** What a hand on the page looks like. */
+const HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'] as const
 const screens = () => innerHeight * SEG
 export const slug = (c: StateCode) => STATES[c].name.toLowerCase().replace(/[^a-z]+/g, '-')
 const bySlug = new Map(STROLL.map((c, i) => [slug(c), i]))
@@ -138,6 +140,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const looks = useRef(false)
   looks.current = Boolean(full) || box
   const [moved, setMoved] = useState(() => flatPrint.moved)
+  /** Came by a friend's link: first the name of the place, then how to go on. Never both on top of the picture. */
+  const [linked] = useState(() => bySlug.has(location.pathname.split('/')[2] ?? ''))
+  const [told, setTold] = useState(false)
   /** Where the page is while he walks by himself. */
   const road = useRef(0)
   /** The line is slow and his flat print holds the place. It turns under the thumb already, and the buttons work. */
@@ -294,9 +299,13 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         // On a slow line the walk begins in its best moment. His first steps are his own: the name stays until the thumb moves him.
         const held = rest < 0 ? 0 : Math.max(0, Math.min(1, 1.6 - Math.abs(pos - start) / 0.03))
         const show = Math.max(held, Math.min(1, Math.max(0, (u - from) / 0.04)) * Math.min(1, Math.max(0, 1 - (u - to) / 0.025)))
-        words.current.style.opacity = String(show)
+        // On an upright screen the name lies over the picture. Read once, it steps aside for the thing he came for, and stays away while he is here.
+        const gone = readFrom && at === readAt ? Math.min(1, Math.max(0, (performance.now() - readFrom - 5200) / 600)) : 0
+        if (gone === 1) setTold(true)
+        const shown = show * (1 - gone)
+        words.current.style.opacity = String(shown)
         words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
-        words.current.style.visibility = show > 0.01 ? 'visible' : 'hidden'
+        words.current.style.visibility = shown > 0.01 ? 'visible' : 'hidden'
       }
       if (cap.current && live >= 0) {
         // Where the photograph leaves a strip of his world, its caption stands in the strip, against the picture's edge.
@@ -310,6 +319,9 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     }
     let start = first ? first + 0.14 : 0.085
     let rest = -1
+    /** Since when he can read the name, and of which place. */
+    let readFrom = 0
+    let readAt = -1
     // A flat print shows the best moment of its place, and one swipe turns one print. The walk begins where the pile lies open.
     const here = () => {
       const n = flatPrint.at
@@ -339,15 +351,29 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       if (Math.abs(window.scrollY / screens() - start) > 0.01) return
       const t0 = performance.now()
       const from = start
+      // The moment a hand is on the page he follows the hand. Setting the page himself at the same time would swallow the first swipes.
+      let hand = false
+      const stop = () => {
+        hand = true
+        for (const k of HANDS) window.removeEventListener(k, stop)
+      }
+      for (const k of HANDS) window.addEventListener(k, stop, { passive: true })
+      let put = window.scrollY
+      if (innerWidth < innerHeight && (first || rest >= 0)) {
+        readFrom = t0
+        readAt = Math.floor(start)
+      }
       // Whoever opens a friend's link must learn where he is: the name stays until the thumb moves him.
       if (first) rest = start
       const go = (t: number) => {
-        const k = Math.min(1, (t - t0) / (first ? 6500 : 8500))
+        const k = Math.min(1, (t - t0) / 8500)
         const y = from + goes * (1 - (1 - k) ** 1.6)
-        if (!eng.current || Math.abs(window.scrollY / screens() - start) > 0.01) return
+        if (!eng.current || hand || Math.abs(window.scrollY - put) > 2) return stop()
         start = y
         window.scrollTo(0, y * screens())
+        put = window.scrollY
         if (k < 1) requestAnimationFrame(go)
+        else stop()
       }
       requestAnimationFrame(go)
     }
@@ -523,7 +549,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         </figcaption>
 
         {!moved && shot === -1 && (
-          <p className="hint">
+          <p className={linked ? `hint ${told ? 'high' : 'wait'}` : 'hint'}>
             <span>28 states. One person walking.</span>
             <b>Scroll, and he walks.</b>
           </p>

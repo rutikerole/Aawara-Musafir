@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { istDate, istTime, prettyDate, rehearsalOffset } from '../core/clock'
-import { dueSay, rideDues } from '../core/glance'
+import { dueSay, namesBoth, rideDues } from '../core/glance'
 import { legOf, setOption } from '../core/planner'
 import { saveTicket, ticketOf } from '../core/tickets'
 import { type Due, type DuePart, dueList, TRIED } from '../core/todo'
@@ -97,6 +97,8 @@ function Part({ p }: { p: DuePart }) {
   const { pack } = useTrip()
   const set = async (on: boolean) => {
     const leg = p.leg ? legOf(pack, p.leg) : undefined
+    // Two tickets in one line: the ticket page keeps the first, the tick speaks for both.
+    if (leg && namesBoth(p.text) && !(await toggleCheck(p.key, on))) return
     if (leg && p.date)
       await saved(() =>
         saveTicket(

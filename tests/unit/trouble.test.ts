@@ -5,7 +5,19 @@ import { sceneAt } from '../../src/companion/map/where'
 import { bookings, chartBy } from '../../src/core/bookings'
 import { addDays, istDate, istTime, istToMs, prettyDate } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
-import { alarmFor, dueSay, getUp, glance, rideDues, secondKey, secondTicket, stillOpen, unsaid } from '../../src/core/glance'
+import {
+  alarmFor,
+  bothHeld,
+  dueSay,
+  getUp,
+  glance,
+  namesBoth,
+  rideDues,
+  secondKey,
+  secondTicket,
+  stillOpen,
+  unsaid,
+} from '../../src/core/glance'
 import { looseRooms, looseTickets } from '../../src/core/held'
 import {
   apart,
@@ -1478,6 +1490,30 @@ describe('the tenth reader, and the tenth check of the facts', () => {
         expect(stateAt(line, late), leg.id).toBe(before)
         seen++
       })
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('one tick for two tickets: he is not sent to buy the second half again', () => {
+    if (!existsSync(REAL)) return
+    const pack = JSON.parse(readFileSync(REAL, 'utf8')) as TripPack
+    let seen = 0
+    for (const x of pack.todo)
+      for (const p of x.parts ?? []) {
+        const leg = pack.legs.find((l) => l.id === p.leg)
+        const o = leg && p.option ? leg.planB[p.option - 1] : undefined
+        if (!leg || !p.option || !o?.onward?.dep || !namesBoth(p.text)) continue
+        const line = moments(pack, buildPlan(pack, setOption([], leg.id, p.option)))
+        const m = line.find((y) => y.leg?.id === leg.id)!
+        const at = m.start + 2 * HOUR
+        expect(secondTicket(line, at, none)?.m.key).toBe(m.key)
+        for (const c of [`todo.${x.id}`, `todo.${x.id}.${leg.id}.${p.option}@${m.date}`]) {
+          const held = bothHeld(pack, line, [c])
+          expect(held, c).toEqual([secondKey(m)])
+          expect(secondTicket(line, at, new Set(held))).toBeUndefined()
+        }
+        expect(bothHeld(pack, line, ['todo.something', `todo.${x.id}.${leg.id}`])).toEqual([])
+        seen++
+      }
     expect(seen).toBeGreaterThan(0)
   })
 })
