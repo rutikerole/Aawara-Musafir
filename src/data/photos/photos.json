@@ -1598,40 +1598,40 @@
   {
     "id": "uk-1",
     "state": "UK",
-    "place": "Seen from near Auli",
-    "title": "Nanda Devi at pink dusk",
-    "alt": "Snow peaks stand under a pink and blue evening sky behind a dark slope.",
+    "place": "Nanda Devi, from the west",
+    "title": "Nanda Devi catches the last sun",
+    "alt": "A steep snow peak glows orange from top to foot against a dark green-blue sky, with a black slope in front.",
     "w": 2200,
     "h": 1467,
     "focal": [
-      0.355,
+      0.52,
       0.5
     ],
     "author": "Michael Scalet",
-    "authorUrl": "https://www.flickr.com/photos/vran/",
+    "authorUrl": "https://www.flickr.com/people/90559965@N00",
     "licence": "CC BY-SA 2.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Himalayas_near_Auli.jpg",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nanda_Devi.jpg",
     "taken": "2007-10"
   },
   {
     "id": "uk-2",
     "state": "UK",
-    "place": "Haveli on the Ganga, Rishikesh",
-    "title": "The steps are taken",
-    "alt": "Brown and white cows rest on the steps of an old yellow mansion.",
-    "w": 1461,
-    "h": 2200,
+    "place": "Mask dance, Lata village",
+    "title": "Two masks and one calm puppy",
+    "alt": "Two dancers in carved masks stride across a stone yard, one with a puppy on his arm and one with a yellow scarf, while a village watches from the walls and the roof.",
+    "w": 2200,
+    "h": 1650,
     "focal": [
-      0.5,
-      0.7
+      0.56,
+      0.5
     ],
-    "author": "Aleksandr Zykov",
-    "authorUrl": "https://www.flickr.com/people/84292292@N00",
-    "licence": "CC BY-SA 2.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Maharani_of_Tekari_haveli,_on_the_Ganges,_Rishikesh.jpg",
-    "taken": "2011-10"
+    "author": "Mountain Shepherds",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Mountain_Shepherds",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:The_folk_characters_of_Latu_and_Lati_during_the_mask_dance_festival_in_lata_village,_nanda_devi_national_park_in_indian_himalayas.jpg",
+    "taken": "2016-04"
   },
   {
     "id": "uk-3",
