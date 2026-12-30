@@ -60,20 +60,20 @@
     "id": "ga-1",
     "state": "GA",
     "place": "Dudhsagar Falls, Western Ghats",
-    "title": "The railway runs right past it",
-    "alt": "White water pours down red rock and green forest above a stone railway bridge, where three blue and white engines are crossing.",
-    "w": 2200,
-    "h": 1467,
+    "title": "A whole train, and still small",
+    "alt": "A long blue train crosses a stone bridge in the middle of a tall waterfall that spreads over dark rock above it and drops into forest below.",
+    "w": 1467,
+    "h": 2200,
     "focal": [
-      0.6,
-      0.78
+      0.5,
+      0.6
     ],
-    "author": "Purshi",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Purshi",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Dudhsagar_Falls_Triplet.jpg",
-    "taken": "2009-09"
+    "author": "Hsp wiki",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Hsp_wiki",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Doodhsagar_Fall.jpg",
+    "taken": "2015-07"
   },
   {
     "id": "ga-2",
@@ -876,21 +876,21 @@
   {
     "id": "hr-3",
     "state": "HR",
-    "place": "Sheikh Chehli's Tomb, Thanesar",
-    "title": "A dome for a Sufi teacher",
-    "alt": "A sandstone tomb with eight sides and a big pale dome stands on a wide terrace in low sun, small pavilions around it.",
+    "place": "Basai Wetland, Gurugram",
+    "title": "Cold feet, golden morning",
+    "alt": "Bar-headed geese stand in shallow water in low golden sun, black stripes on their white heads, their reflections broken by small ripples.",
     "w": 2200,
-    "h": 1548,
+    "h": 1870,
     "focal": [
-      0.72,
-      0.45
+      0.3,
+      0.5
     ],
-    "author": "Sharad Kumar",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Sharad.iiita",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Sheikh_Chehli's_makbara_(Tomb).JPG",
-    "taken": "2010-05"
+    "author": "Rodrick rajive lal",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Rodrick_rajive_lal",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bar-headed_Geese_spotted_at_the_Basai_Wetland_early_in_the_morning.jpg",
+    "taken": "2023-03"
   },
   {
     "id": "jh-1",
@@ -990,40 +990,40 @@
   {
     "id": "wb-3",
     "state": "WB",
-    "place": "Galiff Street tram, Kolkata",
-    "title": "Leaves when the driver is ready",
-    "alt": "A tram driver in a khaki shirt and glasses stands in the open door of a battered bright yellow tram.",
+    "place": "Darjeeling Himalayan Railway",
+    "title": "Steam up, no hurry at all",
+    "alt": "At night an old blue and green steam engine stands in an open shed, steam rising from its chimney, with red light on its front and the streaks of passing lamps behind.",
     "w": 2200,
-    "h": 1524,
+    "h": 1467,
     "focal": [
-      0.66,
-      0.4
+      0.62,
+      0.5
     ],
-    "author": "Paul Hamilton",
-    "authorUrl": "https://www.flickr.com/people/8306673@N02",
-    "licence": "CC BY-SA 2.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Tram_Driver_(14660251280)_(2).jpg",
-    "taken": "2014-02"
+    "author": "Sirsendu Gayen",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/GayenSirsendu",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:The_iconic_Steam_locomotives_of_The_Darjeeling_Himalayan_Railway.jpg",
+    "taken": "2014-08"
   },
   {
     "id": "sk-1",
     "state": "SK",
-    "place": "Gurudongmar Lake, North Sikkim",
-    "title": "The wind does the praying",
-    "alt": "A line of worn prayer flags blows sideways above a snow-covered lake, with a dark, icy mountain wall behind.",
+    "place": "Road to Dzuluk, Pakyong district",
+    "title": "The road ends up above the weather",
+    "alt": "A mountain road winds in loops over a dark ridge with a few roofs on it, and below them a sea of white cloud runs to a pale orange horizon.",
     "w": 2200,
-    "h": 1457,
+    "h": 1467,
     "focal": [
-      0.42,
+      0.66,
       0.5
     ],
-    "author": "Rohan Mahanta",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Rohan_Mahanta",
+    "author": "Laluttam",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Laluttam",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Ask,_and_You_Shall_Receive.jpg",
-    "taken": "2013-03"
+    "page": "https://commons.wikimedia.org/wiki/File:Winding_road_at_Zuluk_village.jpg",
+    "taken": "2017-12"
   },
   {
     "id": "sk-2",
@@ -1636,21 +1636,21 @@
   {
     "id": "uk-3",
     "state": "UK",
-    "place": "Haridwar railway station",
-    "title": "Luggage goes on the head",
-    "alt": "Two women seen from behind walk along a platform with bundles on their heads beside a blue train.",
+    "place": "Jim Corbett National Park",
+    "title": "Well hidden, apart from the face",
+    "alt": "A golden jackal stands in tall green grass among small blue flowers and looks straight at us with amber eyes.",
     "w": 2200,
     "h": 1467,
     "focal": [
-      0.65,
-      0.65
+      0.38,
+      0.5
     ],
-    "author": "Dmitry A. Mottl",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Dmottl",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "page": "https://commons.wikimedia.org/wiki/File:Haridwar_Railway_Station.JPG",
-    "taken": "2012-05"
+    "author": "Giles Laurent",
+    "authorUrl": "https://commons.wikimedia.org/wiki/User:Giles_Laurent",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:001_Golden_jackal_and_azureum_flowers_in_Jim_Corbett_National_Park_Photo_by_Giles_Laurent.jpg",
+    "taken": "2023-03"
   },
   {
     "id": "hp-1",

@@ -97,37 +97,27 @@
   {
     "id": "ga-1",
     "state": "GA",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "role": "land",
     "place": "Dudhsagar Falls, Western Ghats",
     "lat": 15.31277,
     "lng": 74.31416,
-    "title": "The railway runs right past it",
-    "alt": "White water pours down red rock and green forest above a stone railway bridge, where three blue and white engines are crossing.",
-    "file": "File:Dudhsagar Falls Triplet.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:Dudhsagar_Falls_Triplet.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Dudhsagar_Falls_Triplet.jpg",
-    "width": 3888,
-    "height": 2592,
-    "author": "Purshi",
-    "authorUrl": "https://commons.wikimedia.org/wiki/User:Purshi",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "taken": "2009-09",
+    "title": "A whole train, and still small",
+    "alt": "A long blue train crosses a stone bridge in the middle of a tall waterfall that spreads over dark rock above it and drops into forest below.",
+    "width": 3456,
+    "height": 5184,
+    "author": "Hsp wiki",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Hsp_wiki",
+    "taken": "2015-07",
+    "file": "File:Doodhsagar Fall.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Doodhsagar_Fall.jpg",
     "focal": [
-      0.6,
-      0.78
+      0.5,
+      0.6
     ],
-    "tallCropOk": true,
-    "horizon": null,
-    "colours": [
-      "#2b3237",
-      "#545258",
-      "#958986",
-      "#f8edef",
-      "#d3c0c6"
-    ],
-    "seen": "The Goa nobody puts on the poster: red rock, deep forest, and three engines on an old stone viaduct that give the fall its true size.",
-    "tiny": "From September 2009 going by its category (the file has no exact date); in January the fall is thinner. Some scaffolding under one arch."
+    "tiny": "Taken in the monsoon; in January the fall is thinner.",
+    "page": "https://commons.wikimedia.org/wiki/File:Doodhsagar_Fall.jpg"
   },
   {
     "id": "ga-2",
@@ -1397,25 +1387,31 @@
   {
     "id": "hr-3",
     "state": "HR",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "role": "place",
-    "place": "Sheikh Chehli's Tomb, Thanesar",
-    "lat": 29.9767,
-    "lng": 76.8283,
-    "title": "A dome for a Sufi teacher",
-    "alt": "A sandstone tomb with eight sides and a big pale dome stands on a wide terrace in low sun, small pavilions around it.",
-    "width": 2580,
-    "height": 1815,
-    "author": "Sharad Kumar",
-    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Sharad.iiita",
-    "taken": "2010-05",
-    "file": "File:Sheikh Chehli's makbara (Tomb).JPG",
-    "page": "https://commons.wikimedia.org/wiki/File:Sheikh_Chehli's_makbara_(Tomb).JPG",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/7/79/Sheikh_Chehli%27s_makbara_%28Tomb%29.JPG",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "role": "wildlife",
+    "place": "Basai Wetland, Gurugram",
+    "lat": 28.4612,
+    "lng": 76.9842,
+    "title": "Cold feet, golden morning",
+    "alt": "Bar-headed geese stand in shallow water in low golden sun, black stripes on their white heads, their reflections broken by small ripples.",
+    "width": 3570,
+    "height": 2380,
+    "author": "Rodrick rajive lal",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Rodrick_rajive_lal",
+    "taken": "2023-03",
+    "file": "File:Bar-headed Geese spotted at the Basai Wetland early in the morning.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Bar-headed_Geese_spotted_at_the_Basai_Wetland_early_in_the_morning.jpg",
     "focal": [
-      0.72,
-      0.45
+      0.3,
+      0.5
+    ],
+    "page": "https://commons.wikimedia.org/wiki/File:Bar-headed_Geese_spotted_at_the_Basai_Wetland_early_in_the_morning.jpg",
+    "cut": [
+      770,
+      0,
+      2800,
+      2380
     ]
   }
 ]
