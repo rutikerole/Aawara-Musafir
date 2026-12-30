@@ -5,6 +5,7 @@ import {
   apart,
   byWhen,
   type Focus,
+  focusAt,
   landing,
   lostTrack,
   type Moment,
@@ -13,6 +14,7 @@ import {
   secondPart,
   sleepsIn,
   throughTo,
+  type Way,
   waysOn,
   whereAt,
 } from './planner'
@@ -51,6 +53,7 @@ export const RIDE = {
   local: 'ride',
 } as const
 
+const MIN = 60_000
 const HOUR = 3600_000
 export const dayWord = (date: string, today: string) => {
   const n = daysBetween(today, date)
@@ -108,18 +111,46 @@ export function alarmFor(line: Moment[], m: Moment, stop: number): string {
 }
 
 export const BARE_SLEEP = /^Sleep\.?$/
-/** The hour to get up in a bed. The headline and the line about the bed both ask here, so one night has one alarm. */
+/**
+ * The hour to get up in a bed, for the night he is in or the next one. The headline, the line about the bed and the line for
+ * whoever half wakes all ask here, so one night has one alarm. The plan's own hour goes first, unless a ride would be missed by it.
+ */
 export function getUp(line: Moment[], now: number, done: ReadonlySet<string>): number | null {
   const hour = Number(istTime(now).slice(0, 2))
-  const from = hour >= 3 && hour < 10 ? now : istToMs(addDays(nightDate(now), 1), '03:00')
-  const ahead = line.filter((x) => x.start >= from && !x.cannot && !done.has(x.key) && x.item.kind !== 'sleep')
-  const first = ahead.find((x) => !x.leg)
-  const leg = ahead.find((x) => x.leg && !x.guess)
-  const by = leg && (line.find((x) => x.key === `${leg.key}.to`)?.start ?? byWhen(line, leg) ?? leg.start)
-  const up = Math.min(first ? first.start - (first.item.kind === 'move' ? 45 * 60_000 : 0) : Infinity, by ? by - 45 * 60_000 : Infinity)
-  // Nobody sets an alarm for 04:24.
-  const whole = Math.floor(up / 300_000) * 300_000
-  return Number.isFinite(up) && up > now ? Math.max(whole, now + 60_000) : null
+  const three = istToMs(hour >= 3 && hour < 10 ? istDate(now) : addDays(nightDate(now), 1), '03:00')
+  const { stuck } = focusAt(line, now, done)
+  const real = line.filter((m) => !m.cannot && (!stuck || m.n < stuck.n))
+  const words =
+    real.filter((m) => !m.leg && m.item.kind === 'sleep' && m.start > three - 9 * HOUR && m.start < three + 4 * HOUR).at(-1)?.item.text ??
+    ''
+  const from = Math.max(now, three - 3 * HOUR)
+  const ahead = real.filter((m) => m.start > from && !done.has(m.key) && m.item.kind !== 'sleep')
+  const leg = ahead.find((m) => m.leg && !m.guess)
+  // Be there, and before that the way there, and before that forty-five minutes to wash and pack.
+  const by = leg && (line.find((m) => m.key === `${leg.key}.to`)?.start ?? byWhen(line, leg) ?? leg.start)
+  const hard = by ? by - 45 * MIN : Number.POSITIVE_INFINITY
+  const own = words.match(/alarms? (?:at|for) (\d\d:\d\d)/i)?.[1]
+  let up: number
+  if (own) {
+    const t = istToMs(istDate(three), own)
+    const said = t > three + 12 * HOUR ? t - 24 * HOUR : t
+    // It has rung. Whoever is still lying there knows.
+    if (said <= now && said > three - 3 * HOUR && hard > now + 45 * MIN) return null
+    up = said <= hard + 30 * MIN && said > now ? said : hard
+  } else if (/\b(no|without an?) alarm\b/i.test(words)) up = hard < three + 5 * HOUR ? hard : Number.POSITIVE_INFINITY
+  else {
+    const first = ahead.find((m) => !m.leg && m.start > three)
+    const call = ahead.find((m) => !m.leg && /^(get|wake) up\b/i.test(m.item.text))
+    up = call
+      ? call.start <= hard + 30 * MIN
+        ? call.start
+        : hard
+      : Math.min(first ? first.start - (first.item.kind === 'move' ? 45 * MIN : 0) : Number.POSITIVE_INFINITY, hard)
+  }
+  // Nobody sets an alarm for 04:24, and ten o'clock is not a night any more.
+  if (!Number.isFinite(up) || up <= now || up > three + 7 * HOUR) return null
+  const at = Math.floor(up / (5 * MIN)) * 5 * MIN
+  return at > now ? at : null
 }
 
 /**
@@ -143,16 +174,27 @@ export function ringsAt(line: Moment[], now: number, done: ReadonlySet<string>):
   if (hour >= 20 || hour < 3) return null
   // Something of this morning has begun or is ticked: he is up.
   if (line.some((m) => m.start >= three && m.item.kind !== 'sleep' && !m.cannot && (m.start <= now || done.has(m.key)))) return null
-  const said = line
-    .filter((m) => m.item.kind === 'sleep' && m.start <= now && m.start > now - 14 * HOUR)
-    .at(-1)
-    ?.item.text.match(/alarms? (?:at|for) (\d\d:\d\d)/i)?.[1]
-  const own = said ? istToMs(istDate(now), said) : null
-  if (own !== null && own <= now) return null
-  const up = getUp(line, now, done)
-  // Up at noon is not a night any more.
-  if (own === null && (up === null || Number(istTime(up).slice(0, 2)) >= 10)) return null
-  return own !== null && up !== null ? Math.min(own, up) : (own ?? up)
+  return getUp(line, now, done)
+}
+
+export const secondKey = (m: Moment) => `${m.key}.second`
+/** A journey taken instead of the planned one, with a change on the way: does he hold the ticket from there? */
+export function secondTicket(line: Moment[], now: number, done: ReadonlySet<string>, before = Number.POSITIVE_INFINITY) {
+  const m = line.find(
+    (x) =>
+      x.leg &&
+      x.option !== x.leg.primary &&
+      !x.cannot &&
+      !x.guess &&
+      x.n < before &&
+      x.change?.leaves &&
+      !x.change.gone &&
+      x.option?.onward?.dep &&
+      x.change.leaves > now &&
+      x.start < now + 24 * HOUR,
+  )
+  if (!m?.leg || !m.option || !m.change?.leaves || done.has(secondKey(m))) return undefined
+  return { m, leaves: m.change.leaves, from: m.change.from ?? m.change.spot.name, to: landing(m.leg, m.option).name }
 }
 
 export const roomKey = (now: number) => `room.${nightDate(now)}`
@@ -247,19 +289,8 @@ export function glance(t: {
       ? { big: 'You are home', small: 'The road is done.', tone: 'ok' }
       : { big: 'No more journeys', small: 'After this one the road is done.', tone: 'ok' }
 
-  // A second train early in the morning: the hour to get up belongs beside the bed.
-  // So does one that the plan never knew about, after a missed night train. The plan's own hour goes first.
-  const said = line.some(
-    (x) =>
-      !x.leg &&
-      leg &&
-      x.end > now &&
-      x.start < leg.start &&
-      /\balarm\b|\b(get|wake) up\b|wake-up/i.test(x.item.text) &&
-      !BARE_SLEEP.test(x.item.text),
-  )
-  const early = leg && !leg.guess && Number(istTime((byWhen(line, leg) ?? leg.start) - 45 * 60_000).slice(0, 2)) < 9
-  const up = part?.night ? part.wake : early && !said ? getUp(line, now, done) : null
+  // The hour to get up belongs beside the bed. For the second half of a journey it is counted from there.
+  const up = part?.night ? part.wake : getUp(line, now, done)
   const wake = up !== null && up > now && (part?.night || up - now < 14 * HOUR) ? istTime(up) : ''
   let sleep: Row
   if (lost) sleep = { big: 'I do not know', small: 'First say where you are.', tone: 'now' }
@@ -304,7 +335,10 @@ export function glance(t: {
     }
     // From three in the morning this line speaks of the next bed. That alarm is not for it.
     const hour = Number(istTime(now).slice(0, 2))
-    if (wake && (hour < 3 || hour >= 10)) sleep.small += ` Alarm at ${wake}.`
+    // And if the headline says "Sleep. Alarm at 04:45", once is enough.
+    const { current } = t.focus
+    const told = current?.item.kind === 'sleep' && /alarm/i.test(current.item.text)
+    if (wake && !told && (hour < 3 || hour >= 10)) sleep.small += ` Alarm at ${wake}.`
   }
 
   const skip = new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : [])))
@@ -313,20 +347,29 @@ export function glance(t: {
     const from = Math.max(now, stuck.cannot.arrives)
     const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, { at: stuck.cannot.at, aboard: stuck.cannot.option.number })
     // Nothing goes: two days is as far as I can look.
-    let ready = Math.min(...there.map((w) => w.arrives ?? w.leaves ?? from), from + 48 * HOUR)
+    const eta = (w: Way, else_: number) => w.arrives ?? (w.leaves ?? w.about ?? else_) + 3 * HOUR
+    let ready = Math.min(...there.map((w) => eta(w, from)), from + 48 * HOUR)
     // Then town by town: what he misses there he has to make up for before the next one counts.
     for (const m of line) {
       if (!m.leg || m.n <= stuck.n) continue
       if (m.start >= ready) ready = m.end
       else {
         skip.add(m.leg.id)
-        ready = Math.min(...waysOn(t.pack, m.leg, m.date, ready).map((w) => w.arrives ?? w.leaves ?? ready), ready + 48 * HOUR)
+        ready = Math.min(...waysOn(t.pack, m.leg, m.date, ready).map((w) => eta(w, ready)), ready + 48 * HOUR)
       }
     }
   }
   const next = nextToBook(t.bookings, now, skip)
+  // The second half of a journey he took instead of the planned one: a ticket of its own, and nothing in the list knows of it.
+  const half = secondTicket(line, now, done, stuck?.n)
   let book: Row
-  if (!next) book = { big: 'Nothing to book', small: 'Every seat ahead is booked, or bought on the spot.', tone: 'ok' }
+  if (half)
+    book = {
+      big: `${dayWord(istDate(half.leaves), today) === 'today' ? '' : `${cap(dayWord(istDate(half.leaves), today))}, `}${istTime(half.leaves)} from ${half.from} to ${half.to}`,
+      small: 'The second ticket of this journey. Book it now.',
+      tone: 'now',
+    }
+  else if (!next) book = { big: 'Nothing to book', small: 'Every seat ahead is booked, or bought on the spot.', tone: 'ok' }
   else {
     const { b, due } = next
     const opens = b.opens !== null && b.opens > now ? b.opens : null

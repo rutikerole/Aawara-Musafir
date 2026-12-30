@@ -170,8 +170,28 @@ export function sceneAt(t: Told): Scene {
       .map((m) => ({ m, p: at(m.item) }))
       .filter((x) => x.p && (!p || far(p, x.p) < TOWN_KM))
       .at(-1)
-    here = step?.p ?? p
-    if (here) out.start = { at: here, name: step?.m.item.place || w.spot.name, how: 'plan' }
+    // Time to be on the platform: that is where he is, not at the last temple.
+    const soon = line.find((m) => m.leg && m.option && m.n > since && open(m) && !m.guess && m.start > now)
+    const by = soon && byWhen(line, soon)
+    const gate = soon && by && now >= by && (!stuck || soon.n < stuck.n) ? at(soon.option?.from) : undefined
+    // Landed long ago, and nothing of the page has begun here: he is in his bed.
+    const off = line.filter((m) => m.leg && !m.cannot && m.n === since).at(-1)
+    const bed = !step && off && now > off.end + 90 * 60_000 ? nightAt(pack, plan, line, now, done) : undefined
+    const mine = bed?.kind === 'bed' && bed.day?.stay && !isBerth(bed.day) ? bed.day.stay : undefined
+    const home = at(mine)
+    const own = gate && p && far(p, gate) < TOWN_KM ? gate : home && p && far(p, home) < TOWN_KM ? home : undefined
+    here = own ?? step?.p ?? p
+    if (here)
+      out.start = {
+        at: here,
+        name:
+          own === gate && gate
+            ? (soon?.option?.from.name ?? w.spot.name)
+            : own && mine
+              ? areaOf(pack, mine.area)
+              : step?.m.item.place || w.spot.name,
+        how: 'plan',
+      }
   }
   if (!here) return out
   const near = (p?: At) => p !== undefined && far(here as At, p) < TOWN_KM

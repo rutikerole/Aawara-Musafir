@@ -71,6 +71,8 @@ export interface LegOption extends Claim {
   depDayOffset?: number
   /** Running days at the boarding station: "daily" or "Mon,Thu,Sat". Anything else is treated as unknown. */
   runs?: string | null
+  /** It goes again and again until this hour. Missing one means waiting for the next, not for another way. */
+  till?: string
   durationMin?: number | null
   km?: number | null
   fare?: { lowInr?: number | null; highInr?: number | null; cls?: string | null; note?: string | null; seenOn?: string | null } | null
@@ -340,6 +342,8 @@ export interface Todo {
   mark?: string
   /** After this it makes no sense any more. */
   until?: string
+  /** Only of use if the plan still goes there. */
+  state?: StateCode
   /** It belongs to this trip day, and moves with it. */
   day?: number
   parts?: TodoPart[]

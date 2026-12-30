@@ -17,8 +17,8 @@ import {
   type Second as SecondLeg,
   secondWays,
   setDelay,
-  setOption,
   setSecond,
+  takeWay,
 } from '../core/planner'
 import { ticketOf } from '../core/tickets'
 import { Call, Sheet, Top, Trust, toast } from '../ui/kit'
@@ -63,8 +63,8 @@ export function Ways({
   if (!leg) return null
   const day = istDate(t.now)
   const take = async (w: Choice) => {
-    const own = setOption(t.ops, leg.id, w.option, w.later)
-    const ops = w.mend && w.breaks?.leg ? setOption(own, w.breaks.leg.id, w.mend.option, w.mend.later) : own
+    const own = takeWay(t.ops, leg.id, w)
+    const ops = w.mend && w.breaks?.leg ? takeWay(own, w.breaks.leg.id, w.mend) : own
     if (!(await setOps(ops))) return
     const line = moments(t.pack, buildPlan(t.pack, ops))
     const stuck = line.find((x) => x.cannot && x.start > t.now && x.start < t.now + 3 * 86_400_000)
@@ -108,17 +108,20 @@ export function Ways({
             <b>{plainName(w.o)}</b>
             <span>
               {w.leaves === null
-                ? w.later
+                ? w.later > Math.max(0, daysBetween(m.date, istDate(after)))
                   ? 'Tomorrow, after sunrise'
-                  : blind
-                    ? 'I found no time for it. Ask or look it up first'
-                    : w.o.mode === 'cab'
-                      ? 'Whenever you call one'
-                      : 'Goes when it is full'
+                  : w.o.till
+                    ? `The next one of many, the last at ${w.o.till}`
+                    : blind
+                      ? 'I found no time for it. Ask or look it up first'
+                      : w.o.mode === 'cab'
+                        ? 'Whenever you call one'
+                        : 'Goes when it is full'
                 : `Leaves ${istTime(w.leaves)}`}
               {on !== day && <b> on {prettyDate(on)}</b>}
               {w.leaves !== null && on === day && w.leaves > t.now && `, in ${duration(w.leaves - t.now)}`}
               {w.arrives !== null && `. ${w.o.onward || w.leaves === null ? 'There about' : 'There at'} ${istTime(w.arrives)}`}
+              {w.paper !== undefined && ` as late as it usually is, ${istTime(w.paper)} on paper`}
               {w.arrives !== null && istDate(w.arrives) !== on && ` on ${prettyDate(istDate(w.arrives))}`}
               {w.o.fare?.lowInr
                 ? `. About ₹${w.o.fare.lowInr}${w.o.fare.highInr && w.o.fare.highInr !== w.o.fare.lowInr ? `–${w.o.fare.highInr}` : ''}`

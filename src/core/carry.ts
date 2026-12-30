@@ -136,6 +136,7 @@ export function carry(from: TripPack, to: TripPack, s: Saved): Carried {
       const d = dayIn(x.day)
       return d ? [{ ...x, day: d.day }] : lose()
     }
+    if (x.kind === 'still') return [x]
     const d = dayIn(x.beforeDay)
     return d ? [{ ...x, beforeDay: d.day }] : lose()
   }

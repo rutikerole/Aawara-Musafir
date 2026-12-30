@@ -2,7 +2,20 @@ import { type ReactNode, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { alarmFor, BARE_SLEEP, dayWord, getUp, glance, needsRoom, RIDE, type Row, ringsAt, roomKey } from '../core/glance'
+import {
+  alarmFor,
+  BARE_SLEEP,
+  dayWord,
+  getUp,
+  glance,
+  needsRoom,
+  RIDE,
+  type Row,
+  ringsAt,
+  roomKey,
+  secondKey,
+  secondTicket,
+} from '../core/glance'
 import { inr } from '../core/money'
 import {
   apart,
@@ -179,7 +192,27 @@ function TicketStrip({ legId }: { legId?: string }) {
 const goalOf = (m: Moment) => (m.leg && m.option ? landing(m.leg, m.option).name : (m.leg?.to ?? ''))
 /** Nobody publishes this time. He looks it up once, and from then on the plan counts with it. */
 /** The timetable is one thing, the last weeks are another. Once he has told me how late it is, that counts. */
-const lately = (m: Moment) => (m.option?.lately && !m.delay ? ` on paper. Lately about ${m.option.lately}.` : '')
+const lately = (m: Moment) => {
+  const o = m.option
+  if (!o?.lately || m.delay) return ''
+  // Taken instead of the planned one, it already counts with its usual delay.
+  return istTime(m.end) === o.lately ? `, as late as it usually is. ${o.arr ?? ''} on paper.` : ` on paper. Lately about ${o.lately}.`
+}
+
+/** The second half of a way he took is a ticket of its own. Nothing in the list of bookings knows of it. */
+function SecondTicket({ m }: { m: Moment }) {
+  const t = useTrip()
+  if (secondTicket([m], t.now, t.done)?.m !== m) return null
+  return (
+    <button
+      type="button"
+      className="btn wide"
+      onClick={async () => (await tickAll([`do.${secondKey(m)}`])) && toast('Good. Both halves are yours.')}
+    >
+      I have the second ticket
+    </button>
+  )
+}
 
 function AskTime({ m }: { m: Moment }) {
   const t = useTrip()
@@ -259,7 +292,7 @@ function Waitlisted({ m }: { m: Moment }) {
         >
           It says CNF or RAC
         </button>
-        <h3>What still goes</h3>
+        <h3>{m.start > t.now ? 'What still goes' : 'No, it left without me. What still goes'}</h3>
         <Ways m={m} after={t.now + 30 * 60_000} not={{ option: t.plan.options[leg.id] ?? 0, later: t.plan.later[leg.id] ?? 0 }} />
       </section>
     </>
@@ -663,14 +696,22 @@ export function Now() {
   // After midnight, tonight is still last night's page.
   const tonight = t.plan.days.find((d) => d.date === nightDate(t.now))
   const wait = main?.leg && main.start - t.now < 10 * 3600_000 && t.bookings.find((b) => b.leg.id === main.leg?.id)?.status === 'waitlisted'
-  // It left with him or without him. Until he has said which, no berth is his, whatever the plan says about sleeping in it.
+  // It left with him or without him. Until he has said which, no berth is his and no town at the other end either.
+  const left = t.line.filter((m) => m.leg && !m.cannot && m.start <= t.now && t.now < m.end + 18 * 3600_000).at(-1)
   const asked =
-    riding?.leg &&
-    !t.done.has(riding.key) &&
-    !t.done.has(offKey(riding)) &&
-    t.bookings.find((b) => b.leg.id === riding.leg?.id)?.status === 'waitlisted'
-      ? riding
+    left?.leg &&
+    !t.done.has(left.key) &&
+    !t.done.has(offKey(left)) &&
+    !t.line.some((m) => m.n > left.n && t.done.has(m.key)) &&
+    t.bookings.find((b) => b.leg.id === left.leg?.id)?.status === 'waitlisted'
+      ? left
       : undefined
+  // Not answered, and it should be in by now: he is in one of two towns, and the rows must not choose one for him.
+  if (asked?.leg && t.now >= asked.end) {
+    const either = { big: `${asked.leg.from} or ${asked.leg.to}?`, small: 'First say above if you were let on.', tone: 'now' as const }
+    g.ride = either
+    g.sleep = either
+  }
   // A trouble days ahead is worth a line, not the whole screen.
   const near = stuck && stuck.start - t.now < 48 * 3600_000
   const change = moving && current?.change ? current.change : null
@@ -747,7 +788,7 @@ export function Now() {
               : onto && late && onto.leaves - t.now > 2 * 3600_000
                 ? `Sleep. Alarm at ${istTime(onto.wake)}.`
                 : onto && istDate(onto.leaves) !== t.today
-                  ? `Take a room in ${change.spot.name}`
+                  ? `Take a room ${/airport|station|junction|stand/i.test(change.spot.name) ? 'near' : 'in'} ${change.spot.name}`
                   : onto && onto.leaves - t.now > 3 * 3600_000
                     ? `In ${change.spot.name} until ${istTime(onto.leaves)}`
                     : `Change in ${change.spot.name}`
@@ -831,12 +872,14 @@ export function Now() {
             Get off in {change.spot.name}, {istTime(change.at)}
           </h2>
           {change.say && !change.gone && <p>{change.say}</p>}
+          {!change.gone && <SecondTicket m={current} />}
         </section>
       )}
       {between && !change.gone && current && (
         <section className="block stuck">
           <h2>On to {goalOf(current)}</h2>
           {change.say && <p>{change.say}</p>}
+          <SecondTicket m={current} />
           <p>
             {goalOf(current)} at about {istTime(current.end)}
             {istDate(current.end) !== t.today && `, ${dayWord(istDate(current.end), t.today)}`}.
@@ -901,7 +944,12 @@ export function Now() {
       )}
 
       <div className="thumb">
-        {main?.leg && main.start - t.now > 15 * 60_000 ? (
+        {asked && asked !== main && t.now >= asked.start ? (
+          // "Done" for a later step would answer the question without him.
+          <button type="button" className="btn main" onClick={() => window.scrollTo({ top: 0 })}>
+            Were you let on?
+          </button>
+        ) : main?.leg && main.start - t.now > 15 * 60_000 ? (
           // A train that has not left yet cannot be done. One tired tap must never hide it.
           <a {...link(`/tickets/${main.leg.id}`)} className="btn main">
             {ticketWord(main)}

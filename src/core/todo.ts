@@ -57,6 +57,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     if (have.checks.has(key)) continue
     const home = x.day === undefined ? undefined : dates.get(x.day)
     if (x.day !== undefined && !home) continue
+    if (x.state && !plan.states.includes(x.state)) continue
     const moved = home ? daysBetween(home.src.date, home.date) : 0
     let last = 0
     /** The words name the day he travels. When the plan moves, that day moves in them too, and in the link to the seats. */
