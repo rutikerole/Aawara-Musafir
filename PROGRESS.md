@@ -159,6 +159,14 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] H10 A bed he can still reach is not given up. A ticket he ticked off in his list stands first. Advice in a half-done to-do goes when its day has passed.
 - [x] H11 Smaller ones: "Your own bed" with a flight ahead, "before dark" at midnight, "ask at the counter" for a bus sold only online, "Choose a way" as the big button, "states" beside the count on the map.
 
+**Round 6, truth (8.5 / 8 / 7.5 / 7.5) and world (9 / 9 / 8.5 / 9 / 9)**
+
+- [x] H12 The to-dos and the guide gave one refund scale as fact, although official pages disagree. Both are told now, with the advice that holds under both. A false deadline is gone.
+- [x] H13 The guide promised three hours of work for five, and counted too few tickets against the monthly limit.
+- [x] H14 An app ticket for an unreserved train is good for about an hour, not three. A shutdown stood in the calendar on its old date. A booking button on a train without seats is gone.
+- [x] H15 World: one Back after the box instead of two dead ones, also while he walks by himself. On a tall screen the name leaves the stage before the event. The last page is two taps away. "5 of 28" instead of "23 left". "Let it move" is in the box too.
+- [ ] H16 World: the five weakest scenes (Karnataka, Odisha, Jharkhand, Manipur, Goa) are being rebuilt.
+
 **Only the traveller**
 
 - [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.
