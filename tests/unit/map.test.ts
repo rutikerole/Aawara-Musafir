@@ -192,6 +192,7 @@ for (const [name, pack] of packs)
       ...dates.map((d) => istToMs(d, '20:15')),
       ...line.flatMap((m) => (m.leg && !m.cannot ? [m.end + MIN] : [])),
       ...dates.map((d) => istToMs(d, '12:00')),
+      ...dates.map((d) => istToMs(d, '04:00')),
     ].filter((x) => x < istToMs(plan.finish, '21:00'))
 
     it('shows a station or stop, tonight, and what leaves next, on every evening and after every arrival', () => {
@@ -253,6 +254,26 @@ for (const [name, pack] of packs)
           }
       }
       expect(bad.slice(0, 20).join('\n')).toBe('')
+    })
+
+    it('at four in the morning it marks the bed he lies in, not only the next one', () => {
+      const bad: string[] = []
+      let seen = 0
+      for (const now of times.filter((n) => istTime(n) >= '03:00' && istTime(n) < '07:00')) {
+        const t = told(pack, now)
+        const scene = sceneAt(t)
+        const last = nightAt(pack, t.plan, line, now - 6 * HOUR)
+        if (scene.riding || !scene.start || last?.kind !== 'bed' || !last.day?.stay?.lat || /^(your )?berth/i.test(last.day.stay.area))
+          continue
+        const bed = last.day.stay
+        const at = [bed.lat, bed.lng] as [number, number]
+        const here = scene.start.at
+        if (Math.hypot(at[0] - here[0], at[1] - here[1]) > 0.02) continue
+        seen++
+        if (!scene.goals.some((g) => g.glyph === 'bed' && Math.hypot(g.at[0] - at[0], g.at[1] - at[1]) < 1e-6)) bad.push(when(now))
+      }
+      expect(bad).toEqual([])
+      expect(seen).toBeGreaterThan(0)
     })
 
     it('after a missed journey it never shows a place he does not reach', () => {

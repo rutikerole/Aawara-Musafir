@@ -102,7 +102,7 @@ export function alarmFor(line: Moment[], m: Moment, stop: number): string {
     const own = istToMs(istDate(said.start), hour)
     if ((own > said.start ? own : own + 24 * HOUR) < stop) return hour
   }
-  return istTime(stop - 45 * 60_000)
+  return istTime(Math.floor((stop - 45 * 60_000) / 300_000) * 300_000)
 }
 
 export const BARE_SLEEP = /^Sleep\.?$/
@@ -115,7 +115,9 @@ export function getUp(line: Moment[], now: number, done: ReadonlySet<string>): n
   const leg = ahead.find((x) => x.leg && !x.guess)
   const by = leg && (line.find((x) => x.key === `${leg.key}.to`)?.start ?? byWhen(line, leg) ?? leg.start)
   const up = Math.min(first ? first.start - (first.item.kind === 'move' ? 45 * 60_000 : 0) : Infinity, by ? by - 45 * 60_000 : Infinity)
-  return Number.isFinite(up) && up > now ? up : null
+  // Nobody sets an alarm for 04:24.
+  const whole = Math.floor(up / 300_000) * 300_000
+  return Number.isFinite(up) && up > now ? Math.max(whole, now + 60_000) : null
 }
 
 export const roomKey = (now: number) => `room.${nightDate(now)}`

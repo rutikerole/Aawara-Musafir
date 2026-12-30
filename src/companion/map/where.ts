@@ -217,6 +217,18 @@ export function sceneAt(t: Told): Scene {
     })
   }
 
+  // ---------- the bed he lies in now ----------
+  // At four in the morning "tonight" is the next bed. Whoever stepped out for tea looks for this one.
+  const hour = Number(istTime(now).slice(0, 2))
+  if (hour >= 3 && hour < 10 && !out.riding) {
+    const last = nightAt(pack, plan, line, istToMs(addDays(istDate(now), -1), '22:00'), done)
+    const mine = last?.kind === 'bed' && last.day?.stay && !isBerth(last.day) ? last.day.stay : undefined
+    const p = at(mine)
+    const next = nightAt(pack, plan, line, now, done)
+    if (mine && p && near(p) && !(next?.kind === 'bed' && next.day?.stay?.area === mine.area))
+      out.goals.push({ id: 'other', at: p, head: 'Your bed now', name: areaOf(pack, mine.area), soft: 220, glyph: 'bed' })
+  }
+
   // ---------- tonight ----------
   const night = nightAt(pack, plan, line, now, done)
   if (night?.kind === 'ride' && night.m.option) {
