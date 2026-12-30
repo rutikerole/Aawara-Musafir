@@ -183,7 +183,11 @@ async function told(write: () => Promise<unknown>): Promise<boolean> {
   }
 }
 /** Every tap that writes goes through here. If the phone refuses, he is told why, and the caller knows. */
-export const saved = (write: () => Promise<unknown>) => told(() => keep(write))
+export const saved = (write: () => Promise<unknown>) => {
+  // On a full phone it is tried again for up to two seconds. A tap that seems to do nothing gets tapped again.
+  const id = setTimeout(() => toast('One moment, the phone is making room.'), 500)
+  return told(() => keep(write).finally(() => clearTimeout(id)))
+}
 /** One decision can be several changes (a lost day and a dropped state), so each decision is remembered whole, or not at all. */
 export const setOps = (ops: PlanOp[]) =>
   saved(() =>

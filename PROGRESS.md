@@ -145,6 +145,20 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] G8 The day runner pressed "I need a rest day" and then lived the wrong plan for two weeks without noticing. It starts every morning from the real plan now and compares every headline with it.
 - [x] G9 Lived all days as somebody who taps the main button at every step, half hour by half hour, and read every headline: "wash and charge" after "Sleep" was ticked, "You are free" before dawn, a ticket for a shared jeep, a room named after another day.
 
+**Round 6, tired traveller (planned 9, after a breakdown 7)**
+
+- [x] H1 A ticket bought for the old day still counted as booked after the plan had moved. It counts for its own day only, on every screen.
+- [x] H2 The alarm before a second flight rang after check-in time. It counts back from the hour he has to be at the counter.
+- [x] H3 After a missed night train only tomorrow's bus was offered. Two more ways the same evening are in the plan now.
+- [x] H4 If every way on breaks the next journey, changing the plan by a day stands first, with a button. The booking line names no seat from a town he cannot reach in time.
+- [x] H5 A flight without a known time: "Sleep until 12:00" was an invented hour. It asks for the time, and once typed in, every line uses it.
+- [x] H6 Ill, and still sent to a monastery. The sights of that day are off once he has said it.
+- [x] H7 The map draws a journey with a change by way of the change.
+- [x] H8 A full phone said nothing for two seconds.
+- [x] H9 Map and first screen agree when the app has lost track of him.
+- [x] H10 A bed he can still reach is not given up. A ticket he ticked off in his list stands first. Advice in a half-done to-do goes when its day has passed.
+- [x] H11 Smaller ones: "Your own bed" with a flight ahead, "before dark" at midnight, "ask at the counter" for a bus sold only online, "Choose a way" as the big button, "states" beside the count on the map.
+
 **Only the traveller**
 
 - [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.
@@ -170,7 +184,7 @@ Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. T
 
 **Round 4 (30 December, three new critics; the world critic had seen earlier scores).** World: first ten seconds 9 (about 6 on a thin line), originality 9, 3D and motion 8.5, photography 7.5, speed 8. Tired traveller: as planned 8.5, after a breakdown 6.5, overall 7.5; map far 8, close 5; reliability 8.5; first ten seconds of `/go` 8.5; speed 9. Truth: trip data 8.5, honesty 8.5, START-HERE 6.5.
 
-**Round 5 (30 December, new critics who saw no earlier score).** Tired traveller: as planned 9, after a breakdown 6.5, overall 7.5; map far 8, close 8.5; reliability 9.5; first ten seconds of `/go` 8.5; speed 8.5. All its faults are C1 to C11 above. Truth and world: running.
+**Round 5 (30 December, new critics who saw no earlier score).** Tired traveller: as planned 9, after a breakdown 6.5, overall 7.5; map far 8, close 8.5; reliability 9.5; first ten seconds of `/go` 8.5; speed 8.5. All its faults are C1 to C11 above. World: first ten seconds 8.5, originality 9.5, 3D and motion 8.5, photography 9, speed 9. Truth: trip data 8, honesty 7, START-HERE 7, humanly possible 6. All answered.
 
 **Round 3 (30 December, three new critics, on a frozen copy).** Tired traveller: as written 8, after a breakdown 5, overall 6.5; map 8.5 far and 6.5 near; reliability 7; first ten seconds of `/go` 8.5; speed 9. Truth critic: trip data 7.5, honesty 7, START-HERE 6. World critic: first ten seconds 8.5, originality 9, 3D and motion 8, photography 7.5 (9 on a phone, 6 on wide screens), speed 7.
 

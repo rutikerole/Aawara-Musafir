@@ -231,6 +231,24 @@ test('the train has left without him: it offers what still leaves, for that jour
   await expect(page.locator('main')).toContainText('Night bus 3')
 })
 
+test('a ticket for the old day is not a ticket for the new one, and says so', async ({ page }) => {
+  await open(page, '2027-01-02T09:00')
+  await page.goto('/tickets/T4')
+  const booked = page.getByRole('button', { name: 'Booked', exact: true })
+  await booked.click()
+  await expect(booked).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(300)
+  await page.goto('/fix?why=rest')
+  await page.getByRole('button', { name: 'Change the plan to this' }).first().click()
+  await expect(page).toHaveURL(/\/plan/)
+  await page.goto('/tickets/T4')
+  await expect(page.locator('main')).toContainText('The ticket saved here is for Sun 3 Jan')
+  await expect(booked).toHaveAttribute('aria-pressed', 'false')
+  await booked.click()
+  await expect(booked).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('main')).not.toContainText('The ticket saved here is for')
+})
+
 test('the train is hours late: the next one is gone, and it says what to do', async ({ page }) => {
   await open(page, '2027-01-02T19:00')
   await page.getByRole('button', { name: 'It broke' }).click()

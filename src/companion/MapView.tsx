@@ -895,7 +895,7 @@ export function MapView() {
         </p>
       ) : (
         <p className="map-count" ref={head}>
-          <b>{walked.size}</b> of {t.plan.states.length}
+          <b>{walked.size}</b> of {t.plan.states.length} states
           {scene.riding && scene.start && t.phase === 'during' && (
             <small>
               On the way to {shortName(scene.start.name)}, {scene.riding.till}
