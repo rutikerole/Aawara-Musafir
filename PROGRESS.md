@@ -247,6 +247,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [ ] K23 Round 10, the world: Nagaland, Kerala, Meghalaya, Jharkhand, the ending, a direct link on a slow line; weak photographs
 - [x] K24 Round 10, the truth of the trip. Fixed: a permit deadline that was only the closing hour of a phone line; the guide's order and the app's order are one again; one flight home listed without a price says so; the worst lateness of one train
 - [x] K25 A fourth doubter, trouble after tickets and rooms were saved. Fixed: a room belongs to its night, and is named with the hotel's number when that night moves or goes; tickets held in vain stand on the first screen while there is money back; the waitlist screen shows a train that leaves in 25 minutes; the question "were you let on" stays until it is answered; two cuts at once no longer quote the weekdays of the first plan
+- [x] K26 A fifth doubter, buttons, flights and the last days. Fixed: a jeep or cab chosen the evening before goes at its real hour; off a late flight there is an hour more before a train across the city; the end asks "Are you home?" and still shows what goes; ill on the last day, only the way home moves; a help page for flights; no "cancel for the refund" for what has left; check-in keeps its first hour; the old train's hour is gone from the words about sleep
 
 **Only the traveller**
 

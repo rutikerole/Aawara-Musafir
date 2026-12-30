@@ -4,7 +4,7 @@ import { duration, prettyDate } from '../core/clock'
 import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
 import { outOfReach } from '../core/glance'
 import { oddFile } from '../core/journal'
-import { leaves, legOf, offKey, optionName, setOption, strays, whereAt } from '../core/planner'
+import { hasLeft, leaves, legOf, offKey, optionName, setOption, strays, whereAt } from '../core/planner'
 import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
@@ -68,7 +68,10 @@ function Line({ b, now, wait }: { b: BookingView; now: number; wait?: boolean })
 function useStrays() {
   const t = useTrip()
   const inPlan = new Set(t.bookings.map((b) => b.leg.id))
-  return strays(t.tickets, inPlan).filter((x) => x.date >= t.today)
+  return strays(t.tickets, inPlan).filter((x) => {
+    const leg = legOf(t.pack, x.legId)
+    return x.date >= t.today && !hasLeft(x, leg && [leg.primary, ...leg.planB][x.option], t.now)
+  })
 }
 /** What he wrote or added for a journey that an older plan had. Not bought, so nothing to cancel, but it is his. */
 const keptFromOld = (all: TicketRow[], shown: TicketRow[]) => all.filter((x) => x.legId?.startsWith('old-') && !shown.includes(x))

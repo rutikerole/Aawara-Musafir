@@ -10,7 +10,7 @@ import { setOps, undoOps, useTrip } from './store'
 
 export function PlanView() {
   const t = useTrip()
-  const problems = problemsIn(t.pack, t.plan, t.tickets).filter((p) => p.date >= addDays(t.today, -2))
+  const problems = problemsIn(t.pack, t.plan, t.tickets, t.now).filter((p) => p.date >= addDays(t.today, -2))
   return (
     <main className="page">
       <Top title="The road" />

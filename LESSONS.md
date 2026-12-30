@@ -73,3 +73,5 @@ Read this before every round of work.
 - **Count from one place.** One function counted days from where a ride stands now, the next one stored them as counted from where it was planned. Right the first time, a day wrong the second. After a repair, break it again.
 - **Ask what a deadline belongs to.** "Before 15:00" was the closing hour of a telephone. It had been copied to the form, which is open all night, and the whole morning was arranged around it.
 - **A thing he saved belongs to a date, not to a page.** Rooms were kept by the number of the day, so when the day moved, the room silently moved with it. The hotel knew nothing of that.
+- **The end needs a question too.** The last page congratulated anyone whose clock had passed the landing time. A cancelled flight looks exactly the same from inside a phone.
+- **"Now plus twenty minutes" is only true today.** A jeep picked the evening before was planned for the evening after. Whatever is worked out from the moment of the tap has to be asked: and if the tap comes a day early?

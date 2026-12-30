@@ -140,7 +140,7 @@ describe('money that sits in tickets', () => {
     const [cut] = p.cuts
     const ops: PlanOp[] = [{ kind: 'cut', id: 'x', cutId: cut!.id }]
     const plan = buildPlan(p, ops)
-    const t = ticket('T12')
+    const t = ticket('T12', 0, p.legs.find((l) => l.id === 'T12')!.date)
     expect(bookings(p, plan, [t], 0).some((b) => b.leg.id === 'T12')).toBe(false)
     expect(problemsIn(p, plan, [t]).some((x) => x.text.includes('no longer need'))).toBe(true)
     const r = repairs(p, [], { lostDays: 1, reason: 'late', at: istToMs('2027-01-09', '12:00') }, [t]).find((x) => x.id === cut!.id)

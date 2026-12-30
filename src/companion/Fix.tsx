@@ -135,7 +135,7 @@ export function Ways({
                 : `Leaves ${istTime(w.leaves)}`}
               {on !== day && <b> on {prettyDate(on)}</b>}
               {w.leaves !== null && on === day && w.leaves > t.now && `, in ${duration(w.leaves - t.now)}`}
-              {w.arrives !== null && `. ${w.o.onward || w.leaves === null ? 'There about' : 'There at'} ${istTime(w.arrives)}`}
+              {w.arrives !== null && `. ${w.o.onward || w.leaves === null || !w.o.arr ? 'There about' : 'There at'} ${istTime(w.arrives)}`}
               {w.paper !== undefined && ` as late as it usually is, ${istTime(w.paper)} on paper`}
               {w.arrives !== null && istDate(w.arrives) !== on && ` on ${prettyDate(istDate(w.arrives))}`}
               {w.o.fare?.lowInr
@@ -291,7 +291,7 @@ function Late({ m, from, onClose }: { m: Moment; from: 'start' | 'way'; onClose:
     else if (next?.cannot) toast('Then the next one is gone. Here is what still goes.')
     else if (next && me)
       toast(
-        next.start - me.end < 45 * 60_000
+        next.start - me.end < (me.option?.mode === 'flight' && next.option?.mode !== 'flight' ? 160 : 45) * 60_000
           ? `Tight. Only ${duration(next.start - me.end)} before the next one leaves. Look at the other ways too.`
           : `Still fine. You have ${duration(next.start - me.end)} before the next one leaves.`,
       )
@@ -344,7 +344,7 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
         <p className="lead">
           {change
             ? `${change.spot.name} to ${m.option ? landing(m.leg, m.option).name : m.leg.to}${change.leaves ? `, the ${istTime(change.leaves)}` : ''}`
-            : `${m.leg.from} to ${m.leg.to}, ${name(m)}, ${which === 'gone' ? 'left' : 'leaves'} ${istTime(m.start)}`}
+            : `${m.leg.from} to ${m.leg.to}, ${name(m)}, ${m.guess ? 'its time is not known yet' : `${which === 'gone' ? 'left' : 'leaves'} ${istTime(m.start)}`}`}
         </p>
       )}
       {which === 'gone' && m && what === null && (
@@ -429,6 +429,7 @@ export function Fix() {
   const { riding } = whereAt(t.line, t.now, t.done)
   const last = riding && throughTo(riding)
   const off = riding?.change && riding.change.at > t.now ? riding.change : null
+  const home = t.line.find((m) => m.leg && m.start > t.now && !t.done.has(m.key))
   const [more, setMore] = useState(false)
   // Worked out once per question, so the list does not reshuffle while he reads it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not reorder the choices
@@ -492,7 +493,33 @@ export function Fix() {
           </button>
         ))}
       </fieldset>
-      {list.length === 0 && <p className="lead">There is nothing left to move. You are at the end of the road.</p>}
+      {list.length === 0 && !home && <p className="lead">There is nothing left to move. You are at the end of the road.</p>}
+      {list.length === 0 && home?.leg && (
+        <section className="block">
+          <h2>Only the way home is left. It can wait.</h2>
+          <p>
+            Keep your room, or take one near here. If you hold a ticket for {plainName(home.option ?? home.leg.primary)}, change or cancel
+            it before it leaves.
+          </p>
+          <Ways
+            key={days}
+            m={home}
+            after={istToMs(addDays(t.today, days), '06:00')}
+            onTaken={async () => {
+              // Ill or tired, he stays in bed. The sights of today are off.
+              if (why !== 'late')
+                await tickAll(
+                  t.line.flatMap((m) =>
+                    !m.leg && m.item.kind !== 'sleep' && m.start > t.now - 3 * 3600_000 && istDate(m.start) === t.today
+                      ? [`do.${m.key}`]
+                      : [],
+                  ),
+                )
+              go('/go', true)
+            }}
+          />
+        </section>
+      )}
       {list.slice(0, more ? list.length : 3).map((r, i) => (
         <article key={r.id} className={i === 0 ? 'block repair best' : 'block repair'}>
           {i === 0 && !r.soon && <p className="kicker">What I would do</p>}

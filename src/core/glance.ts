@@ -205,7 +205,7 @@ export function ringsAt(line: Moment[], now: number, done: ReadonlySet<string>):
   const three = istToMs(hour >= 3 && hour < 10 ? istDate(now) : addDays(nightDate(now), 1), '03:00')
   // He sleeps where he changes: the second train has its own alarm.
   const two = secondPart(line, now)
-  if (two?.night && (hour < 10 || hour >= 20)) return two.wake > now ? two.wake : null
+  if (two?.night && (hour < 10 || hour >= 20)) return two.wake > now && two.wake < three + 9 * HOUR ? two.wake : null
   const { riding } = whereAt(line, now, done)
   if (riding) {
     const last = throughTo(riding)

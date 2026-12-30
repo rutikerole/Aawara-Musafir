@@ -2,11 +2,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { kmBetween } from '../../src/atlas/project'
 import { bookings } from '../../src/core/bookings'
-import { istDate, istTime, istToMs } from '../../src/core/clock'
+import { addDays, istDate, istTime, istToMs } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
 import { alarmFor, getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
 import { looseRooms, looseTickets } from '../../src/core/held'
 import {
+  apart,
+  beThereBy,
   buildPlan,
   byWhen,
   choices,
@@ -19,6 +21,7 @@ import {
   nightAt,
   offKey,
   type PlanOp,
+  problemsIn,
   repairs,
   reservedOnly,
   setDelay,
@@ -474,6 +477,58 @@ for (const [name, pack] of packs) {
       for (const d of pack.days.slice(1, -2))
         for (const r of repairs(pack, [], { lostDays: 2, reason: 'ill', at: istToMs(d.date, '07:00') }))
           if (r.cuts.length > 1) expect(r.say).not.toMatch(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|as planned/)
+    })
+
+    it('a ride without a timetable, taken the evening before, goes at the hour of the ride it stands for', () => {
+      let seen = 0
+      const calm = moments(pack, buildPlan(pack, []))
+      for (const m of rides)
+        for (const w of choices(pack, [], calm.find((x) => x.leg?.id === m.leg!.id)!, m.start - 17 * HOUR)) {
+          if (w.leaves !== null || w.about === undefined || istDate(m.start - 17 * HOUR) === istDate(m.start) || w.o.till) continue
+          const plan = buildPlan(pack, takeWay([], m.leg!.id, w))
+          const got = moments(pack, plan).find((x) => x.leg?.id === m.leg!.id)!
+          expect(Math.abs(got.start - m.start), `${m.leg!.id} by ${w.o.mode}`).toBeLessThan(3.1 * HOUR)
+          expect(got.start, m.leg!.id).toBe(w.about)
+          seen++
+        }
+      if (real) expect(seen).toBeGreaterThan(0)
+    })
+
+    it('off a late flight he is not sent across a city in ninety minutes, and its check-in hour stays', () => {
+      const pairs = rides.flatMap((m, i) => {
+        const next = rides[i + 1]
+        return m.option?.mode === 'flight' && next?.option?.mode === 'train' && apart(m.option.to, next.option.from)
+          ? [[m, next] as const]
+          : []
+      })
+      for (const [m, next] of pairs) {
+        const mins = Math.floor((next.start - m.end) / 60_000 - 90)
+        if (mins <= 0) continue
+        const line = moments(pack, buildPlan(pack, setDelay([], m.leg!.id, mins, 'start')))
+        expect(line.find((x) => x.leg?.id === next.leg!.id)?.cannot, next.leg!.id).toBeDefined()
+      }
+      for (const m of rides.filter((x) => x.option?.mode === 'flight')) {
+        const late = moments(pack, buildPlan(pack, setDelay([], m.leg!.id, 180, 'start'))).find((x) => x.leg?.id === m.leg!.id)!
+        expect(beThereBy(late)).toBe(beThereBy(m))
+      }
+    })
+
+    it('a ticket for something that has left is not one to cancel for money', () => {
+      const m = rides.find((x) => x.option?.dep && x.option.mode === 'flight') ?? rides[0]!
+      const row = {
+        id: 'x',
+        legId: 'old',
+        option: 0,
+        title: 't',
+        date: m.date,
+        status: 'booked',
+        pnr: '',
+        note: '',
+        files: [],
+      } as unknown as TicketRow
+      const says = (now: number) => problemsIn(pack, buildPlan(pack, []), [row], now).some((p) => /Cancel it for the refund/.test(p.text))
+      expect(says(istToMs(m.date, '08:00'))).toBe(true)
+      expect(says(istToMs(addDays(m.date, 1), '08:00'))).toBe(false)
     })
 
     it('before a day of rest nobody sets the alarm of the old morning', () => {

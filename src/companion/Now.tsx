@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { STATES } from '../atlas/states'
-import { duration, istDate, istTime, prettyDate } from '../core/clock'
+import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { db } from '../core/db'
 import {
   alarmFor,
@@ -25,6 +25,7 @@ import {
   goalOf,
   inBy,
   isBerth,
+  leaves,
   lostTrack,
   type Moment,
   type Night,
@@ -226,27 +227,31 @@ function SecondTicket({ m }: { m: Moment }) {
   )
 }
 
-function AskTime({ m }: { m: Moment }) {
+function AskTime({ m, aboard }: { m: Moment; aboard?: boolean }) {
   const t = useTrip()
   if (!m.leg || !m.option) return null
   const o = m.option
   const leg = m.leg
   return (
     <section className="block stuck" id="ride">
-      <h2>When does it leave?</h2>
+      <h2>{aboard ? 'On the way, or not left yet?' : 'When does it leave?'}</h2>
       <p className="big">{plainName(o)}</p>
       <p>
         I do not know the time of this {RIDE[o.mode]}
         {`, ${dayWord(istDate(m.start), t.today)}`}. Look it up, book it, then type in what the ticket says.
       </p>
-      {o.howToCheck && <p>{o.howToCheck}</p>}
+      {o.howToCheck && <p>{o.howToCheck.replace(/\b(for|of) \d{1,2} (Dec|Jan)(uary)?\b/, `$1 ${prettyDate(leaves(o, m.date))}`)}</p>}
       <form
         className="bed-form"
         onSubmit={async (e) => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
           if (await setOps(setTimes(t.ops, t.plan, leg.id, String(f.get('dep')), String(f.get('arr')) || undefined)))
-            toast('Saved. The rest of the plan counts with it now.')
+            toast(
+              istToMs(leaves(o, m.date), String(f.get('dep'))) < t.now - 10 * 60_000
+                ? `Saved. ${f.get('dep')} has passed, so I count you on board. Not on it? Tap It broke.`
+                : 'Saved. The rest of the plan counts with it now.',
+            )
         }}
       >
         <label>
@@ -528,6 +533,33 @@ function Before() {
 
 function After() {
   const t = useTrip()
+  const [still, setStill] = useState(false)
+  const last = t.line.filter((m) => m.leg).at(-1)
+  // A cancelled flight looks the same from here as a good one. Only he knows.
+  if (last?.leg && !t.done.has(last.key) && t.now < last.end + 36 * 3600_000)
+    return (
+      <main className="page now">
+        <p className="kicker">
+          {last.leg.from} to {last.leg.to}, {istTime(last.start)}
+        </p>
+        <h1 className="huge">Are you home?</h1>
+        <button type="button" className="btn wide main tall" onClick={() => toggleCheck(`do.${last.key}`, true)}>
+          Yes, I am home
+        </button>
+        <button type="button" className="btn wide tall" aria-expanded={still} onClick={() => setStill(!still)}>
+          No, I missed it or it did not go
+        </button>
+        {still && (
+          <>
+            <h2>What still goes</h2>
+            <Ways m={last} after={t.now} not={{ option: t.plan.options[last.leg.id] ?? 0, later: 0 }} />
+            <p className="howto">
+              <b>What I noted before you left:</b> {last.leg.ifItBreaks}
+            </p>
+          </>
+        )}
+      </main>
+    )
   return (
     <main className="page now">
       <p className="kicker">The box is empty</p>
@@ -706,6 +738,7 @@ function WhereAreYou({ m }: { m: Moment }) {
       <button type="button" className="btn wide tall" aria-expanded={here} onClick={() => setHere(!here)}>
         I am still near {m.cannot.at.name}
       </button>
+      {m.cannot.why === 'lost' && <AskTime m={m} aboard />}
       {here && (
         <>
           <h3>What goes from here</h3>
