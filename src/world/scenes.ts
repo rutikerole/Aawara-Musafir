@@ -2255,6 +2255,11 @@ export const SCENES: Record<StateCode, Scene> = {
           [-15.5, -1.2],
           [22, 3.5],
           [-22, 3.8],
+          [14.8, 8.6],
+          [-14.6, 8.8],
+          [27.6, 7.6],
+          [-28, 8.4],
+          [29, 1.8],
         ] as const
       ).flatMap(([x, z]) => small.map(([sx, sz, ry]): [number, number, number, number] => [x + sx, 0, z + sz, ry])),
     )
@@ -2381,25 +2386,13 @@ export const SCENES: Record<StateCode, Scene> = {
     // The heap he should not have walked so close to. It is a good deal lower afterwards.
     const x0 = (0.48 - 0.5) * 64
     // In front most cloths are still empty. A minute later nobody has to carry anything.
-    for (const [i, [x, z, w, d]] of (
-      [
-        [-9.6, 3.3, 4.2, 2.3],
-        [-4.9, 3.5, 4, 2.6],
-        [-0.3, 3.2, 4.3, 2.2],
-        [4.5, 3.5, 4.2, 2.6],
-        [9.2, 3.3, 4.2, 2.3],
-        [-7.4, 6.4, 4.4, 2.5],
-        [-2.6, 6.5, 4.2, 2.7],
-        [2.2, 6.3, 4.4, 2.4],
-        [7, 6.5, 4.2, 2.7],
-        [-5, 9.6, 4.6, 2.6],
-        [0, 9.6, 4.3, 2.6],
-        [5, 9.6, 4.6, 2.6],
-      ] as const
-    ).entries()) {
+    for (let i = 0; i < 39; i++) {
+      const [row, n] = [i % 3, Math.floor(i / 3)]
+      const [x, z, w, d] = [-29.5 + n * 4.75 + (row === 1 ? -2.4 : 0), 3.4 + row * 3.1, 4.1 + (n % 2) * 0.2, 2.35 + ((n + row) % 2) * 0.3]
+      const near = Math.abs(x - x0) < 8
       const ry = Math.sin(i * 2.4) * 0.05
-      k.box(deep, x0 + 1 + x, 0, z, w, 0.04, d, ry).box(paper, x0 + 1 + x, 0.02, z, w - 0.42, 0.05, d - 0.42, ry)
-      if (i % 4 === 1) k.box(hot, x0 + 1 + x - 0.5, 0.05, z, w - 1.9, 0.08, d - 0.9, ry)
+      k.box(deep, x, 0, z, w, 0.04, d, ry).box(paper, x, 0.02, z, w - 0.42, 0.05, d - 0.42, ry)
+      if (near ? i % 4 === 1 : i % 3 !== n % 3) k.box(hot, x - 0.5, 0.05, z, w - 1.9, 0.08, d - 0.9, ry)
     }
     k.cyl(paper, x0 + 3.6, 0.02, -2.5, 2.5, 2.5, 0.08, 16)
     c.move(
@@ -2481,7 +2474,7 @@ export const SCENES: Record<StateCode, Scene> = {
       const z = 1.75 + gz * 6.6
       const drop = x0 + 1 + (gx - 0.5) * (19 - gz * 4)
       // None of them comes down between him and whoever is looking.
-      const x = z < 5 && Math.abs(drop - x0) < 1.1 ? drop + 2.4 : drop
+      const x = Math.abs(drop - x0 - z * 0.2) < 1.2 ? drop + 2.6 : drop
       const when = 0.352 + ((i * 0.618) % 1) * 0.07
       const f = clamp01((p - when) / 0.034)
       if (f <= 0) return [x, 30, z, 0, 0.001]
@@ -2735,7 +2728,7 @@ export const SCENES: Record<StateCode, Scene> = {
     const REACH = 3.02
     /** It overtakes him, dies in front of him, is pushed, and is gone the moment it can do without him. Along, across, nose up. */
     const cab = (p: number, t: number): P3 => {
-      const come = clamp01((p - 0.02) / 0.14)
+      const come = clamp01((p - 0.05) / 0.11)
       const stop = mine(0.2) + REACH
       const go = clamp01((p - 0.405) / 0.075)
       const x = p < 0.2 ? stop - (1 - come) ** 1.7 * 24 : mine(Math.min(p, 0.405)) + REACH + go ** 2.3 * 34
@@ -2823,7 +2816,7 @@ export const SCENES: Record<StateCode, Scene> = {
       },
       (m, t, p) => {
         const [x, z, up] = cab(p, t)
-        m.visible = p > 0.02 && p < 0.49
+        m.visible = p > 0.05 && p < 0.49
         m.position.set(x, Math.max(0, up) * 1.2, z)
         m.rotation.z = up
         m.scale.setScalar(1.14)
@@ -2836,7 +2829,7 @@ export const SCENES: Record<StateCode, Scene> = {
       (i, t, p) => {
         const [x, z, up] = cab(p, t)
         const lx = (i ? 1.24 : -1.2) * 1.14
-        if (p <= 0.02 || p >= 0.49) return [x, -9, z, 0, 0.001]
+        if (p <= 0.05 || p >= 0.49) return [x, -9, z, 0, 0.001]
         return [x + lx, Math.max(0, up) * 1.2 + 0.43 + lx * Math.sin(up), z + 0.84, 0, 1.1, 1, -x / 0.5]
       },
     )
