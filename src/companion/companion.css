@@ -23,6 +23,16 @@
 .kicker .own {
   color: var(--fg);
   font-size: 1.15em;
+  text-align: right;
+}
+/* A long name in Latin letters pushed the date into a second line, and with it the last row off a small screen. */
+@media (max-width: 400px) {
+  .kicker {
+    white-space: nowrap;
+  }
+  .kicker .own[lang="en"] {
+    font-size: 1em;
+  }
 }
 .huge {
   font: 800 clamp(2.2rem, 10.5vw, 3.3rem) / 1.02 var(--body);

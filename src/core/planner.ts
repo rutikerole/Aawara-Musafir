@@ -1593,6 +1593,14 @@ export function bedNow(line: Moment[], at: number): TripDay | undefined {
   const asleep = there && line.some((m) => m.key.endsWith('.sleep') && m.n > came.n && m.start <= at && m.end > at)
   return asleep ? line.find((m) => m.day.stay?.lat != null && !isBerth(m.day) && !apart(there, m.day.stay))?.day : undefined
 }
+/** He got up in the dark for a train that left without him. The room he slept in is still his until the morning. */
+export function lastBed(plan: Plan, line: Moment[], at: number): TripDay | undefined {
+  if (Number(istTime(at).slice(0, 2)) >= 8) return undefined
+  const day = plan.days.find((d) => d.type === 'trip' && d.date === addDays(istDate(at), -1))
+  const next = line.find((m) => m.leg && m.option && !m.cannot && m.start > at)
+  if (day?.type !== 'trip' || day.src.stay?.lat == null || isBerth(day.src) || !next?.option) return undefined
+  return apart(day.src.stay, next.option.from) ? undefined : day.src
+}
 /** Leaves before the first choice does: a different plan for the day, not a rescue. */
 export function isEarlier(leg: Leg, o: LegOption): boolean {
   const first = departure(leg.primary, leg.date)

@@ -28,6 +28,7 @@ import {
   goalOf,
   inBy,
   isBerth,
+  lastBed,
   leaves,
   legsInHand,
   lostTrack,
@@ -1020,6 +1021,8 @@ export function Now() {
   const rolling = !moving && !asked && !lost ? legsInHand(t.line, t.now, t.done).gone : undefined
   const maybeOn =
     rolling?.option?.mode === 'train' && t.now >= rolling.end && t.now < inBy(rolling) + 3 * 3600_000 && !rolling.on ? rolling : undefined
+  /** The alarm rang, the train had left. Where does he lie down again? */
+  const back = free || (rest && late) ? lastBed(t.plan, t.line, t.now) : undefined
   let head: ReactNode
   if (called && !moving) head = <Called m={called} />
   else if (asked) head = <Waitlisted m={asked} />
@@ -1084,6 +1087,7 @@ export function Now() {
           Nothing until {until - t.now > 20 * 3600_000 ? `${dayWord(istDate(until), t.today)}, ` : ''}
           {istTime(until)}
         </h1>
+        {back?.stay && <p className="lead">Go back to last night's room, {back.stay.area}. Or ask for the waiting room at the station.</p>}
         <p className="lead">Then: {next.item.text}</p>
       </>
     )

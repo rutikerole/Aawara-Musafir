@@ -631,8 +631,10 @@ export function glance(t: {
     const charted = b.option.mode === 'train' && b.option.book.rule !== 'on-the-spot' && !b.wrongDay && now >= b.chart
     const goes = `Leaves ${dayWord(istDate(b.departs), today)}, ${b.option.dep || b.timed ? istTime(b.departs) : 'time not known'}.`
     const tatkal = opens && `Tatkal opens ${istDate(opens) === today ? '' : `${dayWord(istDate(opens), today)}, `}${istTime(opens)}`
+    // The station the ticket is for, unless the town he goes to has said it already.
+    const tail = b.leg.to.match(/ \((?:ticket to )?(.*)\)$/)
     book = {
-      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : `${cap(RIDE[b.option.mode])}, ${b.leg.from}`} to ${b.option === b.leg.primary ? (on ? `${on}${b.leg.to.match(/ \(.*\)$/)?.[0] ?? ''}` : b.leg.to) : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
+      big: `${/train|flight/.test(b.option.mode) && b.option.number ? b.option.number : `${cap(RIDE[b.option.mode])}, ${b.leg.from}`} to ${b.option === b.leg.primary ? (on ? `${on}${tail && !on.includes(tail[1] ?? '') ? tail[0] : ''}` : b.leg.to) : b.option.onward?.depDayOffset ? b.option.to.name : landing(b.leg, b.option).name}`,
       small:
         b.status === 'waitlisted'
           ? charted

@@ -32,6 +32,7 @@ import {
   inBy,
   isBerth,
   landing,
+  lastBed,
   leaves,
   leavesFirst,
   legsInHand,
@@ -1654,5 +1655,28 @@ describe('the tenth reader, and the tenth check of the facts', () => {
       seen++
     }
     expect(seen).toBeGreaterThan(0)
+  })
+
+  it("up before dawn, and the train left without him: last night's room is still his, but only if the next one leaves from that town", () => {
+    const pack = fixture()
+    for (const d of pack.days) {
+      const on = pack.legs.find((l) => l.date > d.date)?.primary.from
+      if (d.stay && !isBerth(d) && on) d.stay = { ...d.stay, lat: on.lat as number, lng: on.lng as number }
+    }
+    const plan = buildPlan(pack, [])
+    const line = moments(pack, plan)
+    let near = 0
+    for (const d of pack.days) {
+      const at = istToMs(addDays(d.date, 1), '04:15')
+      const bed = lastBed(plan, line, at)
+      if (!bed) continue
+      near++
+      expect(bed.date).toBe(d.date)
+      expect(isBerth(bed)).toBe(false)
+      const next = line.find((m) => m.leg && !m.cannot && m.start > at)!
+      expect(apart(bed.stay!, next.option!.from)).toBe(false)
+      expect(lastBed(plan, line, istToMs(addDays(d.date, 1), '09:00'))).toBeUndefined()
+    }
+    expect(near).toBeGreaterThan(0)
   })
 })
