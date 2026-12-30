@@ -23,7 +23,7 @@
     'himachal-pradesh': 'HP|हिमाचल प्रदेश|16|#0b1731|#d0e8f8',
     uttarakhand: 'UK|उत्तराखण्ड|18|#fff6df|#1d6071',
     sikkim: 'SK|सिक्किम|26|#101a3b|#ffc3ca',
-    meghalaya: 'ML|Meghalaya|30|#0f2429|#d3e2e4',
+    meghalaya: 'ML|Meghalaya|34|#0f2429|#d3e2e4',
     assam: 'AS|অসম|15|#0a2520|#e3f4c4',
     'arunachal-pradesh': 'AR|Arunachal Pradesh|43|#0e1a31|#ffd6b3',
     nagaland: 'NL|Nagaland|29|#fff6df|#4a2f4f',

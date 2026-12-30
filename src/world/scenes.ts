@@ -5486,6 +5486,7 @@ export const SCENES: Record<StateCode, Scene> = {
     k.box(land, 0, -1.7, 0.3, 64.02, 1.7, 3.2)
     path(k)
     const r = c.rnd
+    k.bright()
     // two banks and pale water falling a long way behind
     k.cut(
       land,
@@ -5522,6 +5523,8 @@ export const SCENES: Record<StateCode, Scene> = {
       ],
       6,
     )
+    k.bright(false)
+    // One white wall of water behind the gorge: whoever is on the bridge is a dark shape on it.
     // The plateau breaks off. Every stream that reaches the edge has only one way to go.
     const crest: P2[] = [
       [-62, 15],
@@ -5554,7 +5557,7 @@ export const SCENES: Record<StateCode, Scene> = {
       const x = -58 + i * 4.6 + r() * 2
       const y = [1.4, 5, 8.6][i % 3] as number
       const w = 3 + r() * 4
-      if ([6.5, -3.2, 13.6, -17, 24].some((q) => Math.abs(x - q) < w / 2 + 2)) continue
+      if (Math.abs(x - 2) < w / 2 + 15 || [-23, 24].some((q) => Math.abs(x - q) < w / 2 + 2)) continue
       k.box(key, x, y, -28.35, w, 0.22, 0.3).cut(
         i % 2 ? land : deep,
         x + (r() - 0.5) * w * 0.4,
@@ -5566,14 +5569,12 @@ export const SCENES: Record<StateCode, Scene> = {
     }
     for (let i = 0; i < 40; i++) {
       const x = -60 + i * 3.1 + r() * 1.4
-      if ([6.5, -3.2, 13.6].some((q) => Math.abs(x - q) < 2.6)) continue
+      if (Math.abs(x - 2) < 13) continue
       k.cut(i % 3 ? land : deep, x, Math.min(edge(x - 2), edge(x + 2)) - 2.6, -28.2 - (i % 2) * 0.2, cloud(r, 4, 4 + r() * 2, 1.7), 0.2)
     }
     const drops = [
-      [6.5, 3.1, 5],
-      [-3.2, 1.3, 2],
-      [13.6, 1.5, 2],
-      [-17, 0.9, 1],
+      [2, 26, 5],
+      [-23, 0.9, 1],
       [24, 1.1, 1],
     ] as const
     for (const [x, w] of drops)
@@ -5612,12 +5613,12 @@ export const SCENES: Record<StateCode, Scene> = {
     }
     k.bright(false)
     const lane = (i: number, wide: number): [number, number, number, number, number, number] => {
-      const [x, w] = drops[[0, 1, 0, 2, 0, 3, 0, 1, 0, 2, 4][i % 11] as number] as (typeof drops)[number]
+      const [x, w] = drops[[0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2][i % 11] as number] as (typeof drops)[number]
       const off = (((i * 0.7548777) % 1) - 0.5) * w * 0.96
       return [x + off, -27.35, 0, edge(x) - 2.15, -1.9, wide * (0.75 + ((i * 7) % 6) / 9)]
     }
-    falls(c, 66, paper, (i) => lane(i, 0.5), 1.8, 0.7)
-    falls(c, 72, deep, (i) => lane(i * 3 + 1, 0.27), 1.7, 0.42)
+    falls(c, 60, paper, (i) => lane(i, 1.1), 1.8, 0.7)
+    falls(c, 30, land, (i) => lane(i * 3 + 1, 0.3), 1.7, 0.42)
     foam(
       c,
       32,
@@ -5630,26 +5631,82 @@ export const SCENES: Record<StateCode, Scene> = {
     const X0 = -5
     const W = 19.5
     const deck = (u: number) => 3.1 - Math.sin(Math.PI * u) * 0.85
-    // roots, plaited: a floor and two rails
-    for (let j = 0; j < 17; j++) {
-      const rail = j > 8
-      const side = j % 2 ? -10.1 : -11.7
-      const z0 = rail ? side : -10.2 - (j % 5) * 0.36
-      const lift = rail ? 1.25 + ((j - 9) % 4) * 0.14 : (j % 3) * -0.12
-      let p: [number, number, number] = [X0, deck(0) + lift, z0]
-      for (let i = 1; i <= 12; i++) {
-        const u = i / 12
-        const n: [number, number, number] = [X0 + W * u, deck(u) + lift + (r() - 0.5) * 0.2, z0 + (r() - 0.5) * 0.24]
-        k.beam(j % 4 === 0 ? deep : key, p, n, rail ? 0.07 : 0.17 - (j % 3) * 0.03)
-        p = n
-      }
+    // The bridge is not there. It grows: from his tree as far as he dares to go, and from the other side towards him.
+    const his0 = (p: number) => ((walkAt('ML', p) - 0.5) * 64 - X0) / W
+    const left = (p: number) => his0(p) + 0.1
+    const right = (p: number) => 1 - ease(0.2, 0.37, p) * 0.36
+    const REACH = 0.24
+    const J = 15
+    const M = 16
+    const lay = Array.from({ length: J * (M + 1) }, () => [(r() - 0.5) * 0.24, (r() - 0.5) * 0.26])
+    /** How far beyond the grown part this point of a root is: 0 is grown, 1 is not there yet. */
+    const loose = (u: number, p: number) => clamp01(Math.min(u - left(p), right(p) - u) / REACH)
+    const root = (n: number, i: number, t: number, p: number): P3 => {
+      const u = i / M
+      const rail = n > 8
+      const [dy, dz] = lay[n * (M + 1) + i] as [number, number]
+      const f = loose(u, p)
+      const lift = rail ? (n % 2 ? 0.62 : 1.2) + ((n - 9) % 3) * 0.13 : (n % 3) * -0.13
+      return [
+        X0 + W * u,
+        deck(u) + lift + dy + f * f * (Math.sin(n * 2.4) * 2.6 + 0.8) + Math.sin(t * 1.7 + n * 1.9 + i) * 0.22 * f,
+        (rail ? (n % 2 ? -10 : -11.8) : -10.2 - (n % 5) * 0.36) + dz + f * Math.cos(n * 3) * 0.8,
+      ]
     }
-    for (let i = 1; i < 26; i++) {
-      const u = i / 26
-      for (const z of [-10.1, -11.7])
-        k.beam(key, [X0 + W * u + (r() - 0.5) * 0.5, deck(u), z], [X0 + W * u + (r() - 0.5) * 1.1, deck(u) + 1.35, z], 0.035)
-      if (i % 3 === 0) k.beam(key, [X0 + W * u, deck(u), -10.6], [X0 + W * u + (r() - 0.5) * 0.6, deck(u) - 0.8 - r() * 1.6, -10.6], 0.03)
-    }
+    c.swarm(
+      J * M,
+      (q) => q.cyl(key, 0, -0.5, 0, 1, 1, 1, 5),
+      (s, t, p) => {
+        const n = s % J
+        const i = Math.floor(s / J)
+        const f = loose((i + 0.5) / M, p)
+        if (f >= 1) return [0, -40, 0, 0, 0.001]
+        const a = root(n, i, t, p)
+        const b = root(n, i + 1, t, p)
+        const w = (n > 8 ? 0.085 : 0.16 - (n % 3) * 0.02) * (1 - f * 0.8)
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+        return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0, w, (l * 1.08) / w, Math.atan2(a[0] - b[0], b[1] - a[1])]
+      },
+    )
+    // Thin ones tie the rail to the floor, others hang down to the river.
+    c.swarm(
+      46,
+      (q) => q.cyl(key, 0, 0, 0, 1, 1, 1, 5),
+      (i, t, p) => {
+        const u = (i + 1) / 48
+        const g = 1 - clamp01((loose(u, p) * REACH) / 0.05)
+        const down = i % 4 === 0
+        const h = down ? -(0.9 + (i % 5) * 0.35) : i % 2 ? 0.8 : 1.4
+        return [
+          X0 + W * u,
+          deck(u),
+          i % 2 ? -10 : -11.7,
+          0,
+          0.04 * g + 0.0001,
+          (h * g) / 0.04,
+          (i % 3) * 0.16 - 0.16 + (down ? Math.sin(t + i) * 0.05 : 0),
+        ]
+      },
+    )
+    // Where he has been, it is in leaf at once.
+    for (const [n, ink] of [land, hot].entries())
+      c.swarm(
+        n ? 18 : 34,
+        (q) => q.bright().ball(ink, 0, 0, 0, n ? 0.15 : 0.3, n ? 1 : 0.6, 0),
+        (i, t, p) => {
+          const u = (i + 0.5) / (n ? 18 : 34)
+          const f = Math.max(ease(0.02, 0.09, his0(p) - u), ease(0.02, 0.09, u - Math.max(right(p), his0(p))))
+          return [
+            X0 + W * u,
+            deck(u) + (i % 2 ? 0.76 : -0.12) + Math.sin(i * 3) * 0.12,
+            -9.75,
+            i,
+            f * (0.8 + (i % 3) * 0.25) + 0.001,
+            1,
+            Math.sin(t * 1.3 + i) * 0.1,
+          ]
+        },
+      )
     const fig = (x: number, y: number, z: number, h: number, dir: number) => {
       for (let i = 0; i < 11; i++)
         k.beam(i % 4 ? key : deep, [x + (r() - 0.5) * 4, y - 3.4, z + (r() - 0.5) * 1.6], [x + (r() - 0.5) * 0.7, y + h * 0.62, z], 0.24)
@@ -5679,14 +5736,16 @@ export const SCENES: Record<StateCode, Scene> = {
           0.2,
         )
       },
-      (m, t) => {
-        const u = 1 - ((0.2 + t * 0.022) % 1)
-        m.position.set(X0 + W * u, deck(u) + 0.12, -11.5)
+      (m, t, p) => {
+        // Somebody on the other side is waiting for it as well.
+        const over = ease(0.5, 0.95, p)
+        const u = 1.05 - over * 0.6
+        m.position.set(X0 + W * u, deck(Math.min(1, u)) + 0.12 + Math.abs(Math.sin(t * 3)) * 0.1, -11.6)
         m.rotation.y = Math.PI
       },
     )
     c.inst(
-      (q) => q.ball(land, 0, 0.2, 0, 1, 0.65, 1).ball(key, 0.7, 0.1, 0.3, 0.7, 0.7, 1),
+      (q) => q.ball(land, 0, 0.2, 0, 1, 0.65, 1).ball(key, 0.7, 0.1, 0.3, 0.7, 0.7, 0),
       spread(30, c.rnd, -32, 32, -4, -9.4, -1.8, 0.5, 1.5, not(-12, 24, -8.6, 0)),
     )
     c.inst(

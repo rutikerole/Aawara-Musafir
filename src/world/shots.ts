@@ -390,13 +390,20 @@ export const SHOTS: Record<StateCode, Shot> = {
     thumb: [0.2, 0.42, { aim: 16, far: 0.45 }],
   },
   ML: {
-    best: 0.36,
+    // The name is gone before he sets foot on what is not there yet.
+    words: [0.03, 0.18],
+    best: 0.34,
     disc: 0,
     at: -0.45,
     far: 1.1,
     up: 1.6,
     aim: 3.6,
-    slow: 0.35,
+    road: [
+      [0.1, 0.36],
+      [0.19, 0.41],
+      [0.47, 0.655],
+    ],
+    thumb: [0.12, 0.24, { far: -0.24 }],
     move: { up: 1.6, far: 0.35, turn: -14 },
     // Off the path, up the steps and over the bridge itself.
     way: [
