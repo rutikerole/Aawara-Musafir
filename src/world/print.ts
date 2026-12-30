@@ -148,6 +148,23 @@ export function printMaterial(opt: { ground?: number } = {}) {
   })
 }
 
+/**
+ * The paper edge of a cut-out: the figure in one flat ink, moved a little on the screen. Drawn all round behind him it
+ * keeps him readable in front of any photograph, a black stage as well as a white sky.
+ */
+export function edgeMaterial() {
+  return new ShaderMaterial({
+    side: DoubleSide,
+    depthWrite: false,
+    depthTest: false,
+    uniforms: { uOff: { value: new Vector2() } },
+    vertexShader: /* glsl */ `
+      uniform vec2 uOff;
+      void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.xy += uOff * gl_Position.w; }`,
+    fragmentShader: 'void main() { gl_FragColor = vec4(1.0, 0.965, 0.875, 1.0); }',
+  })
+}
+
 /** Sky: a flat ink, a lighter band at the horizon, the real sun or moon, and the seam where the next state begins. */
 export function skyMaterial() {
   return new ShaderMaterial({
@@ -207,14 +224,16 @@ export function photoMaterial() {
       uZoom: { value: 1 },
       /** Where the photograph stands, 0..1 of the screen: from the left, to the right, up from the bottom. */
       uBox: { value: new Vector3(0, 1, 0) },
+      /** How much of the screen above it is left to the logo and the button, 0..1 from the top. */
+      uRoof: { value: 0 },
     },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom; uniform vec3 uBox;
+      uniform sampler2D uMap; uniform vec2 uMapSize; uniform vec2 uFocal; uniform float uShow; uniform vec2 uFrom; uniform float uUseB; uniform float uZoom; uniform vec3 uBox; uniform float uRoof;
       vec2 cover(vec2 uv) {
-        uv = clamp((uv - uBox.xz) / vec2(uBox.y - uBox.x, 1.0 - uBox.z), 0.0, 1.0);
-        float sa = (uBox.y - uBox.x) * uRes.x / (uRes.y * (1.0 - uBox.z)), ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
+        uv = clamp((uv - uBox.xz) / vec2(uBox.y - uBox.x, 1.0 - uBox.z - uRoof), 0.0, 1.0);
+        float sa = (uBox.y - uBox.x) * uRes.x / (uRes.y * (1.0 - uBox.z - uRoof)), ma = uMapSize.x / uMapSize.y; vec2 s = sa > ma ? vec2(1.0, ma / sa) : vec2(sa / ma, 1.0); s /= uZoom;
         vec2 c = clamp(vec2(uFocal.x, 1.0 - uFocal.y), s * 0.5, 1.0 - s * 0.5) + (uv - 0.5) * s; return vec2(c.x, 1.0 - c.y);
       }
       void main() {
@@ -224,6 +243,7 @@ export function photoMaterial() {
         // the picture runs out in dots where his world begins
         float soft = 34.0 / uRes.x * uPitch / 6.0;
         float edge = uBox.z > 0.0 ? smoothstep(uBox.z - 0.005, uBox.z + 0.075, uv.y) : 1.0;
+        if (uRoof > 0.001) edge *= smoothstep(1.0 - uRoof + 0.004, 1.0 - uRoof - 0.03, uv.y);
         if (uBox.x > 0.001) edge *= smoothstep(uBox.x, uBox.x + soft, uv.x);
         if (uBox.y < 0.999) edge *= smoothstep(uBox.y, uBox.y - soft, uv.x);
         if (local <= 0.0 || edge <= 0.0) discard;

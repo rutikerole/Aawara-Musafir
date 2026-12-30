@@ -706,7 +706,7 @@
   .world-ui .cap:not([data-at="road"]) b {
     font-size: 1.6rem;
   }
-  .world-foot {
+  .prints .world-foot {
     left: auto;
   }
   .prints .world-foot,
@@ -750,29 +750,22 @@
   }
 }
 @media (min-width: 900px) and (min-height: 501px) {
-  .on-photo .world-foot[data-at="left"] {
-    right: auto;
-    left: 0;
-    flex-wrap: wrap;
+  /* One place for everything that can be pressed: the left edge. The photographs open to the right of it. */
+  .world:not(.prints) .world-top {
     justify-content: flex-start;
-    gap: 8px 12px;
-    max-width: calc(var(--x0) - 6px);
-    padding-left: 24px;
-    padding-right: 0;
-    animation: b-in 0.3s;
+    gap: 20px;
   }
-  .on-photo .world-foot[data-at="right"] {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px 12px;
-    max-width: calc(var(--x1) - 6px);
-    padding-left: 0;
-    padding-right: 24px;
+  .world:not(.prints) .world-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-left: 32px;
   }
-  @keyframes b-in {
-    from {
-      opacity: 0;
-    }
+  .world:not(.prints) .world-top {
+    padding-left: 40px;
+  }
+  .world:not(.prints) .world-foot .pill {
+    min-height: 48px;
   }
   .prints .pr {
     display: grid;
@@ -925,17 +918,11 @@
   .world:not(.prints) .matchbox {
     padding: 3px 12px 4px;
   }
-  /* Beside a photograph there is room for one of them up there. The other lies under his feet, in his own strip. */
-  .on-photo .world-foot[data-at="left"] .pill,
-  .on-photo .world-foot[data-at="right"] .pill {
+  /* Up there is room for one of them. The other always lies at the bottom left, where he walks beside the photographs. */
+  .world:not(.prints) .world-foot .pill {
     position: fixed;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-  }
-  .on-photo .world-foot[data-at="left"] .pill {
     left: max(16px, env(safe-area-inset-left));
-  }
-  .on-photo .world-foot[data-at="right"] .pill {
-    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
   }
   /* Picture and words side by side, both seen at once. */
   .pr-photo {

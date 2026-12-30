@@ -118,6 +118,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const words = useRef<HTMLDivElement>(null)
   const name = useRef<HTMLHeadingElement>(null)
   const cap = useRef<HTMLElement>(null)
+  const bar = useRef<HTMLElement>(null)
   const foot = useRef<HTMLElement>(null)
   const ahead = useRef<HTMLSpanElement>(null)
   const sound = useRef<Sound | null>(null)
@@ -147,6 +148,19 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   const pic = shot >= 0 ? pics[shot] : undefined
   useTitle(i > 0 || moved ? s.name : '')
 
+  /** Tells the camera where the page's own things lie. */
+  const clear = useCallback((e: Engine) => {
+    const upright = innerWidth < innerHeight
+    // On an upright screen a photograph hangs below the logo and the Sound button, never under them.
+    e.roof = upright ? ((bar.current?.getBoundingClientRect().bottom ?? 0) + 2) / innerHeight : 0
+    // On a wide one he walks to the right of whatever lies at the bottom left.
+    const low = [...(foot.current?.querySelectorAll('button') ?? [])].map((b) => b.getBoundingClientRect())
+    const ends = low.filter((r) => r.top > innerHeight / 2 && r.left < innerWidth / 3).map((r) => r.right)
+    // Not laid out at the moment: what was measured before still holds.
+    if (upright) e.desk = 0
+    else if (low.some((r) => r.width)) e.desk = Math.max(0, ...ends) / innerWidth
+  }, [])
+
   // The name is as big as the screen allows, whatever the script, and never runs off the edge.
   useLayoutEffect(() => {
     const el = name.current
@@ -165,7 +179,10 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       }
       const slip = el.nextElementSibling?.getBoundingClientRect()
       if (slip) area.current = { right: slip.right / innerWidth, bottom: slip.bottom / innerHeight }
-      if (eng.current) eng.current.words = area.current
+      if (eng.current) {
+        eng.current.words = area.current
+        clear(eng.current)
+      }
     }
     fit()
     el.dataset.of = code
@@ -178,7 +195,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       document.fonts.removeEventListener('loadingdone', fit)
       window.removeEventListener('resize', fit)
     }
-  }, [code, thin])
+  }, [code, thin, clear])
 
   // The photograph keeps clear of its caption, however many lines that takes.
   useLayoutEffect(() => {
@@ -265,12 +282,12 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         setShot(live)
       }
       if (words.current) {
-        const [comes, to] = wordsAt(STROLL[at] as StateCode, innerWidth < innerHeight)
+        const [comes, to] = wordsAt(STROLL[at] as StateCode)
         // Before the very first step there is no border he could have come over: the name is simply there.
         const from = at ? comes : -1
         // On a slow line the walk begins in its best moment. His first steps are his own: the name stays until the thumb moves him.
         const held = rest < 0 ? 0 : Math.max(0, Math.min(1, 1.6 - Math.abs(pos - start) / 0.03))
-        const show = Math.max(held, Math.min(1, Math.max(0, (u - from) / 0.06)) * Math.min(1, Math.max(0, 1 - (u - to) / 0.06)))
+        const show = Math.max(held, Math.min(1, Math.max(0, (u - from) / 0.04)) * Math.min(1, Math.max(0, 1 - (u - to) / 0.025)))
         words.current.style.opacity = String(show)
         words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
         words.current.style.visibility = show > 0.01 ? 'visible' : 'hidden'
@@ -281,10 +298,6 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         const c = cap.current
         c.dataset.at = x1 - x0 > 0.98 || innerWidth < innerHeight ? 'road' : x0 > 1 - x1 ? 'left' : 'right'
         c.style.setProperty('--x0', `${(x0 * 100).toFixed(2)}vw`)
-        // The buttons go into the strip with him, off the picture.
-        foot.current?.setAttribute('data-at', c.dataset.at)
-        foot.current?.style.setProperty('--x0', `${(x0 * 100).toFixed(2)}vw`)
-        foot.current?.style.setProperty('--x1', `${((1 - x1) * 100).toFixed(2)}vw`)
         c.style.setProperty('--x1', `${((1 - x1) * 100).toFixed(2)}vw`)
       }
       if (cap.current) cap.current.style.opacity = n === -2 ? '' : String(Math.min(1, Math.max(0, (on - 0.6) / 0.3)))
@@ -337,6 +350,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         e = new Engine(canvas, { order: STROLL, photos, reduced: false, onFail })
         eng.current = e
         e.words = area.current
+        clear(e)
         e.onFrame = onFrame
         window.__world = e
         if (flatPrint.moved) start = here()
@@ -369,7 +383,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       e?.dispose()
       eng.current = null
     }
-  }, [photos, onFail, jump])
+  }, [photos, onFail, jump, clear])
 
   // Let him walk: the page scrolls itself, slows for photographs, and stops the moment a hand touches it.
   useEffect(() => {
@@ -442,7 +456,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       <canvas ref={cv} className="world-canvas" />
       {pic && <button type="button" className="open-pic" aria-label={`See all of: ${pic.title}`} onClick={() => setFull(pic)} />}
       <div className="world-ui" inert={!struck && !flat}>
-        <header className="world-top">
+        <header ref={bar} className="world-top">
           <button type="button" className="brand" onClick={() => jump(0)}>
             <Walker size={44} walking={auto} />
             <span>

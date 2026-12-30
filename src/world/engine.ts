@@ -28,7 +28,7 @@ import { dice, Kit } from './kit'
 import { heights } from './moves'
 import { Pictures } from './pictures'
 import { PLACES } from './places'
-import { INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
+import { edgeMaterial, INK, photoMaterial, printMaterial, setInks, shared, skyMaterial } from './print'
 import { type Mover, SCENES, type SceneCtx, type SwarmPath } from './scenes'
 import { beatOf, photosAt, rowOf, SHOTS, type Shot, walkAt, wayAt } from './shots'
 import { sunAt } from './sun'
@@ -101,6 +101,7 @@ export class Engine {
   private heights: Uint8Array | null = null
   private mapped: StateCode | 'all' | null = null
   private walker: WalkerRig
+  private edge = edgeMaterial()
   private weather: Weather
   private raf = 0
   private last = 0
@@ -565,12 +566,17 @@ export class Engine {
   private line = 0.2
   /** How much of an upright screen the caption needs from the bottom, 0..1. The photograph stands above it, never under it. */
   room = 0
+  /** How much of an upright screen the logo and the button need from the top, 0..1. The photograph hangs below them. */
+  roof = 0
+  /** On a wide screen the buttons lie at the bottom left. How far they reach, 0..1 from the left: he walks to the right of them. */
+  desk = 0
   private kept = 0
   /** The photograph on the screen now: from the left, to the right, and up from the bottom, 0..1. The words keep out of it. */
   box: [number, number, number] = [0, 1, 0]
   /**
    * Every shape of screen has its own place for a photograph. Upright: above his road, he walks in front of it.
-   * Wide: it stands beside him in its own shape, uncut from edge to edge, and he keeps a strip of his world.
+   * Wide: it stands beside him in its own shape, uncut from edge to edge, and he keeps a strip of his world. The strip is
+   * always the left one: there the logo, the words and the buttons have one place each, and none of them lies on a picture.
    * Only a very wide picture on a wide screen opens behind him from side to side.
    */
   private boxOf(ref: PhotoRef): [number, number, number] {
@@ -578,21 +584,21 @@ export class Engine {
     const H = this.high
     const ar = ref.w / ref.h
     let w = 1
-    let low = W < H ? Math.max(this.line, this.kept) : this.line
-    if (W < H) w = Math.min(1, ar / 0.76 / (W / (H * (1 - low))))
+    const low = W < H ? Math.max(this.line, this.kept) : this.line
+    if (W < H) w = Math.min(1, ar / 0.76 / (W / (H * (1 - low - this.roof))))
     else if (ar * 0.88 < W / (H * (1 - low))) {
       const short = H < 500
       w = Math.min(1 - (short ? Math.max(0.28, 236 / W) : clamp(W * 0.23, 290, 380) / W), (H * ar) / (short ? 1 : 0.88) / W)
-      low = 0
+      return [1 - w, 1, 0]
     }
     return ref.side < 0 ? [1 - w, 1, low] : [0, w, low]
   }
   /** Where he stands for this photograph, -1 left edge .. 1 right edge. */
   private stand(ref: PhotoRef | undefined): number {
     if (!ref) return -0.5
-    const [x0, x1, low] = this.boxOf(ref)
-    if (low > 0 || (x0 <= 0 && x1 >= 1)) return ref.side * (this.cam.aspect < 1 ? 0.72 : 0.52)
-    return ref.side < 0 ? x0 * 0.92 - 1 : x1 + (1 - x1) * 1.08
+    const [x0, , low] = this.boxOf(ref)
+    if (low > 0 || x0 <= 0) return ref.side * (this.cam.aspect < 1 ? 0.72 : 0.52)
+    return x0 * 0.92 - 1
   }
   /** He changes sides while one picture closes and the next one opens. */
   private side(list: PhotoRef[], u: number, [from, to]: [number, number]) {
@@ -773,7 +779,9 @@ export class Engine {
     }
     // Solved from where he should stand in the frame, so he is never cut off on a narrow phone or lost on a wide screen.
     const across = (back - heart * 1.1) * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect
-    const cx = x - clamp(shot.at + heart * 0.05 * (1 - near), -0.86, 0.86) * across + this.tilt.x * 1.4
+    let side = clamp(shot.at + heart * 0.05 * (1 - near), -0.86, 0.86)
+    if (!tall && this.desk) side = Math.max(side, mix(this.desk * 2 - 1 + 1.5 / across, side, near))
+    const cx = x - side * across + this.tilt.x * 1.4
     this.cam.position.set(cx + breathe, Math.max(0.42, shot.up + heart * 0.3 - this.tilt.y * 1.2), back - heart * 1.1)
     this.cam.up.set(Math.sin((shot.lean * Math.PI) / 180), 1, 0)
     // Look up as far as the place asks, but his feet always stay in the picture.
@@ -931,6 +939,7 @@ export class Engine {
       this.kept += (this.room - this.kept) * (reduced ? 1 : 1 - Math.exp(-dt * 6))
       this.box = this.boxOf(ref)
       uv<Vector3>(this.photo, 'uBox').set(...this.box)
+      if (ph.uRoof) ph.uRoof.value = this.wide < this.high ? this.roof : 0
       if (ph.uZoom) ph.uZoom.value = reduced ? 1 : 1.02 + inside * 0.09
     }
     // On a slow line the picture may still be on its way. Then the words say so instead of nothing happening.
@@ -944,8 +953,22 @@ export class Engine {
       this.cam.layers.set(1)
       this.r.render(this.scene, this.cam)
       this.cam.layers.set(2)
+      this.cutOut(smooth(0.3, 0.8, on))
       this.r.render(this.scene, this.cam)
     }
+  }
+  /** A thin edge of paper all round him, as if he had been cut out and laid on the picture. */
+  private cutOut(much: number) {
+    if (much < 0.02) return
+    const w = clamp(Math.min(this.wide, this.high) * 0.0048, 1.6, 4) * much
+    const off = (this.edge.uniforms.uOff as { value: Vector2 }).value
+    this.scene.overrideMaterial = this.edge
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2
+      off.set((Math.cos(a) * w * 2) / this.wide, (Math.sin(a) * w * 2) / this.high)
+      this.r.render(this.scene, this.cam)
+    }
+    this.scene.overrideMaterial = null
   }
 
   /** Share of the picture below the horizon where there is nothing at all, 0..1. The world has no edge, so it must be 0. */

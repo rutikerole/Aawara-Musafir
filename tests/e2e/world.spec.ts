@@ -546,3 +546,59 @@ test('on a slow line the match burns until the print is open, and he can be sent
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(then + 40)
   await expect(page.getByRole('button', { name: 'Wait' })).toBeVisible()
 })
+
+// Photographs open and close, he changes sides: whatever can be pressed stays where the thumb found it.
+for (const [w, h] of [
+  [390, 844],
+  [844, 390],
+  [1024, 600],
+  [1440, 860],
+] as const) {
+  test.describe(`the buttons on a ${w} by ${h} screen`, () => {
+    test.use({ viewport: { width: w, height: h } })
+    test('never move, never lie on him, and keep off the photographs', async ({ page }) => {
+      await page.goto('/')
+      await page.waitForFunction(() => ((window as never as { __world?: { at: number } }).__world?.at ?? 0) > 0, null, { timeout: 15_000 })
+      await expect(page.locator('.strike')).toHaveCount(0, { timeout: 15_000 })
+      await page.evaluate(() => document.fonts.ready)
+      const got = await page.evaluate(async () => {
+        type Him = { left: number; right: number; top: number; bottom: number }
+        type W = { __world: { to(p: number, j: boolean): void; him: Him; box: [number, number, number]; roof: number } }
+        const world = (window as never as W).__world
+        const places: Record<string, string[]> = {}
+        const wrong: string[] = []
+        let pictures = 0
+        for (let n = 0; n < 28; n++)
+          for (const u of [0.1, 0.3, 0.44, 0.6, 0.72, 0.84]) {
+            window.scrollTo(0, (n + u) * innerHeight * 4)
+            world.to(n + u, true)
+            for (let k = 0; k < 3; k++) await new Promise((r) => requestAnimationFrame(r))
+            const him = world.him
+            const open = Boolean(document.querySelector('.open-pic'))
+            if (open) pictures++
+            for (const q of ['.brand', '.world-top .pill', '.world-foot .pill', '.world-foot .matchbox']) {
+              const r = (document.querySelector(q) as Element).getBoundingClientRect()
+              const at = `${Math.round(r.left)},${Math.round(r.top)}`
+              places[q] ??= []
+              if (!places[q].includes(at)) places[q].push(at)
+              if (
+                Math.min(r.right, him.right) - Math.max(r.left, him.left) > 3 &&
+                Math.min(r.bottom, him.bottom) - Math.max(r.top, him.top) > 3
+              )
+                wrong.push(`state ${n} at ${u}: ${q} lies on him`)
+              const [x0, x1, low] = world.box
+              const top = world.roof * innerHeight
+              const on =
+                r.right > x0 * innerWidth + 1 && r.left < x1 * innerWidth - 1 && r.bottom > top + 1 && r.top < (1 - low) * innerHeight - 1
+              // A phone on its side has room for two things beside the picture, not for four.
+              if (open && on && innerHeight > 500) wrong.push(`state ${n} at ${u}: ${q} lies on the photograph`)
+            }
+          }
+        return { places, wrong, pictures }
+      })
+      expect(got.pictures).toBeGreaterThan(40)
+      expect(got.wrong).toEqual([])
+      for (const [q, at] of Object.entries(got.places)) expect(at, q).toHaveLength(1)
+    })
+  })
+}
