@@ -65,3 +65,6 @@ Read this before every round of work.
 - **Ask what is on the screen when he half wakes.** Every step of the night was right, and still the one thing he wants to know at that hour, "may I sleep on?", was nowhere.
 - **A rule belongs after the last step that can change its facts.** The bag was checked before the plan had finished dropping steps.
 - **A test that breaks everything in turn finds what a story does not.** One critic told of one arrival. The test for all arrivals found five more.
+- **Break two things, not one.** Every single accident had its test. Lateness after "I am on it", illness between two trains, and a late plane before a night train did not.
+- **One question, one function.** Three places on one screen each worked out the alarm, and gave three hours. Now they ask the same line of code.
+- **No answer is not a yes.** A question that goes away by itself after a few hours has decided for him.

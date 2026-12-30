@@ -197,9 +197,19 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] K11 First visit to the companion on a slow line: the first words say whose box it is, what to have ready, and the way to the walk.
 - [x] K12 The closer maps carry their header on a plate.
 - [x] K13 Trip data: one bus from "Checked" to "One source", permit offices on optional holidays, helpline hours, an old bus list named as what it is, a cab to order in time.
-- [ ] K14 Five weakest scenes (Madhya Pradesh, Uttarakhand, West Bengal, Tamil Nadu, Andhra Pradesh): being rebuilt.
+- [x] K14 The five weakest scenes are rebuilt around one event each: a painted man gives him his hand, the river stands up, he pushes the taxi, five women draw one line around him, every chilli heap answers one sneeze.
 - [ ] K15 Five weakest photographs: being replaced where something better exists.
-- [ ] K16 A doubter breaks every journey of the trip in turn. What is found goes here.
+- [x] K16 A doubter broke every journey in turn, and two things on one day. 18 groups of faults, all fixed, each with a test (`tests/unit/trouble.test.ts`):
+  - an unanswered waitlist question no longer goes away and counts as yes; "Done" cannot answer it by accident
+  - lateness goes to the ride he sits in, also after "I am on it"
+  - one rule for the alarm, the same in the evening and at night, and it counts the way to the airport
+  - the second ticket of a journey stands in the Book row until he has it; it waits when he is ill
+  - rides that go every few minutes are offered again after a missed one, until the last of the day
+  - a ride without a timetable starts when he can sit in it, not in the past
+  - a day of illness or rest has no sights after that moment
+  - old arrival times go when a ride is late; nothing speaks of a train that has left
+  - map and headline agree: on the platform before a train, in bed after the last arrival
+  - to-dos of a state that was dropped go with it
 
 **Only the traveller**
 
