@@ -626,6 +626,18 @@ test('on a slow line one swipe turns one print, whole and with him in it, and th
   context,
 }) => {
   const line = await thinLine(page, context)
+  // The red button names the state whose print lies on top, for as long as prints are turned.
+  await page.addInitScript(() => {
+    const w = window as never as { __wrong: string[] }
+    w.__wrong = []
+    let row = 0
+    setInterval(() => {
+      const print = document.querySelector('#boot.on .b-slip b')?.textContent
+      const says = [...document.querySelectorAll('button')].find((b) => /Which state is yours/.test(b.textContent ?? ''))?.textContent
+      row = print && says && !says.includes(print) ? row + 1 : 0
+      if (row === 4) w.__wrong.push(`${says} over ${print}`)
+    }, 100)
+  })
   await page.goto('/', { waitUntil: 'commit' })
   await expect(page.locator('#boot.on.lit')).toHaveCount(1, { timeout: 10_000 })
   const swipe = async (by: number) => {
@@ -651,6 +663,7 @@ test('on a slow line one swipe turns one print, whole and with him in it, and th
   await expect(page.locator('#boot')).toHaveCount(0, { timeout: 30_000 })
   expect(await page.evaluate(() => Math.floor((window as never as { __world: { at: number } }).__world.at))).toBe(1)
   await expect(page.locator('.hint')).toHaveCount(0)
+  expect(await page.evaluate(() => (window as never as { __wrong: string[] }).__wrong)).toEqual([])
   // On to the first photograph: its caption and its maker are not covered by anything.
   await page.evaluate(() => scrollTo(0, 1.58 * innerHeight * 4))
   await expect(page.locator('.open-pic')).toBeVisible({ timeout: 20_000 })

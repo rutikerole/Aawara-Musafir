@@ -81,7 +81,12 @@ export function Ways({
     [t.pack, t.ops, m, minute, skip, mine],
   )
   const leg = m.leg
-  const hard = Boolean(leg && (m.cannot || m.start <= t.now) && !list.some((w) => (!w.breaks || w.mend) && w.turn === undefined))
+  // "Last resort", and nobody knows if it goes: that does not hold a plan together.
+  const straw = (w: Choice) =>
+    w.leaves === null && w.o.confidence === 'unverified' && Boolean(w.o.warnings?.some((x) => /^last resort/i.test(x)))
+  const hard = Boolean(
+    leg && (m.cannot || m.start <= t.now) && !list.some((w) => !straw(w) && (!w.breaks || w.mend) && w.turn === undefined),
+  )
   const [whole, setWhole] = useState<Repair>()
   // Worked out after the list is on the screen: on a small phone it takes a moment. Once, so that nothing moves while he reads.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the minute tick must not change the answer under his thumb

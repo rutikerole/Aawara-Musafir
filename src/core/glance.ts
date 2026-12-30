@@ -123,7 +123,8 @@ export function outOfReach(t: {
 }): Set<string> {
   const { line, now, done } = t
   const { stuck } = t.focus
-  const skip = new Set(line.flatMap((m) => (m.cannot && m.leg && !done.has(m.key) ? [m.leg.id] : [])))
+  // Out of reach, or he sits in it already: neither is a seat to buy.
+  const skip = new Set(line.flatMap((m) => (m.leg && Boolean(m.cannot) !== done.has(m.key) ? [m.leg.id] : [])))
   // He has no way to the next town yet. A seat from there that leaves before he can be there is not one to buy.
   if (stuck?.leg && stuck.cannot) {
     const from = Math.max(now, stuck.cannot.arrives)

@@ -20,7 +20,7 @@
     'uttar-pradesh': 'UP|उत्तर प्रदेश|23|#fff6df|#7c4b7a',
     haryana: 'HR|हरियाणा|39|#1d2418|#e8f2d8',
     punjab: 'PB|ਪੰਜਾਬ|31|#1a1a2f|#bfe8ff',
-    'himachal-pradesh': 'HP|हिमाचल प्रदेश|20|#0b1731|#d0e8f8',
+    'himachal-pradesh': 'HP|हिमाचल प्रदेश|16|#0b1731|#d0e8f8',
     uttarakhand: 'UK|उत्तराखण्ड|18|#fff6df|#1d6071',
     sikkim: 'SK|सिक्किम|24|#101a3b|#ffc3ca',
     meghalaya: 'ML|Meghalaya|30|#0f2429|#d3e2e4',
@@ -137,6 +137,7 @@
       if (!got.has(n)) boot.classList.remove('lit')
       asked = performance.now()
       print.src = src(true)
+      dispatchEvent(new Event('aw-flat'))
     }
   }
   /** Another print is laid on the pile, whole and with him in it. The one before stays under it until it lies there. */

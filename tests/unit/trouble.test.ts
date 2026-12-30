@@ -13,6 +13,7 @@ import {
   glance,
   hurried,
   namesBoth,
+  outOfReach,
   rideDues,
   roomBy,
   secondKey,
@@ -1784,5 +1785,59 @@ describe('the tenth reader, and the tenth check of the facts', () => {
       bookings: [],
     } as never)
     expect(seen.goals.map((g) => g.name)).not.toContain('Border post')
+  })
+})
+
+describe.each(packs)('a day of rest, said in the middle of a step: %s', (name, pack) => {
+  it('nobody is told to pack, to hand in the key or to go to a sight that has just begun', () => {
+    const plan = buildPlan(pack, [])
+    for (const d of plan.days) {
+      if (d.type !== 'trip') continue
+      for (const x of d.src.timeline) {
+        if (x.legId || !(x.kind === 'see' || x.kind === 'move' || /\b(pack|hand in the key)\b/i.test(x.text)) || x.anywhere) continue
+        const at = istToMs(d.date, x.at) + 5 * 60_000
+        const now = buildPlan(pack, [
+          { kind: 'lost', id: 'l', beforeDay: d.src.day, reason: 'rest' },
+          { kind: 'still', id: 's', at },
+        ])
+        const left = moments(pack, now).filter((m) => !m.leg && m.date === d.date && m.start <= at && m.end > at)
+        expect(
+          left
+            .filter((m) => m.item.kind === 'see' || /\b(pack|hand in the key)\b/i.test(m.item.text))
+            .map((m) => `${d.date} ${m.item.text}`),
+        ).toEqual([])
+      }
+    }
+  })
+  it('the day itself has begun: its first step is gone as well', () => {
+    let seen = 0
+    for (const d of buildPlan(pack, []).days) {
+      if (d.type !== 'trip') continue
+      const x = d.src.timeline[0]
+      if (!x || x.legId || x.anywhere || !(x.kind === 'see' || /\b(pack|hand in the key)\b/i.test(x.text))) continue
+      const at = istToMs(d.date, x.at) + 60_000
+      const r = repairs(pack, [], { lostDays: 1, reason: 'rest', at })[0]
+      if (!r) continue
+      seen++
+      expect(
+        moments(pack, r.plan)
+          .filter((m) => m.date === d.date && m.item.text === x.text && m.start <= at)
+          .map((m) => m.item.text),
+      ).toEqual([])
+    }
+    if (name === 'the real trip') expect(seen).toBeGreaterThan(0)
+  })
+})
+
+describe.each(packs)('a ride he sits in already: %s', (_name, pack) => {
+  it('is no seat to buy any more', () => {
+    const line = moments(pack, buildPlan(pack, []))
+    for (const m of line) {
+      if (!m.leg || m.cannot) continue
+      const now = m.start - 5 * 60_000
+      const at = (done: Set<string>) => outOfReach({ pack, line, now, done, focus: focusAt(line, now, done) })
+      expect(at(new Set()).has(m.leg.id)).toBe(false)
+      expect(at(new Set([m.key])).has(m.leg.id)).toBe(true)
+    }
   })
 })

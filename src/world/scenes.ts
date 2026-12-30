@@ -2633,7 +2633,8 @@ export const SCENES: Record<StateCode, Scene> = {
       },
       (m, t, p) => m.position.set(Math.sin(t * 0.4) * 0.3, 0, edge(p, t)),
     )
-    k.box(deep, 0, 0.02, -60, 200, 0.12, 44).bright().box(land, 0, 0, -24.4, 200, 0.05, 30).bright(false)
+    // The sea goes as far as the eye does. Where it stopped short, the sun was cut off by a ruler, with a strip of sky below.
+    k.box(deep, 0, 0.02, -238, 900, 0.12, 400).bright().box(land, 0, 0, -24.4, 200, 0.05, 30).bright(false)
     // While it runs up the sand it stands: three sheets of paper, one behind the other.
     const stand = (p: number) => ease(0.27, 0.31, p) * (1 - ease(0.345, 0.375, p)) + 0.8 * ease(0.42, 0.44, p) * (1 - ease(0.455, 0.475, p))
     for (const [ink, back, h, seed] of [

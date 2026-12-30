@@ -643,7 +643,9 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
       const written = istToMs(addDays(today, wait), item.at)
       // What comes after a ride that now goes on another day belongs to that day. It is not a thing of the day he rests.
       const behind = last?.leg && last.day === d.src && istDate(last.start) > istDate(written)
-      if (!leg && !behind && plan.still.some((at) => written >= at && istDate(at) === istDate(written))) {
+      // The step he stands in counts too: whoever says at ten past six that he stays does not hand in the key at six.
+      const over = written + (item.mins ?? 30) * MIN
+      if (!leg && !behind && plan.still.some((at) => over > at && istDate(at) === istDate(written))) {
         if (item.kind === 'see') continue
         // He stays, so nobody packs, hands in a key or leaves for the station. Unless a ride of today still goes.
         const goes = d.src.timeline.slice(i + 1).some((x) => {

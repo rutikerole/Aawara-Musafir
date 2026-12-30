@@ -101,3 +101,6 @@ Read this before every round of work.
 - **A picture that looks right can be from the wrong country.** The best find for one state was taken across the border. Read the description before you fall in love with the light.
 - **Changing a name changes every sentence that is built from it.** A comma in a place name became "train to for". After a rename, read all the lines that use it.
 - **A test that waits for a message to vanish waits for the wrong thing.** Wait for what the tap was meant to change.
+- **"From now on" includes the thing that is happening now.** A rule that dropped every step after the tap left the one that had begun a minute earlier.
+- **Two listeners on one event run in the order they were added.** The button asked which print was on top before the print had been turned. Let the one who changes a thing say that it has changed.
+- **A tool of my own that fails is not yet a fault in the app.** Step through by hand before touching the code.

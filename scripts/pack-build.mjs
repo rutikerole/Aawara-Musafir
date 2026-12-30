@@ -114,6 +114,10 @@ for (const f of mine.lateLegs ?? []) {
 }
 for (const f of mine.lateDays ?? []) {
   const d = days.find((x) => x.day === f.day)
+  if (d && f.add) {
+    d.timeline = [...d.timeline, f.add].sort((a, b) => a.at.localeCompare(b.at))
+    continue
+  }
   const x = f.at ? d?.timeline.find((t) => t.at === f.at && (!f.has || t.text.includes(f.has))) : d
   if (x) Object.assign(x, f.set)
   else bad(`late change to day ${f.day} ${f.at ?? ''} matches nothing`)

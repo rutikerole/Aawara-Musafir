@@ -382,7 +382,12 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       requestAnimationFrame(go)
     }
     if (!flatPrint.shown) window.scrollTo(0, start * screens())
-    const slow = () => setFlat(flatPrint.shown)
+    // The name on the button is that of the print on top, also when he turned it before this page was awake.
+    const slow = () => {
+      setFlat(flatPrint.shown)
+      if (flatPrint.shown) setI(flatPrint.at)
+    }
+    if (flatPrint.shown) slow()
     window.addEventListener('aw-flat', slow)
     import('./World3D')
       .then(async ({ Engine }) => {

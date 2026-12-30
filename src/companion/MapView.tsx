@@ -1212,7 +1212,7 @@ export function MapView() {
                 })}
                 {none.length > 0 && (
                   <p style={{ gridColumn: `span ${none.length}` }}>
-                    {away.length > 0 && `More than 3 km away: ${away.join(', ')}. `}
+                    {away.length > 0 && `More than 3 km on foot: ${away.join(', ')}. `}
                     {missing.length > 0 && `Not mapped: ${missing.join(', ')}`}
                   </p>
                 )}
