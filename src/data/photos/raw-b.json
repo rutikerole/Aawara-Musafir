@@ -732,37 +732,33 @@
   {
     "id": "mz-2",
     "state": "MZ",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "role": "place",
-    "place": "Aizawl",
-    "lat": 23.75218,
-    "lng": 92.72409,
-    "title": "Houses all the way up the hill",
-    "alt": "Tall houses in green, orange and cream stack up a steep hillside in golden light.",
-    "file": "File:Aizawl, Mizoram - panoramio.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:Aizawl,_Mizoram_-_panoramio.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Aizawl%2C_Mizoram_-_panoramio.jpg",
-    "width": 5184,
-    "height": 3456,
-    "author": "R london",
-    "authorUrl": "https://web.archive.org/web/20161102130812/http://www.panoramio.com/user/7898189?with_photo_id=103690444",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "taken": "2014-01",
+    "place": "Siaha, seen from Tlangpui view point",
+    "lat": 22.49,
+    "lng": 92.98,
+    "title": "A town above the clouds",
+    "alt": "A hill town spreads along a green ridge in low sun, and white cloud fills the valley on both sides up to the next blue hills.",
+    "width": 4000,
+    "height": 1800,
+    "author": "Francisllrr",
+    "authorUrl": "https://commons.wikimedia.org/wiki/Special:ListFiles/Francisllrr",
+    "taken": "2022-11",
+    "cut": [
+      800,
+      60,
+      2750,
+      1555
+    ],
+    "file": "File:Siaha2022.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Siaha2022.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Siaha2022.jpg",
     "focal": [
-      0.75,
-      0.45
+      0.42,
+      0.4
     ],
-    "tallCropOk": true,
-    "horizon": 0.36,
-    "colours": [
-      "#bbdffd",
-      "#665341",
-      "#2c261f",
-      "#a18868",
-      "#e3c999"
-    ],
-    "seen": "January sun on the stacked houses; nobody from Aizawl would mistake it.",
-    "tiny": "The file names the city, not the neighbourhood."
+    "tiny": "Coordinates are those of the town, not of the camera."
   },
   {
     "id": "mz-3",
