@@ -1194,4 +1194,45 @@ describe('the tenth reader, and the tenth check of the facts', () => {
       expect(same?.title, `${d.day}: ${a.title}`).toBeUndefined()
     }
   })
+
+  it.each(packs)('the way he has just taken is a seat to book, also when it makes him miss the ride after it: %s', (name, pack) => {
+    let seen = 0
+    for (const m of moments(pack, plan0(pack)).filter((x) => x.leg && !x.cannot && !x.on)) {
+      const now = m.start + 10 * MIN
+      const way = choices(pack, [], m, now)[0]
+      if (!way?.breaks || way.mend || way.leaves === null || way.o.book.rule === 'on-the-spot') continue
+      const ops = takeWay([], m.leg!.id, way)
+      const plan = buildPlan(pack, ops)
+      const line = moments(pack, plan)
+      const list = stillOpen(bookings(pack, plan, [], now), line, now, none)
+      const g = glance({
+        pack,
+        ops,
+        line,
+        now,
+        done: none,
+        focus: focusAt(line, now, none),
+        night: nightAt(pack, plan, line, now, none),
+        bookings: list,
+        beds: new Map(),
+        dues: [],
+      })
+      seen++
+      expect(g.book.big, `${m.leg!.id} ${way.o.name}`).not.toBe('Wait with booking')
+    }
+    // The made-up trip has no ride of this kind.
+    if (name === 'the real trip') expect(seen).toBeGreaterThan(0)
+  })
+
+  it('a to-do that belongs to one way of travelling goes when he travels another way', () => {
+    const pack = fixture()
+    const leg = pack.legs[4]!
+    pack.todo = [
+      { id: 'car', title: 'Ask for a car', why: '', by: `${leg.date}T18:00`, way: { leg: leg.id, option: 0 } },
+    ] as TripPack['todo']
+    const list = (ops: PlanOp[]) =>
+      dueList(pack, buildPlan(pack, ops), istToMs(leg.date, '08:00'), { checks: none, tickets: [], beds: new Set() })
+    expect(list([]).map((d) => d.id)).toEqual(['car'])
+    expect(list([{ kind: 'option', id: `opt-${leg.id}`, legId: leg.id, option: 1, later: 0 }])).toEqual([])
+  })
 })

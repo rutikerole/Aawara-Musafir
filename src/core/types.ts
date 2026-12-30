@@ -362,6 +362,8 @@ export interface Todo {
   until?: string
   /** Only of use if the plan still goes there. */
   state?: StateCode
+  /** Only of use while he travels this journey in this way. */
+  way?: { leg: string; option: number }
   /** It belongs to this trip day, and moves with it. */
   day?: number
   parts?: TodoPart[]

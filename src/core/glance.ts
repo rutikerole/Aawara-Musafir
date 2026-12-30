@@ -314,7 +314,7 @@ export function rideDues(t: {
         ...blank,
         id: `ride.${b.leg.id}`,
         key,
-        title: `Book ${plainName(b.option)}`,
+        title: `Book${b.option.number ? '' : ':'} ${plainName(b.option)}`,
         why: `${b.leg.from} to ${b.leg.to}, ${prettyDate(b.date)}. ${b.say}.`,
         url: b.option.book.url,
         parts: [{ text: plainName(b.option), leg: b.leg.id, option: b.optionIndex, key, date: b.date, done: false }],
@@ -563,7 +563,9 @@ export function glance(t: {
   const waits = !next && t.bookings.some((b) => skip.has(b.leg.id) && b.departs > now && b.status === 'to-book')
   // No way to the next town yet, and the seat would be for a ride after that one. Only a window that opens now is worth a word before he has chosen.
   const race = next?.b.opens != null && next.b.opens - now < 14 * HOUR && now - next.b.opens < HOUR
-  const idle = Boolean(stuck?.leg && (lost || stuck.cannot) && next && next.b.departs > stuck.start && !race)
+  // By its place on the road, not by the clock: what he took instead may well leave after the ride it has made him miss.
+  const place = (b: BookingView) => line.find((m) => m.leg?.id === b.leg.id)?.n ?? Number.POSITIVE_INFINITY
+  const idle = Boolean(stuck?.leg && (lost || stuck.cannot) && next && place(next.b) > stuck.n && !race)
   if (half && !whole)
     book = {
       big: `${dayWord(istDate(half.leaves), today) === 'today' ? '' : `${cap(dayWord(istDate(half.leaves), today))}, `}${istTime(half.leaves)} from ${half.from} to ${half.to}`,
