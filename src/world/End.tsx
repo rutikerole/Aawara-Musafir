@@ -60,7 +60,7 @@ export function End({ onPick }: { onPick: () => void }) {
       <div className="end-words">
         <Walker size={92} walking />
         <p>
-          That was <span className="whole">twenty-eight</span>. He is still walking.
+          That was <span className="one-word">twenty-eight</span>. He is still walking.
         </p>
         <button type="button" className="matchbox" onClick={onPick}>
           <b>Which state is yours?</b>

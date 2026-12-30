@@ -25,6 +25,10 @@ export interface Shot {
   road?: [number, number][]
   /** He climbs here instead of walking: from and to on the scroll. */
   climbs?: [number, number]
+  /** The way down again, behind the photographs. */
+  down?: [number, number]
+  /** His pace after the photographs, like `road`. */
+  exit?: [number, number][]
   /** What the camera does under his thumb: from and to on the scroll, and what is added by then. */
   thumb?: [number, number, Partial<Record<'far' | 'up' | 'aim' | 'at', number>>]
   /** Size of the sun or the moon here. 1 if not given, 0 for a sky without one. */
@@ -110,15 +114,26 @@ export const SHOTS: Record<StateCode, Shot> = {
       [0.44, 0.545],
     ],
     climbs: [0.14, 0.45],
+    // Behind the photographs a second rope takes him down again.
+    photos: [0.5, 0.78],
+    down: [0.81, 0.93],
+    exit: [
+      [0.78, 0.63],
+      [0.82, 0.652],
+      [0.93, 0.688],
+    ],
     way: [
       [0.4, 0, 0],
       [0.47, 0, -5.7],
       [0.505, 0, -5.7],
       [0.535, 12, -5.7],
       [0.56, 12, -8.4],
-      [0.7, 12, -8.4],
-      [0.76, 6, -4],
-      [0.86, 0, 0],
+      [0.622, 12, -8.4],
+      [0.645, 12, -5.7],
+      [0.655, 12, -5.7],
+      [0.685, 0, -5.7],
+      [0.697, 0, -5.4],
+      [0.735, 0, 0],
     ],
   },
   GA: { best: 0.24, at: -0.5, far: 0.95, up: 2.4, aim: 4.8, move: { at: 0.5, turn: -10 } },

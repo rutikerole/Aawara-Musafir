@@ -553,11 +553,14 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
 }
 
 const jump = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-function Line({ word, row, to, id }: { word: string; row: Row; to: string; id?: string }) {
+function Line({ word, when, row, to, id }: { word: string; when?: string; row: Row; to: string; id?: string }) {
   return (
     <li className={`g-${row.tone}`}>
       <a {...(id ? { href: `#${id}`, onClick: jump(id) } : link(to))}>
-        <span className="g-word">{word}</span>
+        <span className="g-word">
+          {word}
+          {when && <small>{when}</small>}
+        </span>
         <span className="g-say">
           <b>{row.big}</b>
           <span>{row.small}</span>
@@ -660,6 +663,14 @@ export function Now() {
   // After midnight, tonight is still last night's page.
   const tonight = t.plan.days.find((d) => d.date === nightDate(t.now))
   const wait = main?.leg && main.start - t.now < 10 * 3600_000 && t.bookings.find((b) => b.leg.id === main.leg?.id)?.status === 'waitlisted'
+  // It left with him or without him. Until he has said which, no berth is his, whatever the plan says about sleeping in it.
+  const asked =
+    riding?.leg &&
+    !t.done.has(riding.key) &&
+    !t.done.has(offKey(riding)) &&
+    t.bookings.find((b) => b.leg.id === riding.leg?.id)?.status === 'waitlisted'
+      ? riding
+      : undefined
   // A trouble days ahead is worth a line, not the whole screen.
   const near = stuck && stuck.start - t.now < 48 * 3600_000
   const change = moving && current?.change ? current.change : null
@@ -673,7 +684,8 @@ export function Now() {
   const late = hour >= 22 || hour < 5
   const [title, more] = split(headline(main, getUp(t.line, t.now, t.done), g.wake))
   let head: ReactNode
-  if (wait && main) head = <Waitlisted m={main} />
+  if (asked) head = <Waitlisted m={asked} />
+  else if (wait && main) head = <Waitlisted m={main} />
   else if (lost)
     head = (
       <>
@@ -786,7 +798,7 @@ export function Now() {
       {head}
       <ul className="glance" aria-label="In short">
         <Line word="Next" row={g.ride} to="/plan" id="ride" />
-        <Line word="Sleep" row={g.sleep} to="/plan" id="bed" />
+        <Line word="Sleep" when={hour >= 3 && hour < 12 && night?.kind === 'bed' ? 'tonight' : ''} row={g.sleep} to="/plan" id="bed" />
         <Line word="Book" row={g.book} to={g.ticket ? `/tickets/${g.ticket.leg.id}` : '/tickets'} />
         {g.todo && <Line word="To do" row={g.todo} to="/lists" id="todo" />}
       </ul>
@@ -825,7 +837,7 @@ export function Now() {
         </section>
       )}
       {moving && <TicketStrip legId={current?.leg?.id} />}
-      {main && !wait && (
+      {main && !wait && !asked && (
         <p className="row wrap proof">
           {!main.item.choice && !main.guess && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
           {main.item.lat != null && main.item.lng != null && !riding && (

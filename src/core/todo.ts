@@ -59,6 +59,30 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     if (x.day !== undefined && !home) continue
     const moved = home ? daysBetween(home.src.date, home.date) : 0
     let last = 0
+    /** The words name the day he travels. When the plan moves, that day moves in them too, and in the link to the seats. */
+    const moves: [string, string][] = (x.parts ?? []).flatMap((p) => {
+      const leg = p.leg ? legOf(pack, p.leg) : undefined
+      const day = p.leg && legs.get(p.leg)
+      const o = leg && [leg.primary, ...leg.planB][p.option ?? 0]
+      const was = leg && o && leaves(o, leg.date)
+      return was && day && leaves(o, day) !== was ? [[was, leaves(o, day)] as [string, string]] : []
+    })
+    const told = (s: string) => {
+      let out = say(s)
+      // Each date once, and by way of a mark, so that a day that has moved is not moved again.
+      moves.forEach(([was], i) => {
+        const [, d, mon] = prettyDate(was).split(' ')
+        out = out
+          .replace(new RegExp(`(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]* )?\\b${d} ${mon}(?:uary|ember)?\\b`, 'g'), `{=${i}}`)
+          .replaceAll(`${was.slice(8)}-${mon}-${was.slice(0, 4)}`, `{-${i}}`)
+      })
+      return out
+        .replace(/\{=(\d+)\}/g, (_, i) => prettyDate(moves[i]?.[1] ?? ''))
+        .replace(/\{-(\d+)\}/g, (_, i) => {
+          const to = moves[i]?.[1] ?? ''
+          return `${to.slice(8)}-${prettyDate(to).split(' ')[2]}-${to.slice(0, 4)}`
+        })
+    }
     const parts = (x.parts ?? []).flatMap((p): DuePart[] => {
       const k = `${key}.${p.leg ?? `d${p.day}`}${p.option ? `.${p.option}` : ''}`
       const said = have.checks.has(k)
@@ -120,11 +144,11 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     out.push({
       id: x.id,
       key,
-      title: say(x.title),
-      why: say(x.why),
+      title: told(x.title),
+      why: told(x.why),
       mark: x.mark,
       fixed,
-      url: x.url,
+      url: x.url && told(x.url),
       minutes: x.minutes,
       parts,
       due,

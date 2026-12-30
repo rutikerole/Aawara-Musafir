@@ -249,6 +249,25 @@ test('a ticket for the old day is not a ticket for the new one, and says so', as
   await expect(page.locator('main')).not.toContainText('The ticket saved here is for')
 })
 
+test('a waitlisted ticket: the question whether he was let on stays until he has answered it', async ({ page }) => {
+  await open(page, '2027-01-02T14:20')
+  await page.getByRole('button', { name: 'It broke' }).click()
+  await page.getByRole('button', { name: 'I missed it' }).click()
+  await page.locator('dialog .option').first().getByRole('button', { name: 'Take this' }).click()
+  await expect(page.locator('body')).toContainText('Changed to Night bus 3')
+  await page.goto('/tickets/T3')
+  await page.getByRole('button', { name: 'Waitlisted', exact: true }).click()
+  await page.waitForTimeout(300)
+  // The bus leaves at 21:00. At 22:30 the plan of the day says "Sleep", and that is not an answer.
+  for (const at of ['2027-01-02T21:10', '2027-01-02T23:00', '2027-01-03T03:00']) {
+    await page.clock.setSystemTime(ist(at))
+    await page.goto('/go')
+    await expect(page.locator('h1')).toHaveText('Were you let on?')
+  }
+  await page.getByRole('button', { name: 'It says CNF or RAC' }).click()
+  await expect(page.locator('h1')).not.toHaveText('Were you let on?')
+})
+
 test('the train is hours late: the next one is gone, and it says what to do', async ({ page }) => {
   await open(page, '2027-01-02T19:00')
   await page.getByRole('button', { name: 'It broke' }).click()

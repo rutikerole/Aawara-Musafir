@@ -21,6 +21,11 @@
   color: var(--act-fg);
   font-weight: 700;
   font-size: 0.92rem;
+  align-content: center;
+  text-align: center;
+}
+.g-word small {
+  font-size: 0.8rem;
 }
 .g-now .g-word {
   background: var(--red);

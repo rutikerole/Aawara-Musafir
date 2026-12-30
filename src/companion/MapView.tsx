@@ -454,6 +454,7 @@ export function MapView() {
         ...(!standing && scene.town && t.phase === 'during' ? { town: scene.town } : {}),
         me,
         scale: free().scale,
+        boxes: free().boxes,
       })
 
     // Scale: the only honest way to say near or far. In a town it also speaks of minutes.
@@ -1294,6 +1295,7 @@ function far(
     town?: string
     me: { at: At; acc: number } | null
     scale: At
+    boxes: Box[]
   },
 ) {
   const { v, W, H, S, ink, stops, spots, seat, here, me } = o
@@ -1303,6 +1305,8 @@ function far(
     [0, 0, 130, 74],
     ...(o.to || o.town ? [[0, 66, Math.min(W, 330), 24] as Box] : []),
     [o.scale[0] - 14, o.scale[1] - 26, 124, 36],
+    // No name under a button.
+    ...o.boxes,
   ]
   const free = (x: number, y: number, w: number, h: number) => {
     if (taken.some(([a, b, c2, d]) => x < a + c2 && x + w > a && y < b + d && y + h > b)) return false

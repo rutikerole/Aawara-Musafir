@@ -236,11 +236,12 @@ export function glance(t: {
     const { m } = night
     const last = throughTo(m)
     const stop = m.change && m.change.at > now ? m.change.at : last.end
+    const unsure = t.bookings.find((b) => b.leg.id === m.leg?.id)?.status === 'waitlisted'
     sleep = {
       big: `On the ${m.option ? RIDE[m.option.mode] : 'way'} to ${m.change && m.change.at > now ? m.change.spot.name : last.option === last.leg?.primary ? last.leg?.to : last.leg && last.option ? landing(last.leg, last.option).name : ''}`,
       small: m.guess
         ? 'Its times are not known yet.'
-        : `${istTime(m.change?.leaves && m.change.at <= now ? m.change.leaves : m.start)} to ${istTime(stop)}. Alarm at ${alarmFor(line, m, stop)}.`,
+        : `${unsure ? 'Only with CNF or RAC. ' : ''}${istTime(m.change?.leaves && m.change.at <= now ? m.change.leaves : m.start)} to ${istTime(stop)}. Alarm at ${alarmFor(line, m, stop)}.`,
       tone: 'plain',
     }
   } else {
@@ -273,8 +274,17 @@ export function glance(t: {
   if (stuck?.leg && stuck.cannot) {
     const from = Math.max(now, stuck.cannot.arrives)
     const there = waysOn(t.pack, stuck.leg, stuck.date, from, undefined, { at: stuck.cannot.at, aboard: stuck.cannot.option.number })
-    const soonest = Math.min(...there.map((w) => w.arrives ?? w.leaves ?? from))
-    for (const m of line) if (m.leg && m.n > stuck.n && m.start < soonest) skip.add(m.leg.id)
+    // Nothing goes: two days is as far as I can look.
+    let ready = Math.min(...there.map((w) => w.arrives ?? w.leaves ?? from), from + 48 * HOUR)
+    // Then town by town: what he misses there he has to make up for before the next one counts.
+    for (const m of line) {
+      if (!m.leg || m.n <= stuck.n) continue
+      if (m.start >= ready) ready = m.end
+      else {
+        skip.add(m.leg.id)
+        ready = Math.min(...waysOn(t.pack, m.leg, m.date, ready).map((w) => w.arrives ?? w.leaves ?? ready), ready + 48 * HOUR)
+      }
+    }
   }
   const next = nextToBook(t.bookings, now, skip)
   let book: Row

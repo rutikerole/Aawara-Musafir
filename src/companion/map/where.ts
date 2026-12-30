@@ -180,7 +180,10 @@ export function sceneAt(t: Told): Scene {
   const ride = line.find((m) => m.leg && m.option && m.n > since && open(m) && m.start > now)
   const part = secondPart(line, now)
   if (!out.riding) {
-    out.town = w.spot && townName(w.spot.name)
+    // The town by the name the plan gives it. The station can lie in another one.
+    const came = line.filter((m) => m.leg && !m.cannot && m.n <= since).at(-1)
+    const own = came?.leg && came.option === came.leg.primary && w.spot?.name === landing(came.leg, came.option).name
+    out.town = w.spot && townName(own && came?.leg ? came.leg.to.replace(/ \(.*?\)/g, '') : w.spot.name)
     // For the map of the whole day: one line that says what comes, even if it leaves from another town.
     if (part) out.next = `${clock(part.leaves, now)} on to ${townName(part.to)}`
     else if (ride?.option && !ride.guess) {

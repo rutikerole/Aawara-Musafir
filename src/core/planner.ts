@@ -953,6 +953,8 @@ export function waysOn(
 export interface Choice extends Way {
   /** The next journey that is gone if he takes this one. */
   breaks?: Moment
+  /** The next journey is gone, but this one catches the trip up again, and everything after it stands. */
+  mend?: Way
   /** Nobody knows if it goes, or when. */
   weak: boolean
   /** He has the ticket already. */
@@ -976,20 +978,36 @@ export function choices(
     moments(pack, buildPlan(pack, o)).filter((x) => x.cannot && x.leg && x.leg.id !== leg.id && x.start > after - 12 * HOUR)
   const had = new Set(gone(ops).map((x) => x.leg?.id))
   const list = waysOn(pack, leg, m.date, after, not, him).map((w): Choice => {
-    const breaks = gone(setOption(ops, leg.id, w.option, w.later)).find((x) => !had.has(x.leg?.id) && x.start < after + 96 * HOUR)
+    const own = setOption(ops, leg.id, w.option, w.later)
+    const fresh = (o: PlanOp[]) => gone(o).find((x) => !had.has(x.leg?.id) && x.start < after + 96 * HOUR)
+    const breaks = fresh(own)
+    const mend =
+      breaks?.leg && w.arrives !== null
+        ? waysOn(pack, breaks.leg, breaks.date, w.arrives + HOUR).find((x) => {
+            const on = breaks.leg && setOption(own, breaks.leg.id, x.option, x.later)
+            return on && x.leaves !== null && !x.o.full && !x.o.unsure && !x.o.loses?.length && !fresh(on)
+          })
+        : undefined
     const held = w.later === 0 && him.holds?.has(w.option)
-    return { ...w, breaks, ...(held ? { held } : {}), weak: w.leaves === null && w.o.confidence === 'unverified' }
+    return {
+      ...w,
+      breaks,
+      ...(mend ? { mend } : {}),
+      ...(held ? { held } : {}),
+      weak: w.leaves === null && w.o.confidence === 'unverified',
+    }
   })
   const worth = (c: Choice) =>
-    (c.breaks ? 100 : 0) +
+    (c.breaks ? (c.mend ? 40 : 100) : 0) +
     10 * (c.o.loses?.length ?? 0) +
-    (c.o.full || c.o.unsure ? 1 : 0) +
+    // Every berth was taken. That is a hope, not a way on: it stands behind whatever has a seat for him.
+    (c.o.full ? 120 : c.o.unsure ? 1 : 0) +
     (c.weak ? 2 : 0) -
     (c.held && !c.o.loses?.length ? 200 : 0)
-  // Missed: what leaves first stands first. Still ahead: there is time, so the order I wrote down before the trip counts.
+  // Missed: what arrives first stands first. Still ahead: there is time, so the order I wrote down before the trip counts.
   const early = m.start > after && !m.cannot
-  // If each of them breaks the next journey, the one that is there first leaves the most to save.
-  const there = (c: Choice) => (c.breaks ? (c.arrives ?? Number.MAX_SAFE_INTEGER) : 0)
+  // Equally good, the one that is there first is the better one, even if another leaves earlier.
+  const there = (c: Choice) => c.arrives ?? (c.leaves ?? after + 5 * HOUR) + 12 * HOUR
   return list.sort((a, b) => worth(a) - worth(b) || (early ? a.later - b.later || a.option - b.option : there(a) - there(b)))
 }
 /** Leaves before the first choice does: a different plan for the day, not a rescue. */

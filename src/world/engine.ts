@@ -42,10 +42,10 @@ const SEAM = 2.2
  * Where he is in a state's stretch of road, 0..1. Brisk over the border, slow where the place opens up,
  * so its name lands together with the thing that makes it. `slow` is where he slows down.
  */
-const walk = (u: number, { slow = 0.42, stay, road = [[0.1, slow]] }: Shot, [from, to]: [number, number]) => {
+const walk = (u: number, { slow = 0.42, stay, road = [[0.1, slow]], exit }: Shot, [from, to]: [number, number]) => {
   const end = Math.max(0.6, (stay?.[2] ?? 0) + 0.012, (road[road.length - 1]?.[1] ?? 0) + 0.012)
   const rest = stay ? [stay[0], stay[2], stay[1], stay[2]] : []
-  const line = [0, 0, ...road.flat(), ...rest, from, end, to, end + 0.05, 1, 1]
+  const line = [0, 0, ...road.flat(), ...rest, from, end, ...(exit?.flat() ?? [to, end + 0.05]), 1, 1]
   let k = 2
   while (k < line.length - 2 && u > (line[k] as number)) k += 2
   const [x0, y0, x1, y1] = line.slice(k - 2, k + 2) as [number, number, number, number]
@@ -601,7 +601,7 @@ export class Engine {
   private stand(ref: PhotoRef | undefined): number {
     if (!ref) return -0.5
     const [x0, x1, low] = this.boxOf(ref)
-    if (low > 0 || (x0 <= 0 && x1 >= 1)) return ref.side * (this.cam.aspect < 1 ? 0.6 : 0.52)
+    if (low > 0 || (x0 <= 0 && x1 >= 1)) return ref.side * (this.cam.aspect < 1 ? 0.72 : 0.52)
     return ref.side < 0 ? x0 * 0.92 - 1 : x1 + (1 - x1) * 1.08
   }
   /** He changes sides while one picture closes and the next one opens. */
@@ -764,7 +764,7 @@ export class Engine {
     const shot = this.shotAt(i, w, u)
     // In front of a photograph every camera comes down to him: he stands low on the left, the place fills the rest.
     const near = photos[this.wrap(i)]?.length ? smooth(from - 0.05, from + 0.02, u) * (1 - smooth(to - 0.02, to + 0.06, u)) : 0
-    shot.far = mix(shot.far, tall ? 1.02 : 0.98, near)
+    shot.far = mix(shot.far, tall ? 1.5 : 0.98, near)
     shot.up = mix(shot.up, 1.5, near)
     shot.at = mix(shot.at, this.side(photos[this.wrap(i)] ?? [], u, [from, to]), near)
     shot.lean *= 1 - near
@@ -831,9 +831,8 @@ export class Engine {
     // A quick thumb drives the sneeze itself. For someone who stands and waits, the pepper keeps coming.
     const thumb = ((u - 0.26) / 0.14) * 2.4
     const nose = time > this.sneezeAt ? (time - this.sneezeAt) % 6.5 : -1
-    const climb = place.climbs
-      ? smooth(place.climbs[0], place.climbs[0] + 0.03, u) * (1 - smooth(place.climbs[1] - 0.03, place.climbs[1], u))
-      : 0
+    const held = (r?: [number, number]) => (r ? smooth(r[0], r[0] + 0.03, u) * (1 - smooth(r[1] - 0.03, r[1], u)) : 0)
+    const climb = Math.max(held(place.climbs), held(place.down))
     this.walker.pose({
       x,
       y: wy + (b?.ride ? 0.12 : 0),

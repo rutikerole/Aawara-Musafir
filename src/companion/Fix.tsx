@@ -3,6 +3,7 @@ import { STATES } from '../atlas/states'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import {
   buildPlan,
+  type Choice,
   choices,
   landing,
   leaves,
@@ -18,7 +19,6 @@ import {
   setDelay,
   setOption,
   setSecond,
-  type Way,
 } from '../core/planner'
 import { ticketOf } from '../core/tickets'
 import { Call, Sheet, Top, Trust, toast } from '../ui/kit'
@@ -62,9 +62,11 @@ export function Ways({
   const leg = m.leg
   if (!leg) return null
   const day = istDate(t.now)
-  const take = async (w: Way) => {
-    if (!(await setOps(setOption(t.ops, leg.id, w.option, w.later)))) return
-    const line = moments(t.pack, buildPlan(t.pack, setOption(t.ops, leg.id, w.option, w.later)))
+  const take = async (w: Choice) => {
+    const own = setOption(t.ops, leg.id, w.option, w.later)
+    const ops = w.mend && w.breaks?.leg ? setOption(own, w.breaks.leg.id, w.mend.option, w.mend.later) : own
+    if (!(await setOps(ops))) return
+    const line = moments(t.pack, buildPlan(t.pack, ops))
     const stuck = line.find((x) => x.cannot && x.start > t.now && x.start < t.now + 3 * 86_400_000)
     toast(
       stuck?.leg
@@ -77,11 +79,14 @@ export function Ways({
     return <p className="warn">Nothing I know of still leaves today or tomorrow. Ask at the counter, or lose a day below.</p>
   return (
     <>
-      {m.start <= t.now && list[0]?.breaks && !list[0].held && (
+      {m.start <= t.now && list[0]?.breaks && !list[0].mend && !list[0].held && (
         <div className="option">
           <span className="best">Best way on</span>
           <b>Change the plan by a day</b>
-          <span>Every ride below makes you miss the {istTime(list[0].breaks.start)} too. I can move the plan so that it fits again.</span>
+          <span>
+            {list.some((w) => !w.breaks) ? 'Every ride with a free seat' : 'Every ride below'} makes you miss the{' '}
+            {istTime(list[0].breaks.start)} too. I can move the plan so that it fits again.
+          </span>
           <a {...link(`/fix?why=late&leg=${leg.id}`)} className="btn main" onClickCapture={onTaken}>
             Show me how
           </a>
@@ -90,7 +95,7 @@ export function Ways({
       {list.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
-        const best = i === 0 && !w.breaks && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length
+        const best = i === 0 && (!w.breaks || w.mend) && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length
         return (
           <div key={`${w.option}.${w.later}`} className="option">
             {w.held ? (
@@ -124,6 +129,8 @@ export function Ways({
             {w.breaks?.leg && (
               <span className="warn">
                 Then the {istTime(w.breaks.start)} to {w.breaks.leg.to} is gone too.
+                {w.mend &&
+                  ` Go on with ${plainName(w.mend.o)}, ${istTime(w.mend.leaves ?? 0)} on ${prettyDate(istDate(w.mend.leaves ?? 0))}. I change both, and the rest of the plan holds.`}
               </span>
             )}
             {notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000)).map((x) => (
@@ -272,7 +279,12 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
   // Past the place where he changes, "it" is the second train. He may still say that he never got on the first.
   const [never, setNever] = useState(false)
   const change = which === 'gone' && !never && m?.change && t.now >= m.change.at ? m.change : null
-  const lost = change || (which === 'gone' && what !== 'missed') ? undefined : m?.leg?.id
+  // A flight does not come a day late. Whoever says so after it has left was not on it.
+  const flown = m?.option?.mode === 'flight' && !(m && t.done.has(m.key))
+  const lost = change || (which === 'gone' && what !== 'missed' && !flown) ? undefined : m?.leg?.id
+  // The same words mean two things while a train is under way: he sits in it, or it left without him. The plan needs to know which.
+  const unclear = which === 'gone' && what === null && !flown && !change && Boolean(m && t.now < m.end && !t.done.has(m.key))
+  const [ask, setAsk] = useState(false)
   return (
     <Sheet title="It broke. That is fine." onClose={onClose}>
       {gone && ahead && gone !== ahead && (
@@ -330,9 +342,21 @@ export function Broke({ onClose, onDay }: { onClose: () => void; onDay: (why: Wh
         </>
       )}
       <h3>If today is gone</h3>
-      <button type="button" className="btn wide" onClick={() => onDay('late', lost)}>
-        I will reach a day late
-      </button>
+      {ask && unclear && m ? (
+        <>
+          <p className="lead">Are you on the {istTime(m.start)}?</p>
+          <button type="button" className="btn wide" onClick={() => onDay('late', m.leg?.id)}>
+            No, it left without me
+          </button>
+          <button type="button" className="btn wide" onClick={() => onDay('late')}>
+            Yes, I sit in it
+          </button>
+        </>
+      ) : (
+        <button type="button" className="btn wide" onClick={() => (unclear ? setAsk(true) : onDay('late', lost))}>
+          I will reach a day late
+        </button>
+      )}
       <button type="button" className="btn wide" onClick={() => onDay('rest', what === 'missed' ? lost : undefined)}>
         I need a day of rest
       </button>
@@ -480,7 +504,7 @@ export function Fix() {
         </button>
       )}
       <p className="dim">
-        {missed && `You still have to travel ${missed.from} to ${missed.to}. Every choice above includes that. `}
+        {missed && `You have not travelled ${missed.from} to ${missed.to} yet. Each choice above has counted that in. `}
         Nothing is booked or cancelled for you.
       </p>
     </main>

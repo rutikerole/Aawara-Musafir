@@ -22,16 +22,40 @@ describe.each(trips)('the ways out after a missed journey, on the %s trip', (_, 
       .filter(([, list]) => list.length > 1)
       .filter(([m, list]) => {
         const first = list[0] as Choice
-        return breaksNext(m, first.option, first.later) && list.some((w) => !breaksNext(m, w.option, w.later))
+        // A train without one free berth is a hope and does not count. A way that names the ride that catches up does.
+        return breaksNext(m, first.option, first.later) && !first.mend && list.some((w) => !w.o.full && !breaksNext(m, w.option, w.later))
       })
     expect(bad.map(([m, l]) => `${m.leg?.id}: ${l[0]?.o.name}`)).toEqual([])
+  })
+  it('a train without a free berth never stands before a way that has one and keeps the trip whole', () => {
+    for (const [m, list] of all) {
+      const full = list.findIndex((w) => w.o.full)
+      const whole = list.findIndex((w) => !w.o.full && (!w.breaks || w.mend) && !w.o.loses?.length)
+      if (full >= 0 && whole >= 0) expect(whole, m.leg?.id).toBeLessThan(full)
+    }
+  })
+  it('the ride that catches up really does: with both changes nothing else is lost', () => {
+    let seen = 0
+    for (const [m, list] of all)
+      for (const w of list) {
+        if (!w.mend || !w.breaks?.leg) continue
+        seen++
+        const ops = setOption(setOption([], m.leg?.id ?? '', w.option, w.later), w.breaks.leg.id, w.mend.option, w.mend.later)
+        const lost = moments(pack, buildPlan(pack, ops)).filter((x) => x.cannot && x.leg?.id !== m.leg?.id && x.start < m.start + 96 * HOUR)
+        expect(
+          lost.map((x) => x.leg?.id),
+          `${m.leg?.id} ${w.o.name}`,
+        ).toEqual([])
+        expect(w.mend.leaves ?? 0).toBeGreaterThan(w.arrives ?? 0)
+      }
+    if (pack !== trips[0]?.[1]) expect(seen).toBeGreaterThan(0)
   })
   it('something nobody has confirmed never stands before a sure way that is as good', () => {
     const bad: string[] = []
     for (const [m, list] of all)
       list.forEach((w, i) => {
         if (!(w.leaves === null && w.o.confidence === 'unverified')) return
-        const sure = list.slice(i + 1).find((x) => x.leaves !== null && !x.breaks && !x.o.loses?.length)
+        const sure = list.slice(i + 1).find((x) => x.leaves !== null && !x.breaks && !x.o.full && !x.o.loses?.length)
         if (sure) bad.push(`${m.leg?.id}: ${w.o.name} before ${sure.o.name}`)
       })
     expect(bad).toEqual([])

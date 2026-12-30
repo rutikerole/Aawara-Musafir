@@ -141,6 +141,8 @@
   color: #1a1020;
   transform: rotate(-1.1deg);
   transform-origin: 0 0;
+  /* On white sand and on snow the paper needs an edge. */
+  box-shadow: 2px 3px 0 rgb(26 16 32 / 0.28);
 }
 .slip .eng {
   font: 400 clamp(1.35rem, 5.4vw, 1.9rem) / 1.1 var(--show);
@@ -168,6 +170,7 @@
   color: #1a1020;
   padding: 9px 12px 7px;
   width: fit-content;
+  box-shadow: 2px 3px 0 rgb(26 16 32 / 0.28);
 }
 .cap b {
   font: 400 clamp(1.1rem, 4.7vw, 1.9rem) / 1.14 var(--show);
@@ -488,7 +491,7 @@
   background: #1f1230;
   color: #fff6df;
 }
-.whole {
+.one-word {
   white-space: nowrap;
 }
 .labels {

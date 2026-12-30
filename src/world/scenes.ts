@@ -1010,19 +1010,20 @@ export const SCENES: Record<StateCode, Scene> = {
 
     // The rope runs just where he climbs.
     const way = SHOTS.MH.way
-    const on = (y: number): [number, number, number] => {
-      let a = 0.48
-      let b = 0.56
+    const on = (y: number, down = false): [number, number, number] => {
+      let a = down ? 0.64 : 0.48
+      let b = down ? 0.705 : 0.56
       for (let i = 0; i < 18; i++) {
         const m = (a + b) / 2
-        if (wayAt(way, m)[0] < y) a = m
+        if (wayAt(way, m)[0] < y !== down) a = m
         else b = m
       }
       return [(a - 0.5) * 64 + 0.42, y, wayAt(way, a)[1] + 0.12]
     }
-    for (let i = 0; i < 24; i++) {
-      const p = on(0.35 + (i / 24) * (top - 0.4))
-      const q = on(0.35 + ((i + 1) / 24) * (top - 0.4))
+    for (let j = 0; j < 48; j++) {
+      const i = j % 24
+      const p = on(0.35 + (i / 24) * (top - 0.4), j > 23)
+      const q = on(0.35 + ((i + 1) / 24) * (top - 0.4), j > 23)
       k.beam(paper, [p[0], p[1] + 0.9, p[2]], [q[0], q[1] + 0.9, q[2]], 0.055)
       if (i % 2) k.ball(hot, p[0], p[1] + 0.9, p[2], 0.1, 0.8, 1)
     }

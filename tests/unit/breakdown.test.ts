@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { bookings } from '../../src/core/bookings'
-import { istDate, istTime, istToMs } from '../../src/core/clock'
+import { istDate, istTime, istToMs, prettyDate } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
 import { glance } from '../../src/core/glance'
 import {
@@ -128,6 +128,26 @@ describe.each(trips)('after a breakdown, on the %s trip', (_, pack) => {
         (c) => c.breaks && !c.held && !c.weak && !c.o.full && !c.o.unsure && !c.o.loses?.length && c.arrives !== null,
       )
       for (let i = 1; i < like.length; i++) expect(like[i - 1]?.arrives, m.leg?.id).toBeLessThanOrEqual(like[i]?.arrives ?? 0)
+    }
+  })
+
+  it('a to-do names the day of the plan as it is now, also in its link', () => {
+    const day = base.find((m) => m.leg && m.day.day >= 4)
+    if (!day) throw new Error('no journey')
+    const now = day.start - 30 * HOUR
+    const lost: PlanOp[] = [{ kind: 'lost', id: 'l', beforeDay: day.day.day, reason: 'rest' }]
+    const plan = buildPlan(pack, lost)
+    const old = dueList(pack, buildPlan(pack, []), now, { checks: new Set(), tickets: [], beds: new Set() })
+    for (const d of dueList(pack, plan, now, { checks: new Set(), tickets: [], beds: new Set() })) {
+      const was = old.find((x) => x.id === d.id)
+      d.parts.forEach((p) => {
+        const before = was?.parts.find((x) => x.key === p.key)?.date
+        if (!before || !p.date || before === p.date || d.parts.length !== 1) return
+        const [, dd, mon] = prettyDate(before).split(' ')
+        const said = new RegExp(`\\b${dd} ${mon}\\b`)
+        if (said.test(was?.title ?? '')) expect(d.title, d.id).not.toMatch(said)
+        expect(d.url ?? '', d.id).not.toContain(`${before.slice(8)}-${mon}-`)
+      })
     }
   })
 
