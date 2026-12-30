@@ -906,9 +906,11 @@ export function MapView() {
       return metres < 3500 ? [{ k: want as string, metres }] : []
     })
   }, [from, ground])
-  const missing = NEED.filter((k) => !needs.some((n) => n.k === k || (k === 'a' && n.k === 'k'))).map((k) =>
-    k === 'a' ? 'ATM' : (SIGN[k]?.say ?? '').toLowerCase(),
-  )
+  const none = NEED.filter((k) => !needs.some((n) => n.k === k || (k === 'a' && n.k === 'k')))
+  const word = (k: string) => (k === 'a' ? 'ATM' : (SIGN[k]?.say ?? '').toLowerCase())
+  /** There is one on this map, only not within a walk. That is not the same as none. */
+  const away = none.filter((k) => from && ground.town && nearest(ground.town, k, from)).map(word)
+  const missing = none.map(word).filter((w) => !away.includes(w))
   const need = (k: string) => {
     if (!from || !ground.town) return
     const again2 = typeof chosen === 'object' && chosen?.need === k
@@ -1197,7 +1199,12 @@ export function MapView() {
                     </button>
                   )
                 })}
-                {missing.length > 0 && <p style={{ gridColumn: `span ${missing.length}` }}>Not mapped: {missing.join(', ')}</p>}
+                {none.length > 0 && (
+                  <p style={{ gridColumn: `span ${none.length}` }}>
+                    {away.length > 0 && `More than 3 km away: ${away.join(', ')}. `}
+                    {missing.length > 0 && `Not mapped: ${missing.join(', ')}`}
+                  </p>
+                )}
               </div>
             ) : (
               <p className="map-note">No streets are saved for this place. Places, distances and directions are right.</p>

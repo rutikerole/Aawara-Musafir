@@ -188,6 +188,20 @@ test('"Sleep" does not stand above a train without a ticket whose chart is made 
   await expect(head).toHaveText(/^Sleep\. Nothing until \d\d:\d\d$/)
 })
 
+test('at midnight the list says that the railway site is shut for half an hour', async ({ page }) => {
+  await withPack(page, '2026-12-30T23:50', (p) => {
+    p.todo = [
+      { id: 'x', title: 'Book the first train', why: 'Seats are going.', by: '2026-12-31T04:00', url: 'https://www.irctc.co.in/' },
+    ] as typeof p.todo
+  })
+  const main = page.locator('main')
+  await expect(main).toContainText('IRCTC rests every night from 23:45 to 00:20')
+  await page.clock.setSystemTime(ist('2026-12-31T00:25'))
+  await page.goto('/go')
+  await expect(main).toContainText('Book the first train')
+  await expect(main).not.toContainText('IRCTC rests')
+})
+
 test('any picture becomes a photo that the permit forms take, without signal', async ({ page, context }) => {
   await open(page, '2026-12-30T19:00')
   await page.goto('/permits')

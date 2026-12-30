@@ -1,9 +1,9 @@
 import { liveQuery } from 'dexie'
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { type BodyReading, readBody } from '../core/body'
 import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
-import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, type TicketRow, tick, whyNot } from '../core/db'
+import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, NoRoom, type TicketRow, tick, whyNot } from '../core/db'
 import { stillOpen } from '../core/glance'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
 import {
@@ -188,13 +188,31 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks, beds])
 }
 
+/** What the phone refused to keep. It stays on the screen until something is kept again: a message that goes away looks like all is well. */
+let refused = ''
+export const setRefused = (say: string) => {
+  if (say === refused) return
+  refused = say
+  dispatchEvent(new Event('refused'))
+}
+export const useRefused = () =>
+  useSyncExternalStore(
+    (f) => {
+      addEventListener('refused', f)
+      return () => removeEventListener('refused', f)
+    },
+    () => refused,
+  )
+
 async function told(write: () => Promise<unknown>): Promise<boolean> {
   try {
     await write()
+    setRefused('')
     return true
   } catch (e) {
     console.warn('This phone refused to save.', (e as Error)?.name)
     toast(whyNot(e), undefined, true)
+    setRefused(e instanceof NoRoom ? 'The phone is full: delete a video or two, then do it again.' : 'Do it again.')
     return false
   }
 }

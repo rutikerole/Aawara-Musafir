@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { istDate, prettyDate, rehearsalOffset } from '../core/clock'
+import { istDate, istTime, prettyDate, rehearsalOffset } from '../core/clock'
 import { dueSay, rideDues } from '../core/glance'
 import { legOf } from '../core/planner'
 import { saveTicket, ticketOf } from '../core/tickets'
@@ -84,9 +84,13 @@ function Part({ p }: { p: DuePart }) {
 
 /** Why, which tickets, and the page to do it on. */
 export function TodoBody({ d }: { d: Due }) {
-  const { today } = useTrip()
+  const { today, now } = useTrip()
+  const clock = istTime(now)
+  const shut = d.url?.includes('irctc.co.in') && (clock >= '23:45' || clock < '00:20')
   return (
     <>
+      {/* irctc.com/internet-ticketing.php, seen 30 December 2026 */}
+      {shut && <p className="warn">IRCTC rests every night from 23:45 to 00:20. Do the next thing on the list first.</p>}
       {/* Half of it is behind him, so the advice about where to begin is too. The parts that are left speak for themselves. */}
       {!d.parts.some((p) => p.date && p.date < today) && <p>{d.why}</p>}
       {d.parts.length > 0 && (

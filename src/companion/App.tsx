@@ -32,7 +32,7 @@ import { Paper } from './Paper'
 import { DayView, PlanView, Truth } from './PlanView'
 import { Body, Lists, Money, QuickLog } from './Self'
 import { SyncView } from './Sync'
-import { TripContext, useOnline, useTripValue } from './store'
+import { setRefused, TripContext, useOnline, useRefused, useTripValue } from './store'
 import { Ticket, Tickets } from './Tickets'
 import './companion.css'
 
@@ -426,6 +426,7 @@ function Everything({ path }: { path: string }) {
       {name}
     </a>
   )
+  const unkept = useRefused()
   const open = a === 'help' || a === 'papers' || a === 'rules'
   useTitle(TITLES[a])
   return (
@@ -445,6 +446,14 @@ function Everything({ path }: { path: string }) {
           This phone's clock went back {duration(back)}. Compare it with a station clock. If it is wrong, every time shown here is wrong.{' '}
           <button type="button" className="quiet" onClick={isRight}>
             The clock is right
+          </button>
+        </div>
+      )}
+      {unkept && (
+        <div className="offline">
+          Your last change was not kept. {unkept}{' '}
+          <button type="button" className="quiet" onClick={() => setRefused('')}>
+            I have seen it
           </button>
         </div>
       )}

@@ -125,8 +125,16 @@ test('a change of plan that a full phone refuses says so, and stays long enough 
   await page.locator('dialog').getByRole('button', { name: 'Take this' }).first().click()
   const said = page.getByRole('alert').filter({ hasText: 'The phone is full. This was not kept.' })
   await expect(said).toBeVisible({ timeout: 10_000 })
+  // Behind the message, and after it: the plan on the screen is the old one, and one line says why.
+  const line = page.locator('.offline', { hasText: 'Your last change was not kept. The phone is full' })
+  await expect(line).toBeVisible()
   await page.waitForTimeout(8000)
   await expect(said).toHaveAttribute('data-on', 'true')
+  await expect(line).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await line.getByRole('button', { name: 'I have seen it' }).click()
+  await expect(line).toHaveCount(0)
 })
 
 test('they cancelled the next ride: nobody is sent there, another way is offered, and it can be undone', async ({ page }) => {
