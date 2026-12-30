@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { kmBetween } from '../../src/atlas/project'
 import { bookings } from '../../src/core/bookings'
-import { addDays, istDate, istTime, istToMs } from '../../src/core/clock'
+import { addDays, istDate, istTime, istToMs, prettyDate } from '../../src/core/clock'
 import type { TicketRow } from '../../src/core/db'
 import { alarmFor, getUp, glance, secondKey, secondTicket } from '../../src/core/glance'
 import { looseRooms, looseTickets } from '../../src/core/held'
@@ -21,6 +21,7 @@ import {
   nightAt,
   offKey,
   type PlanOp,
+  permitNow,
   problemsIn,
   repairs,
   reservedOnly,
@@ -30,6 +31,7 @@ import {
   waysOn,
   whereAt,
 } from '../../src/core/planner'
+import { dueList } from '../../src/core/todo'
 import type { TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
 
@@ -552,6 +554,20 @@ for (const [name, pack] of packs) {
               if (reason === 'ill') expect(m.item.kind, `${d.day} ${m.item.text}`).not.toBe('eat')
             }
           }
+    })
+
+    it.runIf(real)('the permit to write is for the day he really comes in, on every page', () => {
+      const calm = buildPlan(pack, [])
+      for (const p of pack.permits) if (p.needed) expect(permitNow(pack, calm, p).entry, p.name).toBe(p.entryOn)
+      const at = istToMs(pack.legs.find((l) => l.id === 'L42')!.date, '09:00')
+      const [first] = repairs(pack, [], { lostDays: 1, reason: 'ill', at })
+      const ar = pack.permits.find((p) => p.state === 'AR')!
+      const entry = permitNow(pack, first!.plan, ar).entry!
+      expect(entry > ar.entryOn!).toBe(true)
+      const due = dueList(pack, first!.plan, at, { checks: none, tickets: [], beds: new Set() }).find((d) =>
+        /Arunachal permit/.test(d.title),
+      )
+      expect(due?.title).toContain(prettyDate(entry))
     })
 
     it.runIf(real)('the last night train to Gaya is gone: the flight and the train behind it come first, and keep the trip whole', () => {

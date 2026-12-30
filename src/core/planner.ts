@@ -575,8 +575,10 @@ export function moments(pack: TripPack, plan: Plan, hold?: { now: number; done: 
           return l && !plan.covered.has(l.id) && sits(plan, d, l) === d.date
         })
         if (!goes && !item.anywhere && (item.kind === 'move' || STAYS.test(item.text))) continue
-        // A long lunch in the old town is not what somebody with a fever wants to read.
-        if (!goes && item.kind === 'eat' && plan.ill.includes(d.date)) continue
+        // Lunch in the old town, cash and snacks for the train: not what somebody with a fever wants to read.
+        if (!goes && item.kind !== 'sleep' && plan.ill.includes(d.date)) continue
+        // "Light, because of the bends" is for whoever drives down today.
+        if (!goes && item.kind === 'eat' && item.text.includes(': ')) item = { ...item, text: `${item.text.split(': ')[0]}.` }
       }
       if (!leg) {
         // The first step out of the station: the taxi, the walk into town. Landing two hours later he still needs it, two hours later.
@@ -1527,7 +1529,17 @@ export function permitNow(pack: TripPack, plan: Plan, p: Permit): PermitNow {
   if (!inside.length || !plan.states.includes(p.state)) return { entry: null, leave: null, moved: true, stillGood: false }
   // The border can come the evening before the day that carries the state's name.
   const written = trips.find((d) => pack.days.find((x) => x.date === p.entryOn)?.day === d.src.day)?.date
-  const entry = [...inside, ...(written ? [written] : [])].sort()[0] as string
+  const page = [...inside, ...(written ? [written] : [])].sort()[0] as string
+  // The ride that brings him in can leave a day later than its page.
+  const rides = trips.flatMap((d) =>
+    legsOn(pack, d.src, plan).flatMap((l) =>
+      l.states.includes(p.state) && !plan.covered.has(l.id)
+        ? [addDays(leaves(optionOf(l, plan), sits(plan, d, l)), optionOf(l, plan).arrDayOffset ?? 0)]
+        : [],
+    ),
+  )
+  const came = rides.sort()[0]
+  const entry = came && came > page ? came : page
   // He leaves on the morning after the last day that carries the state's name.
   const leave = addDays(inside.sort().at(-1) as string, 1)
   const until = p.entryOn && p.coversDays ? addDays(p.entryOn, p.coversDays - 1) : null

@@ -69,7 +69,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       return was && day && leaves(o, day) !== was ? [[was, leaves(o, day)] as [string, string]] : []
     })
     // A permit is made out for the day he really comes in.
-    const permit = x.state && /permit/i.test(x.title) ? pack.permits.find((p) => p.state === x.state) : undefined
+    const permit = /permit/i.test(x.title) ? pack.permits.find((p) => p.needed && x.title.includes(p.name.split(' ')[0] ?? '-')) : undefined
     const entry = permit?.entryOn ? permitNow(pack, plan, permit).entry : null
     if (permit?.entryOn && entry && entry !== permit.entryOn) {
       const was = home ? addDays(permit.entryOn, moved) : permit.entryOn
