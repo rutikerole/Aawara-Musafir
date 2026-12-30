@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { duration, istDate, istTime, prettyDate } from '../core/clock'
 import { db } from '../core/db'
-import { alarmFor, BARE_SLEEP, dayWord, getUp, glance, needsRoom, RIDE, type Row, roomKey } from '../core/glance'
+import { alarmFor, BARE_SLEEP, dayWord, getUp, glance, needsRoom, RIDE, type Row, ringsAt, roomKey } from '../core/glance'
 import { inr } from '../core/money'
 import {
   apart,
@@ -683,6 +683,8 @@ export function Now() {
   const hour = Number(istTime(t.now).slice(0, 2))
   const late = hour >= 22 || hour < 5
   const [title, more] = split(headline(main, getUp(t.line, t.now, t.done), g.wake))
+  const ring = ringsAt(t.line, t.now, t.done)
+  const alarm = ring !== null && !lost && !asked && !`${title} ${more} ${g.sleep.small}`.includes(istTime(ring)) ? istTime(ring) : ''
   let head: ReactNode
   if (asked) head = <Waitlisted m={asked} />
   else if (wait && main) head = <Waitlisted m={main} />
@@ -796,6 +798,11 @@ export function Now() {
         )}
       </p>
       {head}
+      {alarm && (
+        <p className="lead ring">
+          {hour < 6 && 'Sleep on. '}Alarm at <b>{alarm}</b>.
+        </p>
+      )}
       <ul className="glance" aria-label="In short">
         <Line word="Next" row={g.ride} to="/plan" id="ride" />
         <Line word="Sleep" when={hour >= 3 && hour < 12 && night?.kind === 'bed' ? 'tonight' : ''} row={g.sleep} to="/plan" id="bed" />

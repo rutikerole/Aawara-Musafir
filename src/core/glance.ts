@@ -2,6 +2,7 @@ import type { BookingView } from './bookings'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
 import { inr } from './money'
 import {
+  apart,
   byWhen,
   type Focus,
   landing,
@@ -13,6 +14,7 @@ import {
   sleepsIn,
   throughTo,
   waysOn,
+  whereAt,
 } from './planner'
 import type { Due } from './todo'
 import type { TripPack } from './types'
@@ -120,6 +122,39 @@ export function getUp(line: Moment[], now: number, done: ReadonlySet<string>): n
   return Number.isFinite(up) && up > now ? Math.max(whole, now + 60_000) : null
 }
 
+/**
+ * The alarm that still has to ring for the sleep he is in now. From three in the morning the Sleep row speaks of the next
+ * bed, and at that very hour he half wakes, looks at the phone and wants to know how long he may still lie there.
+ */
+export function ringsAt(line: Moment[], now: number, done: ReadonlySet<string>): number | null {
+  const hour = Number(istTime(now).slice(0, 2))
+  if (hour >= 10 && hour < 20) return null
+  const three = istToMs(hour >= 3 && hour < 10 ? istDate(now) : addDays(nightDate(now), 1), '03:00')
+  const { riding } = whereAt(line, now, done)
+  if (riding) {
+    const last = throughTo(riding)
+    const stop = riding.change && riding.change.at > now ? riding.change.at : last.end
+    if (riding.guess || riding.start > three || stop < three) return null
+    const at = istToMs(istDate(stop), alarmFor(line, riding, stop))
+    const ring = at > stop ? at - 24 * HOUR : at
+    return ring > now ? ring : null
+  }
+  // In a bed, before midnight, the Sleep row says it.
+  if (hour >= 20 || hour < 3) return null
+  // Something of this morning has begun or is ticked: he is up.
+  if (line.some((m) => m.start >= three && m.item.kind !== 'sleep' && !m.cannot && (m.start <= now || done.has(m.key)))) return null
+  const said = line
+    .filter((m) => m.item.kind === 'sleep' && m.start <= now && m.start > now - 14 * HOUR)
+    .at(-1)
+    ?.item.text.match(/alarms? (?:at|for) (\d\d:\d\d)/i)?.[1]
+  const own = said ? istToMs(istDate(now), said) : null
+  if (own !== null && own <= now) return null
+  const up = getUp(line, now, done)
+  // Up at noon is not a night any more.
+  if (own === null && (up === null || Number(istTime(up).slice(0, 2)) >= 10)) return null
+  return own !== null && up !== null ? Math.min(own, up) : (own ?? up)
+}
+
 export const roomKey = (now: number) => `room.${nightDate(now)}`
 /** A town the plan never meant to sleep in, and the day is nearly over: the name of the place to look for a room. */
 export const needsRoom = (night: Night | null, now: number, done: ReadonlySet<string>): string => {
@@ -202,7 +237,8 @@ export function glance(t: {
     ride.big = cap(ride.big)
   } else if (stuck?.leg)
     ride = {
-      big: `${stuck.leg.from} to ${stuck.leg.to}: no way yet`,
+      // After a missed change he stands in another town than the one this journey was to begin in.
+      big: `${stuck.cannot && apart(stuck.cannot.at, stuck.leg.primary.from) ? stuck.cannot.at.name : stuck.leg.from} to ${stuck.leg.to}: no way yet`,
       small: lost ? 'First say where you are.' : 'Choose one of the ways below.',
       tone: 'now',
     }

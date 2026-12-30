@@ -264,8 +264,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
       }
       if (words.current) {
         const [from, to] = wordsAt(STROLL[at] as StateCode, innerWidth < innerHeight)
-        // Where the walk begins he stands still in its best moment. There the name stays until the thumb has moved him on.
-        const held = Math.max(0, Math.min(1, 1.6 - Math.abs(pos - rest) / 0.025))
+        // On a slow line the walk begins in its best moment. His first steps are his own: the name stays until the thumb moves him.
+        const held = rest < 0 ? 0 : Math.max(0, Math.min(1, 1.6 - Math.abs(pos - start) / 0.03))
         const show = Math.max(held, Math.min(1, Math.max(0, (u - from) / 0.06)) * Math.min(1, Math.max(0, 1 - (u - to) / 0.06)))
         words.current.style.opacity = String(show)
         words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
@@ -294,7 +294,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
     lit.current = (printed) => {
       if (!e) return
       if (!printed) return e.printNow()
-      goes = 0.05
+      // A few steps, not past the moment he came for.
+      goes = 0.03
       if (flatPrint.moved) start = here()
       else {
         // The flat print shows its best moment. The live one starts in the same one, fully inked.

@@ -94,8 +94,10 @@ export function Ways({
       )}
       {list.slice(0, more ? 20 : 3).map((w, i) => {
         const on = w.leaves === null ? day : istDate(w.leaves)
+        // A bus, train or flight without a known hour. It may be the only way, but nobody can say that the plan holds.
+        const blind = w.leaves === null && /^(bus|train|flight)$/.test(w.o.mode)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
-        const best = i === 0 && (!w.breaks || w.mend) && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length
+        const best = i === 0 && (!w.breaks || w.mend) && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length && !blind
         return (
           <div key={`${w.option}.${w.later}`} className="option">
             {w.held ? (
@@ -108,11 +110,15 @@ export function Ways({
               {w.leaves === null
                 ? w.later
                   ? 'Tomorrow, after sunrise'
-                  : 'Goes when it is full, or no time is published'
+                  : blind
+                    ? 'I found no time for it. Ask or look it up first'
+                    : w.o.mode === 'cab'
+                      ? 'Whenever you call one'
+                      : 'Goes when it is full'
                 : `Leaves ${istTime(w.leaves)}`}
               {on !== day && <b> on {prettyDate(on)}</b>}
               {w.leaves !== null && on === day && w.leaves > t.now && `, in ${duration(w.leaves - t.now)}`}
-              {w.arrives !== null && `. ${w.o.onward ? 'There about' : 'There at'} ${istTime(w.arrives)}`}
+              {w.arrives !== null && `. ${w.o.onward || w.leaves === null ? 'There about' : 'There at'} ${istTime(w.arrives)}`}
               {w.arrives !== null && istDate(w.arrives) !== on && ` on ${prettyDate(istDate(w.arrives))}`}
               {w.o.fare?.lowInr
                 ? `. About ₹${w.o.fare.lowInr}${w.o.fare.highInr && w.o.fare.highInr !== w.o.fare.lowInr ? `–${w.o.fare.highInr}` : ''}`

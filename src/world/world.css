@@ -796,7 +796,7 @@
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .arrive {
-    top: calc(66px + env(safe-area-inset-top));
+    top: calc(76px + env(safe-area-inset-top));
   }
   .arrive .own {
     font-size: clamp(2.8rem, 16.5vw, 4.4rem);
@@ -851,7 +851,7 @@
     font-size: 0.95rem;
   }
   .arrive {
-    top: 66px;
+    top: 74px;
     display: flex;
     align-items: flex-start;
     gap: 18px;

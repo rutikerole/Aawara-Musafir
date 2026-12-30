@@ -333,6 +333,9 @@ test('on a slow line there are words within two seconds, then the flat print, th
   await expect(page.locator('.strike')).toHaveCount(0)
   await expect(page).toHaveURL(/\/walk\/kerala/)
   await expect(page.locator('.arrive .own')).toHaveText('കേരളം')
+  // He takes his first steps by himself. Nobody has touched the page, so the name of the place is still there after them.
+  await page.waitForTimeout(7500)
+  await expect.poll(() => page.locator('.arrive').evaluate((e) => Number(getComputedStyle(e).opacity))).toBeGreaterThan(0.95)
 })
 
 test('the first paint knows every state by the name and script the app uses', async ({ page }) => {

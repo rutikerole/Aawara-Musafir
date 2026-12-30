@@ -223,8 +223,12 @@ export function sceneAt(t: Told): Scene {
   if (hour >= 3 && hour < 10 && !out.riding) {
     const last = nightAt(pack, plan, line, istToMs(addDays(istDate(now), -1), '22:00'), done)
     const mine = last?.kind === 'bed' && last.day?.stay && !isBerth(last.day) ? last.day.stay : undefined
-    const p = at(mine)
+    // A night the plan never meant: the room is one he found himself, near where he got out.
+    const own = last?.kind === 'bed' && !last.day && !last.unsure
+    const p = own ? at(last.spot) : at(mine)
     const next = nightAt(pack, plan, line, now, done)
+    if (own && p && near(p))
+      out.goals.push({ id: 'other', at: p, head: 'Your bed now', name: `Near ${last.spot.name}`, soft: 380, glyph: 'bed' })
     if (mine && p && near(p) && !(next?.kind === 'bed' && next.day?.stay?.area === mine.area))
       out.goals.push({ id: 'other', at: p, head: 'Your bed now', name: areaOf(pack, mine.area), soft: 220, glyph: 'bed' })
   }
