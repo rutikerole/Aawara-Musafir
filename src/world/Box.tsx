@@ -12,6 +12,8 @@ export function Box({
   onShare,
   onClose,
   onStill,
+  onMove,
+  onEnd,
 }: {
   here: StateCode
   trail: Trail | null
@@ -19,6 +21,8 @@ export function Box({
   onShare: (c: StateCode) => Promise<void>
   onClose: () => void
   onStill?: () => void
+  onMove?: () => void
+  onEnd: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [mine, setMine] = useState<StateCode | null>(null)
@@ -90,6 +94,9 @@ export function Box({
           </ul>
           <footer>
             {trail && trail.walked.length > 0 && <p>Burnt matches are states already walked. You see a place only after he has left it.</p>}
+            <button type="button" onClick={onEnd}>
+              See how all 28 fit together
+            </button>
             <a {...link('/go')}>The musafir's own box</a>
             <a {...link('/credits')}>Pictures and thanks</a>
             {onStill && (
@@ -97,11 +104,23 @@ export function Box({
                 Hold still, no motion
               </button>
             )}
+            {onMove && (
+              <button type="button" onClick={onMove}>
+                Let it move
+              </button>
+            )}
           </footer>
         </>
       )}
     </dialog>
   )
+}
+
+/** The last page: the country, put together from all the prints. It is made only when he comes near it, so go there twice. */
+export function toEnd() {
+  const down = () => window.scrollTo(0, document.documentElement.scrollHeight)
+  requestAnimationFrame(down)
+  setTimeout(down, 400)
 }
 
 /** One label, large. Whoever came by keyboard stands on the button that matters. */

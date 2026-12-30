@@ -4,7 +4,7 @@ import type { StateCode } from '../core/types'
 import { shareOrSave, useTitle } from '../ui/kit'
 import { step as arrive, useOver, usePath } from '../ui/router'
 import { Walker } from '../ui/Walker'
-import { Box } from './Box'
+import { Box, toEnd } from './Box'
 import { Credits } from './Credits'
 import type { Engine, PhotoRef } from './engine'
 import { makeLabel } from './label'
@@ -220,6 +220,8 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
   }, [])
 
   const jump = useCallback((n: number, u = 0.12) => {
+    // Walking by himself he would pull the page straight back to where he was.
+    setAuto(false)
     window.scrollTo(0, (n + u) * innerHeight * SEG)
     eng.current?.to(n + u, true)
     eng.current?.printAgain()
@@ -261,7 +263,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
         setShot(live)
       }
       if (words.current) {
-        const [from, to] = wordsAt(STROLL[at] as StateCode)
+        const [from, to] = wordsAt(STROLL[at] as StateCode, innerWidth < innerHeight)
         const show = Math.min(1, Math.max(0, (u - from) / 0.06)) * Math.min(1, Math.max(0, 1 - (u - to) / 0.06))
         words.current.style.opacity = String(show)
         words.current.style.transform = `translate3d(${((0.16 - u) * 36).toFixed(1)}px,0,0)`
@@ -486,7 +488,7 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
           </button>
           <button type="button" className="matchbox" onClick={() => setBox(true)}>
             <span>
-              <i>{STROLL.length - 1 - i}</i> left
+              {i + 1} of {STROLL.length}
             </span>
             <b>Which state is yours?</b>
           </button>
@@ -523,6 +525,11 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
             await shareOrSave(f, f.name, `${STATES[c].name}. Mine. ${location.origin}/walk/${slug(c)}`)
           }}
           onStill={onStill}
+          onEnd={() => {
+            setBox(false)
+            setAuto(false)
+            toEnd()
+          }}
         />
       )}
     </main>

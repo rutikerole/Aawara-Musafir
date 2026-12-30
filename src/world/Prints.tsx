@@ -4,7 +4,7 @@ import type { StateCode } from '../core/types'
 import { shareOrSave } from '../ui/kit'
 import { link } from '../ui/router'
 import { Walker } from '../ui/Walker'
-import { Box } from './Box'
+import { Box, toEnd } from './Box'
 import { End } from './End'
 import { makeLabel } from './label'
 import { flatPrint } from './moves'
@@ -153,6 +153,11 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
           onShare={async (c) => {
             const f = await makeLabel(c)
             await shareOrSave(f, f.name, `${STATES[c].name}. Mine.`)
+          }}
+          onMove={onMove}
+          onEnd={() => {
+            setBox(false)
+            toEnd()
           }}
         />
       )}

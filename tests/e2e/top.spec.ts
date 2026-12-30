@@ -55,6 +55,34 @@ test('a state picked from the box is one step on the way back, not three', async
   await expect(page.locator('.tray')).toHaveCount(0)
 })
 
+test('after a state from the box, Back goes to where he was, and the next Back leaves, also while he walks by himself', async ({
+  page,
+}) => {
+  await page.goto('/credits')
+  await page.goto('/walk/kerala')
+  await started(page)
+  await page.getByRole('button', { name: 'Let him walk' }).click()
+  await page.getByRole('button', { name: /Which state is yours/ }).click()
+  await page.locator('.labels button', { hasText: 'Punjab' }).click()
+  await page.getByRole('button', { name: 'Walk there' }).click()
+  await expect(page.locator('.arrive .own')).toHaveText('ਪੰਜਾਬ')
+  await page.getByRole('button', { name: 'Let him walk' }).click()
+  await page.goBack()
+  await expect(page.locator('.arrive .own')).toHaveText('കേരളം')
+  await page.waitForTimeout(900)
+  await expect(page.locator('.arrive .own')).toHaveText('കേരളം')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/credits/)
+})
+
+test('the last page, all 28 prints as one country, is two taps away', async ({ page }) => {
+  await page.goto('/')
+  await started(page)
+  await page.getByRole('button', { name: /Which state is yours/ }).click()
+  await page.getByRole('button', { name: 'See how all 28 fit together' }).click()
+  await expect(page.locator('.end-words')).toBeInViewport({ timeout: 8000 })
+})
+
 test('in the companion a sheet closes with Back and the page below has not moved', async ({ page }) => {
   await open(page, '2027-01-05T12:00')
   await page.getByRole('button', { name: /Log water/ }).click()

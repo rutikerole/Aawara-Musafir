@@ -488,6 +488,9 @@
   background: #1f1230;
   color: #fff6df;
 }
+.whole {
+  white-space: nowrap;
+}
 .labels {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));

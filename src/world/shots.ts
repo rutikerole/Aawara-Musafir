@@ -43,7 +43,11 @@ export interface Shot {
 /** Which part of a state's share of the scroll is what: walk in, look at photographs, walk out. */
 export const photosAt = (c: StateCode): [number, number] => SHOTS[c].photos ?? [0.5, 0.9]
 /** When the name of the place is on the screen. */
-export const wordsAt = (c: StateCode): [number, number] => SHOTS[c].words ?? [0.03, photosAt(c)[0] - 0.08]
+export const wordsAt = (c: StateCode, tall = false): [number, number] => {
+  const [from, to] = SHOTS[c].words ?? [0.03, photosAt(c)[0] - 0.08]
+  // On a tall screen the name lies over the stage. Read once, it leaves before the thing happens that he came for.
+  return tall ? [from, Math.min(to, from + 0.25)] : [from, to]
+}
 export const bestOf = (c: StateCode) => SHOTS[c].best ?? 0.445
 /** Screens a second when he walks by himself: about the same stride everywhere, and time to look at a photograph. */
 export const stroll = (c: StateCode, u: number) => {

@@ -24,7 +24,14 @@ if (typeof window !== 'undefined') {
         return
       }
       const top = over.pop()
-      if (!top) return
+      if (!top) {
+        // Left behind by a box he walked out of. Nothing is there to close, so one Back goes on to the page before it.
+        if ((e.state as { over?: boolean } | null)?.over) {
+          leaving = true
+          queueMicrotask(() => history.back())
+        }
+        return
+      }
       if (!over.length) history.scrollRestoration = scroll
       if (top.path === location.pathname) e.stopImmediatePropagation()
       top.close()
