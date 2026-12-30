@@ -389,6 +389,11 @@ function bridges(plan: Plan, out: Moment[]): Moment[] {
       const name = o.mode === 'train' && !/station|junction|cantt|central/i.test(o.from.name) ? `${o.from.name} station` : o.from.name
       put(m, 'to', start, eve ? start + hopTime(km) : by, o.from, going(name, km, stood.name) + (eve ? ' Sleep there.' : ''))
     }
+    // The other station is the one beside his bed.
+    else if (!same && o.mode !== 'cab' && slept && stood === slept && !apart(came, stood)) {
+      const name = o.mode === 'train' && !/station|junction|cantt|central/i.test(o.from.name) ? `${o.from.name} station` : o.from.name
+      put(m, 'to', by - 20 * MIN, by, o.from, `Go to ${name}. It is close to your bed.`)
+    }
     // Another day, the same airport: the page has no way there for this morning, so it starts at the bed.
     else if (o.mode !== 'cab' && shifted(m) && slept0(by)) {
       const from = nearBed(o.from, addDays(istDate(by), -1))
