@@ -690,6 +690,53 @@ export const SCENES: Record<StateCode, Scene> = {
     c.inst((q) => tufts(q, c.rnd, deep, 0.8), spread(26, c.rnd, -32, 32, 3.2, 7.5, 0, 0.7, 1.4, clear))
     c.inst((q) => tufts(q, c.rnd, deep, 0.4), spread(20, c.rnd, -6, 9, 4.6, 8, 0, 0.7, 1.2))
 
+    // Slabs that fell from the wall lie before him, and hands are on them: blown red, one for everybody who was here.
+    const palm5 = (x: number, y: number, z: number, q: number, lean: number) => {
+      k.add(new CircleGeometry(0.2 * q, 12), hot, at(x, y, z))
+      for (let f = 0; f < 5; f++) {
+        const a = lean + (f - 2) * 0.42 + (f === 4 ? 0.35 : 0)
+        const l = (f === 4 ? 0.4 : 0.56) * q
+        const [cs, sn] = [Math.sin(a), Math.cos(a)]
+        k.add(
+          flatOf([
+            [cs * 0.1 * q - sn * 0.05 * q, sn * 0.1 * q + cs * 0.05 * q],
+            [cs * l - sn * 0.04 * q, sn * l + cs * 0.04 * q],
+            [cs * l + sn * 0.04 * q, sn * l - cs * 0.04 * q],
+            [cs * 0.1 * q + sn * 0.05 * q, sn * 0.1 * q - cs * 0.05 * q],
+          ]),
+          hot,
+          at(x, y, z),
+        )
+      }
+    }
+    k.bright()
+    for (let n = 0; n < 15; n++) {
+      // One of them lies right before the place where he will stand.
+      const x = 1.5 + (n - 7) * 4.3
+      const z = 9 - (n % 2) * 0.4
+      k.cut(
+        n % 2 ? paper : sky,
+        x,
+        -0.02,
+        z,
+        soft(
+          [
+            [-1.35, 0],
+            [-1.2, 0.5],
+            [-0.6, 0.78],
+            [0.3, 0.68],
+            [0.95, 0.76],
+            [1.35, 0.36],
+            [1.4, 0],
+          ],
+          3,
+        ),
+        0.3,
+      )
+      for (let i = 0; i < 4; i++) palm5(x - 0.84 + i * 0.55, 0.35 + ((i + n) % 2) * 0.11, z + 0.32, 0.4, (i - 1.5) * 0.2)
+    }
+    k.bright(false)
+
     // Everything on the wall is red earth and one finger thick.
     const PZ = RZ + 0.06
     const bone = (q: Kit, a: P2, b: P2, w = 0.12, ink: Ink = hot) => {
@@ -1560,7 +1607,7 @@ export const SCENES: Record<StateCode, Scene> = {
         .roof(i % 2 ? paper : hot, -6 + i * 3.9, 2, -9.5, 2.5, 0.5, 1.5)
         .beam(key, [-7 + i * 3.9, 0, -9], [-7 + i * 3.9, 2.1, -9], 0.04)
     for (let i = 0; i < 6; i++) person(k, -5 + i * 3.4 + c.rnd(), 0, -7.6 - c.rnd(), ([hot, key, paper, deep] as const)[i % 4])
-    front(c, 8, deep, 0.7)
+    front(c, 8, deep, 0.24)
     // The old city hangs its light on wires.
     for (const [q0, q1, n, sag] of [
       [[-22, 9.5, -6], [1, 12.4, -13.4], 22, 2],
@@ -5505,7 +5552,7 @@ export const SCENES: Record<StateCode, Scene> = {
           m.scale.setScalar(1.25)
         },
       )
-    front(c, 14, key, 0.9)
+    front(c, 18, key, 0.26)
   },
   // A bridge that is still growing.
   ML(k, c) {
@@ -7896,7 +7943,7 @@ export const SCENES: Record<StateCode, Scene> = {
     k.beam(key, [2.9, 2.62, -0.5], [2.9, 2.3, -0.5], 0.02).ball(paper, 2.9, 2.2, -0.5, 0.13)
     // Where he walks past and there is no stall: more road, and the lamps of the next bend.
     for (const x of [-26, -19.4, 13.6, 20.2, 26.8]) k.beam(key, [x, 0, -4.4], [x, 2.6, -4.4], 0.045).ball(hot, x, 2.7, -4.4, 0.15)
-    front(c, 14, key, 1)
+    front(c, 16, key, 0.26)
 
     // The money box stands in front of it all. It jumps when it is paid.
     k.beam(land, [1.2, 0, 0.1], [1.2, 0.98, 0.1], 0.06)

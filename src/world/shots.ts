@@ -99,7 +99,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   GJ: { best: 0.31, at: -0.12, far: 1.75, up: 1.7, aim: 8.6, disc: 2.1, move: { far: 1.1, up: 0.6 } },
   MP: {
     // The name is gone before the wall wakes up.
-    words: [0.03, 0.2],
+    words: [0.02, 0.13],
     best: 0.436,
     disc: 0,
     at: -0.42,
@@ -145,7 +145,7 @@ export const SHOTS: Record<StateCode, Shot> = {
   MH: {
     best: 0.33,
     // The name is gone before he starts to climb.
-    words: [0.03, 0.2],
+    words: [0.02, 0.1],
     at: -0.1,
     far: 0.95,
     up: 1.7,

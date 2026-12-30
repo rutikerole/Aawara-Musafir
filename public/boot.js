@@ -6,7 +6,7 @@
     gujarat: 'GJ|ગુજરાત|46|#fff6df|#3b70d4',
     'madhya-pradesh': 'MP|मध्य प्रदेश|30|#17221f|#f6dfae',
     chhattisgarh: 'CG|छत्तीसगढ़|20|#0f221b|#ebf1bd',
-    telangana: 'TG|తెలంగాణ|27|#170f35|#d9caff',
+    telangana: 'TG|తెలంగాణ|26|#170f35|#d9caff',
     maharashtra: 'MH|महाराष्ट्र|50|#1f1230|#ffd79a',
     goa: 'GA|गोंय|47|#0a1f3d|#b4f0e4',
     karnataka: 'KA|ಕರ್ನಾಟಕ|24|#24122b|#ffe070',
@@ -22,14 +22,14 @@
     punjab: 'PB|ਪੰਜਾਬ|23|#1a1a2f|#bfe8ff',
     'himachal-pradesh': 'HP|हिमाचल प्रदेश|16|#0b1731|#d0e8f8',
     uttarakhand: 'UK|उत्तराखण्ड|18|#fff6df|#1d6071',
-    sikkim: 'SK|सिक्किम|26|#101a3b|#ffc3ca',
+    sikkim: 'SK|सिक्किम|24|#101a3b|#ffc3ca',
     meghalaya: 'ML|Meghalaya|34|#0f2429|#d3e2e4',
     assam: 'AS|অসম|15|#0a2520|#e3f4c4',
     'arunachal-pradesh': 'AR|Arunachal Pradesh|43|#0e1a31|#ffd6b3',
     nagaland: 'NL|Nagaland|29|#fff6df|#4a2f4f',
     manipur: 'MN|ꯃꯅꯤꯄꯨꯔ|32|#0e1d39|#d0eaff',
     tripura: 'TR|ত্রিপুরা|26|#11201a|#fff1a2',
-    mizoram: 'MZ|Mizoram|27|#fff6df|#2c4092',
+    mizoram: 'MZ|Mizoram|22|#fff6df|#2c4092',
   }
   // Asked at once: later nobody knows which script this is.
   const me = document.currentScript?.src ?? ''
