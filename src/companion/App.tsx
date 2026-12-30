@@ -118,7 +118,10 @@ function Welcome({ state }: { state: string }) {
         <>
           <h1>This box belongs to one traveller</h1>
           {state !== 'idle' && <p className="warn">{state}</p>}
-          <p className="lead">Is it yours? Scan the code on your laptop, or load the trip file.</p>
+          <p className="lead">
+            It tells one person where to go next, where to sleep and what to book. No signal needed. Is it yours? Scan the code on your
+            laptop, or load the trip file.
+          </p>
           <MyPages />
           <PackIn label="Load my trip file" main />
           <BackupIn>Bring back a backup</BackupIn>

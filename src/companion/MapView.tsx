@@ -1375,15 +1375,30 @@ function far(
     const w = g.measureText(says).width + 20
     // He stands in front of his own days, so the mark steps down from under his feet.
     if (w0 && Math.abs(x - w0[0]) < w / 2 + 18 && y > w0[1] - 60 && y < w0[1] + 22) y = w0[1] + 24
-    // On a small screen two piles may meet. The later one makes room.
-    const spot = [
+    // On a small screen two piles may meet, or a pile and a single day. The pile makes room.
+    const places = [
       [0, 0],
       [0, 28],
       [0, -28],
+      [w * 0.6, -20],
+      [-w * 0.6, -20],
+      [w * 0.6, 20],
       [w, 0],
       [-w, 0],
       [w * 0.7, 28],
-    ].find(([a, b]) => free(x + (a as number) - w / 2, y + (b as number) - 13, w, 26))
+      [0, -40],
+      [0, 42],
+      [w * 0.3, -44],
+      [w * 0.2, 46],
+    ].filter(([a, b]) => {
+      const left = x + (a as number) - w / 2
+      const off = x > 0 && x < W && (left < 4 || left + w > W - 4)
+      return !off && free(left, y + (b as number) - 13, w, 26)
+    })
+    const single = stops.filter((s) => !piled.some((q) => q.includes(s))).map((s) => S(s.x, s.y))
+    const hides = ([a, b]: number[]) =>
+      single.filter(([sx, sy]) => Math.abs(sx - x - (a as number)) < w / 2 + 8 && Math.abs(sy - y - (b as number)) < 21).length
+    const spot = places.reduce<number[] | undefined>((best, p) => (!best || hides(p) < hides(best) ? p : best), undefined)
     if (spot) {
       x += spot[0] as number
       y += spot[1] as number
