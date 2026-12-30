@@ -182,6 +182,25 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 - [x] J11 Photographs: the five weakest replaced.
 - [x] J12 The map marks the bed he lies in at four in the morning.
 
+### Round 8 (30 December, three new critics)
+
+- [x] K1 The alarm for the night on board, or for a bed nobody had planned, vanished at the hour he half wakes. One rule now knows the alarm still to ring, and it stays on the screen.
+- [x] K2 A way out that usually comes in hours late now carries that hour, and he counts as on board until then.
+- [x] K3 A cab can be called at any hour of the day, not only tomorrow, and it says when it is likely to be there.
+- [x] K4 "I have arrived" is believed: no "get down there in 40 minutes".
+- [x] K5 No bag to fetch that was never left anywhere.
+- [x] K6 "Best way on" never stands above a bus, train or flight without a known hour.
+- [x] K7 Ill before the day has begun: that day is the lost one, not the next.
+- [x] K8 Dates inside names of flights, "goes when it is full" for a flight, the town he really stands in, and to-dos that help nobody at the end.
+- [x] K9 On a slow line his first steps carried him past the title of the first place. The name now stays until he is moved.
+- [x] K10 The name plate touched tall letters on small screens.
+- [x] K11 First visit to the companion on a slow line: the first words say whose box it is, what to have ready, and the way to the walk.
+- [x] K12 The closer maps carry their header on a plate.
+- [x] K13 Trip data: one bus from "Checked" to "One source", permit offices on optional holidays, helpline hours, an old bus list named as what it is, a cab to order in time.
+- [ ] K14 Five weakest scenes (Madhya Pradesh, Uttarakhand, West Bengal, Tamil Nadu, Andhra Pradesh): being rebuilt.
+- [ ] K15 Five weakest photographs: being replaced where something better exists.
+- [ ] K16 A doubter breaks every journey of the trip in turn. What is found goes here.
+
 **Only the traveller**
 
 - [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.
@@ -210,6 +229,8 @@ Round 2 "useful when tired" was 8 on the plan as written and 4 after a change. T
 **Round 5 (30 December, new critics who saw no earlier score).** Tired traveller: as planned 9, after a breakdown 6.5, overall 7.5; map far 8, close 8.5; reliability 9.5; first ten seconds of `/go` 8.5; speed 8.5. All its faults are C1 to C11 above. World: first ten seconds 8.5, originality 9.5, 3D and motion 8.5, photography 9, speed 9. Truth: trip data 8, honesty 7, START-HERE 7, humanly possible 6. All answered.
 
 **Round 7 (30 December, three new critics who saw no earlier score).** World: first ten seconds 8.5, originality 9, 3D and motion 8, photography 8.5, speed 9. Tired traveller: as planned 9, after a breakdown 7.5, overall 8.2; map far 8.3, close 9; reliability 9.2; first ten seconds of `/go` 8.8; speed 9. Truth: trip data 9, honesty 8.5, START-HERE 7.5, humanly possible 6.5.
+
+**Round 8 (30 December, three new critics who saw no earlier score).** World: first ten seconds 8.5, originality 9, 3D and motion 8.5, photography 9, speed 8.5. Tired traveller: as planned 8.5, after a breakdown 7.5, overall 8; map far 8.5, close 9; reliability 9; first ten seconds of `/go` 8; speed 9. Truth: trip data 9, honesty 8.5, START-HERE 8.5, humanly possible 7.
 
 **Round 6 (30 December, three new critics who saw no earlier score).** World: first ten seconds 9, originality 9, 3D and motion 8.5, photography 9, speed 9. Tired traveller: as planned 9, after a breakdown 7, overall 8; map far 9, close 9; reliability 9; first ten seconds of `/go` 9; speed 9.5. Truth: trip data 8.5, honesty 8, START-HERE 7.5, humanly possible 7.5 (a second rest day would cost a state). All faults are H1 to H16 above.
 

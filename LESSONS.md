@@ -62,3 +62,6 @@ Read this before every round of work.
 - **A hope is not a way on.** A train without one free berth stood first because it kept the plan whole on paper.
 - **An application is not a permit.** Every step after "Apply" (approved, paid, downloaded, printed) needs its own line with its own day.
 - **A date in a box is not a date on the page.** The railway's site keeps the old times on the screen until its button is pressed again. It fooled a careful checker, so it will fool a tired traveller: the app says so now.
+- **Ask what is on the screen when he half wakes.** Every step of the night was right, and still the one thing he wants to know at that hour, "may I sleep on?", was nowhere.
+- **A rule belongs after the last step that can change its facts.** The bag was checked before the plan had finished dropping steps.
+- **A test that breaks everything in turn finds what a story does not.** One critic told of one arrival. The test for all arrivals found five more.
