@@ -846,7 +846,13 @@ export function Now() {
       )}
       <ul className="glance" aria-label="In short">
         <Line word="Next" row={g.ride} to="/plan" id="ride" />
-        <Line word="Sleep" when={hour >= 3 && hour < 12 && night?.kind === 'bed' ? 'tonight' : ''} row={g.sleep} to="/plan" id="bed" />
+        <Line
+          word="Sleep"
+          when={hour >= 3 && hour < 12 && (night?.kind === 'bed' || (night?.kind === 'ride' && night.m.start > t.now)) ? 'tonight' : ''}
+          row={g.sleep}
+          to="/plan"
+          id="bed"
+        />
         <Line word="Book" row={g.book} to={g.ticket ? `/tickets/${g.ticket.leg.id}` : '/tickets'} />
         {g.todo && <Line word="To do" row={g.todo} to="/lists" id="todo" />}
       </ul>
