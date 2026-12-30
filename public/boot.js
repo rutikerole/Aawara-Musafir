@@ -12,7 +12,7 @@
     karnataka: 'KA|ಕರ್ನಾಟಕ|24|#24122b|#ffe070',
     kerala: 'KL|കേരളം|36|#06262b|#d8f2ac',
     'tamil-nadu': 'TN|தமிழ்நாடு|22|#1a1242|#93d8ff',
-    'andhra-pradesh': 'AP|ఆంధ్ర ప్రదేశ్|29|#1e0f26|#ffd9c2',
+    'andhra-pradesh': 'AP|ఆంధ్ర ప్రదేశ్|25|#1e0f26|#ffd9c2',
     odisha: 'OD|ଓଡ଼ିଶା|20|#142230|#ffcd84',
     'west-bengal': 'WB|পশ্চিমবঙ্গ|62|#10132c|#ffe250',
     jharkhand: 'JH|झारखंड|21|#fff6df|#37583a',

@@ -1713,16 +1713,25 @@ export const SCENES: Record<StateCode, Scene> = {
     path(k, sky)
     for (let i = 0; i < 9; i++)
       for (let j = 0; j < 5; j++) if ((i * 3 + j) % 7 !== 0) k.box(hot, -29 + i * 7.2 + (j % 2) * 1.4, 0, -4.6 - j * 3.7, 5.9, 0.22, 2.9)
-    for (const [x, z, s] of [
-      [9.4, -12, 1.45],
-      [-7, -12.6, 1.3],
-      [15.5, -9.6, 1.1],
-      [-15, -14, 1.5],
-      [24, -14, 1.5],
-    ] as const)
+    // Every heap in the yard answers him, one after the other, further and further back.
+    const heaps = [
+      [9.4, -12, 1.45, 0.352],
+      [-7, -12.6, 1.3, 0.34],
+      [15.5, -9.6, 1.1, 0.366],
+      [-15, -14, 1.5, 0.372],
+      [24, -14, 1.5, 0.384],
+    ] as const
+    for (const [x, z, s, when] of heaps) {
       k.cyl(paper, x, 0.2, z, 2.75 * s, 2.75 * s, 0.1, 14)
-        .cone(hot, x, 0.25, z, 2.3 * s, 2.1 * s, 13)
-        .cone(deep, x + 1.1 * s, 0.2, z - 0.9, 1.8 * s, 1.5 * s, 11)
+      c.move(
+        (q) => q.cone(hot, 0, 0, 0, 2.3 * s, 2.1 * s, 13).cone(deep, 1.1 * s, -0.05, -0.9, 1.8 * s, 1.5 * s, 11),
+        (m, _, p) => {
+          const pop = ease(when, when + 0.03, p)
+          m.position.set(x, 0.25, z)
+          m.scale.set(1 + pop * 0.1, 1 - pop * 0.5, 1 + pop * 0.1)
+        },
+      )
+    }
     for (let i = 0; i < 12; i++)
       person(
         k,
@@ -1740,6 +1749,27 @@ export const SCENES: Record<StateCode, Scene> = {
     cow(k, -6.5, 0, -6.9, paper, 0.95)
     // The heap he should not have walked so close to. It is a good deal lower afterwards.
     const x0 = (0.48 - 0.5) * 64
+    // In front most cloths are still empty. A minute later nobody has to carry anything.
+    for (const [i, [x, z, w, d]] of (
+      [
+        [-9.6, 3.3, 4.2, 2.3],
+        [-4.9, 3.5, 4, 2.6],
+        [-0.3, 3.2, 4.3, 2.2],
+        [4.5, 3.5, 4.2, 2.6],
+        [9.2, 3.3, 4.2, 2.3],
+        [-7.4, 6.4, 4.4, 2.5],
+        [-2.6, 6.5, 4.2, 2.7],
+        [2.2, 6.3, 4.4, 2.4],
+        [7, 6.5, 4.2, 2.7],
+        [-5, 9.6, 4.6, 2.6],
+        [0, 9.6, 4.3, 2.6],
+        [5, 9.6, 4.6, 2.6],
+      ] as const
+    ).entries()) {
+      const ry = Math.sin(i * 2.4) * 0.05
+      k.box(deep, x0 + 1 + x, 0, z, w, 0.04, d, ry).box(paper, x0 + 1 + x, 0.02, z, w - 0.42, 0.05, d - 0.42, ry)
+      if (i % 4 === 1) k.box(hot, x0 + 1 + x - 0.5, 0.05, z, w - 1.9, 0.08, d - 0.9, ry)
+    }
     k.cyl(paper, x0 + 3.6, 0.02, -2.5, 2.5, 2.5, 0.08, 16)
     c.move(
       (q) => q.cone(hot, 0, 0, 0, 2.2, 2, 14).cone(deep, 0.9, 0, -0.6, 1.5, 1.35, 11),
@@ -1803,6 +1833,31 @@ export const SCENES: Record<StateCode, Scene> = {
         1,
         i * 2.1 + s * (6 + (i % 5) * 2) * (i % 2 ? 1 : -1) + (s < 1 ? Math.sin(t * 0.9 + i) * 0.16 : 0),
       ]
+    })
+    // The other heaps throw theirs straight up.
+    c.swarm(80, chilli, (i, t, p) => {
+      const [x, z, s, when] = heaps[i % 5] as (typeof heaps)[number]
+      const f = clamp01((p - when - (i % 4) * 0.002) / 0.1)
+      if (f <= 0 || f >= 1) return [x, -9, z, 0, 0.001]
+      const a = i * 2.4
+      const r = (0.4 + ((i * 7) % 10) * 0.32) * f
+      const y = 2 * s + (5 + ((i * 3) % 8) * 0.9) * 4 * f * (1 - f) - 2 * f
+      return [x + Math.cos(a) * r, Math.max(0.3, y), z + Math.sin(a) * r, a + f * 5, 0.95, 1, a + f * 8 + Math.sin(t + i) * 0.1]
+    })
+    // And this is what comes down again: the empty cloths are full, and so is the ground between them.
+    c.swarm(260, chilli, (i, _, p) => {
+      const [gx, gz] = [(i * 0.7548777) % 1, (i * 0.5698403) % 1]
+      const z = 1.75 + gz * 6.6
+      const drop = x0 + 1 + (gx - 0.5) * (19 - gz * 4)
+      // None of them comes down between him and whoever is looking.
+      const x = z < 5 && Math.abs(drop - x0) < 1.1 ? drop + 2.4 : drop
+      const when = 0.352 + ((i * 0.618) % 1) * 0.07
+      const f = clamp01((p - when) / 0.034)
+      if (f <= 0) return [x, 30, z, 0, 0.001]
+      const flat = i % 2 ? Math.PI / 2 : -Math.PI / 2
+      // One small bounce, then it lies where it lies.
+      const y = f < 0.7 ? 13 * (1 - (f / 0.7) ** 2) : Math.sin(((f - 0.7) / 0.3) * Math.PI) * 0.45
+      return [x, 0.17 + y, z, i * 1.7, 0.6 + (i % 4) * 0.09, 1, flat + (1 - f) * 7]
     })
   },
   // The great wheel at Konark, first light off the sea.
