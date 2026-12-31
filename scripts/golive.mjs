@@ -156,7 +156,7 @@ const link = `${site}/go#pack=${id}.${key}`
 const svg = await QRCode.toString(link, { type: 'svg', margin: 1 })
 fs.writeFileSync(
   'private/open-on-phone.html',
-  `<!doctype html><meta charset="utf-8"><title>Open on your phone</title><body style="font:20px system-ui;max-width:32rem;margin:3rem auto;text-align:center"><div style="width:20rem;margin:auto">${svg}</div><p>Scan this with your phone camera. It opens your trip.<p><b>Do not share this page.</b> Anyone with this code can read your whole plan.${sync ? `<p>Sync phrase: <b>${fs.readFileSync('private/sync-phrase.txt', 'utf8').trim()}</b>` : ''}`,
+  `<!doctype html><meta charset="utf-8"><title>Open on your phone</title><body style="font:20px system-ui;max-width:32rem;margin:3rem auto;text-align:center"><div style="width:20rem;margin:auto">${svg}</div><p>Scan this with your phone camera. It opens your trip.<p><a href="${link}" style="display:inline-block;background:#f4452a;color:#1c1230;font-weight:700;padding:.8rem 1.4rem;border:2px solid #1c1230;text-decoration:none">Open it on this laptop</a><p><b>Do not share this page.</b> Anyone with this code can read your whole plan.${sync ? `<p>Sync phrase: <b>${fs.readFileSync('private/sync-phrase.txt', 'utf8').trim()}</b>` : ''}`,
 )
 console.log(await QRCode.toString(link, { type: 'terminal', small: true }))
 say(

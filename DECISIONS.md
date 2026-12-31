@@ -71,3 +71,4 @@ Newest last. Each one says what was chosen, and why.
 67. **The shelf is a database of its own.** Photos and reels for the record, and journeys he makes himself, can never touch the trip or the journal.
 68. **The record page says first what will probably not work:** the known record books want to be asked before, and 27 states are 27.
 69. **"Leave tonight" is offered only when a night ride keeps the next days whole,** gives at least three hours in the town, and no ticket is saved yet.
+70. **The name is Aawara Musafir** since 31 December, on the website, the app, the icon and the share picture. The database on the phone keeps its old internal name, so nothing saved is lost.
