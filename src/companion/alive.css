@@ -1,0 +1,645 @@
+/* ---------- the app as a living print: the land above, paper slips on it, the ground of plain paper below ---------- */
+:root[data-paper][data-light="day"] {
+  --bg: #fff6df;
+  --fg: #1a1020;
+  --act: var(--key);
+  --act-fg: #fff6df;
+}
+:root[data-paper] {
+  --land-high: 52svh;
+  /* A perforated edge, as on every ticket. */
+  --teeth: radial-gradient(circle at 6px 0, transparent 4px, #000 4.6px) 0 0 / 12px 100% repeat-x;
+}
+:root[data-paper] body {
+  background: var(--bg);
+}
+.stage {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: var(--land-high);
+  overflow: hidden;
+  background: var(--sky);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  contain: strict;
+}
+.stage img,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage img {
+  object-fit: cover;
+  object-position: 50% 88%;
+}
+.stage canvas {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.stage[data-live] canvas {
+  opacity: 1;
+}
+/* Four in the morning: the same land, with the lamp turned down. */
+.stage-night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#10183f, #2a2350);
+  mix-blend-mode: multiply;
+  opacity: 0.86;
+}
+/* Above a list only a strip of the land is left, and he is in it. */
+.stage[data-view="strip"] {
+  transform: translateY(-25svh);
+}
+.stage:is([data-view="plain"], [data-view="none"]) {
+  transform: translateY(calc(-1 * var(--land-high)));
+}
+.stage-words {
+  display: none;
+}
+.app {
+  position: relative;
+  z-index: 1;
+}
+.app > .stage {
+  z-index: -1;
+}
+
+/* the first screen */
+.first {
+  display: flex;
+  flex-direction: column;
+}
+.sky {
+  padding-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  /* What the answers and the two buttons leave free belongs to him. */
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.page.now,
+.page.doors,
+.page.journey {
+  padding-top: calc(12px + env(safe-area-inset-top));
+  gap: 0;
+}
+.sky .kicker {
+  width: 100%;
+  align-items: center;
+  color: var(--fg);
+}
+.sky .kicker > span {
+  background: var(--bg);
+  padding: 3px 9px 4px;
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 0.28);
+}
+.sky .kicker .own {
+  line-height: 1.25;
+  transform: rotate(1.2deg);
+}
+.say {
+  display: grid;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  background: var(--bg);
+  box-shadow: 3px 4px 0 rgb(0 0 0 / 0.3);
+  transform: rotate(-0.7deg);
+  transform-origin: 0 0;
+  animation: slip 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+@keyframes slip {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) rotate(-3deg);
+  }
+}
+.say .huge {
+  font-size: clamp(1.75rem, 8.4vw, 2.6rem);
+}
+.say .when {
+  margin: 0;
+  font-size: 1rem;
+}
+.say .lead {
+  font-size: 1.04rem;
+  line-height: 1.3;
+}
+.say .stick {
+  margin-top: 6px;
+}
+
+/* the ground: everything below the land lies on paper */
+.first > .glance,
+.page.now > :not(.sky, .first),
+.page.doors > :not(.sky),
+.page.journey > :not(.sky) {
+  background: var(--bg);
+  margin-inline: -20px;
+  padding-inline: 20px;
+}
+.page.now > .block {
+  border-top: 0;
+  padding-top: 18px;
+}
+.first > .glance,
+.page.now > :not(.sky, .first, .thumb),
+.page.doors > :not(.sky),
+.page.journey > :not(.sky, .thumb) {
+  position: relative;
+}
+.page.now > .block::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 20px;
+  right: 20px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 8px, transparent 8px 14px);
+}
+.first > .glance {
+  border: 0;
+  gap: 6px;
+  padding-top: 10px;
+}
+.first > .glance::before,
+.ground::before,
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: -9px 0 auto;
+  height: 10px;
+  background: var(--bg);
+  -webkit-mask: var(--teeth);
+  mask: var(--teeth);
+}
+.now .glance li + li {
+  border-top: 0;
+}
+.now .glance :is(a, .tonight) {
+  grid-template-columns: 3.7rem 1fr;
+  min-height: 54px;
+  background: var(--wash);
+  transition: transform 0.12s;
+}
+.now .glance :is(a, .tonight):active {
+  transform: translate(2px, 2px);
+}
+/* Each row is a ticket: a coloured stub, a torn line, and what it is for. */
+.now .g-say {
+  padding: 5px 10px 6px 12px;
+}
+.now .g-say b {
+  font-size: 1.06rem;
+}
+.now .g-say span {
+  font-size: 0.88rem;
+  line-height: 1.22;
+}
+.now .g-word {
+  font-size: 0.86rem;
+  position: relative;
+  -webkit-mask: radial-gradient(circle at 100% 7px, transparent 3px, #000 3.6px) 0 0 / 100% 11px;
+  mask: radial-gradient(circle at 100% 7px, transparent 3px, #000 3.6px) 0 0 / 100% 11px;
+}
+.now .glance li:nth-child(1) .g-word {
+  background: var(--deep);
+  color: #fff6df;
+}
+.now .glance a[href$="#bed"] .g-word,
+.now .g-moon .g-word {
+  background: #26305f;
+  color: #fff6df;
+}
+.now .glance :is(a[href$="#book"], a[href$="#todo"], a[href^="/tickets"], a[href^="/lists"]) .g-word {
+  background: var(--flame);
+  color: #1a1020;
+}
+.now .glance .tonight {
+  display: grid;
+  align-items: stretch;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  text-align: left;
+  color: #fff6df;
+  background: #26305f radial-gradient(circle at calc(100% - 26px) 50%, #ffd76a 0 10px, transparent 11px);
+}
+.now .tonight .g-say span {
+  color: #cfd6f7;
+}
+.now .tonight .g-word {
+  align-self: stretch;
+  height: 100%;
+}
+.tonight .g-say {
+  padding-right: 52px;
+}
+.now .g-moon .g-word {
+  background: #131a3c;
+}
+.now .glance li.g-now .g-word {
+  background: var(--red);
+  color: #1a0503;
+}
+.now .handy {
+  padding-top: 10px;
+  gap: 8px;
+}
+.handy .chip {
+  flex: 1;
+  justify-content: center;
+  white-space: nowrap;
+  border-color: var(--fg);
+}
+.page.now > .thumb {
+  background: linear-gradient(transparent, var(--bg) 26%);
+}
+.thumb .btn {
+  border-radius: 3px;
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--act) 60%, #000);
+}
+.thumb .btn.main {
+  border-right: 13px solid color-mix(in oklab, var(--act) 60%, var(--red));
+}
+.thumb .btn.alarm {
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--red) 60%, #000);
+}
+.thumb .btn:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+/* a list under a strip of land */
+.app.on-strip > .page {
+  padding-top: calc(23svh + env(safe-area-inset-top));
+}
+.app.on-strip > .page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(23svh - 14px + env(safe-area-inset-top)) 0 0;
+  background: var(--bg);
+  -webkit-mask:
+    var(--teeth),
+    linear-gradient(#000, #000) 0 12px / 100% calc(100% - 12px) no-repeat;
+  mask:
+    var(--teeth),
+    linear-gradient(#000, #000) 0 12px / 100% calc(100% - 12px) no-repeat;
+}
+.app.on-strip > .page > .top:first-child {
+  position: absolute;
+  /* A long title grows upwards, into the land. */
+  align-items: flex-end;
+  height: 130px;
+  top: calc(23svh - 142px + env(safe-area-inset-top));
+  left: 20px;
+  right: 20px;
+  justify-content: space-between;
+}
+.app.on-strip > .page > .top:first-child h1 {
+  flex: none;
+  max-width: 76%;
+  background: var(--bg);
+  padding: 7px 14px 8px;
+  box-shadow: 3px 4px 0 rgb(0 0 0 / 0.3);
+  transform: rotate(-1deg);
+}
+.app.on-strip > .page > .top:first-child .up {
+  margin-left: 0;
+  background: var(--bg);
+}
+
+/* the front door */
+.ground {
+  display: grid;
+  gap: 11px;
+  padding-top: 16px;
+  padding-bottom: 20px;
+}
+.doors .sky {
+  min-height: 44svh;
+}
+.paper {
+  display: grid;
+  gap: 12px;
+  padding-block: 14px 6px;
+}
+.door {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 76px;
+  align-content: center;
+  text-align: left;
+  text-decoration: none;
+  padding: 11px 16px 12px;
+  background: var(--red);
+  color: #1a0503;
+  border: 2.5px solid #1a1020;
+  border-right-width: 15px;
+  border-radius: 3px;
+  transition: transform 0.14s;
+}
+.door:active {
+  transform: translateX(6px);
+}
+.door b {
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+.door.mine {
+  background: var(--wash);
+  color: var(--fg);
+  border-color: var(--fg);
+}
+.door.go-on {
+  background: var(--flame);
+  color: #1a1020;
+}
+.door-in[hidden] {
+  display: none;
+}
+.door-in {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+.ground .foot {
+  justify-content: space-between;
+}
+
+/* the tabs: five and the way out */
+.tabs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-top-width: 2.5px;
+}
+.tabs a {
+  transition: background 0.15s;
+}
+.tabs a[aria-current] svg {
+  animation: hop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-6px);
+  }
+}
+/* The box of 28 is the thing he fills. It stands a little out of the row, like a drawer pulled open. */
+.tabs a[href="/record"] {
+  margin-top: -10px;
+  background: var(--flame);
+  color: #1a1020;
+  border: 2.5px solid var(--fg);
+  border-bottom: 0;
+}
+.tabs a[href="/record"][aria-current] {
+  background: #2fa84f;
+  color: #04140a;
+}
+
+/* every page slides in like the next print on the pile */
+.app > .page {
+  animation: page-in 0.26s ease-out;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- on a laptop: the land fills the window, the app is a sheet of paper lying on it ---------- */
+@media (min-width: 900px) {
+  :root[data-paper] {
+    --sheet: clamp(440px, 36vw, 560px);
+    --land-high: 100vh;
+  }
+  :root[data-paper] body {
+    background: var(--sky);
+  }
+  .app {
+    max-width: none;
+    width: var(--sheet);
+    margin: 0 0 0 auto;
+    min-height: 100vh;
+    background: var(--bg);
+    box-shadow: -10px 0 0 rgb(0 0 0 / 0.22);
+  }
+  .app > .stage,
+  .stage[data-view] {
+    inset: 0 var(--sheet) 0 0;
+    height: 100vh;
+    transform: none;
+    transition: none;
+  }
+  .stage img {
+    object-position: 40% 60%;
+  }
+  .tabs {
+    left: auto;
+    right: 0;
+    transform: none;
+    width: var(--sheet);
+    max-width: none;
+  }
+  /* The map fills the window by itself. */
+  .app > .stage[data-view="none"] {
+    display: none;
+  }
+  .app.on-none {
+    width: 100%;
+    box-shadow: none;
+  }
+  .app.on-none .tabs {
+    width: 100%;
+  }
+  .toast {
+    left: auto;
+    right: calc(var(--sheet) / 2);
+    transform: translate(50%, 24px);
+  }
+  .toast[data-on="true"] {
+    transform: translate(50%, 0);
+  }
+  .stage-words {
+    position: absolute;
+    left: 40px;
+    top: 40px;
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    max-width: calc(100% - 80px);
+    color: var(--key);
+  }
+  .stage-words .own {
+    font-size: clamp(4rem, 8.6vw, 9rem);
+    line-height: 1.2;
+    -webkit-text-stroke: 0.09em var(--sky);
+    paint-order: stroke fill;
+    animation: slip 0.6s 0.1s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+  }
+  .stage-words > span {
+    display: grid;
+    max-width: 24rem;
+    padding: 9px 14px 10px;
+    background: #fff6df;
+    color: #1a1020;
+    font-weight: 600;
+    font-size: 1.1rem;
+    line-height: 1.28;
+    transform: rotate(-1deg);
+    box-shadow: 3px 4px 0 rgb(0 0 0 / 0.25);
+  }
+  .stage-words em {
+    font-style: normal;
+    font-weight: 800;
+    font-size: 1.3em;
+  }
+  .stage-words small {
+    font-weight: 500;
+    margin-top: 3px;
+  }
+  .stage[data-night] .stage-words .own {
+    color: #fdf0d0;
+    -webkit-text-stroke-color: #0b1026;
+  }
+  .sky {
+    min-height: 0;
+  }
+  .doors .sky {
+    min-height: 0;
+    padding-top: 6vh;
+  }
+  .page.now .say,
+  .page.doors .say {
+    box-shadow: none;
+    padding: 6px 0 14px;
+    transform: none;
+  }
+  .sky .kicker > span {
+    box-shadow: none;
+    padding: 0;
+    transform: none;
+  }
+  .say .huge {
+    font-size: 2.9rem;
+  }
+  .first > .glance::before,
+  .ground::before,
+  .app.on-strip > .page::before {
+    content: none;
+  }
+  .app.on-strip > .page {
+    padding-top: 26px;
+  }
+  .app.on-strip > .page > .top:first-child {
+    position: static;
+  }
+  .app.on-strip > .page > .top:first-child h1 {
+    box-shadow: none;
+    padding: 0;
+    transform: none;
+    max-width: none;
+  }
+}
+/* A small phone: the three answers need the room, the land is what shows around the slips. */
+@media (max-height: 720px) and (max-width: 480px) {
+  .page.now {
+    padding-top: calc(6px + env(safe-area-inset-top));
+  }
+  .page.now .sky {
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+  .page.now .say {
+    gap: 1px;
+    padding: 4px 12px 6px;
+  }
+  .page.now .sky .kicker > span {
+    padding: 1px 8px 2px;
+  }
+  .page.now .riding {
+    margin: 0;
+    padding: 0;
+  }
+  .page.now .riding svg {
+    height: 40px;
+    width: auto;
+  }
+  /* The three answers first, then the other way out. */
+  .now .g-moon {
+    order: 1;
+  }
+  .now .glance [data-fold] ~ li {
+    order: 2;
+  }
+  .page.now .say .huge {
+    font-size: 1.6rem;
+  }
+  .page.now .say .lead {
+    font-size: 0.96rem;
+  }
+  .first > .glance {
+    gap: 3px;
+    padding-top: 4px;
+  }
+  .now .glance :is(a, .tonight) {
+    min-height: 50px;
+  }
+  .now .g-say {
+    padding: 3px 8px 4px 10px;
+  }
+  .now .g-say b {
+    font-size: 1rem;
+    line-height: 1.16;
+  }
+  .now .g-say span {
+    font-size: 0.84rem;
+    line-height: 1.16;
+  }
+}
+/* A phone on its side, or a very small one: the words need the room. */
+@media (max-height: 560px) and (max-width: 899px) {
+  :root[data-paper] {
+    --land-high: 100svh;
+  }
+  .sky {
+    min-height: 0;
+    padding-bottom: 12px;
+  }
+  .app.on-strip > .page {
+    padding-top: calc(84px + env(safe-area-inset-top));
+  }
+  .app.on-strip > .page::before {
+    inset: 70px 0 0;
+  }
+  .app.on-strip > .page > .top:first-child {
+    top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .stage canvas,
+  .now .glance :is(a, .tonight),
+  .door {
+    transition: none;
+  }
+  .say,
+  .app > .page,
+  .tabs a[aria-current] svg,
+  .stage-words .own {
+    animation: none;
+  }
+}
+@media print {
+  .stage {
+    display: none;
+  }
+}

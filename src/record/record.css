@@ -1,0 +1,681 @@
+/* ---------- the record book: a wall of matchboxes ---------- */
+.record {
+  --wood: #e3bd7c;
+  overflow-x: clip;
+}
+.r-shoot {
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.r-shoot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.r-shoot:has(input:focus-visible) {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+}
+.r-eye {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.r-match {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.r-fire {
+  transform-origin: 106px 18px;
+  animation: r-flick 0.5s ease-in-out infinite alternate;
+}
+@keyframes r-flick {
+  from {
+    transform: scale(0.92, 0.9) rotate(-4deg);
+  }
+  to {
+    transform: scale(1.05, 1.16) rotate(5deg);
+  }
+}
+.r-ember {
+  animation: r-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes r-glow {
+  from {
+    opacity: 0.45;
+  }
+}
+/* The striking side: rough, dark. */
+.r-rough {
+  display: block;
+  height: 14px;
+  background:
+    radial-gradient(circle, #150a0c 34%, transparent 38%) 0 0 / 6px 6px,
+    #4a251e;
+}
+
+.r-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -6px;
+}
+.r-count b {
+  font: 800 4.6rem / 0.8 var(--body);
+  font-stretch: 78%;
+  letter-spacing: -0.03em;
+  padding-top: 0.08em;
+}
+.r-count span {
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+.r-count small {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+/* ---------- here and now ---------- */
+.r-here {
+  color: #1a1020;
+  border: 3px solid var(--r-key);
+  background: var(--r-sky);
+  box-shadow: 0 10px 0 -3px rgb(10 5 20 / 0.28);
+  position: relative;
+}
+.r-scene {
+  position: relative;
+  height: clamp(250px, 35vh, 380px);
+  overflow: hidden;
+  background: var(--r-sky);
+}
+.r-scene > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 78%;
+  animation: r-breathe 14s ease-in-out infinite alternate;
+}
+@keyframes r-breathe {
+  to {
+    transform: scale(1.07);
+  }
+}
+.r-title {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 6px;
+}
+.r-title .own {
+  display: block;
+  font-size: clamp(2.3rem, 13.5vw, 4rem);
+  line-height: 1.3;
+  color: var(--r-key);
+  -webkit-text-stroke: 0.14em var(--r-sky);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.r-slip {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 2px;
+  background: #fff6df;
+  color: #1a1020;
+  padding: 5px 11px 6px;
+  transform: rotate(-1.2deg);
+  transform-origin: 0 0;
+  font-size: 0.98rem;
+  line-height: 1.2;
+}
+.r-slip b {
+  margin-right: 0.45em;
+}
+.r-frames {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  display: flex;
+  gap: 12px;
+  color: #1a1020;
+}
+.r-frame {
+  width: clamp(84px, 25vw, 112px);
+  aspect-ratio: 4 / 4.7;
+  background: rgb(255 246 223 / 0.82);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  padding: 5px 5px 3px;
+  outline: 2px dashed #1a1020;
+  outline-offset: -5px;
+  transform: rotate(-2.2deg);
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.r-frame + .r-frame {
+  transform: rotate(1.8deg);
+}
+.r-frame.full {
+  background: #fff6df;
+  outline: 0;
+  box-shadow: 0 3px 0 rgb(10 5 20 / 0.35);
+  animation: r-drop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+@keyframes r-drop {
+  from {
+    transform: translateY(-60px) rotate(9deg) scale(1.3);
+    opacity: 0;
+  }
+}
+.r-frame img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.r-frame.full .r-eye {
+  opacity: 0.4;
+}
+
+.r-go {
+  width: 100%;
+  min-height: 82px;
+  padding: 10px 16px 12px;
+  background: var(--red);
+  color: #fff6df;
+  font: 800 1.62rem / 1.05 var(--body);
+  font-stretch: 86%;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 15px;
+  display: flex;
+  align-items: center;
+}
+.r-go {
+  color: #1a0503;
+}
+.r-go .r-eye {
+  width: 46px;
+  height: 46px;
+}
+.r-go small {
+  display: block;
+  font: 600 0.98rem / 1.25 var(--body);
+  margin-top: 3px;
+}
+.r-go:active {
+  transform: translateY(2px);
+}
+.r-go.done {
+  background: var(--r-key);
+  color: var(--r-sky);
+}
+.r-go.busy {
+  background: #ffb31a;
+  font-size: 1.2rem;
+}
+.r-go.busy .r-match {
+  width: 74px;
+  flex: none;
+}
+.r-also {
+  display: flex;
+  background: #fff6df;
+  border-top: 3px solid var(--r-key);
+}
+.r-quiet {
+  flex: 1;
+  min-height: 50px;
+  font-weight: 700;
+  padding: 0 8px;
+  text-align: center;
+}
+.r-quiet + .r-quiet {
+  border-left: 3px solid var(--r-key);
+}
+
+/* ---------- the stamp ---------- */
+.r-stamp {
+  position: absolute;
+  z-index: 2;
+  background: var(--r-hot);
+  color: var(--r-on);
+  text-align: center;
+  padding: 0.42em 0.62em 0.4em;
+  line-height: 1.15;
+  transform: rotate(-9deg);
+  outline: 0.1em solid var(--r-on);
+  outline-offset: -0.24em;
+  font-size: 1rem;
+}
+.r-stamp b {
+  display: block;
+  font-size: 1.5em;
+  white-space: nowrap;
+}
+.r-stamp b.long {
+  font-size: 1em;
+}
+.r-stamp small {
+  display: block;
+  font: 700 0.85em / 1.2 var(--body);
+}
+.r-scene .r-stamp {
+  right: 14px;
+  bottom: 30px;
+  font-size: clamp(0.95rem, 4.6vw, 1.35rem);
+}
+.r-here.struck .r-stamp {
+  animation: r-slam 0.42s 0.78s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+@keyframes r-slam {
+  0% {
+    transform: rotate(8deg) scale(3.4);
+    opacity: 0;
+  }
+  55% {
+    transform: rotate(-10deg) scale(0.92);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-9deg) scale(1);
+  }
+}
+.r-here.struck {
+  animation: r-shake 0.3s 1s linear;
+}
+@keyframes r-shake {
+  20% {
+    transform: translate(-4px, 3px) rotate(-0.4deg);
+  }
+  50% {
+    transform: translate(4px, -2px) rotate(0.4deg);
+  }
+  80% {
+    transform: translate(-2px, 1px);
+  }
+}
+/* The match runs along the box, catches, and is gone. */
+.r-strike {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: -4px;
+  width: 170px;
+  opacity: 0;
+  filter: drop-shadow(0 0 14px #ffb31a);
+  animation: r-swipe 1.15s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.r-strike .r-fire {
+  animation: r-catch 1.15s ease-out;
+}
+@keyframes r-swipe {
+  0% {
+    transform: translate(-150px, 0) rotate(-14deg);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(180px, 0) rotate(-14deg);
+    opacity: 1;
+  }
+  85% {
+    transform: translate(210px, -70px) rotate(-34deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(230px, -90px) rotate(-40deg);
+    opacity: 0;
+  }
+}
+@keyframes r-catch {
+  0%,
+  35% {
+    transform: scale(0);
+  }
+  58% {
+    transform: scale(4.6);
+  }
+  100% {
+    transform: scale(2.4);
+  }
+}
+
+/* ---------- the wall ---------- */
+.r-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 26px 14px;
+  padding: 18px 2px 8px;
+}
+.r-box {
+  position: relative;
+  display: block;
+  width: 100%;
+  color: #1a1020;
+  filter: drop-shadow(0 5px 0 rgb(10 5 20 / 0.25));
+}
+.r-wall li:nth-child(3n + 1) .r-box {
+  transform: rotate(-0.9deg);
+}
+.r-wall li:nth-child(4n + 2) .r-box {
+  transform: rotate(0.8deg);
+}
+.r-box:active {
+  transform: translateY(2px) scale(0.98);
+}
+.r-drawer {
+  position: absolute;
+  z-index: 0;
+  left: 5px;
+  right: 5px;
+  top: 0;
+  height: 40px;
+  background: linear-gradient(#c99b56 5px, #7d5326 5px);
+  border: 2px solid #1a1020;
+  padding: 5px 7px;
+  transition: transform 0.5s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+.has1 > .r-drawer,
+.has2 > .r-drawer {
+  transform: translateY(-19px);
+}
+.r-sleeve {
+  position: relative;
+  z-index: 1;
+  display: block;
+  aspect-ratio: 3 / 3.7;
+  overflow: hidden;
+  background: var(--r-sky);
+  border: 2.5px solid var(--r-key);
+  border-bottom: 0;
+}
+.r-box > .r-rough {
+  position: relative;
+  z-index: 1;
+  height: 13px;
+  border: 2.5px solid var(--r-key);
+  border-top-width: 2px;
+}
+.r-sleeve img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Not opened yet: the print is there, but only in the paper's own colour. */
+.r-sleeve img.print {
+  object-position: 50% 100%;
+  transform: scale(1.12);
+  transform-origin: 50% 100%;
+  filter: grayscale(1) contrast(0.85) brightness(1.25);
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+}
+.r-box.here .r-sleeve img.print {
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+.r-box.here {
+  outline: 4px solid var(--flame);
+  outline-offset: 4px;
+}
+:root[data-light="day"] .r-box.here {
+  outline-color: var(--red);
+}
+.r-sleeve b {
+  position: absolute;
+  left: 6px;
+  right: 11px;
+  top: 23px;
+  text-align: left;
+  font-size: 1.22rem;
+  line-height: 1.3;
+  color: var(--r-key);
+  -webkit-text-stroke: 0.16em var(--r-sky);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.has1 .r-sleeve b {
+  top: auto;
+  bottom: 3px;
+}
+.r-sleeve i {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  min-width: 22px;
+  padding: 0 5px;
+  background: var(--r-key);
+  color: var(--r-sky);
+  font: 700 0.86rem / 1.4 var(--body);
+}
+.r-sleeve em {
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 0 7px;
+  background: var(--red);
+  color: #1a0503;
+  font: 700 0.86rem / 1.4 var(--body);
+}
+.r-sleeve em.day {
+  background: none;
+  color: var(--r-key);
+  font-weight: 600;
+  opacity: 0.85;
+}
+.r-box .r-stamp {
+  left: 50%;
+  bottom: 24px;
+  font-size: 0.86rem;
+  transform: translateX(-50%) rotate(-9deg);
+}
+
+/* ---------- making things ---------- */
+.r-make {
+  display: grid;
+  gap: 10px;
+}
+.r-about p,
+.r-about ul {
+  margin-bottom: 10px;
+}
+.r-lost {
+  background: #fff6df;
+  color: #1a1020;
+  border-left: 8px solid var(--red);
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+.r-lost .btn {
+  border-color: #1a1020;
+}
+.r-sheet {
+  display: grid;
+  gap: 14px;
+}
+.r-place span {
+  display: block;
+  font-weight: 600;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+.r-place input {
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  background: var(--wash);
+  border: 0;
+  border-bottom: 3px solid var(--fg);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.r-witness summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.r-who {
+  display: grid;
+  gap: 10px;
+  padding: 10px 0 14px;
+}
+.record .quiet,
+.record summary {
+  min-height: 48px;
+}
+.r-about h3 {
+  margin: 16px 0 6px;
+}
+.r-about li + li {
+  margin-top: 8px;
+}
+.r-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.9fr;
+  gap: 8px;
+}
+.r-two .btn {
+  padding: 8px 6px;
+}
+.r-items {
+  display: grid;
+  gap: 22px;
+}
+.r-item {
+  display: grid;
+  gap: 8px;
+}
+.r-item > img,
+.r-item > video {
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  background: #0a0612;
+}
+.r-item p {
+  line-height: 1.3;
+}
+.r-item small {
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+.r-item .btn {
+  flex: 1;
+}
+.r-made,
+.r-live canvas {
+  display: block;
+  max-height: 58vh;
+  max-width: 100%;
+  width: auto;
+  margin: 0 auto;
+  border: 3px solid var(--fg);
+}
+.r-burn {
+  height: 10px;
+  background: var(--wood, #e3bd7c);
+}
+.r-burn span {
+  display: block;
+  height: 100%;
+  background: #17110f;
+  border-right: 7px solid #ff5a1f;
+}
+
+/* ---------- the strip on the first screen ---------- */
+.r-strip {
+  display: grid;
+  grid-template-columns: 1fr 74px 74px;
+  color: #1a1020;
+  background: var(--r-sky);
+  border: 3px solid var(--fg);
+}
+.r-strip-say {
+  display: grid;
+  align-content: center;
+  padding: 7px 10px 6px 12px;
+  text-decoration: none;
+  line-height: 1.2;
+  min-width: 0;
+}
+.r-strip-say b {
+  font-size: 1.12rem;
+  font-stretch: 92%;
+}
+.r-strip-say span {
+  font-size: 0.94rem;
+}
+.r-strip-say .r-match {
+  width: 84px;
+  margin-top: 3px;
+}
+.r-strip > .r-shoot {
+  flex-direction: column;
+  gap: 1px;
+  min-height: 70px;
+  background: var(--red);
+  color: #1a0503;
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  border-left: 3px solid var(--fg);
+}
+.r-strip > .r-shoot.on {
+  background: #fff6df;
+  color: #1a1020;
+}
+.r-strip > .r-lost {
+  grid-column: 1 / -1;
+}
+
+@media (max-height: 700px) and (max-width: 480px) {
+  .r-title .own {
+    font-size: 2.3rem;
+  }
+  .r-frame {
+    width: 80px;
+    font-size: 0.86rem;
+  }
+  .r-scene {
+    height: 204px;
+  }
+  .r-count b {
+    font-size: 3.4rem;
+  }
+}
+@media (min-width: 560px) {
+  .r-wall {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-strike {
+    display: none;
+  }
+  .r-here.struck,
+  .r-here.struck .r-stamp {
+    animation: none;
+  }
+}

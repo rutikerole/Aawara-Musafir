@@ -144,12 +144,12 @@ for (const [w, h] of [
 test('Back returns to the state he came from, and every place has its own name in the tab', async ({ page }) => {
   await page.goto('/walk/kerala')
   await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
-  await expect(page).toHaveTitle('Kerala · Aawara Traveller')
+  await expect(page).toHaveTitle('Kerala · Aawara Musafir')
   await page.getByRole('button', { name: /Which state is yours/ }).click()
   await page.locator('.labels button', { hasText: 'Sikkim' }).click()
   await page.getByRole('button', { name: 'Walk there' }).click()
   await expect(page).toHaveURL(/\/walk\/sikkim/)
-  await expect(page).toHaveTitle('Sikkim · Aawara Traveller')
+  await expect(page).toHaveTitle('Sikkim · Aawara Musafir')
   await page.goBack()
   await expect(page).toHaveURL(/\/walk\/kerala/)
   await expect(page.locator('.arrive .own')).toHaveText('കേരളം')
@@ -580,8 +580,11 @@ for (const [w, h] of [
             const him = world.him
             const open = Boolean(document.querySelector('.open-pic'))
             if (open) pictures++
-            for (const q of ['.brand', '.world-top .pill', '.world-foot .pill', '.world-foot .matchbox']) {
-              const r = (document.querySelector(q) as Element).getBoundingClientRect()
+            for (const q of ['.brand', '.world-top .pill', '.world-top .begin', '.world-foot .pill', '.world-foot .matchbox']) {
+              const e = document.querySelector(q) as Element
+              // It fades away for a photograph, and no finger finds it there.
+              if (q === '.world-top .begin' && getComputedStyle(e).pointerEvents === 'none') continue
+              const r = e.getBoundingClientRect()
               const at = `${Math.round(r.left)},${Math.round(r.top)}`
               places[q] ??= []
               if (!places[q].includes(at)) places[q].push(at)

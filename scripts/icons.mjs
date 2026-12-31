@@ -59,7 +59,7 @@ div{position:absolute;inset:auto 0 0 0;height:168px;background:#f0432a;color:#ff
 h1{position:absolute;left:186px;top:22px;margin:0;font:400 86px/1 Yatra}
 p{position:absolute;left:190px;top:116px;margin:0;font:650 29px/1 Anek}
 svg{position:absolute;inset:0}
-</style><div><h1>Aawara Traveller</h1><p>28 states, one person walking. Which one is yours?</p></div>
+</style><div><h1>Aawara Musafir</h1><p>28 states, one person walking. Which one is yours?</p></div>
 <svg width="${W}" height="${H}"><g transform="translate(150 440) scale(-1.32 1.32)">${man('#1f1230', '#fff6df')}</g></svg>`)
 await page.evaluate(() => document.fonts.ready)
 await sharp(await page.screenshot())
@@ -71,7 +71,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       id: '/go',
-      name: 'Aawara Traveller',
+      name: 'Aawara Musafir',
       short_name: 'Aawara',
       description: '28 states, one person walking.',
       start_url: '/go',

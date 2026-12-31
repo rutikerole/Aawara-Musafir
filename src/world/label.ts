@@ -45,7 +45,7 @@ export async function makeLabel(c: StateCode): Promise<File> {
   } while (g.measureText(s.own).width > W - m * 2 - 20 && size > 50)
   g.fillText(s.own, m, 1290)
   g.font = '44px Yatra, Anek, system-ui'
-  g.fillText(s.own === s.name ? 'Aawara Traveller' : `${s.name}   Aawara Traveller`, m, 1378)
+  g.fillText(s.own === s.name ? 'Aawara Musafir' : `${s.name}   Aawara Musafir`, m, 1378)
   g.fillStyle = s.inks.hot
   g.fillRect(W - m - 150, 1352, 150, 26)
   const b = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/jpeg', 0.92))

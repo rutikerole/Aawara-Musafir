@@ -4,6 +4,7 @@ import type { StateCode } from '../core/types'
 import { shareOrSave, useTitle } from '../ui/kit'
 import { step as arrive, useOver, usePath } from '../ui/router'
 import { Walker } from '../ui/Walker'
+import { Begin } from './Begin'
 import { Box, toEnd } from './Box'
 import { Credits } from './Credits'
 import type { Engine, PhotoRef } from './engine'
@@ -517,12 +518,21 @@ function Walk({ onStill, onFail }: { onStill: () => void; onFail: () => void }) 
             <span>
               Aawara
               <br />
-              Traveller
+              Musafir
             </span>
           </button>
-          <button type="button" className="pill" aria-pressed={loud} onClick={toggleSound}>
-            {loud ? 'Sound on' : 'Sound'}
+          <button type="button" className="pill tone" aria-label={loud ? 'Sound on' : 'Sound'} aria-pressed={loud} onClick={toggleSound}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+              <path
+                d={loud ? 'M15 9c1.6 1.8 1.6 4.2 0 6M17.6 6.6c3 3.2 3 7.6 0 10.8' : 'm15.5 9.5 5 5m0-5-5 5'}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              />
+            </svg>
           </button>
+          <Begin />
         </header>
 
         <div ref={words} className="arrive">

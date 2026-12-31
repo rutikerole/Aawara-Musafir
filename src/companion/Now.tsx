@@ -26,6 +26,7 @@ import {
   apart,
   byWhen,
   caughtUp,
+  choices,
   goalOf,
   inBy,
   isBerth,
@@ -53,12 +54,15 @@ import {
   whereAt,
 } from '../core/planner'
 import { saveTicket } from '../core/tickets'
+import { placesOf } from '../core/towns'
 import type { Stay, TripDay } from '../core/types'
+import { ProofStrip } from '../record/ProofStrip'
 import { Call, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, Second, Ways } from './Fix'
 import { log } from './Self'
+import { Sky } from './Sky'
 import { type Bed, saved, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
 import { TodoBody, TodoList, Tried, tried, useDues, useFinish, When } from './Todo'
 import './now.css'
@@ -580,28 +584,36 @@ function Before() {
   const finish = useFinish()
   return (
     <main className="page now">
-      <p className="kicker">
-        {prettyDate(t.today)}
-        {ride && <span>First ride in {duration(ride.start - t.now)}</span>}
-      </p>
-      {d ? (
-        <>
-          <p className="when">Do this first</p>
-          <h1 className="huge">{d.title}</h1>
-          <p className="lead">
-            <When d={d} />
-          </p>
+      <Sky>
+        <p className="kicker">
+          <span>{prettyDate(t.today)}</span>
+          {ride && <span>First ride in {duration(ride.start - t.now)}</span>}
+        </p>
+        <div className="say">
+          {d ? (
+            <>
+              <p className="when">Do this first</p>
+              <h1 className="huge">{d.title}</h1>
+              <p className="lead">
+                <When d={d} />
+              </p>
+            </>
+          ) : (
+            <h1 className="huge">You are ready. Sleep now.</h1>
+          )}
+        </div>
+      </Sky>
+      {d && (
+        <section className="paper">
           <TodoBody d={d} brief />
           {tried(d) ? (
             <Tried d={d} big />
           ) : (
-            <button type="button" className="btn main wide tall" onClick={() => finish([d], 'Done. Here is the next one.')}>
+            <button type="button" data-fold className="btn main wide tall" onClick={() => finish([d], 'Done. Here is the next one.')}>
               Done, next one
             </button>
           )}
-        </>
-      ) : (
-        <h1 className="huge">You are ready. Sleep now.</h1>
+        </section>
       )}
       <section className="block" id="todo">
         <h3>Then these, the most urgent first</h3>
@@ -638,38 +650,54 @@ function After() {
   if (last?.leg && !t.done.has(last.key) && t.now < last.end + 36 * 3600_000)
     return (
       <main className="page now">
-        <p className="kicker">
-          {last.option?.from.name ?? last.leg.from} to {goalOf(last)}, {istTime(last.start)}
-        </p>
-        <h1 className="huge">Are you home?</h1>
-        <button type="button" className="btn wide main tall" onClick={() => toggleCheck(`do.${last.key}`, true)}>
-          Yes, I am home
-        </button>
-        <button type="button" className="btn wide tall" aria-expanded={still} onClick={() => setStill(!still)}>
-          No, I missed it or it did not go
-        </button>
-        {still && (
-          <>
-            <h2>What still goes</h2>
-            <Ways m={last} after={t.now} not={{ option: t.plan.options[last.leg.id] ?? 0, later: 0 }} />
-            <p className="howto">
-              <b>What I noted before you left:</b> {last.leg.ifItBreaks}
-            </p>
-          </>
-        )}
+        <Sky>
+          <p className="kicker">
+            <span>
+              {last.option?.from.name ?? last.leg.from} to {goalOf(last)}, {istTime(last.start)}
+            </span>
+          </p>
+          <div className="say">
+            <h1 className="huge">Are you home?</h1>
+          </div>
+        </Sky>
+        <section className="paper">
+          <button type="button" className="btn wide main tall" onClick={() => toggleCheck(`do.${last.key}`, true)}>
+            Yes, I am home
+          </button>
+          <button type="button" className="btn wide tall" aria-expanded={still} onClick={() => setStill(!still)}>
+            No, I missed it or it did not go
+          </button>
+          {still && (
+            <>
+              <h2>What still goes</h2>
+              <Ways m={last} after={t.now} not={{ option: t.plan.options[last.leg.id] ?? 0, later: 0 }} />
+              <p className="howto">
+                <b>What I noted before you left:</b> {last.leg.ifItBreaks}
+              </p>
+            </>
+          )}
+        </section>
       </main>
     )
   return (
     <main className="page now">
-      <p className="kicker">The box is empty</p>
-      <h1 className="huge">{t.plan.states.length} states</h1>
-      <p className="lead">You are home, or close to it. The road is in the journal now.</p>
-      <a {...link('/journal')} className="btn wide main">
-        Read it from day one
-      </a>
-      <a {...link('/keep')} className="btn wide">
-        Save a backup today
-      </a>
+      <Sky>
+        <p className="kicker">
+          <span>The box is empty</span>
+        </p>
+        <div className="say">
+          <h1 className="huge">{t.plan.states.length} states</h1>
+          <p className="lead">You are home, or close to it. The road is in the journal now.</p>
+        </div>
+      </Sky>
+      <section className="paper">
+        <a {...link('/journal')} className="btn wide main">
+          Read it from day one
+        </a>
+        <a {...link('/keep')} className="btn wide">
+          Save a backup today
+        </a>
+      </section>
     </main>
   )
 }
@@ -738,9 +766,9 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
 }
 
 const jump = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-function Line({ word, when, row, to, id }: { word: string; when?: string; row: Row; to: string; id?: string }) {
+function Line({ word, when, row, to, id, fold }: { word: string; when?: string; row: Row; to: string; id?: string; fold?: boolean }) {
   return (
-    <li className={`g-${row.tone}`}>
+    <li className={`g-${row.tone}`} data-fold={fold || undefined}>
       <a {...(id ? { href: `#${id}`, onClick: jump(id) } : link(to))}>
         <span className="g-word">
           {word}
@@ -877,6 +905,59 @@ function split(text: string): [string, string] {
   const two = one > 0 && one < 12 ? text.indexOf('. ', one + 2) : -1
   const i = two > 0 && two < 52 ? two : one
   return i > 0 && i < 70 ? [text.slice(0, i + 1).replace(/:$/, ''), text.slice(i + 2)] : [text, '']
+}
+
+/** He would rather sleep on the way. The rides of this evening that keep the next days whole, one tap from the first screen. */
+function LeaveTonight({ m }: { m: Moment }) {
+  const t = useTrip()
+  const [open, set] = useState(false)
+  const from = Math.max(t.now + 45 * 60_000, istToMs(t.today, '18:00'))
+  const minute = Math.floor(from / 600_000)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every ten minutes is often enough
+  const n = useMemo(
+    () =>
+      choices(t.pack, t.ops, m, from, { option: t.plan.options[m.leg?.id ?? ''] ?? 0, later: 0 }).filter(
+        (w) =>
+          w.leaves !== null &&
+          w.arrives !== null &&
+          !w.breaks &&
+          // Three hours are a breakfast and a fort. Less is only a change of bus.
+          (w.turn ?? 99 * 3600_000) >= 3 * 3600_000 &&
+          !w.o.full &&
+          istDate(w.leaves) === t.today &&
+          istDate(w.arrives) > t.today &&
+          w.leaves > m.start + 2 * 3600_000,
+      ).length,
+    [t.pack, t.ops, m.key, m.start, minute],
+  )
+  if (!n) return null
+  return (
+    <li className="g-moon">
+      <button type="button" className="tonight" onClick={() => set(true)}>
+        <span className="g-word">Or</span>
+        <span className="g-say">
+          <b>Leave tonight instead</b>
+          <span>
+            {n} night {n === 1 ? 'ride' : 'rides'}, with a bed
+          </span>
+        </span>
+      </button>
+      {open && (
+        <Sheet title="Leave tonight" onClose={() => set(false)}>
+          <p>Book the seat first, then tap it here. The rest of the plan moves with it.</p>
+          <Ways
+            m={m}
+            after={from}
+            not={{ option: t.plan.options[m.leg?.id ?? ''] ?? 0, later: 0 }}
+            onTaken={() => {
+              set(false)
+              scrollTo(0, 0)
+            }}
+          />
+        </Sheet>
+      )}
+    </li>
+  )
 }
 
 export function Now() {
@@ -1205,43 +1286,75 @@ export function Now() {
 
   return (
     <main className="page now">
-      <p className="kicker">
-        Day {t.dayNo} · {prettyDate(t.today)}
-        {code && (
-          <span lang={STATES[code].lang} className="own">
-            {STATES[code].own}
-          </span>
-        )}
-      </p>
-      {head}
-      {alarm && (
-        <p className="lead ring">
-          {hour < 6 && !first && !/^You are there/.test(title) && 'Sleep on. '}Alarm at <b>{alarm}</b>.
-        </p>
+      <div className="first">
+        <Sky>
+          <p className="kicker">
+            <span>
+              Day {t.dayNo} · {prettyDate(t.today)}
+            </span>
+            {code && (
+              <span lang={STATES[code].lang} className="own">
+                {STATES[code].own}
+              </span>
+            )}
+          </p>
+          <div className="say">
+            {head}
+            {alarm && (
+              <p className="lead ring">
+                {hour < 6 && !first && !/^You are there/.test(title) && 'Sleep on. '}Alarm at <b>{alarm}</b>.
+              </p>
+            )}
+            {maybeOn && (
+              <button type="button" className="quiet still" onClick={() => setBroke('still')}>
+                Still on the {maybeOn.option?.number ?? 'train'}? Say how late it is.
+              </button>
+            )}
+          </div>
+        </Sky>
+        <ul className="glance" aria-label="In short">
+          <Line word="Next" row={g.ride} to="/plan" id="ride" />
+          {nextLeg?.leg && !moving && !stuck && istDate(nextLeg.start) === t.today && !ready(nextLeg.leg.id) && (
+            <LeaveTonight m={nextLeg} />
+          )}
+          <Line
+            word="Sleep"
+            when={
+              g.sleep.now
+                ? 'now'
+                : hour >= 3 && hour < 12 && (night?.kind === 'bed' || (night?.kind === 'ride' && night.m.start > t.now))
+                  ? 'tonight'
+                  : ''
+            }
+            row={g.sleep}
+            to="/plan"
+            id="bed"
+          />
+          <Line fold word="Book" row={g.book} to={g.ticket ? `/tickets/${g.ticket.leg.id}` : '/tickets'} />
+          {g.todo && <Line word="To do" row={g.todo} to="/lists" id="todo" />}
+        </ul>
+      </div>
+      {code && (
+        <div>
+          <ProofStrip journey="trip" code={code} town={placesOf(t.pack).towns[code]} />
+        </div>
       )}
-      {maybeOn && (
-        <button type="button" className="quiet still" onClick={() => setBroke('still')}>
-          Still on the {maybeOn.option?.number ?? 'train'}? Say how late it is.
+      <p className="row handy">
+        <a {...link(day ? `/plan/${day.day}` : '/plan')} className="chip">
+          The whole day
+        </a>
+        <a {...link('/tickets')} className="chip">
+          Tickets
+        </a>
+        <button
+          type="button"
+          className="chip plus"
+          aria-label="Log water, food, sleep, energy or money"
+          onClick={() => dispatchEvent(new Event('quick-log'))}
+        >
+          + Log
         </button>
-      )}
-      <ul className="glance" aria-label="In short">
-        <Line word="Next" row={g.ride} to="/plan" id="ride" />
-        <Line
-          word="Sleep"
-          when={
-            g.sleep.now
-              ? 'now'
-              : hour >= 3 && hour < 12 && (night?.kind === 'bed' || (night?.kind === 'ride' && night.m.start > t.now))
-                ? 'tonight'
-                : ''
-          }
-          row={g.sleep}
-          to="/plan"
-          id="bed"
-        />
-        <Line word="Book" row={g.book} to={g.ticket ? `/tickets/${g.ticket.leg.id}` : '/tickets'} />
-        {g.todo && <Line word="To do" row={g.todo} to="/lists" id="todo" />}
-      </ul>
+      </p>
       {t.body.ill && (
         <section className="nudge p-stop">
           <b>{rested ? 'You have rested. Still ill? Then the next train can wait.' : 'You are ill. The next train can wait.'}</b>

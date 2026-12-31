@@ -11,6 +11,13 @@ Read this first, then `LESSONS.md`, then `DECISIONS.md`. The dated plan is only 
 - **Sync and publishing:** built and tested against a local store. Never run on real Vercel.
 - **One command to live:** `npm run golive`. Its dry run passes. Live since 31 December, 10:44: https://aawara-musafir.vercel.app. A push to `main` builds there and carries the sealed trip over from the live site (`scripts/carry-pack.mjs`); after a change to the plan run `npm run golive`.
 
+- **The app is alive** (31 December): today's state stands behind the first screen in 3D (`LiveStage.tsx`, `alive.css`, `Sky.tsx`), six tabs, a sheet of paper on a laptop. The engine and the small prints are in the offline core.
+- **Start my trip**: the bright button on the website (`src/world/Begin.tsx`) opens `/go`. Without a trip there are two doors (`Doors.tsx`): a new journey, or a trip he has.
+- **Record** (`/record`, `src/record/`): one photo and one reel for each state, witnesses, a card, a film, and one ZIP with everything. Its own databases, `aawara-shelf` and `aawara-shelf-facts`. Not in the normal backup.
+- **New journey** (`/new`, `/j`, `src/journey/`): from words, a photo, a PDF or a Word file to days with places to see. Everything is read on the device.
+- **Leave tonight**: a row on the first screen when a night ride keeps the next days whole.
+- **The name is Aawara Musafir** since 31 December. The `aawara` database keeps its name, so nothing is lost.
+
 ## Rebuild
 
 `python3 private/plan/author.py` (edit this, never the JSON), then `npm run pack`, then `npm run build`.

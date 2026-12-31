@@ -63,3 +63,11 @@ Newest last. Each one says what was chosen, and why.
 59. **A slow line gets the match first, then the print, then the walk.** Each state strikes its own match and its print opens out of the flame. The buttons work before the 3D is there.
 60. **A photograph finishes.** If the hand rests while one opens, it opens all the way or closes. It always stands above its caption, and on a laptop no button lies on it.
 61. **Only an hour that somebody else set is a deadline** ("by"). All others are an order ("about"), and ten minutes late keeps its place in the line.
+62. **The app is a printed world too.** Today's state stands behind the first screen in the same 3D as the website, the answers lie on it as paper slips and tickets. He walks on with every step that is done, and crosses the border when a new state begins. The words and buttons come first, the land follows.
+63. **The land holds still when nobody touches the phone,** after about 20 seconds, and is not drawn at all on the map or behind lists. A weak phone, reduced motion or data saving keeps the flat print.
+64. **Five tabs and Help.** Now, Map, Record, Journal, Box. The road, the tickets and the log are one tap from the first screen.
+65. **On a laptop the land fills the window** and the app is a sheet of paper on its right side.
+66. **The website has one bright button:** "Start my trip", or "Open my trip" where a trip is on the device. It leads to two doors: a new journey, or a trip he already has.
+67. **The shelf is a database of its own.** Photos and reels for the record, and journeys he makes himself, can never touch the trip or the journal.
+68. **The record page says first what will probably not work:** the known record books want to be asked before, and 27 states are 27.
+69. **"Leave tonight" is offered only when a night ride keeps the next days whole,** gives at least three hours in the town, and no ticket is saved yet.

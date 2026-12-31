@@ -243,6 +243,8 @@ test('"I got there another way" can be taken back, with the tap itself and from 
   await page.locator('dialog .option', { hasText: 'Night bus' }).last().getByRole('button', { name: 'Take this' }).click()
   const other = page.getByRole('button', { name: /^I got to .* another way$/ })
   await expect(other).toBeVisible()
+  // The advice for the whole plan is worked out a moment after the list.
+  await expect(page.getByText('What I would do')).toBeVisible()
   const before = await page.locator('main').innerText()
   await other.click()
   await expect(other).toBeHidden()

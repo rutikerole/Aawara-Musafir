@@ -5,11 +5,11 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(credits|go|map|plan|truth|fix|tickets|journal|body|money|lists|permits|more|keep|paper|help|papers|rules)",
+      "source": "/(credits|go|map|plan|truth|fix|tickets|journal|body|money|lists|permits|more|keep|paper|help|papers|rules|new|j|record|start)",
       "destination": "/index.html"
     },
     {
-      "source": "/(walk|plan|tickets|journal|keep|help)/(.*)",
+      "source": "/(walk|plan|tickets|journal|keep|help|j|record)/(.*)",
       "destination": "/index.html"
     }
   ],
@@ -19,7 +19,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+          "value": "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; font-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
         },
         {
           "key": "Referrer-Policy",
@@ -67,7 +67,7 @@
       ]
     },
     {
-      "source": "/(photos|prints)/(.*)",
+      "source": "/(photos|prints|ocr)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

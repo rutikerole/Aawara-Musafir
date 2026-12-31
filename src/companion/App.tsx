@@ -1,4 +1,4 @@
-import { Component, type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
 import { duration, isNight, now, prettyDate, rehearsalOffset } from '../core/clock'
@@ -17,24 +17,31 @@ import {
 import { allPages, copyPages, rescueAll } from '../core/journal'
 import { fetchPack, packLink } from '../core/pack'
 import { stateAt } from '../core/planner'
+import { placesOf } from '../core/towns'
 import { replayTyped } from '../core/typed'
+import type { StateCode } from '../core/types'
+import { codesOf, useJourneys } from '../journey/journeys'
 import { FileImg } from '../ui/FileView'
 import { shareOrSave, Toasts, toast, useTitle } from '../ui/kit'
 import { link, usePath } from '../ui/router'
-import { Label, Matchstick, Walker } from '../ui/Walker'
+import { Matchstick, Walker } from '../ui/Walker'
+import { Doors } from './Doors'
 import { Fix } from './Fix'
 import { Help, Papers, Permits, Rules, TroubleView } from './Help'
 import { Journal, Page } from './Journal'
-import { BackupIn, Install, Keep, More, OlderPlan, PackIn, PackNews, packSay, RehearsalBar, takeIn } from './Keep'
+import { Install, Keep, More, OlderPlan, PackNews, packSay, RehearsalBar, takeIn } from './Keep'
+import { Stage, type View } from './LiveStage'
 import { MapView } from './MapView'
 import { Now } from './Now'
 import { Paper } from './Paper'
 import { DayView, PlanView, Truth } from './PlanView'
 import { Body, Lists, Money, QuickLog } from './Self'
 import { SyncView } from './Sync'
-import { setRefused, TripContext, useOnline, useRefused, useTripValue } from './store'
+import { askedScene, onStage } from './stage'
+import { setRefused, type Trip, TripContext, useOnline, useRefused, useTripValue } from './store'
 import { Ticket, Tickets } from './Tickets'
 import './companion.css'
+import './alive.css'
 
 /** Pages without a heading bar of their own. The others name themselves. */
 const TITLES: Record<string, string> = { go: 'Now', map: 'Map' }
@@ -79,7 +86,7 @@ function useScannedTrip() {
 }
 
 /** His own pages open without the trip file. They are his, whatever happened to the plan. */
-function MyPages() {
+export function MyPages() {
   const [pages, set] = useState<Awaited<ReturnType<typeof allPages>>>()
   useEffect(() => {
     allPages().then(set)
@@ -102,38 +109,6 @@ function MyPages() {
         </article>
       ))}
     </details>
-  )
-}
-
-function Welcome({ state }: { state: string }) {
-  return (
-    <main className="page welcome">
-      <Label size={150} />
-      {state === 'opening' ? (
-        <>
-          <h1>Opening the box</h1>
-          <Matchstick left={1} label="Opening" />
-        </>
-      ) : (
-        <>
-          <h1>This box belongs to one traveller</h1>
-          {state !== 'idle' && <p className="warn">{state}</p>}
-          <p className="lead">
-            It tells one person where to go next, where to sleep and what to book. No signal needed. Is it yours? Scan the code on your
-            laptop, or load the trip file.
-          </p>
-          <MyPages />
-          <PackIn label="Load my trip file" main />
-          <BackupIn>Bring back a backup</BackupIn>
-          <a {...link('/')} className="btn wide">
-            I just want to walk along
-          </a>
-          <a {...link('/help')} className="quiet">
-            Emergency numbers
-          </a>
-        </>
-      )}
-    </main>
   )
 }
 
@@ -226,10 +201,35 @@ function NotFound({ mine }: { mine: boolean }) {
 const TABS: [string, string, string][] = [
   ['/go', 'Now', 'M12 3v18M5 10l7-7 7 7'],
   ['/map', 'Map', 'M4 19C8 9 14 21 20 5M4 19h.01M20 5h.01'],
-  ['/plan', 'Road', 'M8 21 11 3M16 21 13 3M12 8v2M12 13v2M12 18v2'],
+  ['/record', 'Record', 'M3 6h18v12H3zM8 6v12M12 9.5v5M15 9.5v5M18 9.5v5'],
   ['/journal', 'Journal', 'M5 4h14v16H5zM9 9h6M9 13h6'],
   ['/more', 'Box', 'M3 8h18v11H3zM3 8l3-4h12l3 4M12 12v3'],
 ]
+/** The shelf of pictures and the journeys he makes himself. Fetched when they are wanted, kept for the road like everything else. */
+const Record = lazy(() => import('../record/Record'))
+const NewJourney = lazy(() => import('../journey/NewJourney'))
+const JourneyHome = lazy(() => import('../journey/JourneyHome'))
+/** These belong to whoever holds the phone, with or without a trip file. */
+const OWN = new Set(['new', 'j', 'record'])
+function Own({ path, trip }: { path: string; trip: Trip | null }) {
+  const [, a = '', b = ''] = path.split('/')
+  const journeys = useJourneys()
+  if (a === 'new') return <NewJourney />
+  if (a === 'j') return b ? <JourneyHome id={b} /> : <JourneyHome />
+  const mine = b ? journeys?.find((j) => j.id === b) : trip ? undefined : journeys?.[0]
+  if (!trip || (b && b !== 'trip')) {
+    if (!journeys) return <main className="page" aria-busy="true" />
+    return mine ? <Record journey={mine.id} codes={codesOf(mine)} /> : <Record journey="trip" codes={ALL} />
+  }
+  return <TripRecord trip={trip} />
+}
+const ALL = Object.keys(STATES) as StateCode[]
+function TripRecord({ trip }: { trip: Trip }) {
+  const { towns, days } = placesOf(trip.pack)
+  const codes = useMemo(() => Object.keys(days) as StateCode[], [days])
+  const here = trip.phase === 'during' ? stateAt(trip.line, trip.now, trip.done) : undefined
+  return <Record journey="trip" codes={codes} towns={towns} days={days} {...(here ? { here } : {})} />
+}
 
 function Screen({ path }: { path: string }) {
   const [, a = '', b = ''] = path.split('/')
@@ -346,6 +346,28 @@ function useWrongClock(online: boolean) {
   return { wrong: Math.abs(off) > 10 * 60_000 ? off : 0, back, isRight }
 }
 
+/** How much of the living print a page shows: all of it above the first screen, a strip above a list, nothing behind the map. */
+const VIEW: Record<string, View> = {
+  go: 'full',
+  '': 'full',
+  // The map is a land of its own.
+  map: 'none',
+  record: 'strip',
+  journal: 'strip',
+  more: 'strip',
+  plan: 'strip',
+  new: 'strip',
+  j: 'full',
+}
+const mark = (mine: boolean) => {
+  try {
+    if (mine) localStorage.setItem('aw.mine', '1')
+    else localStorage.removeItem('aw.mine')
+  } catch {
+    /* then the button says something more general */
+  }
+}
+
 /** The net goes round everything, even the part that reads the trip. */
 export default function Companion() {
   const path = usePath()
@@ -383,9 +405,12 @@ function useNoSilence() {
 }
 
 function Everything({ path }: { path: string }) {
-  const trip = useTripValue(() =>
-    toast('The phone had lost its memory. Plan, tickets and words are back. For photos, bring back a backup.'),
-  )
+  /** Everything came back. The smaller news about one page must not cover that. */
+  const all = useRef(false)
+  const trip = useTripValue(() => {
+    all.current = true
+    toast('The phone had lost its memory. Plan, tickets and words are back. For photos, bring back a backup.')
+  })
   const online = useOnline()
   const [quick, setQuick] = useState(false)
   const scan = useScannedTrip()
@@ -403,20 +428,40 @@ function Everything({ path }: { path: string }) {
     if (!rehearsalOffset()) endRehearsal().catch(() => {})
     layBallast()
     rescueAll()
-      .then((n) => n && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`))
+      .then(
+        (n) => n && !all.current && toast(n === 1 ? 'Brought back a page you were writing.' : `Brought back ${n} pages you were writing.`),
+      )
       .then(() => copyPages())
       .catch(() => {})
   }, [])
 
   const day = trip?.day?.type === 'trip' ? trip.day.src : trip?.line.find((m) => m.start > at)?.day
   const here = (trip?.phase === 'during' && stateAt(trip.line, at, trip.done)) || day?.states[0]
-  const inks = STATES[here ?? 'MH'].inks
+  const asked = useSyncExternalStore(onStage, askedScene)
+  const scene = asked?.code ?? here ?? 'MH'
+  const inks = STATES[scene].inks
+  /** How much of today lies behind him. Every tap on Done lets him walk on. */
+  const gone = useMemo(() => {
+    const list = trip?.phase === 'during' ? trip.line.filter((m) => m.day.day === (trip.day?.type === 'trip' ? trip.day.src.day : -1)) : []
+    return list.length ? list.filter((m) => trip?.done.has(m.key) || m.end < at).length / list.length : 0.4
+  }, [trip, at])
   useEffect(() => {
     const r = document.documentElement
     r.dataset.light = night ? 'night' : 'day'
+    r.dataset.paper = ''
     for (const [k, v] of Object.entries(inks)) r.style.setProperty(`--${k}`, v)
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', night ? '#0b1026' : inks.sky)
+    return () => void delete r.dataset.paper
   }, [night, inks])
+  useEffect(() => {
+    // The website asks this when it names its button.
+    if (trip !== undefined) mark(Boolean(trip))
+  }, [trip])
+  useEffect(() => {
+    const f = () => setQuick(true)
+    addEventListener('quick-log', f)
+    return () => removeEventListener('quick-log', f)
+  }, [])
 
   const tab = ([to, name, d]: (typeof TABS)[number]) => (
     <a key={to} {...link(to)} aria-current={`/${a}` === to ? 'page' : undefined}>
@@ -430,7 +475,17 @@ function Everything({ path }: { path: string }) {
   const open = a === 'help' || a === 'papers' || a === 'rules'
   useTitle(TITLES[a])
   return (
-    <div className="app">
+    <div className={`app on-${VIEW[a] ?? 'plain'}`}>
+      {/* On the map the land would only cost memory. */}
+      {VIEW[a] !== 'none' && (
+        <Stage
+          code={scene}
+          gone={asked?.gone ?? gone}
+          walking={asked?.walking ?? Boolean(trip?.focus.current?.leg)}
+          night={night}
+          view={VIEW[a] ?? 'plain'}
+        />
+      )}
       <RehearsalBar />
       {trip && scan === 'opening' && <div className="offline">Opening the new plan.</div>}
       {trip && scan !== 'opening' && scan !== 'idle' && <div className="offline">{scan} Your old plan is still here.</div>}
@@ -473,14 +528,18 @@ function Everything({ path }: { path: string }) {
               <Help code={here} />
             )}
           </TripContext.Provider>
-        ) : trip === undefined ? (
+        ) : trip === undefined && !OWN.has(a) ? (
           <NoMemory />
+        ) : OWN.has(a) ? (
+          <Suspense fallback={<main className="page" aria-busy="true" />}>
+            <Own path={path} trip={trip || null} />
+          </Suspense>
         ) : !PAGES.has(a) ? (
           <NotFound mine={Boolean(trip)} />
         ) : trip === null ? (
-          <Welcome state={scan} />
+          <Doors state={scan} />
         ) : (
-          <TripContext.Provider value={trip}>
+          <TripContext.Provider value={trip ?? null}>
             {a === 'go' && <Install />}
             <Screen path={path} />
             {quick && <QuickLog onClose={() => setQuick(false)} />}
@@ -489,11 +548,7 @@ function Everything({ path }: { path: string }) {
       </Net>
       {trip && (
         <nav className="tabs" aria-label="Main">
-          {TABS.slice(0, 3).map(tab)}
-          <button type="button" className="plus" onClick={() => setQuick(true)} aria-label="Log water, food, sleep, energy or money">
-            +
-          </button>
-          {TABS.slice(3).map(tab)}
+          {TABS.map(tab)}
           <a {...link('/help')} className="sos" aria-current={a === 'help' ? 'page' : undefined}>
             <b aria-hidden="true">!</b>
             Help

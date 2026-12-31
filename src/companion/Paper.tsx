@@ -40,7 +40,7 @@ export function Paper() {
         </button>
       </div>
       <section className="sheet-a4">
-        <h1>AAWARA TRAVELLER</h1>
+        <h1>AAWARA MUSAFIR</h1>
         <p className="em">
           Emergency <b>112</b> · Trains <b>139</b> · Ambulance <b>108</b>
           {people.map((p) => (

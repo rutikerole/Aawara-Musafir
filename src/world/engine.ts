@@ -209,7 +209,8 @@ export class Engine {
     this.ensure(false)
     this.prime(this.photo)
     this.last = performance.now()
-    this.loop(this.last)
+    if (this.held) this.frame(0.016, this.last / 1000)
+    else this.loop(this.last)
   }
   /** Heights from the satellites. The hills of the first place come alone, so a thin line does not wait for the whole country. */
   private async survey(first: StateCode) {
@@ -229,9 +230,19 @@ export class Engine {
     const rest = async (again: number): Promise<void> => {
       if (this.dead || this.mapped === 'all') return
       try {
-        const got = new Uint8Array(await (await fetch('/land.bin')).arrayBuffer())
-        if (got.length !== all.length) throw new Error('hills cut short')
-        all.set(got)
+        const { order } = this.input
+        // One place, or two with a border between them, behind the app: their own hills are on the phone already.
+        if (order.length < 3)
+          for (const c of order) {
+            const got = await heights(c)
+            if (got.length !== size) throw new Error('hills cut short')
+            all.set(got, land.codes.indexOf(c) * size)
+          }
+        else {
+          const got = new Uint8Array(await (await fetch('/land.bin')).arrayBuffer())
+          if (got.length !== all.length) throw new Error('hills cut short')
+          all.set(got)
+        }
         raise('all')
       } catch {
         if (again) setTimeout(() => rest(again - 1), 5000)
@@ -293,16 +304,28 @@ export class Engine {
   private point = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') this.tilt.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5)
   }
+  private held = false
+  /** The picture stands still and costs nothing. In the app he looks at it for seconds, and the phone has to last until night. */
+  hold(on: boolean) {
+    if (this.held === on) return
+    this.held = on
+    this.wake()
+  }
   private wake = () => {
     cancelAnimationFrame(this.raf)
-    if (document.visibilityState === 'visible' && !this.dead && this.heights) {
+    if (document.visibilityState === 'visible' && !this.dead && !this.held && this.heights) {
       this.last = performance.now()
       this.raf = requestAnimationFrame(this.loop)
     }
   }
+  /** Its frame has another height now, also without the window changing. */
+  fit() {
+    this.resize()
+  }
   private resize = () => {
     const w = this.canvas.clientWidth || innerWidth
     const h = this.canvas.clientHeight || innerHeight
+    const same = this.wide === w && this.high === h
     this.wide = w
     this.high = h
     this.pics.rows = h * this.dpr
@@ -311,6 +334,8 @@ export class Engine {
     this.cam.aspect = w / h
     shared.uRes.value.set(w * this.dpr, h * this.dpr)
     shared.uPitch.value = Math.max(4.5, (Math.min(w, h) < 600 ? 5.2 : 6.4) * this.dpr)
+    // A canvas that changes its size is empty until something is drawn.
+    if (this.held && !same) this.frame(0, performance.now() / 1000)
   }
 
   private wrap = (i: number) => this.input.order[clamp(i, 0, this.input.order.length - 1)] as StateCode

@@ -461,7 +461,7 @@ test('all 28 days, the days around them, and midnight: there is always a next th
 
 test('stranger opens the companion: no plan, no names, but help works', async ({ page }) => {
   await page.goto('/go')
-  await expect(page.locator('main')).toContainText('belongs to one traveller')
+  await expect(page.locator('main')).toContainText('Where does your road go?')
   await page.goto('/help')
   await expect(page.locator('a[href="tel:112"]').first()).toBeVisible()
 })

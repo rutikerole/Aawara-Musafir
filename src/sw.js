@@ -157,7 +157,7 @@ self.addEventListener('message', (e) => {
 /** The app itself is gone from the phone and there is no signal. The browser's own error page would look as if everything were lost. */
 const nothing = () =>
   new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Aawara Traveller</title>
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Aawara Musafir</title>
 <body style="margin:0;padding:32px 24px;background:#0b1026;color:#fff6df;font:18px/1.5 system-ui,sans-serif">
 <h1 style="font-size:28px;line-height:1.2">The phone has cleared this app to make room</h1>
 <p>Your pages and tickets are still on this phone. Go online once, and everything opens again.</p>

@@ -1,4 +1,4 @@
-# Five concepts for Aawara Traveller
+# Five concepts for Aawara Musafir
 
 Each one has to carry both jobs: a world people send to a friend, and a tool that opens in a moment at 4 am.
 

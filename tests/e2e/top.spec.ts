@@ -223,7 +223,7 @@ test('the companion on a slow line shows the two numbers that cannot wait', asyn
   await expect(page.getByRole('link', { name: 'Danger 112' })).toHaveAttribute('href', 'tel:112')
   await expect(page.getByRole('link', { name: 'Trains 139' })).toBeVisible()
   // And what this is, for a stranger as much as for him.
-  await expect(page.getByText('This box belongs to one traveller')).toBeVisible()
+  await expect(page.getByText('Where does your road go?').first()).toBeVisible()
   await expect(page.locator('.b-go').getByRole('link', { name: 'walk along' })).toHaveAttribute('href', '/')
   await expect.poll(() => page.locator('.b-call').evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
   free()

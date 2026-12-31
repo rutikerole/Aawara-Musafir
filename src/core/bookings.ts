@@ -168,7 +168,7 @@ function fold(line: string): string {
 }
 
 export function calendarFile(pack: TripPack, plan: Plan, tickets: TicketRow[], at: number): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Aawara Traveller//EN', 'CALSCALE:GREGORIAN']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Aawara Musafir//EN', 'CALSCALE:GREGORIAN']
   const add = (uid: string, start: number, mins: number, title: string, body: string, alarms: number[]) => {
     lines.push(
       'BEGIN:VEVENT',

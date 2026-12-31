@@ -36,6 +36,25 @@ describe('what he must do himself', () => {
       { id: 'far', title: 'Book a room', why: '', by: '2027-01-02T10:00' },
     ],
   }
+  it('asks for no bed in a town he reaches by night bus in the morning', () => {
+    const q = structuredClone(made)
+    const day = q.days.find((d) => d.timeline.some((t) => t.legId) && d.stay && !/berth/i.test(d.stay.area))!
+    const leg = q.legs.find((l) => l.id === day.timeline.filter((t) => t.legId).at(-1)?.legId)!
+    leg.primary.arrDayOffset = 0
+    leg.planB = [
+      { ...leg.primary, number: null, mode: 'bus', name: 'Night bus', dep: '23:30', arr: '06:00', arrDayOffset: 1 },
+      { ...leg.primary, number: null, mode: 'bus', name: 'Late bus', dep: '18:00', arr: '00:30', arrDayOffset: 1 },
+    ]
+    q.todo = [{ id: 'beds', title: 'Book a bed', why: '', parts: [{ day: day.day, text: 'the bed' }] }]
+    const parts = (option: number) => {
+      const ops: PlanOp[] = option ? setOption([], leg.id, option) : []
+      return dueList(q, buildPlan(q, ops), istToMs(day.date, '08:00'), have()).flatMap((d) => d.parts.map((x) => x.text))
+    }
+    expect(parts(0)).toEqual(['the bed'])
+    expect(parts(1)).toEqual([])
+    // Half past midnight is no breakfast. That night still needs a bed.
+    expect(parts(2)).toEqual(['the bed'])
+  })
   const plan = buildPlan(p, [])
   const ids = (date: string, time: string, h = have()) => dueList(p, plan, istToMs(date, time), h).map((d) => d.id)
 

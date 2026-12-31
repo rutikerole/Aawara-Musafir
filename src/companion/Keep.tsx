@@ -17,6 +17,7 @@ export const useOffline = () => useSyncExternalStore(onOffline, offlineState)
 export function More() {
   const off = useOffline()
   const rows: [string, string, string][] = [
+    ['/plan', 'The road', 'Every day, one after the other'],
     ['/lists', 'Lists', 'Bag, permits, tonight, tomorrow'],
     ['/tickets', 'Tickets', 'What to book and when it opens'],
     ['/body', 'Body', 'Sleep, water, food, energy'],
@@ -25,6 +26,7 @@ export function More() {
     ['/keep', 'Keep it safe', 'Backup, offline, rehearsal'],
     ['/paper', 'Paper card', 'For when the phone is dead'],
     ['/truth', 'The truth', 'What this plan cannot promise'],
+    ['/new', 'Plan another journey', 'From words, a photo or a PDF'],
     ['/', 'The world', 'Walk through all 28'],
   ]
   return (

@@ -4,6 +4,7 @@ import type { StateCode } from '../core/types'
 import { shareOrSave } from '../ui/kit'
 import { link } from '../ui/router'
 import { Walker } from '../ui/Walker'
+import { Begin } from './Begin'
 import { Box, toEnd } from './Box'
 import { End } from './End'
 import { makeLabel } from './label'
@@ -60,7 +61,7 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
           <span>
             Aawara
             <br />
-            Traveller
+            Musafir
           </span>
         </a>
         {onMove && (
@@ -68,6 +69,7 @@ export function Prints({ onMove, low }: { onMove?: () => void; low?: boolean }) 
             Let it move
           </button>
         )}
+        <Begin />
       </header>
       <p className={low ? 'hint still tall' : 'hint still'}>
         28 states. One real person walking.

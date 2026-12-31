@@ -1,6 +1,6 @@
 # Aawara-Musafir
 
-**Aawara Traveller**: one walker, 28 states, 28 matches.
+**Aawara Musafir**: one walker, 28 states, 28 matches.
 
 - `/` is a walk through India in 3D, printed like a matchbox label. Every state has its own land, light and script. A lighter version runs without WebGL.
 - `/go` is a trip companion that works offline: what now, where to sleep, what to book, tickets, checklists, money, journal, emergency help.

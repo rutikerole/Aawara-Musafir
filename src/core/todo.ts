@@ -217,6 +217,9 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       const to = way && landing(way, optionOf(way, plan))
       if (d.type === 'trip' && to && d.src.stay && !isBerth(d.src) && apart(to, d.src.stay) && !apart(way?.primary.to, d.src.stay))
         return []
+      // Or he sits in a night bus instead, and is there for breakfast.
+      const ride = way && optionOf(way, plan)
+      if (ride && (ride.arrDayOffset ?? 0) > (way.primary.arrDayOffset ?? 0) && (ride.arr ?? '') >= '04:00') return []
       return [{ ...p, key: k, date: d.date, done: said || have.beds.has(p.day) || istDate(at) > d.date }]
     })
     if (x.parts?.length && parts.every((p) => p.done)) continue

@@ -56,7 +56,8 @@ test('one tap shows the way to a chemist, the next tap another one, and Back bri
 
 test('the pictures of the states are fetched for whoever comes closer, never while flying past them', async ({ page }) => {
   const asked: string[] = []
-  page.on('request', (r) => r.url().includes('/prints/') && asked.push(r.url()))
+  // The first screen has the print of today behind it. What counts here is what the map asks for.
+  page.on('request', (r) => r.url().includes('/prints/') && page.url().endsWith('/map') && asked.push(r.url()))
   await street(page, '2027-01-05T20:15')
   await page.getByRole('button', { name: 'All India' }).click()
   await expect.poll(() => scale(page)).toBeLessThan(1)

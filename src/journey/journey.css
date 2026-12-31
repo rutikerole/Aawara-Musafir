@@ -1,0 +1,791 @@
+/* A journey he makes himself: paper slips, stubs in the inks of the state, a burning thread over India. */
+.journey-new,
+.journey {
+  /* A stamp comes down from above, larger than it lands. Without this the phone would zoom out to show all of it. */
+  overflow-x: clip;
+  --slip: color-mix(in oklab, var(--fg) 6%, var(--bg));
+  --edge: rgb(0 0 0 / 0.26);
+}
+:root[data-light="night"] :is(.journey-new, .journey) {
+  --edge: rgb(0 0 0 / 0.5);
+}
+.thumb.j-thumb {
+  bottom: 0;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 24%);
+}
+.app:has(.tabs) .j-thumb {
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  padding-bottom: 12px;
+}
+.app:not(:has(.tabs)):has(.j-thumb) {
+  padding-bottom: 0;
+}
+
+/* ---------- 1. where ---------- */
+.j-ask textarea {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  padding: 14px 16px;
+  font: 600 1.3rem / 1.32 var(--body);
+  background: var(--slip);
+  color: var(--fg);
+  border: 2.5px solid var(--fg);
+  border-radius: 3px;
+  resize: none;
+  field-sizing: content;
+  max-height: 42svh;
+}
+.j-ask textarea::placeholder {
+  color: var(--soft);
+  font-weight: 500;
+  opacity: 1;
+}
+.j-add {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 16px;
+  text-align: left;
+  background: var(--red);
+  color: #1a0503;
+  border: 2.5px solid #1a1020;
+  border-right-width: 15px;
+  border-radius: 3px;
+  line-height: 1.25;
+  transition: transform 0.14s;
+}
+.j-add:active {
+  transform: translateX(6px);
+}
+.j-add b {
+  display: block;
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+.j-add svg {
+  width: 48px;
+  transform: rotate(-5deg);
+  overflow: visible;
+}
+.j-add .a {
+  fill: #fff6df;
+  stroke: #1a1020;
+  stroke-width: 2.5;
+}
+.j-add .b {
+  fill: none;
+  stroke: #1a1020;
+  stroke-width: 2.5;
+}
+.j-add .c {
+  fill: #ffb31a;
+}
+.j-or {
+  margin-top: 6px;
+}
+.j-regions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.j-regions .wide {
+  grid-column: 1 / -1;
+}
+.j-regions button {
+  position: relative;
+  display: grid;
+  align-items: end;
+  width: 100%;
+  height: 92px;
+  text-align: left;
+  border: 2.5px solid #1a1020;
+  border-radius: 3px;
+  background: #cf8a2e var(--p, none) 50% 72% / cover;
+  overflow: hidden;
+  transition: transform 0.14s;
+}
+.j-regions .wide button {
+  height: 112px;
+  background-position: 50% 62%;
+}
+.j-regions button:active {
+  transform: scale(0.97);
+}
+.j-regions b {
+  justify-self: start;
+  background: #fff6df;
+  color: #1a1020;
+  padding: 3px 12px 4px 10px;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  box-shadow: 2px -2px 0 #1a1020;
+}
+.j-regions .wide b {
+  font-size: 1.4rem;
+}
+.j-regions .j-luck {
+  background: #ffb31a radial-gradient(circle at 50% 118%, #f0432a 0 58%, transparent 59%);
+}
+
+/* ---------- 2. reading ---------- */
+.j-lamp {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: end;
+  padding-top: 6px;
+}
+.j-lamp > div {
+  min-width: 0;
+}
+.j-say {
+  font-weight: 700;
+  font-size: 1.12rem;
+}
+.j-seen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 52px;
+}
+.j-seen li {
+  padding: 6px 12px 7px;
+  font-weight: 700;
+  border: 3px solid #2fa84f;
+  color: color-mix(in oklab, #2fa84f 62%, var(--fg));
+  border-radius: 3px;
+  animation: j-stamp 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.j-seen li:nth-child(3n) {
+  transform: rotate(1.6deg);
+}
+.j-seen li:nth-child(3n + 1) {
+  transform: rotate(-1.4deg);
+}
+@keyframes j-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.9) rotate(-9deg);
+  }
+}
+
+/* ---------- 3. is this right ---------- */
+.j-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  background: var(--slip);
+  border: 2.5px solid var(--fg);
+  border-radius: 3px;
+}
+.j-ticket .j-map {
+  padding: 8px 4px 8px 8px;
+}
+.j-cells {
+  display: grid;
+  border-left: 2.5px dashed var(--fg);
+}
+.j-cells button {
+  display: grid;
+  align-content: center;
+  text-align: left;
+  min-height: 56px;
+  padding: 4px 12px 6px;
+  border-bottom: 1.5px solid var(--rule);
+}
+.j-cells button:active {
+  background: var(--wash);
+}
+.j-cells span {
+  font-size: 0.86rem;
+  color: var(--soft);
+  line-height: 1.2;
+}
+.j-cells b {
+  font-size: 1.16rem;
+  line-height: 1.15;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--red);
+}
+.j-cells p {
+  padding: 7px 12px 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.j-map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.j-land {
+  fill: color-mix(in oklab, var(--fg) 17%, var(--bg));
+  stroke: var(--bg);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.j-land path {
+  transition: fill 0.4s;
+}
+.j-way {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1 0;
+  animation: j-burn 1.5s ease-out;
+}
+@keyframes j-burn {
+  from {
+    stroke-dasharray: 0 1;
+  }
+  to {
+    stroke-dasharray: 1 0;
+  }
+}
+.j-way.burnt {
+  stroke: var(--fg);
+  stroke-dasharray: none;
+  animation: none;
+}
+.j-dot {
+  fill: #fff6df;
+  stroke: #1a1020;
+  stroke-width: 6;
+}
+.j-dot.burnt {
+  fill: #1a1020;
+  stroke: #fff6df;
+}
+.j-dot.here {
+  fill: var(--flame);
+}
+.j-home {
+  fill: var(--red);
+  stroke: #1a1020;
+  stroke-width: 6;
+}
+.j-notes {
+  display: grid;
+  gap: 6px;
+}
+.j-best {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 56px;
+  align-content: center;
+  padding: 8px 16px 10px;
+  text-align: left;
+  background: var(--flame);
+  color: #1a1020;
+  border: 2.5px solid #1a1020;
+  border-right-width: 13px;
+  border-radius: 3px;
+}
+.j-best b {
+  font-size: 1.15rem;
+}
+.j-best span {
+  font-weight: 600;
+}
+.j-slips {
+  display: grid;
+  gap: 7px;
+}
+.j-slips button {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: stretch;
+  width: 100%;
+  min-height: 60px;
+  text-align: left;
+  background: var(--slip);
+  box-shadow: 2px 3px 0 var(--edge);
+  transition: transform 0.12s;
+}
+.j-slips button:active {
+  transform: translate(2px, 3px);
+  box-shadow: none;
+}
+.j-slips i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1.2rem;
+  background: var(--deep);
+  color: #fff6df;
+  -webkit-mask: radial-gradient(circle at 100% 6px, transparent 3px, #000 3.6px) 0 0 / 100% 12px;
+  mask: radial-gradient(circle at 100% 6px, transparent 3px, #000 3.6px) 0 0 / 100% 12px;
+}
+.j-slips span {
+  display: grid;
+  align-content: center;
+  padding: 7px 10px 8px 12px;
+  min-width: 0;
+}
+.j-slips b {
+  font-size: 1.14rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.j-slips small {
+  font-size: 0.88rem;
+  line-height: 1.25;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.j-slips em {
+  align-self: center;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  padding: 5px 12px 6px;
+  margin-right: 10px;
+  border: 2px solid var(--rule);
+}
+.j-more {
+  border-style: dashed;
+}
+.j-days {
+  display: grid;
+  grid-template-columns: 72px 1fr 72px;
+  align-items: center;
+  gap: 10px;
+}
+.j-days button {
+  height: 72px;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1;
+  border: 2.5px solid var(--fg);
+  border-radius: 3px;
+}
+.j-days button:active:not(:disabled) {
+  background: var(--act);
+  color: var(--act-fg);
+}
+.j-days button:disabled {
+  opacity: 0.35;
+}
+.j-days p {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  line-height: 1.2;
+  min-height: 92px;
+  align-content: center;
+}
+.j-days p b {
+  font-size: 3rem;
+  line-height: 1;
+}
+.j-mid {
+  text-align: center;
+}
+.j-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.j-when .chip {
+  padding-inline: 16px;
+}
+.j-when .chip[aria-pressed="true"] {
+  background: var(--act);
+  color: var(--act-fg);
+  border-color: var(--act);
+}
+.j-find label,
+label.j-find {
+  display: grid;
+  gap: 5px;
+  font-weight: 700;
+}
+.j-find > label > span,
+label.j-find > span {
+  font-size: 0.95rem;
+  color: var(--soft);
+}
+.j-hits {
+  min-height: 232px;
+  margin-top: 8px;
+}
+.j-hits button {
+  display: grid;
+  grid-template-columns: 16px auto 1fr;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 54px;
+  text-align: left;
+  border-bottom: 1.5px solid var(--rule);
+}
+.j-hits i {
+  width: 16px;
+  height: 30px;
+}
+.j-hits b {
+  font-size: 1.12rem;
+}
+.j-hits span {
+  color: var(--soft);
+  font-size: 0.92rem;
+  text-align: right;
+}
+
+/* ---------- 4. the plan ---------- */
+.j-legs {
+  display: grid;
+}
+/* The rails between two places. */
+.j-hop {
+  display: flex;
+  margin-left: 21px;
+  padding: 11px 0 11px 20px;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  border-left: 0;
+  background:
+    linear-gradient(var(--fg), var(--fg)) 2px 0 / 2px 100% no-repeat,
+    linear-gradient(var(--fg), var(--fg)) 10px 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(var(--fg) 0 2px, transparent 2px 8px) 0 0 / 14px 100% no-repeat;
+}
+.j-hop span {
+  padding-left: 6px;
+}
+.j-leg {
+  background: var(--slip);
+  box-shadow: 3px 4px 0 var(--edge);
+}
+.j-head {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 118px;
+  text-align: left;
+  background: var(--land);
+  overflow: hidden;
+}
+.j-leg.on .j-head {
+  height: 156px;
+}
+.j-head img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 66%;
+}
+.j-date,
+.j-town {
+  position: absolute;
+  left: 0;
+  background: #fff6df;
+  color: #1a1020;
+}
+.j-date {
+  top: 10px;
+  padding: 2px 10px 3px 12px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  background: var(--flame);
+}
+.j-town {
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 5px 14px 6px 12px;
+}
+.j-town b {
+  font-size: 1.36rem;
+  line-height: 1.1;
+}
+.j-town .own {
+  font-size: 1rem;
+  line-height: 1.35;
+  color: #7a3328;
+  white-space: nowrap;
+}
+.j-body {
+  display: grid;
+  gap: 13px;
+  padding: 14px 14px 16px;
+}
+.j-sights {
+  display: grid;
+  gap: 11px;
+}
+.j-sights li {
+  display: grid;
+  line-height: 1.32;
+  padding-left: 18px;
+  position: relative;
+}
+.j-sights li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.j-sights b {
+  font-size: 1.08rem;
+}
+.j-eat {
+  line-height: 1.35;
+  padding: 10px 12px 11px;
+  background: color-mix(in oklab, var(--flame) 30%, var(--bg));
+}
+.j-photo {
+  background: #fff6df;
+  color: #1a1020;
+  padding: 7px 7px 0;
+  box-shadow: 2px 3px 0 var(--edge);
+}
+.j-photo img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.j-photo figcaption {
+  display: grid;
+  padding: 7px 4px 4px;
+  line-height: 1.25;
+}
+.j-photo a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 0.86rem;
+}
+.j-trains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.j-trains .chip {
+  flex: 1 1 auto;
+  justify-content: center;
+  border-color: var(--fg);
+}
+.j-before {
+  display: grid;
+  gap: 7px;
+}
+.j-before .row {
+  gap: 8px;
+}
+
+/* ---------- /j: his journey, today ---------- */
+.journey .sky {
+  min-height: clamp(210px, 44svh, 400px);
+}
+.j-ground {
+  gap: 16px;
+}
+.j-see {
+  display: grid;
+  gap: 9px;
+}
+.j-see ul {
+  display: grid;
+  gap: 9px;
+}
+.j-sight {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  min-height: 64px;
+  align-content: center;
+  text-align: left;
+  padding: 10px 80px 11px 16px;
+  line-height: 1.3;
+  background: var(--slip);
+  box-shadow: 2px 3px 0 var(--edge);
+  border-left: 9px solid var(--red);
+  transition: transform 0.12s;
+}
+.j-sight:active {
+  transform: translate(2px, 3px);
+  box-shadow: none;
+}
+.j-sight b {
+  font-size: 1.14rem;
+  line-height: 1.18;
+}
+.j-sight span {
+  color: var(--soft);
+}
+/* An empty ring until he has been there, then the stamp comes down. */
+.j-sight::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border: 2.5px dashed var(--soft);
+  border-radius: 50%;
+}
+.j-sight i {
+  display: none;
+}
+.j-sight.done {
+  border-left-color: #2fa84f;
+}
+.j-sight.done::after {
+  content: none;
+}
+.j-sight.done span {
+  opacity: 0.8;
+}
+.j-sight.done i {
+  display: block;
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  margin-top: -19px;
+  padding: 3px 7px;
+  font: 800 0.98rem / 1.35 var(--body);
+  text-transform: uppercase;
+  color: color-mix(in oklab, #2fa84f 70%, var(--fg));
+  border: 3px solid;
+  border-radius: 4px;
+  background: var(--slip);
+  transform: rotate(-11deg);
+  animation: j-stamp 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.j-proof {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 74px;
+  padding: 9px 14px 10px;
+  text-decoration: none;
+  line-height: 1.25;
+  color: #1a1020;
+  background: var(--flame);
+  border: 2.5px solid #1a1020;
+  border-right-width: 13px;
+  border-radius: 3px;
+}
+.j-proof .own {
+  max-width: 6.2rem;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  text-align: center;
+  padding: 5px 9px;
+  background: #fff6df;
+  transform: rotate(-3deg);
+}
+.j-proof b {
+  display: block;
+  font-size: 1.12rem;
+}
+.j-next {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px 14px;
+  background: var(--slip);
+  border: 2.5px solid var(--fg);
+  border-radius: 3px;
+}
+.j-next h2 small {
+  display: block;
+  font-weight: 600;
+  font-size: 0.98rem;
+  color: var(--soft);
+}
+.j-next .j-hop {
+  margin-left: 0;
+}
+.journey .j-map {
+  max-width: 330px;
+  margin-inline: auto;
+}
+.j-way-list .past button {
+  opacity: 0.62;
+}
+.j-way-list .on button {
+  outline: 3px solid var(--fg);
+}
+.j-choices {
+  display: grid;
+  gap: 10px;
+}
+.j-choices button {
+  display: grid;
+  align-content: center;
+  min-height: 66px;
+  padding: 9px 16px 11px;
+  text-align: left;
+  line-height: 1.25;
+  background: var(--wash);
+  border: 2.5px solid var(--fg);
+  border-right-width: 13px;
+  border-radius: 3px;
+}
+.j-choices button:active {
+  transform: translateX(5px);
+}
+.j-choices b {
+  font-size: 1.16rem;
+}
+.j-ground .foot .quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+@media (max-width: 370px) {
+  .j-cells b {
+    font-size: 1.04rem;
+  }
+  .j-slips em {
+    margin-right: 7px;
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 900px) {
+  .journey .sky {
+    min-height: 0;
+  }
+  .journey .say {
+    box-shadow: none;
+    padding: 6px 0 14px;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .j-way,
+  .j-seen li,
+  .j-sight.done i {
+    animation: none;
+  }
+}
+/* A sheet belongs to the screen, not to the paper below the land. */
+.page.journey > dialog.sheet {
+  position: fixed;
+  margin: auto auto 0;
+  padding: 0;
+}

@@ -198,6 +198,6 @@ export function Written({ text, by }: { text?: string; by: number }) {
 /** The name in the tab: what this page is, then the site. */
 export function useTitle(t?: string) {
   useEffect(() => {
-    if (t !== undefined) document.title = t ? `${t} · Aawara Traveller` : 'Aawara Traveller'
+    if (t !== undefined) document.title = t ? `${t} · Aawara Musafir` : 'Aawara Musafir'
   }, [t])
 }
