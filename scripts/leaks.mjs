@@ -1,6 +1,7 @@
 // Proves that nothing private reached a public place. Looks for every train, title, sentence, stay and key of the real trip
 // in the finished build, in the files git tracks (or is about to), and in the whole git history. node scripts/leaks.mjs
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -46,12 +47,21 @@ const TEXT = /\.(m?js|ts|tsx|css|html|json|svg|webmanifest|md|txt|example|map)$/
 const walk = (d) =>
   fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]))
 let n = 0
+const sha = (f) => createHash('sha256').update(fs.readFileSync(f)).digest('hex')
+const published = new Set(
+  ['tesseract.js/dist', 'tesseract.js-core', '@tesseract.js-data/eng/4.0.0_best_int', 'pdfjs-dist/legacy/build', 'pdfjs-dist/wasm']
+    .map((d) => `node_modules/${d}`)
+    .filter((d) => fs.existsSync(d))
+    .flatMap((d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isFile() ? [sha(`${d}/${x.name}`)] : []))),
+)
 for (const f of fs.existsSync('dist') ? walk('dist') : []) {
   if (f.endsWith('.bin')) {
     if (fs.readFileSync(f).subarray(0, 400).toString('latin1').includes('aawara')) hits.push(`${f} is not sealed`)
     continue
   }
   n++
+  // The reader of PDFs has tables of letters by number. Only a file that is, byte for byte, the one from its package is let through.
+  if (f.startsWith('dist/ocr/') && published.has(sha(f))) continue
   scan(fs.readFileSync(f).toString(TEXT.test(f) ? 'utf8' : 'latin1'), f, !TEXT.test(f) || /geo|relief|india|assets\/three-/.test(f))
 }
 const tracked = git('ls-files', '-co', '--exclude-standard').split('\n').filter(Boolean)
