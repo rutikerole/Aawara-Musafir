@@ -17,7 +17,7 @@ import {
 import { allPages, copyPages, rescueAll } from '../core/journal'
 import { fetchPack, packLink } from '../core/pack'
 import { stateAt } from '../core/planner'
-import type { JourneyRow } from '../core/shelf'
+import { type JourneyRow, shelf } from '../core/shelf'
 import { placesOf } from '../core/towns'
 import { replayTyped } from '../core/typed'
 import type { StateCode } from '../core/types'
@@ -486,6 +486,15 @@ function Everything({ path }: { path: string }) {
     if (trip !== undefined) mark(Boolean(trip))
   }, [trip])
   useEffect(() => {
+    // The photos of his own journeys are fetched while there is signal, also after an update that shows others.
+    if (!online) return
+    const id = setTimeout(async () => {
+      const rows = await shelf.journeys.toArray().catch(() => [])
+      if (rows.length) (await import('../journey/seen')).keepPhotos(rows)
+    }, 400)
+    return () => clearTimeout(id)
+  }, [online])
+  useEffect(() => {
     // A small knock under the thumb, so that he knows it was taken without looking twice.
     const f = (e: MouseEvent) => {
       if ((e.target as Element | null)?.closest?.('.btn.main, .tabs a, .door')) navigator.vibrate?.(9)
@@ -509,18 +518,21 @@ function Everything({ path }: { path: string }) {
   )
   const unkept = useRefused()
   const open = a === 'help' || a === 'papers' || a === 'rules'
+  // Without a trip these addresses show the first screen, and that one has the whole land.
+  const doors = trip === null && !open && !OWN.has(a) && PAGES.has(a)
+  const view = doors ? 'full' : (VIEW[a] ?? 'plain')
   useTitle(TITLES[a])
   return (
-    <div className={`app on-${VIEW[a] ?? 'plain'}`}>
+    <div className={`app on-${view}`}>
       {/* On the map the land would only cost memory. */}
-      {VIEW[a] !== 'none' && (
+      {view !== 'none' && (
         <Stage
           code={scene}
           gone={asked?.gone ?? gone}
           walking={asked?.walking ?? Boolean(trip?.focus.current?.leg)}
           night={night}
           sun={sunAt(Math.floor(at / 300_000) * 300_000, PLACES[scene].lat, PLACES[scene].lng).alt}
-          view={VIEW[a] ?? 'plain'}
+          view={view}
         />
       )}
       <RehearsalBar />
@@ -573,7 +585,7 @@ function Everything({ path }: { path: string }) {
           </Suspense>
         ) : !PAGES.has(a) ? (
           <NotFound mine={Boolean(trip)} />
-        ) : trip === null ? (
+        ) : doors ? (
           <Doors state={scan} />
         ) : (
           <TripContext.Provider value={trip ?? null}>

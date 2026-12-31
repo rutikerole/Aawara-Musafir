@@ -1,8 +1,15 @@
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, istDate, now } from '../core/clock'
 import type { StateCode } from '../core/types'
-import { CODES, gateOf, km, REGIONS, TOWNS, type Town } from './atlas'
+import { CODES, gateOf, km, REGIONS, type Town, townsIn } from './atlas'
+import { type Hit, hits, isName, NEVER, plain } from './names'
 import { bestOrder } from './plan'
+import { dayRoles, roles, SAME_DAY } from './roles'
+import { type By, budgetIn, datesIn, rideIn, ridesIn, soonIn, spansIn, THRIFT, tidy } from './when'
+
+export { steps } from './letters'
+export { suggest } from './names'
+export { datesIn } from './when'
 
 /**
  * Reads a plan the way a friend would: finds the towns and states in it, in their order, with the days and dates beside them.
@@ -24,183 +31,38 @@ export interface Reading {
   days: number | null
   start: string | null
   notes: string[]
+  /** The last day he has: back at home, or at the end of it. */
+  end: string | null
+  /** Places he does not want. */
+  not: Avoid[]
+  /** He comes back to where he set off. */
+  back: boolean
+  /** Rupees for all of it, if he says a number. */
+  budget: number | null
+  thrift: boolean
+  by: By | null
+  /** "Nainital or Mussoorie": he has not chosen yet. */
+  either: Found[]
 }
-
-const STATE_WORDS: Record<StateCode, string[]> = {
-  MH: [],
-  GA: ['गोवा'],
-  KA: ['कर्नाटक', 'Karnatka', 'Karnatak'],
-  KL: ['केरल', 'केरला', 'Kerela', 'Keralam'],
-  TN: ['तमिलनाडु', 'तमिळनाडू', 'Tamilnadu'],
-  AP: ['आंध्र प्रदेश', 'आंध्र', 'Andhra'],
-  TG: ['तेलंगाना', 'तेलंगणा', 'Telengana'],
-  CG: ['छत्तीसगढ़', 'छत्तीसगड', 'Chattisgarh', 'Chhatisgarh'],
-  OD: ['ओडिशा', 'उड़ीसा', 'Orissa'],
-  JH: ['झारखंड', 'झारखण्ड', 'Jharkand'],
-  WB: ['पश्चिम बंगाल', 'बंगाल', 'Bengal', 'W Bengal'],
-  SK: ['सिक्किम'],
-  AS: ['असम', 'आसाम', 'Asom', 'Asam', 'Aasam'],
-  ML: ['मेघालय'],
-  AR: ['अरुणाचल प्रदेश', 'अरुणाचल', 'Arunachal'],
-  NL: ['नागालैंड', 'नागालँड'],
-  MN: ['मणिपुर'],
-  MZ: ['मिजोरम', 'मिझोरम'],
-  TR: ['त्रिपुरा'],
-  BR: ['बिहार'],
-  UP: ['उत्तर प्रदेश'],
-  UK: ['उत्तराखंड', 'उत्तराखण्ड', 'Uttaranchal'],
-  HP: ['हिमाचल प्रदेश', 'हिमाचल', 'Himachal'],
-  PB: ['पंजाब', 'Panjab'],
-  HR: ['हरियाणा'],
-  RJ: ['राजस्थान'],
-  GJ: ['गुजरात'],
-  MP: ['मध्य प्रदेश'],
+export interface Avoid {
+  name: string
+  code: StateCode
+  /** Only one town of the state. Without it he wants nothing of the state. */
+  town?: string
 }
-/** Everyday words that look like a town with one letter wrong, or are one by accident. They count only when a plan spells them exactly, or never. */
-const NEVER = new Set(
-  'mandir mandap manual morning monday market masala marble people person place places public pure purse pura puja kite kites leg legs late later lunch local lonely honey money many mount mountain sunday surface sure salt satin sale solar solid solo india indian indoor agree again angry army always almost along alone along aloe hassle hazard hotel hostel house beach bench bath batch path patio pattern button cotton panic picnic bundle bundles cost coast costa coat goat boat goal gold gods good goods got god garden garage gate gates train trains trail station stations start starts started state states summer simple simply small smile temple temples total totally tour tours tourist travel traveller visit visits waterfall water winter north south east west evening night nights kitchen rally valley village villages road roads river ratio ration radio rate rough route routes return returns retreat rest breakfast dinner drive driver flight flights forest fort forts canal chamber champion chance change channel chai china chilli chicken curry dance dates delight deluxe details detail distance durga during dargah guest guide guitar guru jungle junction january june july journey journal kingdom king kind kanha krishna lake lakes lanes ladder leave leaves library maharaja manage manager maths mangrove nature national nearby nearly nashta order organic palace palaces park parks peace pilgrim plan plans planning planet pushkarini quick quiet railway ram ramp royal safari sahib sari season second sector seven shri shiva silk sister sleep sleeper spice spices street sunrise sunset swim syrup tea ticket tickets tiger tigers total tower train tribal tropical valley vegetarian walk walks week weeks weekend wildlife world yoga ropeway rupees station urban utter winter'.split(
-    ' ',
-  ),
-)
-
-const plain = (s: string) =>
-  s
-    .normalize('NFD')
-    // The marks over Latin letters go. The vowel signs of Indian scripts are letters and stay; only the dot below may be missing.
-    .replace(/[\u0300-\u036f\u093c]/g, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}]/gu, '')
-
-type Entry = { key: string; town?: Town; state?: StateCode; rank: number }
-const BOOK = new Map<string, Entry>()
-const add = (word: string, e: Omit<Entry, 'key'>) => {
-  const key = plain(word)
-  if (!BOOK.has(key)) BOOK.set(key, { key, ...e })
-}
-for (const c of CODES) for (const w of [STATES[c].name, STATES[c].own, ...STATE_WORDS[c]]) add(w, { state: c, rank: 0 })
-TOWNS.forEach((t, i) => {
-  for (const w of [t.name, ...t.alias]) add(w, { town: t, rank: i + 1 })
-})
-const LONGEST = 24
-/** By first letter and length, so that a page of text does not compare every word with every town. */
-const shelf = new Map<number, Entry[]>()
-for (const e of BOOK.values()) {
-  const l = shelf.get(e.key.length) ?? []
-  l.push(e)
-  shelf.set(e.key.length, l)
-}
-
-/** Steps from one word to the other: a letter more, less, other, or two that changed places. Stops counting above `max`. */
-export function steps(a: string, b: string, max: number): number {
-  if (Math.abs(a.length - b.length) > max) return max + 1
-  let two: number[] = []
-  let one = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i]
-    let low = i
-    for (let j = 1; j <= b.length; j++) {
-      const same = a[i - 1] === b[j - 1]
-      let v = Math.min((one[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (one[j - 1] ?? 0) + (same ? 0 : 1))
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, (two[j - 2] ?? 0) + 1)
-      row.push(v)
-      if (v < low) low = v
-    }
-    if (low > max) return max + 1
-    two = one
-    one = row
-  }
-  return one[b.length] ?? max + 1
-}
-/** Letters a camera mixes up are the same letter here: "Tamii" is "Tamil", "8ihar" is not even a word. */
-const blur = (s: string) =>
-  s
-    .replace(/[il1|]/g, 'i')
-    .replace(/rn/g, 'm')
-    .replace(/vv/g, 'w')
-    .replace(/0/g, 'o')
-const allowed = (n: number) => (n < 5 ? 0 : n < 8 ? 1 : n < 14 ? 2 : 3)
-
-function look(key: string, words: number): { e: Entry; off: number } | null {
-  const hit = BOOK.get(key)
-  if (hit) return { e: hit, off: 0 }
-  if (NEVER.has(key) || key.length < 5) return null
-  const max = allowed(key.length)
-  const mine = blur(key)
-  let best: { e: Entry; off: number } | null = null
-  let tie = false
-  for (let n = key.length - max; n <= key.length + max; n++)
-    for (const e of shelf.get(n) ?? []) {
-      // A short name leaves no room for guessing.
-      const room = Math.min(max, allowed(e.key.length))
-      const theirs = blur(e.key)
-      // The first letter is what an eye sees best. Two words together must not be bent into one name either.
-      if (theirs[0] !== mine[0] && room < 2) continue
-      if (words > 1 && !e.town?.name.includes(' ') && !(e.state && STATES[e.state].name.includes(' ')) && room < 3) continue
-      const off = steps(mine, theirs, room)
-      if (off > room) continue
-      if (!best || off < best.off || (off === best.off && e.state && !best.e.state)) {
-        best = { e, off }
-        tie = false
-      } else if (off === best.off && !best.e.state && (e.town ?? e.state) !== (best.e.town ?? best.e.state)) tie = true
-    }
-  // Two towns are equally near: then it is neither.
-  return tie ? null : best
-}
-
-interface Hit {
-  town?: Town
-  state?: StateCode
-  from: number
-  to: number
-  off: number
-  said: string
-}
-function hits(text: string): Hit[] {
-  const words = [...text.matchAll(/[\p{L}\p{M}][\p{L}\p{M}'’|]*/gu)].map((m) => ({ s: m[0], at: m.index, to: m.index + m[0].length }))
-  const out: Hit[] = []
-  for (let i = 0; i < words.length; i++) {
-    let got: (Hit & { n: number }) | null = null
-    for (let n = Math.min(4, words.length - i); n >= 1; n--) {
-      const last = words[i + n - 1] as (typeof words)[number]
-      const first = words[i] as (typeof words)[number]
-      const said = text.slice(first.at, last.to)
-      // A name does not run over the end of a line, a comma or a number.
-      if (n > 1 && /[\n,;:>→/•|0-9]|\s[-–—]\s/.test(said)) continue
-      const key = plain(said)
-      if (!key || key.length > LONGEST) continue
-      const r = look(key, n)
-      if (!r) continue
-      // "of", "mon": a very short name must be written like a name.
-      if (key.length <= 3 && /^[a-z]/.test(said)) {
-        if (!/^(goa|leh|una|diu|gir)$/.test(said)) continue
-      }
-      if (!got || r.off < got.off)
-        got = { ...(r.e.town ? { town: r.e.town } : { state: r.e.state as StateCode }), from: first.at, to: last.to, off: r.off, said, n }
-      if (r.off === 0) break
-    }
-    if (got) {
-      const { n, ...h } = got
-      out.push(h)
-      i += n - 1
-    }
-  }
-  // Two big letters are a state only in a list of such letters: "UP" alone is a direction, "MP, UP, RJ, GJ" is a plan.
-  const short = [...text.matchAll(/(?<![\p{L}.&])([A-Z]{2})(?![\p{L}&])/gu)].filter((m) => CODES.includes(m[1] as StateCode))
-  if (new Set(short.map((m) => m[1])).size >= 3)
-    for (const m of short)
-      if (!out.some((h) => m.index < h.to && m.index + 2 > h.from))
-        out.push({ state: m[1] as StateCode, from: m.index, to: m.index + 2, off: 0, said: m[1] as string })
-  // "up and mp": small letters count only two together, or alone when they can mean nothing else.
-  if (!out.length) {
-    const two = '(?:up|mp|hp|ap|uk|wb|tn)'
-    const said = text.match(new RegExp(`\\b${two}(?:\\s*(?:,|&|\\+|and|aur)\\s*${two})+\\b`, 'i')) ?? text.match(/\b(?:mp|hp|wb|tn)\b/i)
-    if (said)
-      for (const m of said[0].matchAll(new RegExp(`\\b${two}\\b`, 'gi'))) {
-        const from = (said.index ?? 0) + m.index
-        out.push({ state: m[0].toUpperCase() as StateCode, from, to: from + 2, off: 0, said: m[0] })
-      }
-  }
-  return out.sort((a, b) => a.from - b.from)
+export const NOTHING: Reading = {
+  from: null,
+  stops: [],
+  days: null,
+  start: null,
+  notes: [],
+  end: null,
+  not: [],
+  back: false,
+  budget: null,
+  thrift: false,
+  by: null,
+  either: [],
 }
 
 const COUNT: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }
@@ -244,33 +106,9 @@ function wide(t: string, from: Town | null): { codes: StateCode[]; note?: string
   return tight ? { codes: tight.codes, note: `${n} states that lie close together. Say "from Pune", and I take the ones near you.` } : null
 }
 
-const WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
-/** "Tomorrow", "next friday", "kal se". Null when he said nothing like it. */
-function soon(t: string, today: string): string | null {
-  const dow = new Date(`${today}T12:00:00Z`).getUTCDay()
-  if (/\b(day after tomorrow|parso|parson)\b|परसों/i.test(t)) return addDays(today, 2)
-  if (/\b(tomorrow|kal|udya)\b|(?<!\p{L})(कल|उद्या)(?![\p{L}\p{M}])/iu.test(t)) return addDays(today, 1)
-  const monday = addDays(today, (8 - dow) % 7 || 7)
-  const day = t.match(/\b(next|this|coming)?\s*(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)\b/i)
-  if (day) {
-    const w = WEEK.indexOf((day[2] as string).toLowerCase())
-    // "Next Friday" is the one of next week.
-    if (/next/i.test(day[1] ?? '')) return addDays(monday, (w + 6) % 7)
-    return addDays(today, (w - dow + 7) % 7 || 7)
-  }
-  if (/\bnext weekend\b/i.test(t)) return addDays(monday, 5)
-  if (/\bweekend\b/i.test(t)) return addDays(today, (6 - dow + 7) % 7)
-  if (/\b(next week|agle hafte|agle hafta)\b/i.test(t)) return monday
-  if (/\b(next month|agle mahine)\b/i.test(t)) {
-    const [y = 0, m = 0] = today.split('-').map(Number)
-    return m === 12 ? `${y + 1}-01-01` : `${y}-${two(m + 1)}-01`
-  }
-  return null
-}
-
 /** Words that stand in a plan and are no place. */
 const TALK = new Set(
-  'want visit trip tour journey travel going plan planning from start with without family friends friend wife husband solo alone only also some more many good best nice food eating shopping trekking trek trip days nights week weekend month year today tomorrow morning evening night next then after before between around about maybe please help make give show cover explore see seeing roam ghumna ghumne jana jaana chahta chahiye mujhe mera main hain karna karne lekar tak wala budget cheap rupees train trains flight flights bike car road bus hotel hostel stay rest return back home beach beaches temple temples mountain mountains hills fort forts lake lakes city cities town towns village place places state states whole complete india bharat like love would could should will need have this that these those where what when which start starting begin total overall including relax party photos reels record'.split(
+  'want visit trip tour journey travel going plan planning from start with without family friends friend wife husband solo alone only also some more many good best nice food eating shopping trekking trek trip days nights week weekend month year today tomorrow morning evening night next then after before between around about maybe please help make give show cover explore see seeing roam ghumna ghumne jana jaana chahta chahiye mujhe mera main hain karna karne lekar tak wala budget cheap rupees train trains flight flights bike car road bus hotel hostel stay rest return back home beach beaches temple temples mountain mountains hills fort forts lake lakes city cities town towns village place places state states whole complete india bharat like love would could should will need have this that these those where what when which start starting begin total overall including relax party photos reels record skip avoid except without back home return round under leaving leave reach starting wapas vapas parat ghar office exam exams finally over parents mummy papa mom kids bachche friends dosto dost doston yaar bhai suno batao banao dikhao plan please pls low high cheap sasta saste paise paisa hazaar hajar lakh rupaye pehle baad uske phir jaldi aaram sath saath aana jaane jaate jayenge jaunga jaungi nikalna nikalte nikalenge chalte chalenge chahiye pura poora sirf bahut thoda accha achha mast around maximum minimum first second third last kids couple honeymoon weekend temples mostly crowded solo ride scenic route quick relaxed student students adventure nature peace hiking photography waterfalls visit darshan khatam ghumao ghumne dekhna dekhne batana divas aamhi amhi mala jaycha jaychay jaychayy yaycha aahe ahet asel karun karke hokar sodun madhe karaycha phirayla phirta'.split(
     ' ',
   ),
 )
@@ -280,70 +118,67 @@ function strange(t: string, found: Hit[]): string[] {
   if (t.length > 400 || !found.length) return []
   const out: string[] = []
   let at = 0
-  for (const part of t.split(/([,;\n/]|\b(?:and|then|to|aur|phir|fir|se)\b)/i)) {
+  const parts = t.split(/([,;\n/]|\b(?:and|then|to|aur|phir|fir|se|ani|from)\b)/i).map((part) => {
     const from = at
     at += part.length
-    if (found.some((h) => h.from < at && h.to > from) || /["()]/.test(part)) continue
-    const words = part
-      .trim()
-      .split(/\s+/)
-      .filter((w) => /^[\p{L}\p{M}'’-]{4,}$/u.test(w) && !TALK.has(w.toLowerCase()) && !NEVER.has(w.toLowerCase()))
-    if (words.length && words.length <= 2 && part.trim().split(/\s+/).length <= 3) out.push(words.join(' '))
+    return { part, from, to: at, known: found.some((h) => h.from < at && h.to > from) }
+  })
+  for (const [i, { part, known }] of parts.entries()) {
+    if (known || /["()\d]/.test(part)) continue
+    // A name has a big letter, or it stands in a list between names.
+    // It stands in a row, between commas, beside a place that is known. With a small letter it needs one on both sides.
+    const row = (p?: { part: string }) => !p || /^(?:,|\n|and|aur|ani)$/i.test(p.part)
+    if (!row(parts[i - 1]) || !row(parts[i + 1])) continue
+    const beside = [parts[i - 2]?.known, parts[i + 2]?.known]
+    const listed = parts.some((p, k) => p.known && Math.abs(k - i) <= 4)
+    if (!(beside[0] && beside[1]) && !(/^\s*[A-Z]/.test(part) && listed)) continue
+    if (ridesIn(part).length || datesIn(part, '2026-01-01').length || soonIn(part, '2026-01-01').length) continue
+    const words = part.trim().split(/\s+/)
+    if (
+      words.length <= 2 &&
+      !words.some(isName) &&
+      words.every((w) => /^[\p{L}\p{M}'’-]{4,}$/u.test(w) && !TALK.has(w.toLowerCase()) && !NEVER.has(w.toLowerCase()))
+    )
+      out.push(words.join(' '))
   }
   return [...new Set(out)]
 }
 
-const MONTH = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec'
-const two = (n: number) => String(n).padStart(2, '0')
-/** Every date in the text, as days. A date without a year is the next one to come. */
-export function datesIn(text: string, today: string): { date: string; from: number; to: number }[] {
-  const out: { date: string; from: number; to: number }[] = []
-  const put = (y: string | undefined, m: number, d: number, at: number, len: number) => {
-    if (m < 1 || m > 12 || d < 1 || d > 31) return
-    let year = y ? Number(y) : Number(today.slice(0, 4))
-    if (year < 100) year += 2000
-    let date = `${year}-${two(m)}-${two(d)}`
-    if (new Date(`${date}T12:00:00Z`).toISOString().slice(0, 10) !== date) return
-    if (!y && daysBetween(today, date) < -60) date = `${year + 1}${date.slice(4)}`
-    if (!out.some((o) => at < o.to && at + len > o.from)) out.push({ date, from: at, to: at + len })
-  }
-  const mon = (s: string) => MONTH.split('|').indexOf(s.slice(0, 3).toLowerCase()) + 1
-  for (const m of text.matchAll(/\b(20\d\d)-(\d\d)-(\d\d)\b/g)) put(m[1], Number(m[2]), Number(m[3]), m.index, m[0].length)
-  for (const m of text.matchAll(
-    new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?[ .-]*(?:of )?(${MONTH})[a-z]*\\.?(?:[ ,.-]*(20\\d\\d)(?!-\\d))?`, 'gi'),
-  ))
-    put(m[3], mon(m[2] as string), Number(m[1]), m.index, m[0].length)
-  for (const m of text.matchAll(new RegExp(`\\b(${MONTH})[a-z]*\\.? +(\\d{1,2})(?:st|nd|rd|th)?\\b(?:[ ,]*(20\\d\\d)(?!-\\d))?`, 'gi')))
-    put(m[3], mon(m[1] as string), Number(m[2]), m.index, m[0].length)
-  // Day first, as everybody writes it here.
-  for (const m of text.matchAll(/(?<![\d/.-])(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}|\d{2}))?(?![\d/])/g))
-    if (/\//.test(m[0]) || m[3]) put(m[3], Number(m[2]), Number(m[1]), m.index, m[0].length)
-  return out.sort((a, b) => a.from - b.from)
-}
+const WHOLE = /\b(?:total|whole|overall|altogether|all in all|kul)\b|\b(?:trip|journey|tour)\b|कुल|एकूण/iu
 
-const DAYS = /(\d{1,3})\s*(?:-\s*)?(?:days?|din|dino|दिन|दिवस|D\b)/giu
-const NIGHTS = /(\d{1,3})\s*(?:-\s*)?(?:nights?|raat|रात|N\b)/giu
+/** The town where a state begins, but not one he does not want. */
+export const gateBut = (c: StateCode, no: Set<string>): Town => townsIn(c, 6).find((t) => !no.has(t.name)) ?? gateOf(c)
 
 /** Reads a whole plan. `today` is only used for dates without a year. */
 export function readPlan(text: string, today = istDate(now())): Reading {
   const notes: string[] = []
-  const t = text.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ')
+  const t = tidy(text)
   let found = hits(t)
+  const named = [...found]
   const dates = datesIn(t, today)
+  // What he typed or said himself is understood by its words. A printed page, a table or a list of days by its lines.
+  const typed = t.length <= 600 && [...t.matchAll(/\bday\s*[-:]?\s*\d/gi)].length < 2 && t.split('\n').length <= 8
+  const role = typed ? roles(t, found) : null
 
   // Where he sets off. "From Pune to Goa", "start: Pune", "Pune se".
   let from: Town | null = null
-  const startAt = found.findIndex(
-    (h) =>
-      /(?:\b(?:from|starting(?: (?:from|at|in))?|starts?(?: (?:from|at|in))?|departure|leaving|leave|(?:i|we)(?: am|'?m| are)?(?: now| currently)?(?: (?:live|stay|living|staying))? in|based in|home(?: is)?(?: in)?)\s*(?:point|city|town)?\s*[:\-–]?\s*|से शुरू\s*)$/i.test(
-        t.slice(Math.max(0, h.from - 28), h.from),
-      ) || /^ (?:se|से|पासून)(?![\p{L}\p{M}])/u.test(t.slice(h.to, h.to + 7)),
-  )
+  if (role) {
+    from = role.from ? (role.from.town ?? gateOf(role.from.state as StateCode)) : null
+    found = role.stops
+  }
+  const startAt = role
+    ? -1
+    : found.findIndex(
+        (h) =>
+          /(?:\b(?:from|starting(?: (?:from|at|in))?|starts?(?: (?:from|at|in))?|departure|leaving|leave|(?:i|we)(?: am|'?m| are)?(?: now| currently)?(?: (?:live|stay|living|staying))? in|based in|home(?: is)?(?: in)?)\s*(?:point|city|town)?\s*[:\-–]?\s*|से शुरू\s*)$/i.test(
+            t.slice(Math.max(0, h.from - 28), h.from),
+          ) || /^ (?:se|से|पासून)(?![\p{L}\p{M}])/u.test(t.slice(h.to, h.to + 7)),
+      )
   if (startAt >= 0) {
     const h = found[startAt] as Hit
     from = h.town ?? gateOf(h.state as StateCode)
     found.splice(startAt, 1)
-  } else if (found.length === 2) {
+  } else if (!role && found.length === 2) {
     // "Pune to Goa": the first one is where he stands. With a number in between it is a stop like the others.
     const [a, b] = found as [Hit, Hit]
     if (a.town && /^\s*(?:to|se|->|→)\s*$/i.test(t.slice(a.to, b.from)) && !/\bday\s*[-:]?\s*\d/i.test(t)) {
@@ -351,9 +186,21 @@ export function readPlan(text: string, today = istDate(now())): Reading {
       found.splice(0, 1)
     }
   }
-  if (!found.length) {
+  const not: Avoid[] = [
+    ...new Map(
+      (role?.not ?? []).map((h) => {
+        const code = (h.town?.code ?? h.state) as StateCode
+        const name = h.town?.name ?? STATES[code].name
+        return [name, { name, code, ...(h.town ? { town: name } : {}) }] as const
+      }),
+    ).values(),
+  ]
+  const noState = new Set(not.flatMap((a) => (a.town ? [] : [a.code])))
+  const noTown = new Set(not.flatMap((a) => (a.town ? [a.town] : [])))
+  if (!found.length && !role?.either.length) {
     const w = wide(t, from)
     if (w) {
+      w.codes = w.codes.filter((c) => !noState.has(c))
       const way =
         w.codes.length === CODES.length && !from
           ? w.codes
@@ -365,10 +212,7 @@ export function readPlan(text: string, today = istDate(now())): Reading {
       if (w.note) notes.push(w.note)
     }
   }
-  const unknown = strange(
-    t,
-    found.filter((h) => h.to),
-  )
+  const unknown = strange(t, named)
   if (unknown.length) notes.push(`I do not know ${unknown.slice(0, 4).join(', ')}. Add the next bigger town instead.`)
 
   // A list with numbers is read by its numbers, whatever order the lines came in.
@@ -413,12 +257,19 @@ export function readPlan(text: string, today = istDate(now())): Reading {
   // Named again later: once is enough, unless he comes home to where he set off.
   const seen = new Set<string>()
   const again: string[] = []
+  let home = false
   const nameOf = (h: Hit) => h.town?.name ?? STATES[h.state as StateCode].name
   list = list.filter((h, i) => {
     const k = nameOf(h)
-    if (from && h.town === from && i === list.length - 1 && i > 0) return false
+    if (from && h.town === from && i === list.length - 1 && i > 0) {
+      home = true
+      return false
+    }
     if (!seen.has(k)) return Boolean(seen.add(k))
-    if (i === list.length - 1 && k === nameOf(list[0] as Hit)) from ??= h.town ?? gateOf(h.state as StateCode)
+    if (i > 1 && i === list.length - 1 && k === nameOf(list[0] as Hit)) {
+      from ??= h.town ?? gateOf(h.state as StateCode)
+      home = true
+    }
     // "Kochi: walk through Fort Kochi" says it twice and means one stop.
     else if (k !== nameOf(list[i - 1] as Hit)) again.push(k)
     return false
@@ -427,7 +278,7 @@ export function readPlan(text: string, today = istDate(now())): Reading {
 
   const stops: (Found & { h: Hit })[] = list.map((h) => ({
     h,
-    town: h.town ?? gateOf(h.state as StateCode),
+    town: h.town ?? gateBut(h.state as StateCode, noTown),
     onlyState: !h.town,
     // Another town's name for it: he is told what it was taken for.
     ...(h.off > 0 || (h.town && !plain(h.town.name).startsWith(plain(h.said).slice(0, 2))) ? { read: h.said.trim() } : {}),
@@ -453,7 +304,10 @@ export function readPlan(text: string, today = istDate(now())): Reading {
       const alone = at[i + 1] !== m
       s.days = alone ? Math.max(1, (next?.n ?? (days as number) + 1) - m.n) : 0
     })
-  } else if (dates.length >= 2 && stops.length >= 2 && stops.filter((s) => under(dates, s.h) >= 0).length >= stops.length * 0.6) {
+  } else if (
+    new Set(stops.map((s) => under(dates, s.h)).filter((n) => n >= 0)).size >= 2 &&
+    stops.filter((s) => under(dates, s.h) >= 0).length >= stops.length * 0.6
+  ) {
     const first = dates.reduce((a, d) => (d.date < a ? d.date : a), dates[0]?.date as string)
     const end = dates.reduce((a, d) => (d.date > a ? d.date : a), first)
     if (daysBetween(first, end) <= 366) {
@@ -467,64 +321,85 @@ export function readPlan(text: string, today = istDate(now())): Reading {
     }
   }
   if (days === null) {
-    const spans = [...t.matchAll(DAYS)].map((m) => ({ n: Number(m[1]), from: m.index, to: m.index + m[0].length }))
-    // "2 nights": he wakes up there twice. The nights of "3 days 2 nights" are the same stay said again.
-    for (const m of t.matchAll(NIGHTS))
-      if (!spans.some((s) => Math.abs(s.from - (m.index + m[0].length)) < 6 || Math.abs(m.index - s.to) < 6))
-        spans.push({ n: Number(m[1]), from: m.index, to: m.index + m[0].length })
-    const fits = spans.filter((s) => s.n >= 1 && s.n <= 366)
-    const whole = fits.find((s) => {
-      const near = `${t.slice(Math.max(0, s.from - 22), s.from)}|${t.slice(s.to, s.to + 22)}`
-      if (/\b(total|whole|overall|altogether|all)\b|\btrip\b|\bjourney\b|\btour\b|कुल/i.test(near)) return true
-      if (stops.length < 2 || fits.length !== 1) return stops.length === 1 && fits.length === 1
-      // "Goa 3 days, then Hampi": it stands right behind one place, and another one follows.
-      const just = stops.find((q) => q.h.to <= s.from && /^[\s,:(-]*(?:for|ke liye|mein|me)?\s*$/i.test(t.slice(q.h.to, s.from)))
-      if (
-        just &&
-        stops.some((q) => q.h.from >= s.to && /^\W*(?:then|fir|phir|uske baad|after that|और फिर|फिर)\b/iu.test(t.slice(s.to, q.h.from)))
+    // What stands in the box but is no stop takes no days: "Raipur se, char din" are the days of the journey.
+    const of = (h: Hit) => stops.find((q) => q.town === h.town || (q.onlyState && q.town.code === h.state))
+    const said = spansIn(t).filter((s) => !dates.some((d) => s.from < d.to && s.to > d.from))
+    // "I thought 10 days, now only 6": the old number is gone.
+    const old = (s: { from: number; to: number }) =>
+      /(?:\bpehle\b|\bwas\b|\bearlier\b|\bthought\b|पहले)[^\d,.]{0,20}$/iu.test(t.slice(Math.max(0, s.from - 28), s.from)) ||
+      /^\s*(?:tha|thi|था|थे|होते)(?![\p{L}\p{M}])/iu.test(t.slice(s.to, s.to + 8)) ||
+      // "3 days. Actually make it 4 days"
+      said.some(
+        (x) => x.from > s.from && /\b(?:make (?:it|that)|actually|sorry)[^\d]{0,12}$/i.test(t.slice(Math.max(0, x.from - 24), x.from)),
       )
-        return false
-      // One number for many places belongs to all of them, unless it stands right at one: "3 days in Goa, then Mumbai".
-      return !/^\s*(?:in|at|for|around)\s*$/i.test(t.slice(s.to, stops.find((q) => q.h.from >= s.to)?.h.from ?? s.to))
+    const spans = said.some((s) => !old(s)) ? said.filter((s) => !old(s)) : said
+    const sure = new Map<(typeof spans)[number], Found>()
+    const maybe = new Map<(typeof spans)[number], Found>()
+    const whole = spans.find((s) => {
+      const left = Math.max(0, s.from - 22, ...named.filter((h) => h.to <= s.from).map((h) => h.to))
+      const near = `${t.slice(left, s.from).split(/[.\n]/).at(-1)}|${t.slice(s.to, s.to + 22).split(/[.\n]/)[0]}`
+      return WHOLE.test(near) || /\b(?:whole thing|in all|jisme|tyat)\b|त्यात|जिसमें/iu.test(near.split('|')[1] ?? '')
     })
-    if (whole) days = whole.n
-    for (const s of fits) {
+    for (const s of spans) {
       if (s === whole) continue
-      // The place just before it, or the one just after "days in".
-      const after = stops.find((q) => q.h.from >= s.to && /^\s*(?:in|at|around)\s*$/i.test(t.slice(s.to, q.h.from)))
-      const before = stops.findLast((q) => q.h.to <= s.from && !/[\n;]/.test(t.slice(q.h.to, s.from)) && s.from - q.h.to < 26)
-      const next = stops.find((q) => q.h.from >= s.to && q.h.from - s.to < 14 && !/[\n,;]/.test(t.slice(s.to, q.h.from)))
-      const it = after ?? before ?? next
-      if (it && it.days === undefined) it.days = s.n
+      const before = named.findLast((h) => h.to <= s.from)
+      const after = named.find((h) => h.from >= s.to)
+      const a = before && of(before)
+      const b = after && of(after)
+      const gapA = before ? t.slice(before.to, s.from) : ''
+      const gapB = after ? t.slice(s.to, after.from) : ''
+      if (a && /^\s*(?:me|mein|main|mai|में|मध्ये|madhe|ला|la|ko|को|[-–:(]|for only|only|sirf)\s*(?:sirf|only|bas|फक्त)?\s*$/iu.test(gapA))
+        sure.set(s, a)
+      else if (b && /^\s*(?:in|at|around)\s*$/i.test(gapB)) sure.set(s, b)
+      else if (a && /^\s*[,(:-]?\s*(?:for|ke liye|के लिए)?\s*$/iu.test(gapA)) {
+        const goes = /^\W*(?:then|fir|phir|uske baad|after that|and then|और फिर|फिर|मग|नंतर)(?![\p{L}\p{M}])/iu.test(gapB)
+        if (goes && /^\s*$/.test(gapA)) sure.set(s, a)
+        else maybe.set(s, a)
+      } else if (b && /^\s*$/.test(gapB)) maybe.set(s, b)
+      else if (a && !/[\n;.]/.test(gapA) && gapA.length < 26 && spans.length > 1 && !typed) maybe.set(s, a)
     }
+    let all = whole
+    // One number for everything: "Goa and Hampi, 5 days". Several of them belong to one place each.
+    const left = spans.filter((s) => s !== whole && !sure.has(s))
+    if (left.length === 1 && !whole && (stops.length === 1 || !sure.size)) {
+      all = left[0]
+      maybe.clear()
+    } else if (!whole) {
+      const lone = left.filter((s) => !maybe.has(s)).sort((x, y) => y.n - x.n)[0]
+      if (lone) all = lone
+    }
+    if (stops.length === 1 && !all && sure.size === 1) {
+      all = [...sure.keys()][0]
+      sure.clear()
+    }
+    for (const m of [sure, maybe]) for (const [s, f] of m) if (s !== all) f.days ??= s.n
+    if (all && all.low === undefined) days = all.n
     const sum = stops.reduce((a, s) => a + (s.days ?? 0), 0)
     if (days === null && stops.length && stops.every((s) => s.days)) days = sum
   }
-  if (!start && dates.length) start = dates.reduce((a, d) => (d.date < a ? d.date : a), dates[0]?.date as string)
-  // On a printed page "closed on Friday" is no first day.
-  if (t.length <= 400) start ??= soon(t, today)
+  let end: string | null = null
+  if (typed) {
+    const d = dayRoles(t, today, role?.back)
+    start ??= d.start
+    end = d.end
+    if (start && end && days === null) days = daysBetween(start, end) + 1
+    if (days === null && role?.back && SAME_DAY.test(t)) days = 1
+  } else if (!start && dates.length) start = dates.reduce((a, d) => (d.date < a ? d.date : a), dates[0]?.date as string)
 
-  return { from, stops: stops.map(({ h: _, ...s }) => s), days, start, notes }
-}
-
-/** For the box where he types a town: the best few, states first when he types a state. */
-export function suggest(typed: string, limit = 6): { town: Town; onlyState: boolean; label: string }[] {
-  const key = plain(typed)
-  if (!key) return []
-  const out: { town: Town; onlyState: boolean; label: string; at: number }[] = []
-  const put = (e: Entry, at: number) => {
-    const town = e.town ?? gateOf(e.state as StateCode)
-    const onlyState = !e.town
-    const label = onlyState ? STATES[e.state as StateCode].name : town.name
-    if (!out.some((o) => o.label === label && o.onlyState === onlyState)) out.push({ town, onlyState, label, at })
+  return {
+    from,
+    stops: stops.map(({ h: _, ...s }) => s),
+    days,
+    start,
+    notes,
+    end,
+    not,
+    back: role?.back ?? Boolean(from && again.length === 0 && home),
+    budget: typed ? budgetIn(t) : null,
+    thrift: typed && THRIFT.test(t),
+    by: typed ? rideIn(t) : null,
+    either: (role?.either ?? []).map((h) => ({ town: h.town ?? gateBut(h.state as StateCode, noTown), onlyState: !h.town })),
   }
-  for (const e of BOOK.values()) if (e.key.startsWith(key)) put(e, (e.key === key ? 0 : 10) + (e.state ? 0 : 1) + e.rank / 1000)
-  if (out.length < limit && key.length > 2) for (const e of BOOK.values()) if (e.key.includes(key)) put(e, 30 + e.rank / 1000)
-  if (!out.length) {
-    const r = look(key, 1)
-    if (r) put(r.e, 50)
-  }
-  return out.sort((a, b) => a.at - b.at).slice(0, limit)
 }
 
 /**
@@ -533,7 +408,7 @@ export function suggest(typed: string, limit = 6): { town: Town; onlyState: bool
  */
 export function readTries(tries: string[], today?: string): Reading {
   const [a, b] = tries.map((t) => readPlan(t, today))
-  if (!a) return { from: null, stops: [], days: null, start: null, notes: [] }
+  if (!a) return NOTHING
   if (!b) return a
   const [best, other] = b.stops.length > a.stops.length * 1.6 ? [b, a] : [a, b]
   const have = new Set(best.stops.map((s) => s.town.name))
@@ -541,6 +416,7 @@ export function readTries(tries: string[], today?: string): Reading {
   const from = best.from ?? other.from
   const more = other.stops.filter((s) => s.town !== from && !have.has(s.town.name) && !(s.onlyState && codes.has(s.town.code)))
   return {
+    ...best,
     from,
     stops: [...best.stops, ...more],
     days: best.days ?? other.days,

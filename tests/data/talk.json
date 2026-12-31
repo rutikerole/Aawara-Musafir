@@ -1,0 +1,337 @@
+[
+  {
+    "id": "t001",
+    "lang": "en",
+    "text": "I'm sick, stay here one more day",
+    "want": { "change": [{ "do": "stay", "by": 1, "why": "ill" }] }
+  },
+  {
+    "id": "t002",
+    "lang": "en",
+    "text": "not feling well since morning, can we stop here 2 more days please",
+    "want": { "change": [{ "do": "stay", "by": 2, "why": "ill" }] }
+  },
+  {
+    "id": "t003",
+    "lang": "en",
+    "text": "so tired today i just want to rest here one extra day",
+    "want": { "change": [{ "do": "stay", "by": 1, "why": "rest" }] }
+  },
+  { "id": "t004", "lang": "en", "text": "this place is unreal!! one more day here pls", "want": { "change": [{ "do": "stay", "by": 1 }] } },
+  {
+    "id": "t005",
+    "lang": "en",
+    "text": "Can you please add a day to Kochi?",
+    "want": { "change": [{ "do": "stay", "by": 1, "place": "Kochi" }] }
+  },
+  { "id": "t006", "lang": "en", "text": "cut one day from kochi", "want": { "change": [{ "do": "stay", "by": -1, "place": "Kochi" }] } },
+  {
+    "id": "t007",
+    "lang": "en",
+    "text": "One more day in Hampi please",
+    "want": { "change": [{ "do": "stay", "by": 1, "place": "Hampi" }] }
+  },
+  { "id": "t008", "lang": "en", "text": "keep Kochi only 2 days", "want": { "change": [{ "do": "days", "place": "Kochi", "days": 2 }] } },
+  { "id": "t009", "lang": "en", "text": "make mysore 3 days", "want": { "change": [{ "do": "days", "place": "Mysuru", "days": 3 }] } },
+  { "id": "t010", "lang": "en", "text": "Hampi one day is enough", "want": { "change": [{ "do": "days", "place": "Hampi", "days": 1 }] } },
+  {
+    "id": "t011",
+    "lang": "en",
+    "text": "hey musafir hope you are well could you kindly make Kochi four days thank you so much",
+    "want": { "change": [{ "do": "days", "place": "Kochi", "days": 4 }] }
+  },
+  { "id": "t012", "lang": "en", "text": "remove madurai", "want": { "change": [{ "do": "remove", "place": "Madurai" }] } },
+  {
+    "id": "t013",
+    "lang": "en",
+    "text": "pls cancel Kochi, my friend is not there anymore",
+    "want": { "change": [{ "do": "remove", "place": "Kochi" }] }
+  },
+  {
+    "id": "t014",
+    "lang": "en",
+    "text": "Add Ooty for 2 days after Mysuru",
+    "want": { "change": [{ "do": "add", "place": "Ooty", "days": 2, "after": "Mysuru" }] }
+  },
+  { "id": "t015", "lang": "en", "text": "can we squeeze in Badami somewhere", "want": { "change": [{ "do": "add", "place": "Badami" }] } },
+  {
+    "id": "t016",
+    "lang": "en",
+    "text": "i want to see munnar also, 2 days, before kochi",
+    "want": { "change": [{ "do": "add", "place": "Munnar", "days": 2, "before": "Kochi" }] }
+  },
+  {
+    "id": "t017",
+    "lang": "en",
+    "text": "add alleppey 1 day aftr cochin",
+    "want": { "change": [{ "do": "add", "place": "Alappuzha", "days": 1, "after": "Kochi" }] }
+  },
+  {
+    "id": "t018",
+    "lang": "en",
+    "text": "Swap Madurai for Rameswaram",
+    "want": { "change": [{ "do": "swap", "place": "Madurai", "with": "Rameswaram" }] }
+  },
+  {
+    "id": "t019",
+    "lang": "en",
+    "text": "instead of mysuru take me to coorg",
+    "want": { "change": [{ "do": "swap", "place": "Mysuru", "with": "Madikeri" }] }
+  },
+  {
+    "id": "t020",
+    "lang": "en",
+    "text": "not Kochi, lets do Varkala instead",
+    "want": { "change": [{ "do": "swap", "place": "Kochi", "with": "Varkala" }] }
+  },
+  {
+    "id": "t021",
+    "lang": "en",
+    "text": "do Kochi before Mysuru",
+    "want": { "change": [{ "do": "move", "place": "Kochi", "before": "Mysuru" }] }
+  },
+  {
+    "id": "t022",
+    "lang": "en",
+    "text": "keep mysore for the end",
+    "want": { "change": [{ "do": "move", "place": "Mysuru", "to": "end" }] }
+  },
+  {
+    "id": "t023",
+    "lang": "en",
+    "text": "go to Madurai first, then the rest",
+    "want": { "change": [{ "do": "move", "place": "Madurai", "to": "first" }] }
+  },
+  {
+    "id": "t024",
+    "lang": "en",
+    "text": "interchange Mysuru and Kochi",
+    "want": { "change": [{ "do": "trade", "a": "Mysuru", "b": "Kochi" }] }
+  },
+  { "id": "t025", "lang": "en", "text": "lets go to the next place today itself", "want": { "change": [{ "do": "leave" }] } },
+  {
+    "id": "t026",
+    "lang": "en",
+    "text": "ok im done here, leave tommorow morning",
+    "want": { "change": [{ "do": "leave", "when": "tomorrow" }] }
+  },
+  {
+    "id": "t027",
+    "lang": "en",
+    "text": "Take a bus to Mysuru instead of the train",
+    "want": { "change": [{ "do": "ride", "by": "bus", "place": "Mysuru" }] }
+  },
+  {
+    "id": "t028",
+    "lang": "en",
+    "text": "i'd rather fly to kochi",
+    "want": { "change": [{ "do": "ride", "by": "flight", "place": "Kochi" }] }
+  },
+  { "id": "t029", "lang": "en", "text": "next one by car please, no more trains", "want": { "change": [{ "do": "ride", "by": "car" }] } },
+  { "id": "t030", "lang": "en", "text": "I need to be home by 12th feb", "want": { "change": [{ "do": "end", "date": "2027-02-12" }] } },
+  {
+    "id": "t031",
+    "lang": "en",
+    "text": "boss called. must reach Pune by thursday",
+    "want": { "change": [{ "do": "end", "date": "2027-02-11" }] }
+  },
+  { "id": "t032", "lang": "en", "text": "make the whole trip 2 days shorter", "want": { "change": [{ "do": "end", "by": -2 }] } },
+  { "id": "t033", "lang": "en", "text": "undo that", "want": { "change": [{ "do": "undo" }] } },
+  { "id": "t034", "lang": "en", "text": "oops wrong one, put it back how it was", "want": { "change": [{ "do": "undo" }] } },
+  { "id": "t035", "lang": "en", "text": "Don't skip Kochi", "want": { "change": [] } },
+  { "id": "t036", "lang": "en", "text": "please dont change anything, the plan is fine", "want": { "change": [] } },
+  {
+    "id": "t037",
+    "lang": "en",
+    "text": "Drop Madurai and give that day to Kochi",
+    "want": { "change": [{ "do": "remove", "place": "Madurai" }, { "do": "stay", "by": 1, "place": "Kochi" }] }
+  },
+  {
+    "id": "t038",
+    "lang": "en",
+    "text": "i have fever, two more days here and cut madurai",
+    "want": { "change": [{ "do": "stay", "by": 2, "why": "ill" }, { "do": "remove", "place": "Madurai" }] }
+  },
+  {
+    "id": "t039",
+    "lang": "en",
+    "text": "add ooty after mysore for 2 days and go there by car",
+    "want": { "change": [{ "do": "add", "place": "Ooty", "days": 2, "after": "Mysuru" }, { "do": "ride", "by": "car", "place": "Ooty" }] }
+  },
+  {
+    "id": "t040",
+    "lang": "en",
+    "text": "um so basically what i want is like one day less in Kochi and one day more in Mysuru",
+    "want": { "change": [{ "do": "stay", "by": -1, "place": "Kochi" }, { "do": "stay", "by": 1, "place": "Mysuru" }] }
+  },
+  { "id": "t041", "lang": "hinglish", "text": "Kochi cancel kar do", "want": { "change": [{ "do": "remove", "place": "Kochi" }] } },
+  {
+    "id": "t042",
+    "lang": "hinglish",
+    "text": "Mysore ke baad Ooty daal do do din",
+    "want": { "change": [{ "do": "add", "place": "Ooty", "days": 2, "after": "Mysuru" }] }
+  },
+  {
+    "id": "t043",
+    "lang": "hinglish",
+    "text": "tabiyat kharab hai yaar, ek din aur yahin rukte hai",
+    "want": { "change": [{ "do": "stay", "by": 1, "why": "ill" }] }
+  },
+  {
+    "id": "t044",
+    "lang": "hinglish",
+    "text": "bahut thak gaya hu, yahan ek din aur ruk jate hai",
+    "want": { "change": [{ "do": "stay", "by": 1, "why": "rest" }] }
+  },
+  {
+    "id": "t045",
+    "lang": "hinglish",
+    "text": "kochi me 3 nahi 2 din karo",
+    "want": { "change": [{ "do": "days", "place": "Kochi", "days": 2 }] }
+  },
+  {
+    "id": "t046",
+    "lang": "hinglish",
+    "text": "12 tarikh tak ghar pahunchna hai",
+    "want": { "change": [{ "do": "end", "date": "2027-02-12" }] }
+  },
+  {
+    "id": "t047",
+    "lang": "hinglish",
+    "text": "madurai ki jagah rameshwaram kar do na please",
+    "want": { "change": [{ "do": "swap", "place": "Madurai", "with": "Rameswaram" }] }
+  },
+  { "id": "t048", "lang": "hinglish", "text": "chalo aaj hi nikalte hai next jagah", "want": { "change": [{ "do": "leave" }] } },
+  {
+    "id": "t049",
+    "lang": "hinglish",
+    "text": "kal subah nikal jaate hai yaha se",
+    "want": { "change": [{ "do": "leave", "when": "tomorrow" }] }
+  },
+  {
+    "id": "t050",
+    "lang": "hinglish",
+    "text": "mysore bus se jaunga, train nahi",
+    "want": { "change": [{ "do": "ride", "by": "bus", "place": "Mysuru" }] }
+  },
+  { "id": "t051", "lang": "hinglish", "text": "arre galti ho gayi, wapas pehle jaisa kar do", "want": { "change": [{ "do": "undo" }] } },
+  { "id": "t052", "lang": "hinglish", "text": "Madurai mat hatana bhai", "want": { "change": [] } },
+  {
+    "id": "t053",
+    "lang": "hinglish",
+    "text": "kochi ek din kam karo aur madurai hata do",
+    "want": { "change": [{ "do": "stay", "by": -1, "place": "Kochi" }, { "do": "remove", "place": "Madurai" }] }
+  },
+  { "id": "t054", "lang": "hi", "text": "कोच्चि में एक दिन और बढ़ा दो", "want": { "change": [{ "do": "stay", "by": 1, "place": "Kochi" }] } },
+  { "id": "t055", "lang": "hi", "text": "बुखार है, यहीं दो दिन और रुकना है", "want": { "change": [{ "do": "stay", "by": 2, "why": "ill" }] } },
+  { "id": "t056", "lang": "hi", "text": "मदुरै हटा दीजिए", "want": { "change": [{ "do": "remove", "place": "Madurai" }] } },
+  {
+    "id": "t057",
+    "lang": "hi",
+    "text": "मैसूर के बाद ऊटी जोड़ दो, दो दिन के लिए",
+    "want": { "change": [{ "do": "add", "place": "Ooty", "days": 2, "after": "Mysuru" }] }
+  },
+  {
+    "id": "t058",
+    "lang": "hi",
+    "text": "कोच्चि की जगह मुन्नार चलते हैं",
+    "want": { "change": [{ "do": "swap", "place": "Kochi", "with": "Munnar" }] }
+  },
+  {
+    "id": "t059",
+    "lang": "hi",
+    "text": "मैसूर और कोच्चि की अदला बदली कर दो",
+    "want": { "change": [{ "do": "trade", "a": "Mysuru", "b": "Kochi" }] }
+  },
+  { "id": "t060", "lang": "hi", "text": "छुट्टी बढ़ गई है, पूरा सफर दो दिन लंबा कर दो", "want": { "change": [{ "do": "end", "by": 2 }] } },
+  { "id": "t061", "lang": "hi", "text": "11 फरवरी तक घर पहुंचना जरूरी है", "want": { "change": [{ "do": "end", "date": "2027-02-11" }] } },
+  { "id": "t062", "lang": "hi", "text": "अगली जगह ट्रेन से नहीं, फ्लाइट से जाना है", "want": { "change": [{ "do": "ride", "by": "flight" }] } },
+  {
+    "id": "t063",
+    "lang": "hi",
+    "text": "कोच्चि मत हटाना, बस मदुरै दो दिन का कर दो",
+    "want": { "change": [{ "do": "days", "place": "Madurai", "days": 2 }] }
+  },
+  { "id": "t064", "lang": "hi", "text": "पिछला बदलाव वापस ले लो", "want": { "change": [{ "do": "undo" }] } },
+  {
+    "id": "t065",
+    "lang": "mr",
+    "text": "मदुराई नको, रामेश्वरम घ्या",
+    "want": { "change": [{ "do": "swap", "place": "Madurai", "with": "Rameswaram" }] }
+  },
+  { "id": "t066", "lang": "mr", "text": "कोची रद्द करा", "want": { "change": [{ "do": "remove", "place": "Kochi" }] } },
+  {
+    "id": "t067",
+    "lang": "mr",
+    "text": "इथे अजून एक दिवस थांबूया, तब्येत बरी नाहीये",
+    "want": { "change": [{ "do": "stay", "by": 1, "why": "ill" }] }
+  },
+  {
+    "id": "t068",
+    "lang": "mr",
+    "text": "म्हैसूरनंतर उटी टाका दोन दिवस",
+    "want": { "change": [{ "do": "add", "place": "Ooty", "days": 2, "after": "Mysuru" }] }
+  },
+  { "id": "t069", "lang": "mr", "text": "कोचीला एक दिवस कमी करा", "want": { "change": [{ "do": "stay", "by": -1, "place": "Kochi" }] } },
+  { "id": "t070", "lang": "mr", "text": "१२ तारखेपर्यंत पुण्याला पोहोचायचं आहे", "want": { "change": [{ "do": "end", "date": "2027-02-12" }] } },
+  { "id": "t071", "lang": "mr", "text": "आजच पुढच्या ठिकाणी निघूया", "want": { "change": [{ "do": "leave" }] } },
+  { "id": "t072", "lang": "mr", "text": "कोची शेवटी ठेवा", "want": { "change": [{ "do": "move", "place": "Kochi", "to": "end" }] } },
+  {
+    "id": "t073",
+    "lang": "mr",
+    "text": "Mysore la bus ne jaycha ahe",
+    "want": { "change": [{ "do": "ride", "by": "bus", "place": "Mysuru" }] }
+  },
+  { "id": "t074", "lang": "mr", "text": "म्हैसूर वगळू नका हं", "want": { "change": [] } },
+  {
+    "id": "t075",
+    "lang": "mr",
+    "text": "madurai kadhun taka ani kochi 4 divas kara",
+    "want": { "change": [{ "do": "remove", "place": "Madurai" }, { "do": "days", "place": "Kochi", "days": 4 }] }
+  },
+  { "id": "t076", "lang": "en", "text": "whats next", "want": { "ask": "next" } },
+  { "id": "t077", "lang": "en", "text": "What time is my next train?", "want": { "ask": "next" } },
+  { "id": "t078", "lang": "en", "text": "where am i sleeping tonight", "want": { "ask": "sleep" } },
+  { "id": "t079", "lang": "en", "text": "show my ticket", "want": { "ask": "pnr" } },
+  { "id": "t080", "lang": "en", "text": "how much have i spent so far", "want": { "ask": "spent" } },
+  { "id": "t081", "lang": "en", "text": "how much money is left", "want": { "ask": "left" } },
+  { "id": "t082", "lang": "en", "text": "when do i reach Kochi", "want": { "ask": "when", "place": "Kochi" } },
+  { "id": "t083", "lang": "en", "text": "which state am I in right now", "want": { "ask": "where" } },
+  { "id": "t084", "lang": "en", "text": "my phone got stolen what do i do", "want": { "ask": "help" } },
+  { "id": "t085", "lang": "en", "text": "need a hospital nearby, its urgent", "want": { "ask": "help" } },
+  { "id": "t086", "lang": "en", "text": "anything good to eat around here?", "want": { "ask": "eat" } },
+  { "id": "t087", "lang": "en", "text": "what should i see in mysore", "want": { "ask": "see", "place": "Mysuru" } },
+  { "id": "t088", "lang": "en", "text": "Do I need a permit for Munnar?", "want": { "ask": "permit", "place": "Munnar" } },
+  { "id": "t089", "lang": "en", "text": "what do i still have to book", "want": { "ask": "todo" } },
+  { "id": "t090", "lang": "en", "text": "how far is madurai", "want": { "ask": "far", "place": "Madurai" } },
+  { "id": "t091", "lang": "en", "text": "when will i be home", "want": { "ask": "home" } },
+  { "id": "t092", "lang": "en", "text": "paid 1800 for the hotel", "want": { "ask": "log", "amount": 1800, "tag": "Bed" } },
+  { "id": "t093", "lang": "en", "text": "is my train running late", "want": { "ask": "live" } },
+  { "id": "t094", "lang": "en", "text": "how do i say how much is this in kannada", "want": { "ask": "say" } },
+  { "id": "t095", "lang": "en", "text": "Good morning Musafir, you are the best", "want": { "ask": "other" } },
+  { "id": "t096", "lang": "hinglish", "text": "agli train kab ki hai", "want": { "ask": "next" } },
+  { "id": "t097", "lang": "hinglish", "text": "auto wale ne 150 liye", "want": { "ask": "log", "amount": 150, "tag": "Local" } },
+  { "id": "t098", "lang": "hinglish", "text": "mera PNR number dikhao", "want": { "ask": "pnr" } },
+  { "id": "t099", "lang": "hinglish", "text": "budget me kitna bacha hai", "want": { "ask": "left" } },
+  { "id": "t100", "lang": "hinglish", "text": "bag chori ho gaya, police ka number do", "want": { "ask": "help" } },
+  { "id": "t101", "lang": "hinglish", "text": "aaj hampi me baarish hogi kya", "want": { "ask": "live", "place": "Hampi" } },
+  { "id": "t102", "lang": "hinglish", "text": "Kochi me kaha rukna hai", "want": { "ask": "sleep", "place": "Kochi" } },
+  { "id": "t103", "lang": "hinglish", "text": "chai samosa 60 rs", "want": { "ask": "log", "amount": 60, "tag": "Food" } },
+  { "id": "t104", "lang": "hinglish", "text": "ghar kab pahunchenge", "want": { "ask": "home" } },
+  { "id": "t105", "lang": "hi", "text": "आगे क्या है", "want": { "ask": "next" } },
+  { "id": "t106", "lang": "hi", "text": "अब तक कितना खर्च हुआ", "want": { "ask": "spent" } },
+  { "id": "t107", "lang": "hi", "text": "मैसूर कब पहुंचेंगे", "want": { "ask": "when", "place": "Mysuru" } },
+  { "id": "t108", "lang": "hi", "text": "मैं अभी कहां हूं", "want": { "ask": "where" } },
+  { "id": "t109", "lang": "hi", "text": "यहां अच्छा खाना कहां मिलेगा", "want": { "ask": "eat" } },
+  { "id": "t110", "lang": "hi", "text": "कोच्चि की ट्रेन में सीट मिलेगी क्या", "want": { "ask": "live", "place": "Kochi" } },
+  { "id": "t111", "lang": "hi", "text": "बस का टिकट 640 रुपये का लिया", "want": { "ask": "log", "amount": 640, "tag": "Travel" } },
+  { "id": "t112", "lang": "hi", "text": "कोई मजेदार किस्सा सुनाओ ना", "want": { "ask": "other" } },
+  { "id": "t113", "lang": "mr", "text": "आज रात्री कुठे झोपायचं", "want": { "ask": "sleep" } },
+  { "id": "t114", "lang": "mr", "text": "माझं तिकीट दाखव", "want": { "ask": "pnr" } },
+  { "id": "t115", "lang": "mr", "text": "मदुराईहून कधी निघायचं", "want": { "ask": "when", "place": "Madurai" } },
+  { "id": "t116", "lang": "mr", "text": "इथे काय काय बघण्यासारखं आहे", "want": { "ask": "see" } },
+  { "id": "t117", "lang": "mr", "text": "अजून काय काय बुक करायचं राहिलंय", "want": { "ask": "todo" } },
+  { "id": "t118", "lang": "mr", "text": "कोची किती लांब आहे", "want": { "ask": "far", "place": "Kochi" } },
+  { "id": "t119", "lang": "mr", "text": "जेवणाचे ३५० रुपये दिले", "want": { "ask": "log", "amount": 350, "tag": "Food" } },
+  { "id": "t120", "lang": "mr", "text": "जवळचं पोलीस स्टेशन कुठे आहे", "want": { "ask": "help" } }
+]

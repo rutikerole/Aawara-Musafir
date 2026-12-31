@@ -85,3 +85,6 @@ Newest last. Each one says what was chosen, and why.
 81. **The first day follows what he said,** that he leaves at night. The plan itself starts with the night ride, and the day train is one of the other ways. He has nothing to switch.
 82. **The seat comes before the sight.** While tonight's ride is not booked, that is the headline, and the meal or the walk stands behind it as "Then". Only a ride, a way to it and sleep go first. "I buy it there" ends it.
 83. **A bus is known by its operator and its minute** when a new plan words its name otherwise, so a ride he chose and its ticket always stay with it.
+84. **What is not said stays open.** The app never fills in a start, a date or a budget he did not name; it shows an empty chip to tap. A place he does not want stands there struck out, and one tap allows it again.
+85. **Fourteen hours is the line.** From one evening to the next morning a ride costs no day. What is longer takes the day after it too.
+86. **No release without the way back.** The upgrade test goes to the new version and back to the old one, so the databases that hold his things keep their shape. New things get a database of their own.

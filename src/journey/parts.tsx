@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { INDIA, ISLANDS, project } from '../atlas/project'
 import { STATES } from '../atlas/states'
+import type { By } from '../core/shelf'
 import type { StateCode } from '../core/types'
 import { Sheet } from '../ui/kit'
-import { photosOf, photoUrl } from '../world/photos'
+import { photoUrl } from '../world/photos'
 import { hopWords, PERMIT, type Town } from './atlas'
-import { suggest } from './read'
+import { suggest } from './names'
+import { photoNear } from './seen'
 
 export const NTES = 'https://enquiry.indianrail.gov.in/mntes/'
 export const IRCTC = 'https://www.irctc.co.in/'
@@ -140,11 +142,14 @@ export function TownSheet({
   )
 }
 
-/** A real photograph of the state, with the name of whoever took it. */
-export function Real({ code, n = 0 }: { code: StateCode; n?: number }) {
-  const all = photosOf(code)
-  const p = all[n % Math.max(1, all.length)]
-  if (!p) return null
+/** A real photograph of this place. If it was taken somewhere else in the state, it says where and how far away that is. */
+export function Real({ code, at, n = 0 }: { code: StateCode; at: { town: string; lat: number; lng: number }; n?: number }) {
+  const got = photoNear(code, at, n)
+  const [gone, setGone] = useState('')
+  // No signal and never seen before: better no picture than a broken one.
+  if (!got || gone === got.photo.id) return null
+  const { photo: p, km } = got
+  const here = km !== null && km <= 35
   return (
     <figure className="j-photo">
       <img
@@ -154,10 +159,14 @@ export function Real({ code, n = 0 }: { code: StateCode; n?: number }) {
         height={p.h}
         loading="lazy"
         decoding="async"
+        onError={() => setGone(p.id)}
         style={{ objectPosition: `${p.focal[0] * 100}% ${p.focal[1] * 100}%` }}
       />
       <figcaption>
-        <b>{p.title}</b>
+        <b>{p.place}</b>
+        <span>
+          {here ? p.title : `Not ${at.town}: elsewhere in ${STATES[code].name}${km ? `, about ${Math.round(km / 10) * 10} km away` : ''}`}
+        </span>
         <a href={p.page} target="_blank" rel="noreferrer">
           Photo: {p.author}, {p.licence}
         </a>
@@ -166,7 +175,40 @@ export function Real({ code, n = 0 }: { code: StateCode; n?: number }) {
   )
 }
 
-export function Trains({ stn }: { stn?: string }) {
+/** The bus companies of the states, their own pages. Looked at on 31 December 2026. */
+const BUS: Partial<Record<StateCode, string>> = {
+  MH: 'https://msrtc.maharashtra.gov.in',
+  GA: 'https://ktclgoa.com',
+  KA: 'https://ksrtc.in',
+  KL: 'https://onlineksrtcswift.com',
+  TN: 'https://www.tnstc.in',
+  AP: 'https://www.apsrtconline.in',
+  TG: 'https://www.tgsrtcbus.in',
+  RJ: 'https://rsrtconline.rajasthan.gov.in',
+  GJ: 'https://gsrtc.in',
+  UP: 'https://www.upsrtconline.co.in',
+  UK: 'https://utconline.uk.gov.in',
+  HP: 'https://online.hrtchp.com',
+  HR: 'https://hrtransport.gov.in',
+  AS: 'https://astc.assam.gov.in',
+}
+/** Where to look up a ride. Never a number or an hour of our own: those are only on the pages of whoever runs it. */
+export function Trains({ stn, by, codes = [] }: { stn?: string; by?: By | undefined; codes?: StateCode[] }) {
+  if (by === 'car' || by === 'bike') return null
+  if (by === 'flight') return <p className="dim">Look up flights on the airline's own page. Not every town here has an airport.</p>
+  if (by === 'bus') {
+    const list = [...new Set(codes)].filter((c) => BUS[c])
+    return (
+      <p className="j-trains">
+        {list.map((c) => (
+          <a key={c} className="chip" href={BUS[c]} target="_blank" rel="noreferrer">
+            State buses: {STATES[c].name}
+          </a>
+        ))}
+        {!list.length && <span className="dim">Ask at the bus stand the day before. Private buses leave from their own offices.</span>}
+      </p>
+    )
+  }
   return (
     <p className="j-trains">
       <a className="chip" href={NTES} target="_blank" rel="noreferrer">
@@ -178,10 +220,14 @@ export function Trains({ stn }: { stn?: string }) {
     </p>
   )
 }
+export const BY: Record<By, string> = { bus: 'By bus', train: 'By train', flight: 'By plane', car: 'By car', bike: 'By motorbike' }
 export const Way = ({ h }: { h: Parameters<typeof hopWords>[0] }) => (
   <p className="j-hop">
     <span>
-      <b>{h.way === 'near' ? 'Next door' : h.way === 'sea' ? 'Over the sea' : `About ${h.km} km`}</b> {hopWords(h)}
+      <b>
+        {h.way === 'near' ? 'Next door' : h.way === 'sea' ? 'Over the sea' : h.by ? `${BY[h.by]}, about ${h.km} km` : `About ${h.km} km`}
+      </b>{' '}
+      {hopWords(h)}
     </span>
   </p>
 )

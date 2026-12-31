@@ -1,6 +1,6 @@
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, prettyDate } from '../core/clock'
-import type { JourneyDay, JourneyRow, JourneyStop } from '../core/shelf'
+import type { By, JourneyDay, JourneyRow, JourneyStop } from '../core/shelf'
 import type { StateCode } from '../core/types'
 import { dishOf, hop, km, sightsNear, type Town, townsIn } from './atlas'
 import type { Found } from './read'
@@ -15,29 +15,48 @@ export interface Stay {
 /** A stop on the shelf. A town in a union territory says so, because it counts as none of the 28 states. */
 export type Stop = JourneyStop & { ut?: string }
 
+type At = { lat: number; lng: number; code: StateCode; ut?: string }
+/** How he travels: the way he likes best, and another one to single places. */
+export interface Ways {
+  by?: By | undefined
+  rides?: Record<string, By> | undefined
+  /** He comes home at the end, and that takes its days too. */
+  back?: boolean | undefined
+}
+export const wayTo = (w: Ways | undefined, town: string): By | undefined => w?.rides?.[town] ?? w?.by
 /**
- * Whole days that go by on the way to each place. A night train between two places costs no day: he sleeps on it.
- * But on the first day he is still at home, and a long way takes that day.
+ * Whole days that go by on one ride. A night train costs no day: he sleeps on it. What is longer than a night takes the day after it too,
+ * and a plan that hides that day is wrong from there on. At the wheel nobody drives longer than nine hours, and never at night.
  */
-export function roadDays(from: Town | null, towns: Town[]): number[] {
+export function rideDays(a: At, b: At, by?: By): number {
+  const h = hop(a, b, by)
+  if (h.way === 'near') return 0
+  if (h.way === 'sea') return 1
+  const hours = (h.from + h.to) / 2
+  if (by === 'car' || by === 'bike') return Math.min(6, Math.max(0, Math.ceil(hours / 9) - 1))
+  // From one evening to the next morning.
+  return hours <= 14 ? 0 : Math.min(3, Math.ceil((hours - 14) / 24))
+}
+export function roadDays(from: Town | null, towns: Town[], w?: Ways): number[] {
   return towns.map((t, i) => {
     const before = i ? towns[i - 1] : from
-    if (!before || before === t) return 0
-    const h = hop(before, t)
-    if (h.way === 'sea') return 1
-    const hours = (h.from + h.to) / 2
-    const asleep = i ? 10 : 0
-    return hours <= 12 ? 0 : Math.max(0, Math.min(3, Math.ceil((hours - asleep - 12) / 24)))
+    return !before || before === t ? 0 : rideDays(before, t, wayTo(w, t.name))
   })
 }
+/** The days of the way home. */
+export const homeDays = (from: Town | null, list: { town: Town }[], w?: Ways) => {
+  const last = list.at(-1)?.town
+  return w?.back && from && last && last !== from ? rideDays(last, from, wayTo(w, from.name)) : 0
+}
 const sumOf = (l: number[]) => l.reduce((a, b) => a + b, 0)
-export const onRoad = (from: Town | null, list: { town: Town }[]) =>
+export const onRoad = (from: Town | null, list: { town: Town }[], w?: Ways) =>
   sumOf(
     roadDays(
       from,
       list.map((s) => s.town),
+      w,
     ),
-  )
+  ) + homeDays(from, list, w)
 
 export const totalDays = (l: { days: number }[]) =>
   Math.max(l.length ? 1 : 0, l.reduce((a, s) => a + s.days, 0) + (l.length > 1 && l.at(-1)?.days === 0 ? 1 : 0))
@@ -92,11 +111,14 @@ export function spread(found: Found[], total: number | null, road = 0): Stay[] {
 }
 
 /** A whole state in one town for five days is no journey. With three days or more it gets a second town, then a third. */
-export function widen(list: Stay[]): Stay[] {
+export function widen(list: Stay[], not: Set<string> = new Set()): Stay[] {
   return list.flatMap((s, i) => {
     if (!s.onlyState || s.town.ut || s.days < 3) return [s]
     const taken = new Set(list.filter((x) => x !== s).map((x) => x.town.name))
-    const towns = townsIn(s.town.code, Math.min(4, Math.ceil(s.days / 2))).filter((t) => !taken.has(t.name))
+    const want = Math.min(4, Math.ceil(s.days / 2))
+    const towns = townsIn(s.town.code, want + not.size)
+      .filter((t) => !taken.has(t.name) && !not.has(t.name))
+      .slice(0, want)
     if (towns.length < 2) return [s]
     const way = bestOrder(
       list[i - 1]?.town ?? null,
@@ -145,17 +167,17 @@ export const wayLength = (from: Town | null, list: { town: Town }[]) =>
   )
 
 /** What does not work about it, said plainly. The worst first. Empty when it can be done. */
-export function honest(from: Town | null, list: Stay[]): string[] {
+export function honest(from: Town | null, list: Stay[], w?: Ways): string[] {
   const out: string[] = []
   if (!list.length) return out
-  const days = totalDays(list) + onRoad(from, list)
+  const days = totalDays(list) + onRoad(from, list, w)
   const chain = [...(from && from !== list[0]?.town ? [{ town: from, days: 0 }] : []), ...list]
   let hours = 0
   const wild: string[] = []
   chain.forEach((s, i) => {
     const b = chain[i + 1]
     if (!b) return
-    const h = hop(s.town, b.town)
+    const h = hop(s.town, b.town, wayTo(w, b.town.name))
     if (h.way !== 'sea') hours += (h.from + h.to) / 2
     if (s.days === 0 && i > 0 && (h.way === 'night' || h.way === 'far' || h.way === 'sea' || h.to > 6))
       wild.push(`${s.town.name} and ${b.town.name}`)
@@ -179,21 +201,21 @@ export function honest(from: Town | null, list: Stay[]): string[] {
 }
 
 /** The fewest days in which it is a journey and no race, for the button beside the warning. */
-export function enough(from: Town | null, list: Stay[]): number {
-  const road = onRoad(from, list)
+export function enough(from: Town | null, list: Stay[], w?: Ways): number {
+  const road = onRoad(from, list, w)
   for (let n = Math.max(list.length + road, 1); n < 180; n++) {
     const l = spread(
       list.map((s) => ({ town: s.town, onlyState: s.onlyState })),
       n,
       road,
     )
-    if (!honest(from, l).length) return n
+    if (!honest(from, l, w).length) return n
   }
   return 180
 }
 
 /** Writes the days. Every place gets as much to see as fits, and nothing twice. */
-export function write(list: Stay[], start: string, from?: Town | null): JourneyDay[] {
+export function write(list: Stay[], start: string, from?: Town | null, w?: Ways): JourneyDay[] {
   const days: JourneyDay[] = []
   let date = start
   let open: JourneyDay | null = null
@@ -205,6 +227,7 @@ export function write(list: Stay[], start: string, from?: Town | null): JourneyD
       : roadDays(
           from,
           list.map((s) => s.town),
+          w,
         )
   list.forEach((s, i) => {
     const n = Math.max(s.days, 0)
@@ -247,7 +270,18 @@ export function write(list: Stay[], start: string, from?: Town | null): JourneyD
       date = addDays(date, 1)
     }
   })
-  return days
+  return from && w?.back ? goHome(days, from, w) : days
+}
+/** The way home behind the last day. A short one is made on the evening of that day, a long one takes days of its own. */
+export function goHome(days: JourneyDay[], home: Town, w?: Ways): JourneyDay[] {
+  const last = days.at(-1)
+  const at = last?.stops.at(-1)
+  if (!last || !at || at.home || at.town === home.name) return days
+  const { name: town, code, lat, lng, ut } = home
+  const stop: Stop = { town, code, lat, lng, see: [], note: '', on: at.town, home: true, ...(ut ? { ut } : {}) }
+  const n = rideDays(at, home, wayTo(w, town))
+  if (!n) return [...days.slice(0, -1), { ...last, stops: [...last.stops, stop] }]
+  return [...days, ...Array.from({ length: n }, (_, k) => ({ date: addDays(last.date, k + 1), stops: [stop] }))]
 }
 
 /** One line for every stay, in order: two days in one town are one stay. */
@@ -262,7 +296,7 @@ export function legsOf(days: JourneyDay[]): Leg[] {
   days.forEach((d, i) => {
     for (const s of d.stops) {
       const l = out.at(-1)
-      if (l && l.stop.town === s.town && l.last === i - 1) {
+      if (l && l.stop.town === s.town && l.last === i - 1 && Boolean(l.stop.home) === Boolean(s.home)) {
         l.last = i
         if (l.stop.on) l.stop = s
       } else out.push({ stop: s, first: i, last: i })
@@ -271,7 +305,7 @@ export function legsOf(days: JourneyDay[]): Leg[] {
   return out
 }
 export const statesOf = (days: JourneyDay[]): StateCode[] => [
-  ...new Set(days.flatMap((d) => d.stops.filter((s) => !(s as Stop).ut).map((s) => s.code))),
+  ...new Set(days.flatMap((d) => d.stops.filter((s) => !(s as Stop).ut && !s.home).map((s) => s.code))),
 ]
 
 const redate = (days: JourneyDay[], start: string) => days.map((d, i) => ({ ...d, date: addDays(start, i) }))
@@ -312,6 +346,7 @@ export const spanWords = (l: Leg, days: JourneyDay[]) => {
 /** The plan as words, to send to somebody. */
 export function asText(j: Pick<JourneyRow, 'title' | 'from' | 'days'>): string {
   const lines = legsOf(j.days).map((l) => {
+    if (l.stop.home) return `${spanWords(l, j.days)}: Home to ${l.stop.town}`
     const see = j.days
       .slice(l.first, l.last + 1)
       .flatMap((d) => d.stops.filter((s) => s.town === l.stop.town).flatMap((s) => s.see.map((x) => x.name)))
@@ -353,7 +388,7 @@ export function asCalendar(j: Pick<JourneyRow, 'id' | 'title' | 'days'>, stamp =
       `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d+/g, '')}`,
       `DTSTART;VALUE=DATE:${day(a)}`,
       `DTEND;VALUE=DATE:${day(addDays(b, 1))}`,
-      fold(`SUMMARY:${safe(`${l.stop.town}, ${l.stop.ut ?? STATES[l.stop.code].name}`)}`),
+      fold(`SUMMARY:${safe(l.stop.home ? `Home to ${l.stop.town}` : `${l.stop.town}, ${l.stop.ut ?? STATES[l.stop.code].name}`)}`),
       ...(see ? [fold(`DESCRIPTION:${safe(see)}`)] : []),
       `GEO:${l.stop.lat};${l.stop.lng}`,
       'TRANSP:TRANSPARENT',

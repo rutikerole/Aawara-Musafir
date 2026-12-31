@@ -1,0 +1,596 @@
+[
+  { "id": "r001", "lang": "en", "text": "goa", "want": { "stops": ["Goa"] } },
+  { "id": "r002", "lang": "en", "text": "leh ladakh 8 days", "want": { "stops": ["Leh"], "days": 8 } },
+  {
+    "id": "r003",
+    "lang": "en",
+    "text": "Mumbai to Goa by train, leaving 5 jan, 4 days total",
+    "want": { "from": "Mumbai", "stops": ["Goa"], "days": 4, "start": "2027-01-05", "by": "train" }
+  },
+  {
+    "id": "r004",
+    "lang": "en",
+    "text": "Want to see Jaipur, Jodhpur and Jaiselmer in 7 days from Delhi and come back to Delhi. Budget Rs 25,000",
+    "want": { "from": "Delhi", "stops": ["Jaipur", "Jodhpur", "Jaisalmer"], "back": true, "days": 7, "budget": 25000 }
+  },
+  {
+    "id": "r005",
+    "lang": "en",
+    "text": "Start from Kochin, 2 days in Munnar, 1 day in Alleppey and finish at Trivandrum",
+    "want": { "from": "Kochi", "stops": ["Munnar", "Alappuzha", "Thiruvananthapuram"], "each": { "Munnar": 2, "Alappuzha": 1 } }
+  },
+  {
+    "id": "r006",
+    "lang": "en",
+    "text": "2 of us going to Ooty and Coonoor from Banglore, 3 days, by car",
+    "want": { "from": "Bengaluru", "stops": ["Ooty", "Coonoor"], "days": 3, "by": "car" }
+  },
+  {
+    "id": "r007",
+    "lang": "en",
+    "text": "My class 12 exam gets over on 20 march, want to go to Manali with friends after that, low budget",
+    "want": { "stops": ["Manali"], "thrift": true },
+    "note": "20 March is when the exam ends; the leaving day is only 'after that', so start is left out."
+  },
+  {
+    "id": "r008",
+    "lang": "en",
+    "text": "Pune to Hampi and Badami, have to be back by 15 jan",
+    "want": { "from": "Pune", "stops": ["Hampi", "Badami"], "back": true, "end": "2027-01-15" }
+  },
+  {
+    "id": "r009",
+    "lang": "en",
+    "text": "rajasthan but not jaipur, been there twice. 6 days",
+    "want": { "stops": ["Rajasthan"], "not": ["Jaipur"], "days": 6 }
+  },
+  {
+    "id": "r010",
+    "lang": "en",
+    "text": "Kerala without Kochi please, five days, just me and my wife, budget 40k",
+    "want": { "stops": ["Kerala"], "not": ["Kochi"], "days": 5, "budget": 40000 }
+  },
+  {
+    "id": "r011",
+    "lang": "en",
+    "text": "Trip to Pondichery from Chennai on 26 january, return same day",
+    "want": { "from": "Chennai", "stops": ["Puducherry"], "back": true, "start": "2027-01-26", "end": "2027-01-26" }
+  },
+  {
+    "id": "r012",
+    "lang": "en",
+    "text": "We want to watch the 26 january parade in Delhi and then go to Agra, coming from Indore",
+    "want": { "from": "Indore", "stops": ["Delhi", "Agra"] },
+    "note": "26 January is the day of the parade, not the day he leaves Indore, so start is left out."
+  },
+  {
+    "id": "r013",
+    "lang": "en",
+    "text": "varansi sarnath bodh gaya by train starting next monday for 6 days",
+    "want": { "stops": ["Varanasi", "Sarnath", "Bodh Gaya"], "days": 6, "start": "2027-01-04", "by": "train" }
+  },
+  {
+    "id": "r014",
+    "lang": "en",
+    "text": "hi so this is the first solo trip of my life and i am a bit scared and my parents said okay only for rishikesh so from delhi to rishikesh by bus for three days",
+    "want": { "from": "Delhi", "stops": ["Rishikesh"], "days": 3, "by": "bus" }
+  },
+  {
+    "id": "r015",
+    "lang": "en",
+    "text": "Bangalore to Coorg to Mysore and back to Bangalore on bike",
+    "want": { "from": "Bengaluru", "stops": ["Madikeri", "Mysuru"], "back": true, "by": "bike" }
+  },
+  {
+    "id": "r016",
+    "lang": "en",
+    "text": "Gokarna first, then Goa. From Hubli.",
+    "want": { "from": "Hubballi", "stops": ["Gokarna", "Goa"] }
+  },
+  {
+    "id": "r017",
+    "lang": "en",
+    "text": "Darjeeling and Gangtok, but Gangtok first. 7 days from Kolkata, no flights please",
+    "want": { "from": "Kolkata", "stops": ["Gangtok", "Darjeeling"], "days": 7 },
+    "note": "He only rules flights out and does not choose between train, bus and car, so by is left out."
+  },
+  {
+    "id": "r018",
+    "lang": "en",
+    "text": "Golden Temple and Wagah border in 2 days",
+    "want": { "stops": ["Amritsar", "Attari"], "days": 2 }
+  },
+  {
+    "id": "r019",
+    "lang": "en",
+    "text": "Honeymoon in Andaman, 6 nights 7 days, flight from Hyderabad on 5th February, budget 1.5 lakh",
+    "want": { "from": "Hyderabad", "stops": ["Port Blair"], "days": 7, "start": "2027-02-05", "budget": 150000, "by": "flight" }
+  },
+  {
+    "id": "r020",
+    "lang": "en",
+    "text": "Himachal trip under 20000 for 10 days. Skip Shimla, too crowded",
+    "want": { "stops": ["Himachal Pradesh"], "not": ["Shimla"], "days": 10, "budget": 20000 }
+  },
+  {
+    "id": "r021",
+    "lang": "en",
+    "text": "5/1 to 12/1 Udaypur, Mount Abu and Chittorgarh from Ahmedabad by car",
+    "want": {
+      "from": "Ahmedabad",
+      "stops": ["Udaipur", "Mount Abu", "Chittorgarh"],
+      "start": "2027-01-05",
+      "end": "2027-01-12",
+      "by": "car"
+    }
+  },
+  { "id": "r022", "lang": "en", "text": "cheap trip to Hampi for 2 students", "want": { "stops": ["Hampi"], "thrift": true } },
+  {
+    "id": "r023",
+    "lang": "en",
+    "text": "Kashmir trip: Srinagar 3 days, Gulmarg 1 day, Pahalgam 2 days. Flying from Mumbai on 10 Jan",
+    "want": {
+      "from": "Mumbai",
+      "stops": ["Srinagar", "Gulmarg", "Pahalgam"],
+      "each": { "Srinagar": 3, "Gulmarg": 1, "Pahalgam": 2 },
+      "start": "2027-01-10",
+      "by": "flight"
+    }
+  },
+  {
+    "id": "r024",
+    "lang": "en",
+    "text": "My parents are 65 and 70 and can't walk much, they want to see Statue of Unity and Rann of Kutch. We live in Vadodara and will take our own car.",
+    "want": { "from": "Vadodara", "stops": ["Ekta Nagar", "Dhordo"], "by": "car" }
+  },
+  {
+    "id": "r025",
+    "lang": "en",
+    "text": "Round trip from Guwahati: Shillong, Cherapunji, Dawki. 5 days",
+    "want": { "from": "Guwahati", "stops": ["Shillong", "Cherrapunji", "Dawki"], "back": true, "days": 5 }
+  },
+  {
+    "id": "r026",
+    "lang": "en",
+    "text": "Tamil Nadu except Chennai, temples mostly, I have time till 20 jan",
+    "want": { "stops": ["Tamil Nadu"], "not": ["Chennai"], "end": "2027-01-20" }
+  },
+  {
+    "id": "r027",
+    "lang": "en",
+    "text": "Madurai Rameshwaram Kanyakumari Trivandrum in one go, whole thing in 6 days, leaving tomorrow",
+    "want": { "stops": ["Madurai", "Rameswaram", "Kanyakumari", "Thiruvananthapuram"], "days": 6, "start": "2027-01-01" }
+  },
+  {
+    "id": "r028",
+    "lang": "en",
+    "text": "me and my friend Hassan want to see Munnar and Thekkady",
+    "want": { "stops": ["Munnar", "Thekkady"] },
+    "note": "Hassan is the friend's name here, not the town in Karnataka."
+  },
+  {
+    "id": "r029",
+    "lang": "en",
+    "text": "Taj Mahal one day trip from Delhi, return by night",
+    "want": { "from": "Delhi", "stops": ["Agra"], "back": true, "days": 1 }
+  },
+  {
+    "id": "r030",
+    "lang": "en",
+    "text": "Exams finally over!!! Kasol for a week with 5 friends, budget 8k each",
+    "want": { "stops": ["Kasol"], "days": 7 },
+    "note": "8k is per person for a group; whether budget should be 8000 or the group total is open, so it is left out."
+  },
+  {
+    "id": "r031",
+    "lang": "en",
+    "text": "Can you plan Tawang and Ziro for me? Around 10 to 12 days, starting from Gauhati sometime in march",
+    "want": { "from": "Guwahati", "stops": ["Tawang", "Ziro"] },
+    "note": "Days are a range (10 to 12) and March has no day, so days and start are left out."
+  },
+  {
+    "id": "r032",
+    "lang": "en",
+    "text": "Nagpur - Tadoba - Nagpur, weekend, own car",
+    "want": { "from": "Nagpur", "stops": ["Tadoba"], "back": true, "by": "car" },
+    "note": "Which weekend, and whether it is two or three days, is not said, so start, end and days are left out."
+  },
+  {
+    "id": "r033",
+    "lang": "en",
+    "text": "Calcutta to Puri and Konark by train, 4 days, leave on 15th Jan, Rs. 12,000 max",
+    "want": { "from": "Kolkata", "stops": ["Puri", "Konark"], "days": 4, "start": "2027-01-15", "budget": 12000, "by": "train" }
+  },
+  { "id": "r034", "lang": "en", "text": "Bombay to Trivandrum", "want": { "from": "Mumbai", "stops": ["Thiruvananthapuram"] } },
+  {
+    "id": "r035",
+    "lang": "en",
+    "text": "I need to reach Kolkata by 25 jan for my cousin's wedding. Before that I want to see Banaras and Gaya, I will be starting from Lucknow",
+    "want": { "from": "Lucknow", "stops": ["Varanasi", "Gaya", "Kolkata"], "end": "2027-01-25" }
+  },
+  {
+    "id": "r036",
+    "lang": "en",
+    "text": "Meghalaya, 7 days, no hotels above 1500 a night",
+    "want": { "stops": ["Meghalaya"], "days": 7 },
+    "note": "1500 is a limit per hotel night, not the budget of the journey, so budget is left out."
+  },
+  {
+    "id": "r037",
+    "lang": "en",
+    "text": "Spiti valley ride from Chandigarh on my Bullet, 9 days, back to Chandigarh",
+    "want": { "from": "Chandigarh", "stops": ["Kaza"], "back": true, "days": 9, "by": "bike" }
+  },
+  {
+    "id": "r038",
+    "lang": "en",
+    "text": "Goa 3 days, then Gokarna 2 days, then back home to Pune. Total budget 18000.",
+    "want": { "from": "Pune", "stops": ["Goa", "Gokarna"], "back": true, "each": { "Goa": 3, "Gokarna": 2 }, "budget": 18000 }
+  },
+  {
+    "id": "r039",
+    "lang": "en",
+    "text": "next friday i leave from jaipur for pushkar and ajmer, 2 days, bus",
+    "want": { "from": "Jaipur", "stops": ["Pushkar", "Ajmer"], "days": 2, "start": "2027-01-08", "by": "bus" },
+    "note": "Said on a Thursday: tomorrow is also a Friday, but he would call that 'tomorrow', so next friday is read as 8 January."
+  },
+  {
+    "id": "r040",
+    "lang": "en",
+    "text": "I was in Goa last month so not Goa again. Something like Varkala and Kovalam, 5 days",
+    "want": { "stops": ["Varkala", "Kovalam"], "not": ["Goa"], "days": 5 }
+  },
+  {
+    "id": "r041",
+    "lang": "hinglish",
+    "text": "bhai mera exam khatam ho gaya hai ab manali jaana hai dosto ke saath 5 din paise kam hai",
+    "want": { "stops": ["Manali"], "days": 5, "thrift": true },
+    "note": "'ho gaya' is the verb, not the town Gaya."
+  },
+  {
+    "id": "r042",
+    "lang": "hinglish",
+    "text": "puri family ke saath kerala ghumna hai, 8 log, 7 din",
+    "want": { "stops": ["Kerala"], "days": 7 },
+    "note": "'puri family' means the whole family, not the town Puri; 8 is people."
+  },
+  {
+    "id": "r043",
+    "lang": "hinglish",
+    "text": "kal nikalna hai mumbai se goa, 3 din, bus se",
+    "want": { "from": "Mumbai", "stops": ["Goa"], "days": 3, "start": "2027-01-01", "by": "bus" }
+  },
+  {
+    "id": "r044",
+    "lang": "hinglish",
+    "text": "Delhi se Amritser train se, parso subah, do din ka trip aur wapas Delhi",
+    "want": { "from": "Delhi", "stops": ["Amritsar"], "back": true, "days": 2, "start": "2027-01-02", "by": "train" }
+  },
+  {
+    "id": "r045",
+    "lang": "hinglish",
+    "text": "Rajasthan ghumao 10 din me, Udaipur mat dalna, budget 30 hazaar",
+    "want": { "stops": ["Rajasthan"], "not": ["Udaipur"], "days": 10, "budget": 30000 }
+  },
+  {
+    "id": "r046",
+    "lang": "hinglish",
+    "text": "pehle Ujjain phir Omkareshwar uske baad Maheshwar, Indore se start karke Indore hi wapas",
+    "want": { "from": "Indore", "stops": ["Ujjain", "Omkareshwar", "Maheshwar"], "back": true }
+  },
+  {
+    "id": "r047",
+    "lang": "hinglish",
+    "text": "sasta sa trip batao pahado me, Nainital ya Mussoorie",
+    "want": { "thrift": true },
+    "note": "He names two places as a choice (ya = or) and has not picked one, so stops is left out."
+  },
+  {
+    "id": "r048",
+    "lang": "hinglish",
+    "text": "5 jan se 12 jan tak leave mili hai, Banglore se Hampi aur Gokarna",
+    "want": { "from": "Bengaluru", "stops": ["Hampi", "Gokarna"], "start": "2027-01-05", "end": "2027-01-12" }
+  },
+  {
+    "id": "r049",
+    "lang": "hinglish",
+    "text": "Vaishno Devi jaana hai mummy papa ke saath, Lucknow se train, 15 hazaar tak",
+    "want": { "from": "Lucknow", "stops": ["Katra"], "budget": 15000, "by": "train" }
+  },
+  {
+    "id": "r050",
+    "lang": "hinglish",
+    "text": "ek hafta hai mere paas. Leh jana hai flight se, wapas bhi flight",
+    "want": { "stops": ["Leh"], "back": true, "days": 7, "by": "flight" }
+  },
+  {
+    "id": "r051",
+    "lang": "hinglish",
+    "text": "himachal jana hai par shimla manali nahi, wahan bahut bheed hoti hai",
+    "want": { "stops": ["Himachal Pradesh"], "not": ["Shimla", "Manali"] }
+  },
+  {
+    "id": "r052",
+    "lang": "hinglish",
+    "text": "Pune se Mahableshwar bike pe, ek din me jaake wapas aana hai",
+    "want": { "from": "Pune", "stops": ["Mahabaleshwar"], "back": true, "days": 1, "by": "bike" }
+  },
+  {
+    "id": "r053",
+    "lang": "hinglish",
+    "text": "Jagannath Puri ke darshan karne hai aur Konark bhi dekhna hai, Raipur se, char din",
+    "want": { "from": "Raipur", "stops": ["Puri", "Konark"], "days": 4 }
+  },
+  {
+    "id": "r054",
+    "lang": "hinglish",
+    "text": "4 log hai, Jaipur se apni car me, jaisalmer me 2 din jodhpur me 1 din, pehle jodhpur",
+    "want": { "from": "Jaipur", "stops": ["Jodhpur", "Jaisalmer"], "each": { "Jaisalmer": 2, "Jodhpur": 1 }, "by": "car" }
+  },
+  {
+    "id": "r055",
+    "lang": "hinglish",
+    "text": "suno office se chhutti mil gayi hai to socha north east side chalte hai Gangtok, Pelling aur Darjling, Siliguri se start aur Siliguri pe hi khatam, 8 din, budget 35k",
+    "want": { "from": "Siliguri", "stops": ["Gangtok", "Pelling", "Darjeeling"], "back": true, "days": 8, "budget": 35000 }
+  },
+  {
+    "id": "r056",
+    "lang": "hinglish",
+    "text": "yaar gujrat me Dwarka, Somnath aur Gir dekhna hai, Surat se nikalenge 9 january ko",
+    "want": { "from": "Surat", "stops": ["Dwarka", "Somnath", "Sasan Gir"], "start": "2027-01-09" }
+  },
+  {
+    "id": "r057",
+    "lang": "hinglish",
+    "text": "Kota me coaching khatam, ab yahan se ghar Patna jaane se pehle Agra aur Banaras dekhna hai",
+    "want": { "from": "Kota", "stops": ["Agra", "Varanasi", "Patna"] }
+  },
+  {
+    "id": "r058",
+    "lang": "hinglish",
+    "text": "Bhubaneshwar se Chilika, Puri aur phir Vizag. 6 din total jisme 2 din Vizag",
+    "want": { "from": "Bhubaneswar", "stops": ["Chilika Lake", "Puri", "Visakhapatnam"], "days": 6, "each": { "Visakhapatnam": 2 } }
+  },
+  {
+    "id": "r059",
+    "lang": "hinglish",
+    "text": "flight mehengi hai to train se hi chalenge, chennai se madurai aur rameshwaram",
+    "want": { "from": "Chennai", "stops": ["Madurai", "Rameswaram"], "by": "train" }
+  },
+  {
+    "id": "r060",
+    "lang": "hinglish",
+    "text": "aaj raat Delhi se bus pakad ke Dharamshala, monday subah tak wapas aana hai",
+    "want": { "from": "Delhi", "stops": ["Dharamshala"], "back": true, "start": "2026-12-31", "end": "2027-01-04", "by": "bus" }
+  },
+  {
+    "id": "r061",
+    "lang": "hinglish",
+    "text": "Goa chhod ke Alibag aur Ganpatipule, do din",
+    "want": { "stops": ["Alibag", "Ganpatipule"], "not": ["Goa"], "days": 2 }
+  },
+  {
+    "id": "r062",
+    "lang": "hinglish",
+    "text": "Hyderabad to Tirupati, darshan 14 jan ko hai",
+    "want": { "from": "Hyderabad", "stops": ["Tirupati"] },
+    "note": "14 January is the day of the darshan; he does not say when he leaves, so start is left out."
+  },
+  {
+    "id": "r063",
+    "lang": "hinglish",
+    "text": "mujhe ladakh jana hai june me bike se, manali hote hue",
+    "want": { "stops": ["Manali", "Leh"], "by": "bike" },
+    "note": "June has no day, so start is left out."
+  },
+  {
+    "id": "r064",
+    "lang": "hinglish",
+    "text": "Dilli Agra Jaipur wapas Dilli, 5 din, roz ka dhai hazaar kharcha",
+    "want": { "from": "Delhi", "stops": ["Agra", "Jaipur"], "back": true, "days": 5 },
+    "note": "2500 is per day, not for the whole journey, so budget is left out."
+  },
+  {
+    "id": "r065",
+    "lang": "hinglish",
+    "text": "Bhopal se Pachmarhi, do raat teen din, 10k",
+    "want": { "from": "Bhopal", "stops": ["Pachmarhi"], "days": 3, "budget": 10000 }
+  },
+  { "id": "r066", "lang": "hi", "text": "गोवा जाना है", "want": { "stops": ["Goa"] } },
+  {
+    "id": "r067",
+    "lang": "hi",
+    "text": "मुझे दिल्ली से वाराणसी जाना है, चार दिन के लिए, ट्रेन से",
+    "want": { "from": "Delhi", "stops": ["Varanasi"], "days": 4, "by": "train" }
+  },
+  {
+    "id": "r068",
+    "lang": "hi",
+    "text": "बनारस, अयोध्या और प्रयागराज घूमना है माँ के साथ, लखनऊ से शुरू और लखनऊ वापस",
+    "want": { "from": "Lucknow", "stops": ["Varanasi", "Ayodhya", "Prayagraj"], "back": true }
+  },
+  {
+    "id": "r069",
+    "lang": "hi",
+    "text": "5 तारीख को जयपुर से निकलना है, पुष्कर और उदयपुर देखना है, बजट पंद्रह हजार",
+    "want": { "from": "Jaipur", "stops": ["Pushkar", "Udaipur"], "start": "2027-01-05", "budget": 15000 }
+  },
+  {
+    "id": "r070",
+    "lang": "hi",
+    "text": "राजस्थान घूमना है लेकिन जैसलमेर नहीं, बहुत दूर है",
+    "want": { "stops": ["Rajasthan"], "not": ["Jaisalmer"] }
+  },
+  {
+    "id": "r071",
+    "lang": "hi",
+    "text": "कम पैसे में ऋषिकेश और हरिद्वार, तीन दिन",
+    "want": { "stops": ["Rishikesh", "Haridwar"], "days": 3, "thrift": true }
+  },
+  {
+    "id": "r072",
+    "lang": "hi",
+    "text": "पहले मथुरा फिर वृंदावन फिर आगरा, अपनी कार से, परसों निकलेंगे",
+    "want": { "stops": ["Mathura", "Vrindavan", "Agra"], "start": "2027-01-02", "by": "car" }
+  },
+  {
+    "id": "r073",
+    "lang": "hi",
+    "text": "कल सुबह मुंबई से शिर्डी बस से जाना है और कल रात तक ही वापस आना है",
+    "want": { "from": "Mumbai", "stops": ["Shirdi"], "back": true, "start": "2027-01-01", "end": "2027-01-01", "by": "bus" }
+  },
+  {
+    "id": "r074",
+    "lang": "hi",
+    "text": "हम चार लोग हैं और दो बच्चे भी हैं, शिमला और मनाली का छह दिन का प्लान बनाओ, चंडीगढ़ से",
+    "want": { "from": "Chandigarh", "stops": ["Shimla", "Manali"], "days": 6 }
+  },
+  {
+    "id": "r075",
+    "lang": "hi",
+    "text": "केरल सात दिन, डेढ़ लाख का बजट, हवाई जहाज से जाएंगे कोलकाता से",
+    "want": { "from": "Kolkata", "stops": ["Kerala"], "days": 7, "budget": 150000, "by": "flight" }
+  },
+  {
+    "id": "r076",
+    "lang": "hi",
+    "text": "पहली बार अकेले जा रही हूँ, हम्पी जाना है बेंगलुरु से, सुरक्षित रास्ता बताना",
+    "want": { "from": "Bengaluru", "stops": ["Hampi"] }
+  },
+  {
+    "id": "r077",
+    "lang": "hi",
+    "text": "12 फरवरी को शादी की सालगिरह है। उदयपुर में दो दिन और माउंट आबू में एक दिन रुकना है।",
+    "want": { "stops": ["Udaipur", "Mount Abu"], "each": { "Udaipur": 2, "Mount Abu": 1 } },
+    "note": "12 February is the anniversary; he does not say it is the leaving day, so start is left out."
+  },
+  {
+    "id": "r078",
+    "lang": "hi",
+    "text": "पश्चिम बंगाल और सिक्किम घूमना है कोलकाता छोड़ के",
+    "want": { "stops": ["West Bengal", "Sikkim"], "not": ["Kolkata"] }
+  },
+  {
+    "id": "r079",
+    "lang": "hi",
+    "text": "10 जनवरी से 18 जनवरी तक छुट्टी है भोपाल से खजुराहो ओरछा ग्वालियर जाना है",
+    "want": { "from": "Bhopal", "stops": ["Khajuraho", "Orchha", "Gwalior"], "start": "2027-01-10", "end": "2027-01-18" }
+  },
+  {
+    "id": "r080",
+    "lang": "hi",
+    "text": "वैष्णो देवी के दर्शन के बाद श्रीनगर जाना है, 20 जनवरी तक दिल्ली वापस",
+    "want": { "from": "Delhi", "stops": ["Katra", "Srinagar"], "back": true, "end": "2027-01-20" }
+  },
+  {
+    "id": "r081",
+    "lang": "hi",
+    "text": "चेन्नई से रामेश्वरम, मदुरै होते हुए, कुल पाँच दिन",
+    "want": { "from": "Chennai", "stops": ["Madurai", "Rameswaram"], "days": 5 }
+  },
+  {
+    "id": "r082",
+    "lang": "hi",
+    "text": "अगले सोमवार को अहमदाबाद से द्वारका और सोमनाथ, बीस हजार से कम में",
+    "want": { "from": "Ahmedabad", "stops": ["Dwarka", "Somnath"], "start": "2027-01-04", "budget": 20000 }
+  },
+  {
+    "id": "r083",
+    "lang": "hi",
+    "text": "लेह जाना है दो हफ्ते के लिए, पर कारगिल नहीं जाना",
+    "want": { "stops": ["Leh"], "not": ["Kargil"], "days": 14 }
+  },
+  {
+    "id": "r084",
+    "lang": "mr",
+    "text": "पुण्याहून गोव्याला जायचंय, चार दिवस, ट्रेनने",
+    "want": { "from": "Pune", "stops": ["Goa"], "days": 4, "by": "train" }
+  },
+  {
+    "id": "r085",
+    "lang": "mr",
+    "text": "आधी कोल्हापूर मग गोवा, पाच दिवस, मुंबईहून",
+    "want": { "from": "Mumbai", "stops": ["Kolhapur", "Goa"], "days": 5 }
+  },
+  {
+    "id": "r086",
+    "lang": "mr",
+    "text": "udya Nashik hun Shirdi la jaun parat yaycha aahe",
+    "want": { "from": "Nashik", "stops": ["Shirdi"], "back": true, "start": "2027-01-01" }
+  },
+  {
+    "id": "r087",
+    "lang": "mr",
+    "text": "राजस्थान फिरायचं आहे जयपूर सोडून, बजेट पंधरा हजार",
+    "want": { "stops": ["Rajasthan"], "not": ["Jaipur"], "budget": 15000 }
+  },
+  {
+    "id": "r088",
+    "lang": "mr",
+    "text": "आई बाबांना घेऊन पंढरपूर आणि सोलापूर, स्वस्तात, एसटी बसने",
+    "want": { "stops": ["Pandharpur", "Solapur"], "thrift": true, "by": "bus" }
+  },
+  {
+    "id": "r089",
+    "lang": "mr",
+    "text": "परीक्षा संपली! मित्रांसोबत लोणावळ्याला जायचं आहे बाईकवर, पुण्यातून, एक दिवस",
+    "want": { "from": "Pune", "stops": ["Lonavala"], "days": 1, "by": "bike" }
+  },
+  { "id": "r090", "lang": "mr", "text": "केरळला जायचंय पण मुन्नार नको, गर्दी असते", "want": { "stops": ["Kerala"], "not": ["Munnar"] } },
+  {
+    "id": "r091",
+    "lang": "mr",
+    "text": "परवा रात्री मुंबईहून निघू, रत्नागिरी एक दिवस, गणपतीपुळे दोन दिवस",
+    "want": { "from": "Mumbai", "stops": ["Ratnagiri", "Ganpatipule"], "each": { "Ratnagiri": 1, "Ganpatipule": 2 }, "start": "2027-01-02" }
+  },
+  {
+    "id": "r092",
+    "lang": "mr",
+    "text": "५ जानेवारी ते ११ जानेवारी सुट्टी आहे, नागपूरहून काशी आणि प्रयागराज करायचं आहे",
+    "want": { "from": "Nagpur", "stops": ["Varanasi", "Prayagraj"], "start": "2027-01-05", "end": "2027-01-11" }
+  },
+  {
+    "id": "r093",
+    "lang": "mr",
+    "text": "महाबळेश्वर आणि पाचगणी, नंतर सातारा, १५ तारखेपर्यंत घरी परत यायचंय",
+    "want": { "stops": ["Mahabaleshwar", "Panchgani", "Satara"], "back": true, "end": "2027-01-15" }
+  },
+  {
+    "id": "r094",
+    "lang": "mr",
+    "text": "aamhi 6 jan aahot, Punyahun Hampi la jaychay, 3 divas, car ne",
+    "want": { "from": "Pune", "stops": ["Hampi"], "days": 3, "by": "car" },
+    "note": "'6 jan' here is six people (जण), not 6 January."
+  },
+  {
+    "id": "r095",
+    "lang": "mr",
+    "text": "औरंगाबादहून वेरूळ आणि अजिंठा बघायचं आहे, दोन दिवस, परत औरंगाबाद",
+    "want": { "from": "Chhatrapati Sambhajinagar", "stops": ["Ellora", "Ajanta"], "back": true, "days": 2 }
+  },
+  {
+    "id": "r096",
+    "lang": "mr",
+    "text": "Mumbai varun Gangtok ani Darjeeling, vimanane, budget 60 hajar, 7 divas",
+    "want": { "from": "Mumbai", "stops": ["Gangtok", "Darjeeling"], "days": 7, "budget": 60000, "by": "flight" }
+  },
+  {
+    "id": "r097",
+    "lang": "mr",
+    "text": "दिल्ली, आग्रा आणि जयपूर बघायचंय, सात दिवस, त्यात जयपूरला तीन दिवस",
+    "want": { "stops": ["Delhi", "Agra", "Jaipur"], "days": 7, "each": { "Jaipur": 3 } }
+  },
+  {
+    "id": "r098",
+    "lang": "mr",
+    "text": "गुजरात बघायचं आहे पण अहमदाबाद आणि सुरत वगळून, २० जानेवारीला निघू",
+    "want": { "stops": ["Gujarat"], "not": ["Ahmedabad", "Surat"], "start": "2027-01-20" }
+  },
+  { "id": "r099", "lang": "mr", "text": "मला अलिबागला जायचंय, दोघेच आहोत, कमी खर्चात", "want": { "stops": ["Alibag"], "thrift": true } },
+  {
+    "id": "r100",
+    "lang": "mr",
+    "text": "भावाचं लग्न 25 जानेवारीला इंदूरला आहे, त्याआधी उज्जैन आणि ओंकारेश्वर करून इंदूरला पोहोचायचं, निघणार पुण्यातून",
+    "want": { "from": "Pune", "stops": ["Ujjain", "Omkareshwar", "Indore"], "end": "2027-01-25" }
+  }
+]

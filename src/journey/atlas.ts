@@ -1,5 +1,6 @@
 import { kmBetween } from '../atlas/project'
 import { STATES } from '../atlas/states'
+import type { By } from '../core/shelf'
 import type { StateCode } from '../core/types'
 import sights from '../data/sights.json'
 import towns from '../data/towns.json'
@@ -186,11 +187,13 @@ export interface Hop {
   to: number
   /** Over the sea or too far for one day on rails. */
   way: 'near' | 'day' | 'night' | 'far' | 'sea'
+  by?: By
 }
 /** How far, and roughly how long. This is a guess from the map. It knows no timetable, and every page that shows it says so. */
 export function hop(
   a: { lat: number; lng: number; code: StateCode; ut?: string },
   b: { lat: number; lng: number; code: StateCode; ut?: string },
+  by?: By,
 ): Hop {
   const line = km(a, b)
   const real = Math.round((line * 1.25) / 5) * 5
@@ -198,16 +201,39 @@ export function hop(
   const hill = HILLS.has(a.code) || HILLS.has(b.code)
   // Roads in the hills are slow for the first and the last hundred kilometres. After that he is on a train like anybody else.
   const slow = hill ? Math.min(real, 160) : 0
-  const h = slow / 28 + (real - slow) / 52
+  const road = slow / 28 + (real - slow) / (by === 'bike' ? 40 : 52)
+  // In the air two hours, and before and after it the way to the airport, the queue and the bag.
+  const flies = by === 'flight' && real > 350
+  const h = flies ? 5 + real / 700 + (hill ? 2 : 0) : road
   const from = Math.max(real < 8 ? 0 : 1, Math.round(h * 0.8))
   const to = Math.max(1, Math.round(h * 1.3 + 0.4))
-  return { km: real, from, to, way: sea && real > 5 ? 'sea' : real < 8 ? 'near' : h > 20 ? 'far' : h > 8 ? 'night' : 'day' }
+  return {
+    km: real,
+    from,
+    to,
+    way: sea && real > 5 ? 'sea' : real < 8 ? 'near' : flies ? 'day' : h > 20 ? 'far' : h > 8 ? 'night' : 'day',
+    ...(by ? { by } : {}),
+  }
 }
+/** He sits at the wheel himself: nobody drives through the night. */
+const steers = (h: Hop) => h.by === 'car' || h.by === 'bike'
 export const hopWords = (h: Hop) =>
   h.way === 'sea'
     ? 'By plane or ship. There is no road.'
     : h.way === 'near'
       ? 'You are nearly there.'
       : `Rough guess: ${h.from === h.to ? `about ${h.to}` : `${h.from} to ${h.to}`} ${h.to === 1 ? 'hour' : 'hours'}.${
-          h.way === 'night' ? ' A night train saves a bed.' : h.way === 'far' ? ' More than one night on rails, or a flight.' : ''
+          steers(h) && h.to > 9
+            ? ' Too long for one day at the wheel. Sleep on the way.'
+            : h.by === 'flight' && h.way === 'day' && h.km > 350
+              ? ' Door to door, with the airport.'
+              : h.way === 'night'
+                ? h.by === 'bus'
+                  ? ' A night bus saves a bed.'
+                  : ' A night train saves a bed.'
+                : h.way === 'far'
+                  ? h.by === 'bus'
+                    ? ' Very long for a bus. Look at the train first.'
+                    : ' More than one night on rails, or a flight.'
+                  : ''
         }`

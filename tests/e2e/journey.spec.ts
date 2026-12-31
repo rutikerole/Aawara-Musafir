@@ -162,12 +162,13 @@ test('"8 states from Mumbai": they are picked for him, and a long way takes its 
   await open(page)
   await page.locator('.j-ask textarea').fill('kochi 2 days, chennai 2 days from pune')
   await page.getByRole('button', { name: 'Make my journey' }).click()
-  await expect(page.locator('.j-cells')).toContainText('1 day on the way')
+  // Pune to Kochi is a day and a night. Kochi to Chennai, 11 to 18 hours, takes its day as well.
+  await expect(page.locator('.j-cells')).toContainText('2 days on the way')
   await page.getByRole('button', { name: 'Yes, plan it' }).click()
   await expect(page.getByText('Then home to Pune')).toBeVisible()
   await page.getByRole('button', { name: 'Start this journey' }).click()
   await expect(page.locator('h1')).toHaveText('On the way to Kochi')
-  await expect(page.locator('.when')).toHaveText('Day 1 of 5, from Pune')
+  await expect(page.locator('.when')).toHaveText('Day 1 of 6, from Pune')
   // No photo of a state he is not in yet.
   await expect(page.getByRole('link', { name: /reel of/ })).toHaveCount(0)
   // The next journey begins with an empty box, and the website leads back into this one.
@@ -178,4 +179,52 @@ test('"8 states from Mumbai": they are picked for him, and a long way takes its 
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Open my trip' })).toHaveAttribute('href', here)
   expect(bad).toEqual([])
+})
+
+test('what an outside look found: bus, a place to skip, a budget, the way back, a photo that says where it is', async ({ page }) => {
+  const bad = errors(page)
+  await open(page)
+  await page.locator('.j-ask textarea').fill('Pune to Goa by bus, then Hampi, then Kerala for 8 days, low budget, skip Bangalore')
+  await page.getByRole('button', { name: 'Make my journey' }).click()
+  await expect(page.locator('.j-cells b')).toHaveText(['Pune', 'Today', '8 days'])
+  await expect(slips(page)).toHaveCount(3)
+  await expect(slips(page)).toContainText(['Goa', 'Hampi', 'Kerala'])
+  await expect(page.locator('.j-wish')).toContainText('By bus')
+  await expect(page.locator('.j-wish')).toContainText('As cheap as it goes')
+  await expect(page.locator('.j-wish .no')).toHaveText('Bengaluru')
+  // The button never lies on the last thing of the page.
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  const [add, bar] = await Promise.all([
+    page.getByRole('button', { name: 'Add a place' }).boundingBox(),
+    page.locator('.thumb').boundingBox(),
+  ])
+  expect((add?.y ?? 0) + (add?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0)
+  await page.getByRole('button', { name: 'Yes, plan it' }).click()
+  await page.locator('.j-head', { hasText: 'Hampi' }).click()
+  await expect(page.locator('.j-photo figcaption b')).toContainText('Hampi')
+  await expect(page.locator('.j-photo figcaption')).not.toContainText('Not Hampi')
+
+  await open(page)
+  await page.locator('.j-ask textarea').fill('mumbai se nikalna hai 5 jan ko, manali aur kasol 6 din, wapas mumbai, budget 15000')
+  await page.getByRole('button', { name: 'Make my journey' }).click()
+  await expect(page.locator('.j-cells b').first()).toHaveText('Mumbai')
+  await expect(page.locator('.j-wish')).toContainText('Back to Mumbai')
+  await expect(page.locator('.j-wish')).toContainText('₹15,000')
+  await expect(page.locator('main')).not.toContainText('do not know')
+  expect(bad).toEqual([])
+})
+
+test('no trip on this phone: the first screen has no hole, whatever address he opens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  for (const at of ['/journal', '/money', '/go']) {
+    await page.goto(at)
+    await expect(page.locator('.door.new')).toBeVisible()
+    await page.waitForTimeout(900)
+    const gap = await page.evaluate(() => {
+      const land = document.querySelector('.stage')?.getBoundingClientRect().bottom ?? 0
+      const ground = document.querySelector('.doors .ground')?.getBoundingClientRect().top ?? 0
+      return Math.abs(ground - land)
+    })
+    expect(gap, at).toBeLessThan(12)
+  }
 })

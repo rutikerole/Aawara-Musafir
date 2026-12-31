@@ -18,7 +18,7 @@ export function useJourneys(): JourneyRow[] | undefined {
 }
 /** The states of a journey, in their order. A town in a union territory lies in none of the 28. */
 export const codesOf = (j: JourneyRow): StateCode[] => [
-  ...new Set(j.days.flatMap((d) => d.stops.filter((s) => !(s as { ut?: string }).ut).map((s) => s.code))),
+  ...new Set(j.days.flatMap((d) => d.stops.filter((s) => !(s as { ut?: string }).ut && !s.home).map((s) => s.code))),
 ]
 
 /**

@@ -9,6 +9,7 @@ import {
   honest,
   legsOf,
   onRoad,
+  rideDays,
   roadDays,
   skipNext,
   spread,
@@ -20,6 +21,8 @@ import {
   write,
 } from '../../src/journey/plan'
 import { datesIn, readPlan, readTries, steps, suggest } from '../../src/journey/read'
+import { photoNear, spotOf } from '../../src/journey/seen'
+import { PHOTOS } from '../../src/world/photos'
 
 const TODAY = '2031-03-10'
 const read = (s: string) => readPlan(s, TODAY)
@@ -400,5 +403,59 @@ describe('the road takes its time', () => {
   it('sends nobody two hundred kilometres for a sight', () => {
     for (const t of TOWNS) for (const s of sightsNear(t, 9)) expect(s.km, `${s.name} from ${t.name}`).toBeLessThanOrEqual(150)
     expect(sightsNear(townOf('Delhi') as never).length).toBeGreaterThan(3)
+  })
+})
+
+describe('what an outside look found on 31 December', () => {
+  const at = (s: string) => readPlan(s, '2026-12-31')
+  it('a place he skips is no stop, the start is the start, the bus is a bus', () => {
+    const r = at('Pune to Goa by bus, then Hampi, then Kerala for 8 days, low budget, skip Bangalore')
+    expect(r.from?.name).toBe('Pune')
+    expect(r.stops.map((s) => s.town.code)).toEqual(['GA', 'KA', 'KL'])
+    expect(r.not.map((n) => n.name)).toEqual(['Bengaluru'])
+    expect([r.by, r.thrift, r.days]).toEqual(['bus', true, 8])
+  })
+  it('the way back, the budget and the start in Hinglish', () => {
+    const r = at('mumbai se nikalna hai 5 jan ko, manali aur kasol 6 din, wapas mumbai, budget 15000')
+    expect([r.from?.name, r.stops.map((s) => s.town.name), r.back, r.budget, r.days, r.start]).toEqual([
+      'Mumbai',
+      ['Manali', 'Kasol'],
+      true,
+      15000,
+      6,
+      '2027-01-05',
+    ])
+    expect(r.notes).toEqual([])
+  })
+  it('a ride longer than a night takes a day of the plan, and the way home does too', () => {
+    const [hampi, kochi, pune] = ['Hampi', 'Kochi', 'Pune'].map((n) => townOf(n) as never)
+    expect(rideDays(hampi as never, kochi as never)).toBe(1)
+    const stay = (town: never, days: number) => ({ town, onlyState: false, days })
+    const days = write([stay(hampi as never, 2), stay(kochi as never, 2)], '2027-01-05', pune, { back: true })
+    expect(days.map((d) => d.stops.map((s) => `${s.home ? 'home ' : s.on ? 'to ' : ''}${s.town}`).join())).toEqual([
+      'Hampi',
+      'Hampi',
+      'to Kochi',
+      'Kochi',
+      'Kochi',
+      'home Pune',
+    ])
+    expect(statesOf(days)).toEqual(['KA', 'KL'])
+    // At the wheel nobody drives through the night. In the air it is one day.
+    expect(rideDays(pune as never, kochi as never, 'car')).toBeGreaterThan(1)
+    expect(rideDays(pune as never, kochi as never, 'flight')).toBe(0)
+  })
+  it('a photograph is of the place it is shown for, or says that it is not', () => {
+    const near = (n: string) => {
+      const t = townOf(n) as unknown as { code: 'KA'; lat: number; lng: number }
+      return photoNear(t.code, t)
+    }
+    expect(near('Hampi')?.photo.place).toContain('Hampi')
+    expect(near('Hampi')?.km).toBeLessThan(35)
+    expect(near('Gokarna')?.km).toBeGreaterThan(35)
+    for (const p of PHOTOS) {
+      const s = spotOf(p)
+      if (s) expect([p.id, s.lat > 6 && s.lat < 37.5 && s.lng > 68 && s.lng < 97.5]).toEqual([p.id, true])
+    }
   })
 })

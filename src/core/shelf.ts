@@ -38,6 +38,8 @@ export interface JourneyStop {
   see: { name: string; done?: boolean }[]
   /** He is on the way there all day, and set off from this town. */
   on?: string
+  /** This is no place to see any more, but the way home. */
+  home?: true
   /** His own words, or what the uploaded plan said about this stop. */
   note: string
 }
@@ -46,11 +48,23 @@ export interface JourneyDay {
   date: string
   stops: JourneyStop[]
 }
+export type By = 'bus' | 'train' | 'flight' | 'car' | 'bike'
 export interface JourneyRow {
   id: string
   title: string
   from: string
   days: JourneyDay[]
+  /** What he wished for when he made it. A journey from before 31 December 2026 has none of these. */
+  by?: By
+  /** Another way to one place, by the name of the town. */
+  rides?: Record<string, By>
+  budget?: number
+  thrift?: boolean
+  back?: boolean
+  /** Places he does not want. */
+  not?: string[]
+  /** The day by which it has to be over. */
+  end?: string
   createdAt: number
   updatedAt: number
 }

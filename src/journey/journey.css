@@ -9,10 +9,16 @@
 :root[data-light="night"] :is(.journey-new, .journey) {
   --edge: rgb(0 0 0 / 0.5);
 }
+/* The button has a floor of its own. Nothing shines through it, and nothing he jumps to ever stops behind it. */
 .thumb.j-thumb {
   bottom: 0;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, var(--bg) 24%);
+  margin-inline: -20px;
+  padding: 10px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 2.5px solid var(--fg);
+}
+:root:has(.j-thumb) {
+  scroll-padding-bottom: 170px;
 }
 .app:has(.tabs) .j-thumb {
   bottom: calc(66px + env(safe-area-inset-bottom));
@@ -20,6 +26,43 @@
 }
 .app:not(:has(.tabs)):has(.j-thumb) {
   padding-bottom: 0;
+}
+
+/* What he wished for, each a small tag he can turn over. */
+.j-wish {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px;
+}
+.j-wish .no {
+  text-decoration: line-through;
+  text-decoration-thickness: 2.5px;
+  text-decoration-color: var(--red);
+}
+.j-which {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-block: 14px;
+}
+.j-which h2,
+.j-which .wide {
+  grid-column: 1 / -1;
+}
+.j-which button:not(.wide) {
+  min-height: 132px;
+  display: grid;
+  align-items: end;
+  padding: 10px;
+  border: 0;
+  border-radius: 3px;
+  background:
+    linear-gradient(transparent 40%, rgb(10 5 20 / 0.78)),
+    var(--p) center / cover;
+  color: #fff6df;
+  font-size: 1.3rem;
+  text-align: left;
 }
 
 /* ---------- 1. where ---------- */

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { useScene } from '../companion/stage'
-import { addDays, dowOf, istDate, now, prettyDate } from '../core/clock'
+import { addDays, daysBetween, dowOf, istDate, now, prettyDate } from '../core/clock'
 import { newId, whyNot } from '../core/db'
-import { shelf } from '../core/shelf'
+import { type By, shelf } from '../core/shelf'
 import type { StateCode } from '../core/types'
 import { burn } from '../ui/burn'
 import { Sheet, Top, toast } from '../ui/kit'
@@ -11,7 +11,7 @@ import { step } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { CODES, dishOf, gateOf, hop, km, REGIONS, sightsNear, TOWNS, type Town, townOf } from './atlas'
 import { putDown } from './journeys'
-import { Before, Real, RouteMap, TownSheet, Trains, Way } from './parts'
+import { Before, BY, Real, RouteMap, TownSheet, Trains, Way } from './parts'
 import {
   bestOrder,
   enough,
@@ -23,11 +23,13 @@ import {
   spread,
   statesOf,
   totalDays,
+  type Ways,
   wayLength,
+  wayTo,
   widen,
   write,
 } from './plan'
-import { type Reading, readPlan, readTries } from './read'
+import { type Found, NOTHING, type Reading, readPlan, readTries } from './read'
 import './journey.css'
 
 /** Everything he has said so far. It stays on the phone, so that a call in the middle of it costs him nothing. */
@@ -37,9 +39,20 @@ interface Draft {
   start: string
   list: { town: string; only: boolean; days: number; read?: string }[]
   notes: string[]
+  by: By | ''
+  /** Rupees for all of it. 0: he has not said. */
+  budget: number
+  thrift: boolean
+  back: boolean
+  not: string[]
+  end: string
 }
 const KEY = 'aw.new'
-const EMPTY: Draft = { text: '', from: '', start: '', list: [], notes: [] }
+const EMPTY: Draft = { text: '', from: '', start: '', list: [], notes: [], by: '', budget: 0, thrift: false, back: false, not: [], end: '' }
+const waysOf = (d: Pick<Draft, 'by' | 'back'>): Ways => ({ by: d.by || undefined, back: d.back })
+const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
+/** Which one it is, when he said "Nainital or Mussoorie". */
+type Choice = { r: Reading; list: Found[] }
 const load = (): Draft => {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Draft | null
@@ -59,6 +72,7 @@ export default function NewJourney() {
   const [at, setAt] = useState(place)
   const [busy, setBusy] = useState<{ done: number; say: string; seen: string[]; file: string } | null>(null)
   const [said, setSaid] = useState('')
+  const [choice, setChoice] = useState<Choice | null>(null)
   const stopIt = useRef<AbortController | null>(null)
   const change = (p: Partial<Draft>) => setD((o) => ({ ...o, ...p }))
   useEffect(() => {
@@ -106,6 +120,12 @@ export default function NewJourney() {
 
   /** What was read becomes the list he looks over. */
   const take = (r: Reading & { tap?: boolean }, note?: string) => {
+    setChoice(null)
+    if (!r.stops.length && r.either.length) {
+      setSaid('')
+      setChoice({ r, list: r.either })
+      return
+    }
     if (!r.stops.length) {
       setSaid(
         r.from
@@ -117,10 +137,19 @@ export default function NewJourney() {
     setSaid('')
     // What he says now counts. A start from an older list is only kept when it was a tap on a picture.
     const off = r.from ?? (d.list.length && !r.tap ? null : from)
-    const l = widen(spread(r.stops, r.days, onRoad(off, r.stops)))
+    const wish = r.tap ? { by: d.by, budget: d.budget, thrift: d.thrift, back: d.back, not: d.not, end: d.end } : wishOf(r)
+    const w = waysOf(wish)
+    const first = r.start && r.start >= today() ? r.start : r.tap && d.start >= today() ? d.start : ''
+    const no = new Set(wish.not)
+    const road = onRoad(off, r.stops, w)
+    let l = widen(spread(r.stops, r.days, road), no)
+    // "Back by the 15th": it may be shorter than that, never longer.
+    const room = wish.end ? daysBetween(first || today(), wish.end) + 1 : 0
+    if (room > 0 && r.days === null && totalDays(l) + road > room) l = widen(spread(r.stops, room, road), no)
     change({
+      ...wish,
       from: off?.name ?? '',
-      start: r.start && r.start >= today() ? r.start : r.tap && d.start >= today() ? d.start : '',
+      start: first,
       notes: [
         ...(note ? [note] : []),
         ...r.notes,
@@ -142,11 +171,10 @@ export default function NewJourney() {
       l.map((s) => ({ ...s, days: 1 })),
     )
     take({
+      ...NOTHING,
       from: home,
       stops: l,
       days: days ?? Math.max(need, codes.length * 2 > 14 ? need : codes.length * 2),
-      start: null,
-      notes: [],
       tap: true,
     })
   }
@@ -160,10 +188,10 @@ export default function NewJourney() {
       [first, ...near.slice(0, 3)].map((town) => ({ town, onlyState: false })),
     )
     take({
+      ...NOTHING,
       from: from ?? null,
       stops: l,
       days: 7,
-      start: null,
       tap: true,
       notes: ['Four places close together, one week. Take it, or ask again.'],
     })
@@ -215,13 +243,14 @@ export default function NewJourney() {
 
   if (busy) return <Reads busy={busy} onStop={cancel} />
   if (at === 3 && list.length)
-    return <Right list={list} setList={setList} from={from} start={start} notes={d.notes} change={change} onNext={() => to(4)} />
+    return <Right list={list} setList={setList} from={from} start={start} d={d} change={change} onNext={() => to(4)} />
   if (at === 4 && list.length)
     return (
       <Plan
         list={list}
         from={from}
         start={start}
+        d={d}
         onMade={() => {
           // Before the page goes: the next journey begins with an empty box.
           setD(EMPTY)
@@ -237,6 +266,8 @@ export default function NewJourney() {
     <Ask
       text={d.text}
       said={said}
+      choice={choice}
+      onChoose={(f) => choice && take({ ...choice.r, stops: f, either: [] })}
       again={list.length}
       onText={(text) => change({ text })}
       onRead={() => take(readPlan(d.text))}
@@ -248,10 +279,21 @@ export default function NewJourney() {
   )
 }
 
+const wishOf = (r: Reading) => ({
+  by: r.by ?? ('' as const),
+  budget: r.budget ?? 0,
+  thrift: r.thrift,
+  back: r.back,
+  not: r.not.map((x) => x.name),
+  end: r.end && r.end >= today() ? r.end : '',
+})
+
 /* ---------- 1. where ---------- */
 function Ask(p: {
   text: string
   said: string
+  choice: Choice | null
+  onChoose: (f: Found[]) => void
   again: number
   onText: (t: string) => void
   onRead: () => void
@@ -280,7 +322,7 @@ function Ask(p: {
         <textarea
           rows={3}
           value={p.text}
-          placeholder="Pune, Goa, then Kerala for 10 days"
+          placeholder="Pune to Goa by bus, then Hampi, 6 days, skip Bangalore"
           onChange={(e) => p.onText(e.target.value)}
           onPaste={(e) => {
             const f = e.clipboardData.files[0]
@@ -294,6 +336,24 @@ function Ask(p: {
         <p className="warn" role="status" ref={say}>
           {p.said}
         </p>
+      )}
+      {p.choice && (
+        <section className="j-which" aria-label="Which one?">
+          <h2>Which one?</h2>
+          {p.choice.list.map((f) => (
+            <button
+              type="button"
+              key={f.town.name}
+              onClick={() => p.onChoose([f])}
+              style={{ '--p': `url(/prints/${f.town.code}-s.webp)` } as React.CSSProperties}
+            >
+              <b>{f.onlyState ? STATES[f.town.code].name : f.town.name}</b>
+            </button>
+          ))}
+          <button type="button" className="btn wide" onClick={() => p.onChoose(p.choice?.list ?? [])}>
+            Both
+          </button>
+        </section>
       )}
       <button type="button" className="j-add" onClick={() => box.current?.click()}>
         <svg viewBox="0 0 48 56" aria-hidden="true">
@@ -398,7 +458,7 @@ function Right({
   setList,
   from,
   start,
-  notes,
+  d,
   change,
   onNext,
 }: {
@@ -406,15 +466,19 @@ function Right({
   setList: (l: Stay[]) => void
   from: Town | null
   start: string
-  notes: string[]
+  d: Draft
   change: (p: Partial<Draft>) => void
   onNext: () => void
 }) {
-  const [open, setOpen] = useState<number | 'add' | 'from' | 'start' | 'days' | null>(null)
-  const road = onRoad(from, list)
+  const [open, setOpen] = useState<number | 'add' | 'from' | 'start' | 'days' | 'by' | 'money' | null>(null)
+  const w = waysOf(d)
+  const notes = d.notes
+  const road = onRoad(from, list, w)
   const days = totalDays(list) + road
-  const said = useMemo(() => honest(from, list), [from, list])
-  const need = useMemo(() => (said.length ? enough(from, list) : 0), [said, from, list])
+  const { by, back } = d
+  const said = useMemo(() => honest(from, list, waysOf({ by, back })), [from, list, by, back])
+  const need = useMemo(() => (said.length ? enough(from, list, waysOf({ by, back })) : 0), [said, from, list, by, back])
+  const room = d.end ? daysBetween(start, d.end) + 1 : 0
   /** Shares the days out again over every place, after what the road takes. */
   const share = (n: number) =>
     setList(
@@ -489,6 +553,52 @@ function Right({
           <span>then there is time to look</span>
         </button>
       )}
+      {room > 0 && days > room && (
+        <button
+          type="button"
+          className="j-best"
+          onClick={() => {
+            const old = list
+            share(room)
+            toast(`Over by ${prettyDate(d.end)}.`, () => setList(old))
+          }}
+        >
+          <b>
+            Make it {room} {room === 1 ? 'day' : 'days'}
+          </b>
+          <span>
+            you said {prettyDate(d.end)}, this ends {prettyDate(addDays(start, days - 1))}
+          </span>
+        </button>
+      )}
+      <div className="j-wish">
+        <button type="button" className="chip" onClick={() => setOpen('by')}>
+          {d.by ? BY[d.by] : 'Any way there'}
+        </button>
+        <button type="button" className="chip" onClick={() => setOpen('money')}>
+          {d.budget ? `Budget ${rupees(d.budget)}` : d.thrift ? 'As cheap as it goes' : 'Budget?'}
+        </button>
+        {from && list.at(-1)?.town !== from && (
+          <button type="button" className="chip" aria-pressed={d.back} onClick={() => change({ back: !d.back })}>
+            {d.back ? `Back to ${from.name}` : `Ends in ${list.at(-1)?.town.name}`}
+          </button>
+        )}
+        {d.not.map((n) => (
+          <button
+            type="button"
+            key={n}
+            className="chip no"
+            aria-label={`Not ${n}. Tap to allow it again`}
+            onClick={() => {
+              const old = d.not
+              change({ not: old.filter((x) => x !== n) })
+              toast(`${n} may come in again.`, () => change({ not: old }))
+            }}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
       {notes.length > 0 && (
         <div className="howto j-notes">
           {notes.map((n) => (
@@ -615,6 +725,50 @@ function Right({
           </button>
         </Sheet>
       )}
+      {open === 'by' && (
+        <Sheet title="How do you want to travel?" onClose={() => setOpen(null)}>
+          <div className="j-choices">
+            {(['', 'train', 'bus', 'car', 'bike', 'flight'] as const).map((x) => (
+              <button
+                type="button"
+                key={x}
+                aria-pressed={d.by === x}
+                onClick={() => {
+                  change({ by: x })
+                  setOpen(null)
+                }}
+              >
+                <b>{x ? BY[x] : 'Whatever fits'}</b>
+              </button>
+            ))}
+          </div>
+          <p className="dim">You can take another way to every single place later.</p>
+        </Sheet>
+      )}
+      {open === 'money' && (
+        <Sheet title="What may it cost?" onClose={() => setOpen(null)}>
+          <label className="j-find">
+            <span>All of it, in rupees</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={500}
+              defaultValue={d.budget || ''}
+              onChange={(e) => change({ budget: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+            />
+          </label>
+          {d.budget > 0 && (
+            <p role="status">
+              That is {rupees(Math.floor(d.budget / days))} a day, rides and beds included.
+              {d.budget / days < 700 ? ' That is very little. Night trains, dorm beds and thalis, and no taxi.' : ''}
+            </p>
+          )}
+          <button type="button" className="btn wide main" onClick={() => setOpen(null)}>
+            Good
+          </button>
+        </Sheet>
+      )}
       {open === 'days' && (
         <Sheet title="How many days have you got?" onClose={() => setOpen(null)}>
           <Days n={days} min={1} max={180} onChange={share} />
@@ -650,11 +804,13 @@ const nameIt = (list: Stay[]) => {
   if (new Set(list.map((s) => s.town.code)).size === 28) return 'All 28 states'
   return n.length <= 3 ? n.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${n[0]} to ${n.at(-1)}`
 }
-function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; start: string; onMade: () => void }) {
+function Plan({ list, from, start, d, onMade }: { list: Stay[]; from: Town | null; start: string; d: Draft; onMade: () => void }) {
   const [title, setTitle] = useState(() => nameIt(list))
   const [open, setOpen] = useState(0)
   const [busy, setBusy] = useState(false)
-  const days = useMemo(() => write(list, start, from), [list, start, from])
+  const { by, back } = d
+  const w = useMemo(() => waysOf({ by, back }), [by, back])
+  const days = useMemo(() => write(list, start, from, w), [list, start, from, w])
   const last = list.at(-1)?.town
   const legs = useMemo(() => legsOf(days), [days])
   const make = async () => {
@@ -663,7 +819,20 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
     const at = Date.now()
     try {
       await putDown(() =>
-        shelf.journeys.add({ id, title: title.trim() || nameIt(list), from: from?.name ?? '', days, createdAt: at, updatedAt: at }),
+        shelf.journeys.add({
+          id,
+          title: title.trim() || nameIt(list),
+          from: from?.name ?? '',
+          days,
+          createdAt: at,
+          updatedAt: at,
+          ...(d.by ? { by: d.by } : {}),
+          ...(d.budget ? { budget: d.budget } : {}),
+          ...(d.thrift ? { thrift: true } : {}),
+          ...(d.back ? { back: true } : {}),
+          ...(d.not.length ? { not: d.not } : {}),
+          ...(d.end ? { end: d.end } : {}),
+        }),
       )
       onMade()
       await burn(`/j/${id}`, { x: innerWidth / 2, y: innerHeight - 60 }, undefined, true)
@@ -686,9 +855,19 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
           const town = townOf(s.town)
           const before = i ? legs[i - 1]?.stop : from
           const on = open === i
+          if (s.home)
+            return (
+              <li key="home" className="j-home-way">
+                <h2 className="j-or">
+                  {l.first === legs[i - 1]?.last ? 'That evening' : dates(days[l.first]?.date as string, days[l.last]?.date as string)}:
+                  home to {s.town}
+                </h2>
+                {before && <Way h={hop(before, s, wayTo(w, s.town))} />}
+              </li>
+            )
           return (
             <li key={`${s.town}|${l.first}`}>
-              {before && <Way h={hop(before, s)} />}
+              {before && <Way h={hop(before, s, wayTo(w, s.town))} />}
               <article className={on ? 'j-leg on' : 'j-leg'} style={{ '--land': STATES[s.code].inks.land } as React.CSSProperties}>
                 <button type="button" className="j-head" aria-expanded={on} onClick={() => setOpen(on ? -1 : i)}>
                   <img src={`/prints/${s.code}-s.webp`} alt="" loading={i > 2 ? 'lazy' : 'eager'} />
@@ -708,6 +887,7 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
                     stop={s}
                     legDays={days.slice(l.first, l.last + 1).map((d) => d.stops.find((x) => x.town === s.town) ?? s)}
                     stn={town?.stn}
+                    by={wayTo(w, s.town)}
                     n={i}
                   />
                 )}
@@ -716,10 +896,10 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
           )
         })}
       </ol>
-      {from && last && last !== from && (
+      {from && last && last !== from && !d.back && (
         <div className="j-home-way">
           <h2 className="j-or">Then home to {from.name}</h2>
-          <Way h={hop(last, from)} />
+          <Way h={hop(last, from, d.by || undefined)} />
         </div>
       )}
       <p className="howto">
@@ -735,7 +915,7 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
   )
 }
 const dates = (a: string, b: string) => (a === b ? prettyDate(a) : `${prettyDate(a)} to ${prettyDate(b)}`)
-function LegBody({ stop, legDays, stn, n }: { stop: Stop; legDays: Stop[]; stn?: string | undefined; n: number }) {
+function LegBody({ stop, legDays, stn, n, by }: { stop: Stop; legDays: Stop[]; stn?: string | undefined; n: number; by?: By | undefined }) {
   const lore = sightsNear(stop, 15)
   const see = legDays.flatMap((d) => d.see.map((x) => x.name))
   return (
@@ -763,9 +943,9 @@ function LegBody({ stop, legDays, stn, n }: { stop: Stop; legDays: Stop[]; stn?:
           <b>Eat: {dishOf(stop.code)[0]}.</b> {dishOf(stop.code)[1]}.
         </p>
       )}
-      {!stop.ut && <Real code={stop.code} n={n} />}
+      {!stop.ut && <Real code={stop.code} at={stop} n={n} />}
       <p className="dim">{stn ? `Station: ${stop.town} (${stn})` : `For the station near ${stop.town}, look on the railway's page.`}</p>
-      <Trains {...(stn ? { stn } : {})} />
+      <Trains {...(stn ? { stn } : {})} {...(by ? { by } : {})} {...(stop.ut ? {} : { codes: [stop.code] })} />
     </div>
   )
 }

@@ -13,7 +13,7 @@ import { Matchstick } from '../ui/Walker'
 import { dishOf, hop, sightsNear, townOf } from './atlas'
 import { codesOf, putDown, useJourneys } from './journeys'
 import { Before, Real, RouteMap, Trains, Way } from './parts'
-import { asCalendar, asText, dayIndex, goOn, legsOf, nextStay, type Stop, skipNext, stayOn } from './plan'
+import { asCalendar, asText, dayIndex, goOn, legsOf, nextStay, type Stop, skipNext, stayOn, wayTo } from './plan'
 import './journey.css'
 
 const today = () => istDate(now())
@@ -103,7 +103,9 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
   const legs = useMemo(() => legsOf(j.days), [j.days])
   const at = Math.min(look ?? Math.max(0, n), j.days.length - 1)
   const day = j.days[at] as JourneyDay
-  const here = day.stops.at(-1) as Stop
+  const here = (day.stops.findLast((s) => !s.home) ?? day.stops.at(-1)) as Stop
+  /** The way home begins on the evening of this day. */
+  const homeward = !here.home && day.stops.some((s) => s.home)
   /** All day on the way there: nothing to see, and no photo of a state he is not in yet. */
   const road = here.on
   const book = useBook(ANY)
@@ -114,12 +116,12 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
           [here.code],
         ).by.get(here.code)?.has ?? 0)
       : 0
-  const next = nextStay(j.days, at)
+  const next = homeward ? undefined : nextStay(j.days, at)
   const codes = codesOf(j)
   const st = STATES[here.code]
   const all = j.days.flatMap((d) => d.stops.flatMap((s) => s.see))
   const seen = all.filter((x) => x.done).length
-  const legAt = legs.findLastIndex((l) => l.first <= at)
+  const legAt = legs.findLastIndex((l) => l.first <= at && !(homeward && l.stop.home))
   const town = townOf(here.town)
   useTitle(j.title)
   useScene({
@@ -222,7 +224,7 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
             </>
           ) : (
             <>
-              <h1 className="huge">{road ? `On the way to ${here.town}` : here.town}</h1>
+              <h1 className="huge">{here.home ? `Home to ${here.town}` : road ? `On the way to ${here.town}` : here.town}</h1>
               <p className="when">
                 {n < 0 && look === null
                   ? wait === 1
@@ -255,8 +257,12 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
             <h2>
               {road} to {here.town}
             </h2>
-            {townOf(road) && <Way h={hop(townOf(road) as never, here)} />}
-            <Trains {...(townOf(road)?.stn && town?.stn ? { stn: `${townOf(road)?.stn} to ${town.stn}` } : {})} />
+            {townOf(road) && <Way h={hop(townOf(road) as never, here, wayTo(j, here.town))} />}
+            <Trains
+              by={wayTo(j, here.town)}
+              codes={[townOf(road)?.code ?? here.code, here.code]}
+              {...(townOf(road)?.stn && town?.stn ? { stn: `${townOf(road)?.stn} to ${town.stn}` } : {})}
+            />
             <p className="j-eat">
               <b>In the bag:</b> water, something to eat, a charged phone, a warm layer for the night.
             </p>
@@ -277,26 +283,30 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
             </span>
           </a>
         )}
-        {!here.ut && <Real code={here.code} n={at} />}
+        {!here.ut && <Real code={here.code} at={here} n={at} />}
 
         {next ? (
           <section className="j-next">
             <h2>
-              Next: {next.stop.town}
+              Next: {next.stop.home ? `home to ${next.stop.town}` : next.stop.town}
               <small>
                 {next.first === at + 1 ? (isToday ? 'tomorrow' : 'the day after') : prettyDate(j.days[next.first]?.date as string)}
               </small>
             </h2>
-            <Way h={hop(here, next.stop)} />
-            <Trains {...(town?.stn && townOf(next.stop.town)?.stn ? { stn: `${town.stn} to ${townOf(next.stop.town)?.stn}` } : {})} />
+            <Way h={hop(here, next.stop, wayTo(j, next.stop.town))} />
+            <Trains
+              by={wayTo(j, next.stop.town)}
+              codes={[here.code, next.stop.code]}
+              {...(town?.stn && townOf(next.stop.town)?.stn ? { stn: `${town.stn} to ${townOf(next.stop.town)?.stn}` } : {})}
+            />
             {shoot && late}
           </section>
         ) : (
           !over && (
             <section className="j-next">
               <h2>{j.from ? `Then home to ${j.from}` : 'This is the last place'}</h2>
-              {j.from && townOf(j.from) && <Way h={hop(here, townOf(j.from) as never)} />}
-              <Trains />
+              {j.from && townOf(j.from) && <Way h={hop(here, townOf(j.from) as never, wayTo(j, j.from))} />}
+              <Trains by={wayTo(j, j.from)} codes={[here.code]} />
               {shoot && late}
             </section>
           )
@@ -325,7 +335,7 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
                 >
                   <i>{i + 1}</i>
                   <span>
-                    <b>{s.town}</b>
+                    <b>{s.home ? `Home to ${s.town}` : s.town}</b>
                     <small>{s.ut ?? STATES[s.code].name}</small>
                   </span>
                   <em>{prettyDate(j.days[l.first]?.date as string).replace(/^\w+ /, '')}</em>

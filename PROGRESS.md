@@ -23,6 +23,19 @@ Read this first, then `LESSONS.md`, then `DECISIONS.md`. The dated plan is only 
 - **New journeys** know how many states, parts of the country, travel days and Hinglish dates (`read.ts`, `plan.ts`). `/record/all` is the library over all journeys.
 - **The first day starts with the night ride** (`private/plan/truth31.py`, at the end), and an unbooked ride of tonight is the headline before any sight (`buyNow` in `Now.tsx`). A bus that a new plan names otherwise is found again by operator and minute (`optionIn` in `src/core/carry.ts`).
 
+- **What he writes is understood** (31 December, `src/journey/`: `names.ts`, `when.ts`, `roles.ts`, `own.ts`, `letters.ts`): start, way back, places to skip, budget, bus or train, dates, "make it 4", in English, Hindi, Hinglish and Marathi. 240 sentences in `tests/data/requests*.json` run in `tests/unit/requests.test.ts`. First try on sentences never seen before: 27 of 80, then 43 of 60 after the rules were made general. All are right now.
+- **A ride longer than about 14 hours takes its day**, also the way home (`rideDays` in `plan.ts`). A photo names its place and says when it is from elsewhere (`seen.ts`).
+- **Upgrade test** (`tests/e2e/upgrade.spec.ts`): a full trip in the live version, then the new one, then the old one again. Every record must be the same. The live version is built by `node scripts/old-build.mjs`. No release without it.
+
+## In work: market-ready (asked for on 31 December, 16:15)
+
+1. Understanding, return, budget, ride days, photos, bottom bar: done.
+2. Change anything: `src/journey/route.ts` (the thread and its knots), `change.ts` (journeys). Then the screen, then the main trip.
+3. Tickets, money, checklists, journal in every journey, in a database of their own (`aawara-kit`).
+4. Pictures: ticket, hotel, timetable, notice, menu, signboard, read on the phone.
+5. Ask Musafir on every screen. Offline first; the server part with a mock, waiting for a key.
+6. Ten full trips lived by agents, then two critic rounds with 9 or more.
+
 ## Rebuild
 
 `python3 private/plan/author.py` (edit this, never the JSON), then `npm run pack`, then `npm run build`.
