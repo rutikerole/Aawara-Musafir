@@ -9,7 +9,7 @@ Read this first, then `LESSONS.md`, then `DECISIONS.md`. The dated plan is only 
 - **Offline:** own service worker. Installs. Every page opens in airplane mode after one visit.
 - **World** (`/`): 28 hand-built scenes, the walker, weather, sound only on request, print version without WebGL.
 - **Sync and publishing:** built and tested against a local store. Never run on real Vercel.
-- **One command to live:** `npm run golive`. Its dry run passes. The real run needs a Vercel login.
+- **One command to live:** `npm run golive`. Its dry run passes. Live since 31 December, 10:44: https://aawara-musafir.vercel.app. A push to `main` builds there and carries the sealed trip over from the live site (`scripts/carry-pack.mjs`); after a change to the plan run `npm run golive`.
 
 ## Rebuild
 
@@ -293,7 +293,7 @@ Worst first, by what it does to the trip. Exact steps, with dates and trains, ar
 
 **Only the traveller**
 
-- [you] G1 Go live: `npm run golive` needs a Vercel login. Dry run repeated after the last change.
+- [x] G1 Live. Checked there on phone and desktop: the trip opens, 16 pages and the journal in airplane mode, a stranger sees no trip, no failed requests.
 - [you] G2 Real Android phone: install, load, airplane mode.
 - [you] G3 Seats, prices and payment on IRCTC, redBus and the airlines need a login.
 - [you] G4 Permit forms need an identity.
