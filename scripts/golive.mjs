@@ -111,8 +111,10 @@ fs.writeFileSync(SITE, site)
 say('Checking the live site.')
 const checks = {
   'the site opens': (await (await fetch(`${site}/`)).text()).includes('Aawara Musafir'),
-  'shared links show the picture': (await fetch(`${site}/og.png`)).headers.get('content-type') === 'image/png',
-  'your trip is there, sealed': (await fetch(`${site}/pack/${id}.bin`)).headers.get('content-type') !== 'text/html; charset=utf-8',
+  // Only the headers: a body nobody reads keeps the line open, and this script would never end.
+  'shared links show the picture': (await fetch(`${site}/og.png`, { method: 'HEAD' })).headers.get('content-type') === 'image/png',
+  'your trip is there, sealed':
+    (await fetch(`${site}/pack/${id}.bin`, { method: 'HEAD' })).headers.get('content-type') !== 'text/html; charset=utf-8',
   'the private folder is not': !(await (await fetch(`${site}/private/trip.json`)).text()).includes('aawara-pack'),
   'sync answers as it should': (await (await fetch(`${site}/api/status`)).json()).sync === sync,
 }
