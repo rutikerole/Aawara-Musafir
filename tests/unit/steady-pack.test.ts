@@ -4,7 +4,7 @@ import { AawaraDB, type TicketRow } from '../../src/core/db'
 import { blankEntry } from '../../src/core/journal'
 import { packBack, readPackFile, savePack } from '../../src/core/pack'
 import { ticketId } from '../../src/core/tickets'
-import type { TripPack } from '../../src/core/types'
+import type { Leg, TripPack } from '../../src/core/types'
 import { fixture } from '../fixture'
 
 let n = 0
@@ -88,6 +88,36 @@ describe('a newer trip file in the middle of the trip', () => {
     p.legs[4]!.primary = { ...p.legs[4]!.primary, number: '11111', name: 'Other Express' }
     const c = carry(old, p, { ...none, tickets: [ticket('T5', 0)] })
     expect(c.tickets[0]?.legId).toBe('old-T5')
+  })
+  it('a bus has no number: worded otherwise it is still the same bus, by operator and minute, and never another one', () => {
+    const was = structuredClone(old)
+    const now = structuredClone(old)
+    const bus = (name: string, dep: string) => ({
+      ...structuredClone((was.legs[0] as Leg).primary),
+      mode: 'bus' as const,
+      number: null,
+      name,
+      dep,
+    })
+    const [a, b] = [was.legs[0] as Leg, now.legs[0] as Leg]
+    a.planB = [
+      bus('Redline sleeper, tonight 23:30', '23:30'),
+      bus('Blueline sleeper, tonight 23:30', '23:30'),
+      bus('Greenline sleeper', '20:00'),
+    ]
+    b.planB = [b.primary, bus('Blueline AC sleeper', '23:30'), bus('Greenline AC sleeper', '21:00')]
+    b.primary = bus('Redline AC sleeper', '23:30')
+    const c = carry(was, now, {
+      ...none,
+      tickets: [1, 2, 3].map((n) => ticket(a.id, n)),
+      ops: [{ kind: 'option', id: 'x', legId: a.id, option: 1 }],
+    })
+    expect(c.ops).toMatchObject([{ legId: b.id, option: 0 }])
+    expect(c.tickets.map((t) => [t.legId, t.option])).toEqual([
+      [b.id, 0],
+      [b.id, 2],
+      [`old-${a.id}`, 3],
+    ])
   })
   it('a corrected departure time is still the same train', () => {
     const p = fixture()

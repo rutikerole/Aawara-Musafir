@@ -19,6 +19,7 @@ import {
   type PlanOp,
   settle,
 } from '../core/planner'
+import { boarding } from '../core/tickets'
 import type { TripPack } from '../core/types'
 import { toast } from '../ui/kit'
 
@@ -153,7 +154,7 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   const held = (row?.v as TripPack | undefined) ?? spare?.pack
   const whole = held ?? (row === null && boat === null ? null : undefined)
   useSecondCopy(row ? whole : undefined)
-  const pack = useMemo(() => (whole && ops ? settle(whole, ops) : whole), [whole, ops])
+  const pack = useMemo(() => (whole && ops ? boarding(settle(whole, ops), tickets ?? []) : whole), [whole, ops, tickets])
   const plan = useMemo(() => (pack && ops ? buildPlan(pack, ops) : null), [pack, ops])
   const said = useMemo(() => {
     const mark = `${ticks()}do.`

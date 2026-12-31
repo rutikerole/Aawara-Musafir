@@ -1,6 +1,18 @@
 import { addDays, istDate, istTime, istToMs, prettyDate } from './clock'
 import type { TicketRow, TicketStatus } from './db'
-import { arrival, departure, leaves, legOf, legsOn, moments, originOffset, type Plan, type PlanDay, sits as sitsOn } from './planner'
+import {
+  arrival,
+  departure,
+  goalOf,
+  leaves,
+  legOf,
+  legsOn,
+  moments,
+  originOffset,
+  type Plan,
+  type PlanDay,
+  sits as sitsOn,
+} from './planner'
 import { ticketOf } from './tickets'
 import type { Leg, LegOption, TripPack } from './types'
 
@@ -206,6 +218,17 @@ export function calendarFile(pack: TripPack, plan: Plan, tickets: TicketRow[], a
         `${[m.option.number, m.option.name].filter(Boolean).join(' ')}. ${leg.ifItBreaks}`,
         [lead, 45],
       )
+      // Asleep on board, and nobody calls out the town.
+      const up = Number(istTime(m.end).slice(0, 2))
+      if (m.option.mode !== 'flight' && m.end - m.start > 3 * 3600_000 && (up < 10 || up >= 22))
+        add(
+          `up-${leg.id}-${m.key}`,
+          m.end - 45 * 60_000,
+          30,
+          `Wake up: ${goalOf(m)} at ${istTime(m.end)}`,
+          'Pack, shoes on, phone and bag in hand. Look at the map: are you there yet?',
+          [0],
+        )
     }
   }
   lines.push('END:VCALENDAR')

@@ -72,3 +72,16 @@ Newest last. Each one says what was chosen, and why.
 68. **The record page says first what will probably not work:** the known record books want to be asked before, and 27 states are 27.
 69. **"Leave tonight" is offered only when a night ride keeps the next days whole,** gives at least three hours in the town, and no ticket is saved yet.
 70. **The name is Aawara Musafir** since 31 December, on the website, the app, the icon and the share picture. The database on the phone keeps its old internal name, so nothing saved is lost.
+71. **Between website and app the picture burns.** The finger lights the old page and the new one stands behind the hole. A browser that cannot do it, reduced motion and "still" simply go there. Nothing waits for the fire.
+72. **Every day begins with the front of its matchbox,** once, for under three seconds. It never covers the headline, goes at a touch, and does not come when something is urgent.
+73. **The light in the app is the light outside.** It follows the height of the sun at that place. At night he carries a lamp and the land around it is dark. Tilting the phone moves the view a little.
+74. **He crosses the border on foot, and quickly.** Two seconds, so that the land on the screen is the state in the headline.
+75. **An unbooked bus or flight within a day is the headline,** not "You are free". On its page the seller of the ride he chose comes first; the first choice he gave up is not mentioned again.
+76. **His ticket wins over the list.** The stop and the hour he types from it are used everywhere: be there, leave, map search. An hour more than four hours off is taken for a slip.
+77. **The app cannot ring and says so.** The calendar file has a wake-up for every night on board.
+78. **Travel takes days in a journey he makes himself,** a night train between two places none. "8 states from Mumbai" picks the nearest ones and says so. Places it does not know are named.
+79. **One library for the record.** Every photo and reel counts towards the 28, whichever journey it was taken on, and stays when the journey is deleted. The trip file keeps its own count, because a claim is about one journey.
+80. **A struck match stays on the screen** until he taps on. That moment is what the record is for.
+81. **The first day follows what he said,** that he leaves at night. The plan itself starts with the night ride, and the day train is one of the other ways. He has nothing to switch.
+82. **The seat comes before the sight.** While tonight's ride is not booked, that is the headline, and the meal or the walk stands behind it as "Then". Only a ride, a way to it and sleep go first. "I buy it there" ends it.
+83. **A bus is known by its operator and its minute** when a new plan words its name otherwise, so a ride he chose and its ticket always stay with it.

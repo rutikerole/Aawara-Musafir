@@ -577,7 +577,8 @@ function brief(all: Moment[]): Moment[] {
     if (!m.leg && /\b(sleep in|breakfast)\b/i.test(m.item.text) && m.item.at < '12:00' && Number(istTime(m.start).slice(0, 2)) >= 13)
       return []
     const off = cut.get(m.key)
-    return off ? say(m, off) : [m]
+    // Nobody checks in for three hours, and what the evening should have bought for tomorrow is no first step of a morning.
+    return off ? say(m, off).filter((x) => !/\bfor tomorrow\b/i.test(x.item.text)) : [m]
   })
 }
 /** A bag that he never left there cannot be fetched there. */

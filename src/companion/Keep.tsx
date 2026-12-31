@@ -8,6 +8,7 @@ import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
 import { isOlder, packBack, readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
 import type { TripPack } from '../core/types'
+import { burnLink } from '../ui/burn'
 import { Check, shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { useLive } from './store'
@@ -40,7 +41,7 @@ export function More() {
       <ul className="more">
         {rows.map(([to, t, s]) => (
           <li key={to}>
-            <a {...link(to)}>
+            <a {...(to === '/' ? burnLink('/', () => import('../world/World')) : link(to))}>
               <b>{t}</b>
               <span>{s}</span>
             </a>

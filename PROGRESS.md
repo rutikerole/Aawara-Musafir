@@ -18,6 +18,11 @@ Read this first, then `LESSONS.md`, then `DECISIONS.md`. The dated plan is only 
 - **Leave tonight**: a row on the first screen when a night ride keeps the next days whole.
 - **The name is Aawara Musafir** since 31 December. The `aawara` database keeps its name, so nothing is lost.
 
+- **The way in burns** (`src/ui/burn.ts`), a card opens every day (`TitleCard.tsx`), and the light of the land follows the sun (`LiveStage.tsx`, `alive.css`).
+- **A ticket for a night bus** (`Tickets.tsx`): booking button first, then the stop and the hour from the ticket. `boarding()` in `src/core/tickets.ts` lays them over the plan.
+- **New journeys** know how many states, parts of the country, travel days and Hinglish dates (`read.ts`, `plan.ts`). `/record/all` is the library over all journeys.
+- **The first day starts with the night ride** (`private/plan/truth31.py`, at the end), and an unbooked ride of tonight is the headline before any sight (`buyNow` in `Now.tsx`). A bus that a new plan names otherwise is found again by operator and minute (`optionIn` in `src/core/carry.ts`).
+
 ## Rebuild
 
 `python3 private/plan/author.py` (edit this, never the JSON), then `npm run pack`, then `npm run build`.

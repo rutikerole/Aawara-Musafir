@@ -36,6 +36,8 @@ export interface JourneyStop {
   lng: number
   /** Ids or names of the things he wants to see there, ticked when seen. */
   see: { name: string; done?: boolean }[]
+  /** He is on the way there all day, and set off from this town. */
+  on?: string
   /** His own words, or what the uploaded plan said about this stop. */
   note: string
 }

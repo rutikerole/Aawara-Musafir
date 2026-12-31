@@ -582,7 +582,10 @@ if (rules) {
     /\bday \d+\b/i,
     /\byour (route|plan|visit|trip|train)\b/i,
     /\b31 Dec/i,
-    ...legs.flatMap((l) => (l.primary.number && /^\d{5}$/.test(l.primary.number) ? [new RegExp(`\\b${l.primary.number}\\b`)] : [])),
+    // Every way of a journey, not only the first: the first can change on the day itself.
+    ...legs.flatMap((l) =>
+      [l.primary, ...l.planB].flatMap((o) => (/^\d{5}$/.test(o.number ?? '') ? [new RegExp(`\\b${o.number}\\b`)] : [])),
+    ),
   ]
   const help = {}
   const dropped = []

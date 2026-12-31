@@ -1,10 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
+import { useScene } from '../companion/stage'
 import { istDate, istTime, prettyDate } from '../core/clock'
 import { notKept, storageRoom, whyNot } from '../core/db'
 import type { StateCode } from '../core/types'
 import { Sheet, shareOrSave, Top, toast } from '../ui/kit'
+import { link } from '../ui/router'
 import {
+  ANY,
   type Book,
   dropProof,
   finishOld,
@@ -64,6 +67,8 @@ function Here({
   town,
   place,
   count,
+  next,
+  onNext,
   onOpen,
 }: {
   code: StateCode
@@ -72,6 +77,9 @@ function Here({
   town?: string
   place: string
   count: string
+  /** The state that waits for him after this one. */
+  next?: StateCode | undefined
+  onNext: () => void
   onOpen: () => void
 }) {
   const s = STATES[code]
@@ -136,10 +144,16 @@ function Here({
         <Shoot journey={journey} code={code} town={place || town} kind="any" gallery className="r-quiet">
           <span>From the gallery</span>
         </Shoot>
-        {t.has === 2 && (
-          <Shoot journey={journey} code={code} town={place || town} kind="photo" className="r-quiet">
-            <span>One more photo</span>
-          </Shoot>
+        {t.has === 2 && next ? (
+          <button type="button" className="r-quiet" onClick={onNext}>
+            <span>Next: {STATES[next].name}</span>
+          </button>
+        ) : (
+          t.has === 2 && (
+            <Shoot journey={journey} code={code} town={place || town} kind="photo" className="r-quiet">
+              <span>One more photo</span>
+            </Shoot>
+          )
         )}
       </div>
     </section>
@@ -472,6 +486,17 @@ export default function Record({
     storageRoom().then((r) => setRoom(r?.freeMB ?? null))
     setFilms(typeof MediaRecorder !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype)
   }, [journey])
+  /** The state in the big picture. It stays when its match is struck: that moment is his, and only a tap goes on. */
+  const [held, hold] = useState<StateCode | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new day, a new state
+  useEffect(() => hold(here ?? null), [here])
+  const every = useBook(ANY)
+  const first = book ? (codes.find((c) => (tally(book.rows, codes).by.get(c)?.has ?? 0) < 2) ?? codes[0]) : undefined
+  const now = held && codes.includes(held) ? held : here && codes.includes(here) ? here : first
+  useEffect(() => {
+    if (!held && now) hold(now)
+  }, [held, now])
+  useScene(now ? { code: now, walking: false } : null)
   const top = <Top title={`My ${codes.length}`} {...(home ? {} : { up: '/go' })} />
   if (book === undefined) return <main className="page record">{top}</main>
   if (book === null)
@@ -483,7 +508,8 @@ export default function Record({
     )
   const t = tally(book.rows, codes)
   const at = (c: StateCode) => t.by.get(c) as Tally
-  const now = here && codes.includes(here) ? here : (codes.find((c) => at(c).has < 2) ?? codes[0])
+  const next = here ? undefined : codes.find((c) => c !== now && at(c).has < 2)
+  const whole = every ? tally(every.rows, Object.keys(STATES) as StateCode[]) : null
   const out = missing(codes)
   const count = `${t.full} of ${codes.length}`
   const placeOf = (c: StateCode) => book.places[c] ?? towns[c] ?? ''
@@ -575,6 +601,8 @@ export default function Record({
           town={towns[now]}
           place={placeOf(now)}
           count={count}
+          next={next}
+          onNext={() => next && hold(next)}
           onOpen={() => setOpen(now)}
         />
       )}
@@ -583,6 +611,11 @@ export default function Record({
           <Box key={c} code={c} t={at(c)} no={n + 1} here={c === here} day={days[c]} onOpen={() => setOpen(c)} />
         ))}
       </ol>
+      {journey !== ANY && whole && every && every.rows.length > book.rows.length && (
+        <a {...link('/record/all')} className="btn wide tall">
+          All my journeys together: {whole.full} of 28
+        </a>
+      )}
       {rows.length > 0 && (
         <section className="r-make">
           {films && photos > 1 && (

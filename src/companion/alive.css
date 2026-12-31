@@ -41,17 +41,46 @@
 .stage[data-live] canvas {
   opacity: 1;
 }
-/* Four in the morning: the same land, with the lamp turned down. */
-.stage-night {
+/* The light of this very hour, where he is: the sun is worked out for the place and the minute. */
+.stage-light {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#10183f, #2a2350);
   mix-blend-mode: multiply;
-  opacity: 0.86;
+  opacity: 0;
+  transition: opacity 3s;
+}
+/* Four in the morning: the same land, with the lamp turned down. */
+.stage-light[data-light="night"] {
+  /* He carries a lamp. Around it the land has its own colours, further out it is night. */
+  background: radial-gradient(78vmin 62vmin at var(--lamp, 50% 40%), #fff0cf 0, #ffd79a 20%, #c98f86 40%, #5a539c 64%, #26317a 100%);
+  opacity: 0.96;
+}
+/* By moonlight there are fewer colours. */
+.stage[data-night] :is(canvas, img) {
+  filter: saturate(0.8) brightness(1.12);
+}
+/* The half hour before the sun and after it. */
+.stage-light[data-light="blue"] {
+  background: linear-gradient(#1d2a6b, #7a3f7e 62%, #d9694a);
+  opacity: 0.8;
+}
+.stage-light[data-light="gold"] {
+  background: linear-gradient(#ff9d6b, #ffcf7a 70%, #f98a5a);
+  opacity: 0.62;
 }
 /* Above a list only a strip of the land is left, and he is in it. */
 .stage[data-view="strip"] {
   transform: translateY(-25svh);
+}
+.stage[data-view="slim"] {
+  /* So far that he is in the picture, not only his boots. */
+  transform: translateY(-27svh);
+}
+.app {
+  --strip: 23svh;
+}
+.app.on-slim {
+  --strip: 14svh;
 }
 .stage:is([data-view="plain"], [data-view="none"]) {
   transform: translateY(calc(-1 * var(--land-high)));
@@ -137,7 +166,7 @@
 
 /* the ground: everything below the land lies on paper */
 .first > .glance,
-.page.now > :not(.sky, .first),
+.page.now > :not(.sky, .first, .strip, .sheet),
 .page.doors > :not(.sky),
 .page.journey > :not(.sky) {
   background: var(--bg);
@@ -149,7 +178,7 @@
   padding-top: 18px;
 }
 .first > .glance,
-.page.now > :not(.sky, .first, .thumb),
+.page.now > :not(.sky, .first, .thumb, .strip, .sheet),
 .page.doors > :not(.sky),
 .page.journey > :not(.sky, .thumb) {
   position: relative;
@@ -259,6 +288,11 @@
   white-space: nowrap;
   border-color: var(--fg);
 }
+/* The line about the source never slides under the buttons above it. */
+.page.now > .proof {
+  margin-block: 0;
+  padding-block: 10px 4px;
+}
 .page.now > .thumb {
   background: linear-gradient(transparent, var(--bg) 26%);
 }
@@ -278,14 +312,14 @@
 }
 
 /* a list under a strip of land */
-.app.on-strip > .page {
-  padding-top: calc(23svh + env(safe-area-inset-top));
+.app:is(.on-strip, .on-slim) > .page {
+  padding-top: calc(var(--strip) + env(safe-area-inset-top));
 }
-.app.on-strip > .page::before {
+.app:is(.on-strip, .on-slim) > .page::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(23svh - 14px + env(safe-area-inset-top)) 0 0;
+  inset: calc(var(--strip) - 14px + env(safe-area-inset-top)) 0 0;
   background: var(--bg);
   -webkit-mask:
     var(--teeth),
@@ -294,17 +328,17 @@
     var(--teeth),
     linear-gradient(#000, #000) 0 12px / 100% calc(100% - 12px) no-repeat;
 }
-.app.on-strip > .page > .top:first-child {
+.app:is(.on-strip, .on-slim) > .page > .top:first-child {
   position: absolute;
   /* A long title grows upwards, into the land. */
   align-items: flex-end;
   height: 130px;
-  top: calc(23svh - 142px + env(safe-area-inset-top));
+  top: calc(var(--strip) - 142px + env(safe-area-inset-top));
   left: 20px;
   right: 20px;
   justify-content: space-between;
 }
-.app.on-strip > .page > .top:first-child h1 {
+.app:is(.on-strip, .on-slim) > .page > .top:first-child h1 {
   flex: none;
   max-width: 76%;
   background: var(--bg);
@@ -312,7 +346,7 @@
   box-shadow: 3px 4px 0 rgb(0 0 0 / 0.3);
   transform: rotate(-1deg);
 }
-.app.on-strip > .page > .top:first-child .up {
+.app:is(.on-strip, .on-slim) > .page > .top:first-child .up {
   margin-left: 0;
   background: var(--bg);
 }
@@ -324,8 +358,18 @@
   padding-top: 16px;
   padding-bottom: 20px;
 }
+/* The land takes all the room the two boxes leave, and the boxes lie where the thumb is. */
+.page.doors {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
 .doors .sky {
-  min-height: 44svh;
+  min-height: 34svh;
+}
+.doors .ground {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
 }
 .paper {
   display: grid;
@@ -403,6 +447,177 @@
 .tabs a[href="/record"][aria-current] {
   background: #2fa84f;
   color: #04140a;
+}
+
+/* The rows are dealt like cards. */
+.now .glance li {
+  animation: deal 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.08) both;
+}
+.now .glance li:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.now .glance li:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.now .glance li:nth-child(n + 4) {
+  animation-delay: 0.15s;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(26px) rotate(1.2deg);
+  }
+}
+.good {
+  border-left: 6px solid var(--ok, #2e9e4f);
+  padding: 2px 0 2px 10px;
+  font-weight: 700;
+}
+.buy {
+  display: grid;
+  gap: 8px;
+}
+.board {
+  display: grid;
+  grid-template-columns: 1fr 8.5rem;
+  gap: 4px 12px;
+}
+.board .dim {
+  grid-column: 1 / -1;
+}
+.buy .big b {
+  display: block;
+  font-size: 1.5rem;
+}
+:is(.option, .buy, .sheet, .page) .btn.seller {
+  justify-content: center;
+  text-align: center;
+  background: var(--flame);
+  color: #1a1020;
+  border-color: #1a1020;
+}
+
+/* ---------- once a day, and once in every new state: the front of the box ---------- */
+.title-card {
+  position: fixed;
+  z-index: 6;
+  inset: calc(var(--land-high) - 9px) 0 0;
+  display: grid;
+  place-items: center start;
+  padding: 26px 22px calc(20px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  color: #fff6df;
+  background:
+    radial-gradient(circle, rgb(255 246 223 / 0.13) 1.1px, transparent 1.6px) 0 0 / 9px 9px,
+    linear-gradient(var(--deep), var(--key));
+  -webkit-mask:
+    var(--teeth),
+    linear-gradient(#000, #000) 0 12px / 100% calc(100% - 12px) no-repeat;
+  mask:
+    var(--teeth),
+    linear-gradient(#000, #000) 0 12px / 100% calc(100% - 12px) no-repeat;
+  overflow: hidden;
+  cursor: pointer;
+}
+/* News lies on the land then, not on the name. */
+body:has(.title-card) .toast {
+  bottom: calc(100svh - var(--land-high) + 26px);
+}
+.title-card.off {
+  transform: translateY(104%);
+  transition: transform 0.5s cubic-bezier(0.6, 0, 0.8, 0.3);
+}
+.t-in {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+.t-day {
+  justify-self: start;
+  background: var(--hot);
+  color: #1a0d10;
+  font-weight: 800;
+  font-size: 1.25rem;
+  padding: 3px 12px 4px;
+  transform: rotate(-2deg);
+  animation: slip 0.4s 0.1s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.t-day i {
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.title-card .own {
+  justify-self: start;
+  white-space: nowrap;
+  font-size: min(30vw, 19svh);
+  line-height: 1.32;
+  color: var(--sky);
+  animation: strike-in 0.5s 0.22s cubic-bezier(0.15, 0.9, 0.2, 1) both;
+}
+@keyframes strike-in {
+  from {
+    opacity: 0;
+    transform: scale(1.5) rotate(-3deg);
+    filter: blur(5px);
+  }
+}
+.t-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  font-weight: 600;
+  font-size: 1.1rem;
+  animation: slip 0.4s 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.t-name em {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1.7rem;
+}
+/* A match burns down, and with it the card. */
+.t-stick {
+  position: relative;
+  display: block;
+  height: 34px;
+  margin-top: 10px;
+}
+.t-stick::before,
+.t-stick::after {
+  content: "";
+  position: absolute;
+}
+.t-stick::before {
+  left: 0;
+  top: 18px;
+  width: 100%;
+  height: 7px;
+  background: linear-gradient(#f0d29a, #d9ac62);
+  transform-origin: 0 50%;
+  animation: burn-down 2.8s linear both;
+}
+.t-stick::after {
+  right: -9px;
+  top: -4px;
+  width: 18px;
+  height: 27px;
+  background: radial-gradient(ellipse at 50% 78%, #fff6d8 0 22%, #ffd34d 40%, #ff8a1f 66%, transparent 70%);
+  border-radius: 50% 50% 46% 46% / 72% 72% 30% 30%;
+  animation: flame-on 2.8s linear both;
+}
+@keyframes burn-down {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes flame-on {
+  to {
+    right: calc(100% - 9px);
+  }
 }
 
 /* every page slides in like the next print on the pile */
@@ -533,16 +748,51 @@
   }
   .first > .glance::before,
   .ground::before,
-  .app.on-strip > .page::before {
+  .app:is(.on-strip, .on-slim) > .page::before {
     content: none;
   }
-  .app.on-strip > .page {
+  .app:is(.on-strip, .on-slim) > .page {
     padding-top: 26px;
   }
-  .app.on-strip > .page > .top:first-child {
+  .app:is(.on-strip, .on-slim) > .page > .top:first-child {
     position: static;
+    height: auto;
+    justify-content: flex-start;
   }
-  .app.on-strip > .page > .top:first-child h1 {
+  .app:is(.on-strip, .on-slim) > .page > .top:first-child .up {
+    background: none;
+  }
+  /* What opens over the app opens over the app, not over the land. */
+  :root[data-paper] .sheet {
+    margin: auto 0 0 auto;
+    width: var(--sheet);
+    max-width: none;
+  }
+  .title-card {
+    left: auto;
+    width: var(--sheet);
+  }
+  .title-card .own {
+    font-size: calc(var(--sheet) * 0.3);
+  }
+  .doors .sky {
+    justify-content: flex-end;
+  }
+  .page.doors {
+    justify-content: center;
+    padding-bottom: 8vh;
+  }
+  .doors .sky,
+  .doors .ground {
+    flex: none;
+  }
+  .app .burnt {
+    --h: 260px;
+    --stop: calc(var(--sheet) * 0.74 - var(--h) * 1.2);
+    width: var(--sheet);
+    margin-inline: calc(50% - var(--sheet) / 2);
+  }
+  .app:is(.on-strip, .on-slim) > .page > .top:first-child h1 {
     box-shadow: none;
     padding: 0;
     transform: none;
@@ -614,13 +864,13 @@
     min-height: 0;
     padding-bottom: 12px;
   }
-  .app.on-strip > .page {
+  .app:is(.on-strip, .on-slim) > .page {
     padding-top: calc(84px + env(safe-area-inset-top));
   }
-  .app.on-strip > .page::before {
+  .app:is(.on-strip, .on-slim) > .page::before {
     inset: 70px 0 0;
   }
-  .app.on-strip > .page > .top:first-child {
+  .app:is(.on-strip, .on-slim) > .page > .top:first-child {
     top: 12px;
   }
 }
@@ -634,6 +884,7 @@
   .say,
   .app > .page,
   .tabs a[aria-current] svg,
+  .now .glance li,
   .stage-words .own {
     animation: none;
   }
@@ -642,4 +893,22 @@
   .stage {
     display: none;
   }
+}
+
+/* ---------- words for the hand and words for the desk ---------- */
+.on-desk {
+  display: none;
+}
+@media (min-width: 900px) and (hover: hover) {
+  .on-desk {
+    display: block;
+  }
+  .on-phone {
+    display: none;
+  }
+}
+.door.kept {
+  background: #1a1020;
+  color: #fff6df;
+  border-color: var(--flame);
 }

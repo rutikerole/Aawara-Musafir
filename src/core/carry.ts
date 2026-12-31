@@ -46,7 +46,10 @@ function legIn(to: TripPack, l: Leg): Leg | undefined {
 function optionIn(to: Leg, o: LegOption, i: number): number {
   const all = optionsOf(to)
   const who = (x: LegOption) => `${x.mode}|${x.number || plain(x.name)}|${x.depDayOffset ?? 0}`
-  const same = all.flatMap((x, n) => (who(x) === who(o) ? [n] : []))
+  const named = all.flatMap((x, n) => (who(x) === who(o) ? [n] : []))
+  // A bus has no number, only a name that somebody wrote, and the next plan can word it otherwise. The same operator at the same minute is the same bus.
+  const firm = (x: LegOption) => `${x.mode}|${plain(x.name).split(' ')[0]}|${x.dep}|${x.depDayOffset ?? 0}`
+  const same = named.length || o.number || !o.dep ? named : all.flatMap((x, n) => (!x.number && firm(x) === firm(o) ? [n] : []))
   const exact = same.filter((n) => all[n]?.dep === o.dep)
   const pick = exact.length ? exact : same
   return pick.includes(i) ? i : (pick[0] ?? -1)

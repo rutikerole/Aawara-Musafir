@@ -133,3 +133,48 @@ test('every target on the page is large enough for a thumb', async ({ page }) =>
   expect(small).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
+
+test('a journey of his own: the photo lands in the state he is in, the struck match stays, and nothing is lost with the journey', async ({
+  page,
+}) => {
+  await page.goto('/new')
+  await page.locator('.j-ask textarea').fill('from pune: goa 2 days, kerala 3 days')
+  await page.getByRole('button', { name: 'Make my journey' }).click()
+  await page.getByRole('button', { name: 'Yes, plan it' }).click()
+  await page.getByRole('button', { name: 'Start this journey' }).click()
+  await expect(page).toHaveURL(/\/j\/[\w-]+$/)
+  const id = new URL(page.url()).pathname.split('/')[2]
+  const { photo, reel } = await camera(page)
+  // The second state, although the first one is still open.
+  await page.goto(`/record/${id}/KL`)
+  const here = page.locator('.r-here')
+  await expect(here).toContainText('Kerala')
+  await expect(here).toContainText('Kochi')
+  await here.locator('.r-go input').setInputFiles(photo)
+  await expect(here.locator('.r-go')).toContainText('Now a reel')
+  await here.locator('.r-go input').setInputFiles(reel)
+  await expect(here).toContainText('Kerala is struck')
+  await page.waitForTimeout(1200)
+  await expect(here).toContainText('Kerala is struck')
+  await expect(page.getByRole('button', { name: /^Kerala: photo and reel kept/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Goa: nothing yet/ })).toBeVisible()
+
+  // Without a state in the address the first open one is shown, and only a tap goes on.
+  await page.goto('/record/all')
+  await expect(count(page)).toContainText(/^1\s*of 28/)
+  await here.locator('.r-go input').setInputFiles(photo)
+  await here.locator('.r-go input').setInputFiles(reel)
+  await expect(count(page)).toContainText(/^2\s*of 28/)
+  await expect(here).toContainText('is struck')
+  await here.getByRole('button', { name: /^Next: / }).click()
+  await expect(here.locator('.r-go')).toContainText('Take the photo')
+
+  await page.goto(`/j/${id}`)
+  await page.getByRole('button', { name: 'Delete this one' }).click()
+  await page.getByRole('button', { name: 'Delete it' }).click()
+  await expect(page).toHaveURL(/\/new$/)
+  await expect(page.getByRole('heading', { name: 'Where do you want to go?' })).toBeVisible()
+  await page.goto('/go')
+  await page.getByRole('link', { name: /My record: 2 of 28/ }).click()
+  await expect(count(page)).toContainText(/^2\s*of 28/)
+})

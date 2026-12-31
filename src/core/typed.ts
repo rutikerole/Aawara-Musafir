@@ -8,7 +8,7 @@ import { saveTicket, type TicketFor, ticketId } from './tickets'
  */
 const T = 'aawara.typed.'
 type Typed = { at: number; value: string } & (
-  | { kind: 'ticket'; of: TicketFor; field: 'pnr' | 'note' | 'status' }
+  | { kind: 'ticket'; of: TicketFor; field: 'pnr' | 'note' | 'status' | 'board' | 'boardAt' }
   | { kind: 'paper'; label: string }
 )
 type Where = { kind: 'ticket'; of: Pick<TicketFor, 'legId' | 'option'>; field: string } | { kind: 'paper'; label: string }

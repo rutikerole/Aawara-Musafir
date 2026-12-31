@@ -27,7 +27,7 @@
 }
 /* A long name in Latin letters pushed the date into a second line, and with it the last row off a small screen. */
 @media (max-width: 400px) {
-  .kicker {
+  .sky .kicker {
     white-space: nowrap;
   }
   .kicker .own[lang="en"] {

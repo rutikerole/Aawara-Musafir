@@ -5,7 +5,7 @@ import { fogHit, isEarlier, leaves, legsOn, nightAt, notesOn, optionName, option
 import type { Advisory, Leg, LegOption, StateCode, TripDay } from '../core/types'
 import { Top, Trust, toast, Written } from '../ui/kit'
 import { link } from '../ui/router'
-import { Ways } from './Fix'
+import { GOOD, Ways } from './Fix'
 import { StayCard, Tonight } from './Now'
 import { setOps, undoOps, useTrip } from './store'
 
@@ -173,7 +173,7 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
       {o.seatsSeen && <span className="dim">Seats: {o.seatsSeen}</span>}
       {fog && <span className="warn">{fog}</span>}
       {notesOn(o, leg, date, undefined, now).map((w) => (
-        <span key={w} className="warn">
+        <span key={w} className={GOOD.test(w) ? 'best' : 'warn'}>
           {w}
         </span>
       ))}
@@ -346,8 +346,13 @@ export function DayView({ n }: { n: number }) {
               <dd>{day.network}</dd>
             </>
           )}
-          <dt>Does it count?</dt>
-          <dd>{day.covering}</dd>
+          {/* It was written for the first choice. Another way comes in at another hour. */}
+          {!legs.some((l) => t.plan.options[l.id]) && (
+            <>
+              <dt>Does it count?</dt>
+              <dd>{day.covering}</dd>
+            </>
+          )}
           <dt>Effort</dt>
           <dd>
             {day.energyCost} of 5, with {day.plannedSleepH} h of sleep planned

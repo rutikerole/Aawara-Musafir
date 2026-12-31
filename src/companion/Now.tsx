@@ -55,15 +55,17 @@ import {
 } from '../core/planner'
 import { saveTicket } from '../core/tickets'
 import { placesOf } from '../core/towns'
-import type { Stay, TripDay } from '../core/types'
+import type { StateCode, Stay, TripDay } from '../core/types'
+import { tally, useBook } from '../record/book'
 import { ProofStrip } from '../record/ProofStrip'
 import { Call, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
-import { Broke, Second, Ways } from './Fix'
+import { Broke, GOOD, Second, Ways } from './Fix'
 import { log } from './Self'
 import { Sky } from './Sky'
 import { type Bed, saved, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
+import { TitleCard } from './TitleCard'
 import { TodoBody, TodoList, Tried, tried, useDues, useFinish, When } from './Todo'
 import './now.css'
 
@@ -458,7 +460,7 @@ function Departure({ m }: { m: Moment }) {
       </p>
       {m.leg &&
         notesOn(o, m.leg, m.date, undefined, now).map((w) => (
-          <p key={w} className="warn">
+          <p key={w} className={GOOD.test(w) ? 'good' : 'warn'}>
             {w}
           </p>
         ))}
@@ -908,9 +910,34 @@ function split(text: string): [string, string] {
 }
 
 /** He would rather sleep on the way. The rides of this evening that keep the next days whole, one tap from the first screen. */
+/** Before he leaves a state for good: is its photo taken, and its reel? Afterwards it is too late. */
+function Keepsake({ code, m }: { code: StateCode; m: Moment }) {
+  const t = useTrip()
+  const book = useBook('trip')
+  // Back within days, and there is time for it then. Back at the very end is too late to count on.
+  const away =
+    m.leg?.states.at(-1) !== code &&
+    !t.line.some((x) => x.start > m.end && x.start < m.end + 3 * 86_400_000 && x.leg?.states.at(-1) === code)
+  if (!book || !away || m.start - t.now > 14 * 3600_000) return null
+  const mine = tally(book.rows, [code]).by.get(code)
+  if ((mine?.has ?? 0) === 2) return null
+  const what = mine?.photo.length ? 'a reel' : mine?.video.length ? 'a photo' : 'a photo and a reel'
+  return (
+    <Line
+      word="Record"
+      row={{ big: `${STATES[code].name}: ${what}`, small: `Before you leave it at ${istTime(m.start)}.`, tone: 'plain' }}
+      to="/record"
+    />
+  )
+}
+/** "The boarding point on your ticket" is no place on a map. */
+const VAGUE = /boarding point/i
+
 function LeaveTonight({ m }: { m: Moment }) {
   const t = useTrip()
   const [open, set] = useState(false)
+  /** The ride in the plan leaves tonight anyway. Then the question is only which one. */
+  const evening = istTime(m.start) >= '19:00'
   const from = Math.max(t.now + 45 * 60_000, istToMs(t.today, '18:00'))
   const minute = Math.floor(from / 600_000)
   // biome-ignore lint/correctness/useExhaustiveDependencies: every ten minutes is often enough
@@ -926,28 +953,29 @@ function LeaveTonight({ m }: { m: Moment }) {
           !w.o.full &&
           istDate(w.leaves) === t.today &&
           istDate(w.arrives) > t.today &&
-          w.leaves > m.start + 2 * 3600_000,
+          (evening ? w.leaves !== m.start : w.leaves > m.start + 2 * 3600_000),
       ).length,
     [t.pack, t.ops, m.key, m.start, minute],
   )
-  if (!n) return null
+  if (!n || (evening && m.option?.mode !== 'bus')) return null
   return (
     <li className="g-moon">
       <button type="button" className="tonight" onClick={() => set(true)}>
         <span className="g-word">Or</span>
         <span className="g-say">
-          <b>Leave tonight instead</b>
+          <b>{evening ? 'Take another bus tonight' : 'Leave tonight instead'}</b>
           <span>
-            {n} night {n === 1 ? 'ride' : 'rides'}, with a bed
+            {n} {evening ? 'more ' : ''}night {n === 1 ? 'ride' : 'rides'}, with a bed
           </span>
         </span>
       </button>
       {open && (
-        <Sheet title="Leave tonight" onClose={() => set(false)}>
+        <Sheet title={evening ? 'Tonight' : 'Leave tonight'} onClose={() => set(false)}>
           <p>Book the seat first, then tap it here. The rest of the plan moves with it.</p>
           <Ways
             m={m}
             after={from}
+            only={(w) => w.leaves !== null && istDate(w.leaves) === t.today}
             not={{ option: t.plan.options[m.leg?.id ?? ''] ?? 0, later: 0 }}
             onTaken={() => {
               set(false)
@@ -1078,7 +1106,9 @@ export function Now() {
   )
   // In the evening the Sleep row says it, but not when he sleeps on board: then the ride before that sleep needs its own alarm.
   const nap = !current && night?.kind === 'ride' && night.m.start > t.now && (hour >= 20 || hour < 3) ? (byWhen(t.line, night.m) ?? 0) : 0
-  const ring = ringsAt(t.line, t.now, t.done) ?? (nap - t.now > 1.5 * 3600_000 ? nap - 45 * 60_000 : null)
+  /** Off the night bus: he is awake, and an alarm for the first tea makes no sense. */
+  const upAlready = t.line.some((m) => m.leg && !m.cannot && m.end <= t.now && t.now - m.end < 4 * 3600_000 && istDate(m.start) !== t.today)
+  const ring = upAlready ? null : (ringsAt(t.line, t.now, t.done) ?? (nap - t.now > 1.5 * 3600_000 ? nap - 45 * 60_000 : null))
   const alarm =
     ring !== null && !lost && !asked && !`${title} ${more} ${hour >= 3 && hour < 12 ? '' : g.sleep.small}`.includes(istTime(ring))
       ? istTime(ring)
@@ -1094,7 +1124,21 @@ export function Now() {
     : Number.POSITIVE_INFINITY
   const hurry = soonest - t.now < 3 * 3600_000 ? soonest - t.now : undefined
   // The chart of the next train is made before his alarm rings, and he has no ticket for it. Then "Sleep" is the wrong word.
-  const seat = rides && (free || rest) ? t.bookings.find((b) => b.leg.id === rides.leg?.id) : undefined
+  const ticketed = rides && t.bookings.find((b) => b.leg.id === rides.leg?.id)
+  const seat = free || rest ? ticketed : undefined
+  /** A bus or a flight within a day, not bought yet: he is not free, he has one thing to do. */
+  const buy =
+    ticketed?.status === 'to-book' &&
+    /^(bus|flight)$/.test(ticketed.option.mode) &&
+    ticketed.option.book.rule !== 'on-the-spot' &&
+    ticketed.departs - t.now < 20 * 3600_000 &&
+    hour >= 6
+      ? ticketed
+      : undefined
+  /** The seat comes before the sight, the meal and the bag. Only a ride, a way to it and sleep come before the seat. */
+  const buyNow = Boolean(
+    buy && (!main || (istDate(buy.departs) === t.today && !main.leg && !/^(move|sleep)$/.test(main.item.kind) && !lost && !asked)),
+  )
   const first =
     seat?.status === 'to-book' &&
     seat.option.mode === 'train' &&
@@ -1107,7 +1151,13 @@ export function Now() {
   // On paper it is in, and he has not said that he is there. These weeks that often means that he still sits in it.
   const rolling = !moving && !asked && !lost ? legsInHand(t.line, t.now, t.done).gone : undefined
   const maybeOn =
-    rolling?.option?.mode === 'train' && t.now >= rolling.end && t.now < inBy(rolling) + 3 * 3600_000 && !rolling.on ? rolling : undefined
+    /^(train|bus)$/.test(rolling?.option?.mode ?? '') &&
+    rolling &&
+    t.now >= rolling.end &&
+    t.now < inBy(rolling) + 3 * 3600_000 &&
+    !rolling.on
+      ? rolling
+      : undefined
   /** The alarm rang, the train had left. Where does he lie down again? */
   const back = free || (rest && late) ? lastBed(t.plan, t.line, t.now) : undefined
   let head: ReactNode
@@ -1145,6 +1195,35 @@ export function Now() {
         <a {...link('/help')} className="btn wide">
           It gets worse
         </a>
+      </>
+    )
+  else if (buyNow && buy)
+    head = (
+      <>
+        <p className="when">
+          Leaves {istDate(buy.departs) === t.today ? 'today' : prettyDate(istDate(buy.departs))}, {istTime(buy.departs)}
+        </p>
+        <h1 className="huge">Book your {RIDE[buy.option.mode]} now</h1>
+        <p className="lead">
+          {plainName(buy.option)} to {buy.leg.to}
+          {buy.option.fare?.lowInr ? `, about ₹${buy.option.fare.lowInr}` : ''}.
+          {buy.option.seatsSeen && buy.option.seatsSeen.length < 40 ? ` Seats: ${buy.option.seatsSeen}.` : ''}{' '}
+          {main ? `Then: ${title}` : `After that you are free until ${istTime(until)}.`}
+        </p>
+        {/counter|stand|operator/i.test(buy.option.book.where) && (
+          <button
+            type="button"
+            className="quiet still"
+            onClick={async () => {
+              const of = { legId: buy.leg.id, option: buy.optionIndex, title: `${buy.leg.from} to ${buy.leg.to}`, date: buy.sits }
+              const was = buy.ticket?.status ?? 'to-book'
+              if (await saved(() => saveTicket(of, { status: 'not-needed', date: buy.sits })))
+                toast('Good. Be there early.', () => saveTicket(of, { status: was }))
+            }}
+          >
+            I buy it there
+          </button>
+        )}
       </>
     )
   else if (first)
@@ -1302,18 +1381,31 @@ export function Now() {
             {head}
             {alarm && (
               <p className="lead ring">
-                {hour < 6 && !first && !/^You are there/.test(title) && 'Sleep on. '}Alarm at <b>{alarm}</b>.
+                {hour < 6 && !first && !/^You are there/.test(title) && 'Sleep on. '}Alarm at <b>{alarm}</b>. Set it in your phone's clock:
+                this app cannot ring.
               </p>
             )}
             {maybeOn && (
               <button type="button" className="quiet still" onClick={() => setBroke('still')}>
-                Still on the {maybeOn.option?.number ?? 'train'}? Say how late it is.
+                Still on the {maybeOn.option?.number ?? RIDE[maybeOn.option?.mode ?? 'train']}? Say how late it is.
               </button>
             )}
           </div>
         </Sky>
+        {code && day && t.day?.type === 'trip' && (
+          <TitleCard
+            code={code}
+            day={day.day}
+            // The day of going home is no day of the road.
+            of={t.pack.days.length - 1}
+            state={`State ${Object.keys(placesOf(t.pack).days).indexOf(code) + 1} of ${Object.keys(placesOf(t.pack).days).length}`}
+            hurry={Boolean(lost || asked || called || (stuck && near) || moving || (next && until - t.now < 40 * 60_000))}
+          />
+        )}
         <ul className="glance" aria-label="In short">
           <Line word="Next" row={g.ride} to="/plan" id="ride" />
+          {/* The seat is his: then the photo is the one thing left to do in this state. */}
+          {code && nextLeg?.leg && !moving && ready(nextLeg.leg.id) && <Keepsake code={code} m={nextLeg} />}
           {nextLeg?.leg && !moving && !stuck && istDate(nextLeg.start) === t.today && !ready(nextLeg.leg.id) && (
             <LeaveTonight m={nextLeg} />
           )}
@@ -1331,6 +1423,7 @@ export function Now() {
             id="bed"
           />
           <Line fold word="Book" row={g.book} to={g.ticket ? `/tickets/${g.ticket.leg.id}` : '/tickets'} />
+          {code && nextLeg?.leg && !moving && !ready(nextLeg.leg.id) && <Keepsake code={code} m={nextLeg} />}
           {g.todo && <Line word="To do" row={g.todo} to="/lists" id="todo" />}
         </ul>
       </div>
@@ -1405,11 +1498,24 @@ export function Now() {
       {main && !wait && !asked && !called && (
         <p className="row wrap proof">
           {!main.item.choice && !main.guess && <Trust claim={main.item} sources={t.pack.sources} what={main.item.text} />}
-          {main.item.lat != null && main.item.lng != null && !riding && (
-            <a className="chip" href={mapsUrl(main.item.lat, main.item.lng)} target="_blank" rel="noreferrer">
-              Open in Maps
-            </a>
-          )}
+          {main.item.lat != null &&
+            main.item.lng != null &&
+            !riding &&
+            !VAGUE.test(main.item.text) &&
+            !VAGUE.test(main.option?.from.name ?? '') && (
+              <a
+                className="chip"
+                href={mapsUrl(
+                  main.item.lat,
+                  main.item.lng,
+                  main.leg && main.option?.from.typed ? `${main.option.from.name}, ${main.leg.from}` : undefined,
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open in Maps
+              </a>
+            )}
         </p>
       )}
       {soon && nextLeg !== current && <Departure m={nextLeg} />}
@@ -1472,6 +1578,10 @@ export function Now() {
           <button type="button" className="btn main" onClick={() => document.querySelector('.stuck')?.scrollIntoView({ block: 'start' })}>
             Choose a way
           </button>
+        ) : buyNow && buy && !wait ? (
+          <a {...link(`/tickets/${buy.leg.id}`)} className="btn main">
+            Get the ticket
+          </a>
         ) : wait && charted?.leg ? (
           // The question on the screen is his ticket. "Done" would tick off something else.
           <a {...link(`/tickets/${charted.leg.id}`)} className="btn main">

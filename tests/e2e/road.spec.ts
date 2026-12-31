@@ -844,3 +844,72 @@ test('no ride that still goes saves the day: the plan that does is one tap, on t
   await page.goto('/plan')
   await expect(page.locator('main')).not.toContainText('You changed the plan')
 })
+
+test('tonight by bus instead: book first, then the stop on the ticket counts on every page', async ({ page }) => {
+  const trip = fixture()
+  const leg = trip.legs[0]
+  const bus = leg?.planB[0]
+  if (!leg || !bus) throw new Error('no bus')
+  bus.book = { where: 'Test Buses', url: 'https://buses.example.com/tonight', rule: 'anytime', originDate: null }
+  bus.warnings = ['You sleep on the way and need no bed tonight.']
+  await open(page, '2026-12-31T12:00', trip)
+  await page.getByRole('button', { name: /Leave tonight instead/ }).click()
+  await page.getByRole('button', { name: 'Take this' }).first().click()
+  await expect(page.locator('h1')).toHaveText('Book your bus now')
+  await page.getByRole('link', { name: 'Get the ticket' }).click()
+  // The seller of the ride he took is the first thing on the page, and nobody sends him to the old train.
+  const buy = page.getByRole('link', { name: '1. Book it on buses.example.com' })
+  await expect(buy).toBeInViewport()
+  await expect(page.locator('.buy .good')).toContainText('need no bed')
+  await expect(page.getByText('Go to the enquiry counter.')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+
+  await page.getByLabel(/PNR/).first().fill('TB123456')
+  await expect(page.getByRole('button', { name: 'Booked', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(buy).toHaveCount(0)
+  await page.getByLabel('Where do you get on?').fill('Swing bridge')
+  await page.getByLabel('At what time?').fill('21:40')
+  await page.getByLabel('At what time?').blur()
+  await page.goto('/go')
+  await expect(page.locator('.glance')).toContainText('Be at Swing bridge by 21:20')
+  await expect(page.locator('.glance')).toContainText('21:40 bus')
+  await expect(
+    page
+      .getByRole('link', { name: /Show my ticket/ })
+      .or(page.getByRole('button', { name: /Show my ticket/ }))
+      .first(),
+  ).toBeVisible()
+})
+
+test('the ride of tonight is not booked: the seat stands before the sight, until he has it or buys it there', async ({ page }) => {
+  const trip = fixture()
+  const leg = trip.legs[0]
+  const day = trip.days[0]
+  const bus = leg?.planB[0]
+  if (!leg || !day || !bus) throw new Error('no bus')
+  const train = leg.primary
+  leg.primary = {
+    ...bus,
+    number: null,
+    book: { where: 'Test Buses or the counter', url: 'https://buses.example.com/tonight', rule: 'anytime', originDate: null },
+  }
+  leg.planB = [train]
+  const sight = {
+    ...structuredClone(day.timeline[0] as (typeof day.timeline)[number]),
+    at: '15:00',
+    kind: 'see' as const,
+    text: 'See the old gate.',
+    mins: 60,
+    legId: null,
+  }
+  const ride = { ...structuredClone(sight), at: leg.primary.dep as string, kind: 'move' as const, text: 'Ride the bus.', legId: leg.id }
+  day.timeline = [sight, ride]
+  await open(page, '2026-12-31T15:10', trip)
+  await expect(page.locator('h1')).toHaveText('Book your bus now')
+  await expect(page.locator('.say')).toContainText('Then: See the old gate.')
+  await expect(page.locator('.thumb').getByRole('link', { name: 'Get the ticket' })).toBeVisible()
+  await page.getByRole('button', { name: 'I buy it there' }).click()
+  await expect(page.locator('h1')).toHaveText('See the old gate.')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('h1')).toHaveText('Book your bus now')
+})

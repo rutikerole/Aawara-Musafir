@@ -382,3 +382,58 @@ img {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* One picture burns away and the next stands behind it. See burn.ts. */
+.fire {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  view-transition-name: fire;
+}
+:root[data-burn]::view-transition-group(*),
+:root[data-burn]::view-transition-old(*),
+:root[data-burn]::view-transition-new(*) {
+  animation-duration: 1.05s;
+}
+:root[data-burn]::view-transition-old(root),
+:root[data-burn]::view-transition-new(root),
+:root[data-burn]::view-transition-new(fire) {
+  animation: stay 1.05s linear both;
+  mix-blend-mode: normal;
+}
+:root[data-burn]::view-transition-old(root) {
+  z-index: 1;
+}
+:root[data-burn]::view-transition-new(root) {
+  z-index: 0;
+}
+@keyframes stay {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+/* It glows under his finger at once, while the next place is still being set up. */
+.smoulder {
+  position: fixed;
+  z-index: 2147483000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.smoulder::before {
+  content: "";
+  position: absolute;
+  inset: -34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1a0d10 0 22%, #f4452a 32%, #ffc53a 44%, rgb(255 154 46 / 0.4) 56%, transparent 70%);
+  animation: smoulder 0.5s ease-out both;
+}
+@keyframes smoulder {
+  from {
+    transform: scale(0.1);
+  }
+}

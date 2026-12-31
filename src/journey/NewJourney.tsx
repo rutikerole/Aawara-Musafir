@@ -5,13 +5,28 @@ import { addDays, dowOf, istDate, now, prettyDate } from '../core/clock'
 import { newId, whyNot } from '../core/db'
 import { shelf } from '../core/shelf'
 import type { StateCode } from '../core/types'
+import { burn } from '../ui/burn'
 import { Sheet, Top, toast } from '../ui/kit'
-import { go, step } from '../ui/router'
+import { step } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
-import { CODES, dishOf, gateOf, hop, km, sightsNear, TOWNS, type Town, townOf } from './atlas'
+import { CODES, dishOf, gateOf, hop, km, REGIONS, sightsNear, TOWNS, type Town, townOf } from './atlas'
 import { putDown } from './journeys'
 import { Before, Real, RouteMap, TownSheet, Trains, Way } from './parts'
-import { bestOrder, honest, legsOf, type Stay, type Stop, spread, statesOf, totalDays, wayLength, write } from './plan'
+import {
+  bestOrder,
+  enough,
+  honest,
+  legsOf,
+  onRoad,
+  type Stay,
+  type Stop,
+  spread,
+  statesOf,
+  totalDays,
+  wayLength,
+  widen,
+  write,
+} from './plan'
 import { type Reading, readPlan, readTries } from './read'
 import './journey.css'
 
@@ -38,14 +53,6 @@ const place = () => {
   const n = Number(new URLSearchParams(location.search).get('s') ?? 1)
   return n === 3 || n === 4 ? n : 1
 }
-
-const REGIONS: { name: string; look: StateCode; codes: StateCode[] }[] = [
-  { name: 'The South', look: 'KL', codes: ['KA', 'KL', 'TN', 'AP', 'TG'] },
-  { name: 'Northeast', look: 'ML', codes: ['AS', 'ML', 'TR', 'MZ', 'MN', 'NL', 'AR'] },
-  { name: 'Himalaya', look: 'HP', codes: ['HP', 'UK', 'SK'] },
-  { name: 'The West', look: 'RJ', codes: ['RJ', 'GJ', 'MH', 'GA'] },
-  { name: 'The East', look: 'OD', codes: ['WB', 'OD', 'JH', 'BR'] },
-]
 
 export default function NewJourney() {
   const [d, setD] = useState(load)
@@ -98,7 +105,7 @@ export default function NewJourney() {
   useScene(here || busy ? { ...(here ? { code: here } : {}), gone: busy ? busy.done : 0.5, walking: Boolean(busy) } : null)
 
   /** What was read becomes the list he looks over. */
-  const take = (r: Reading, note?: string) => {
+  const take = (r: Reading & { tap?: boolean }, note?: string) => {
     if (!r.stops.length) {
       setSaid(
         r.from
@@ -108,10 +115,12 @@ export default function NewJourney() {
       return
     }
     setSaid('')
-    const l = spread(r.stops, r.days)
+    // What he says now counts. A start from an older list is only kept when it was a tap on a picture.
+    const off = r.from ?? (d.list.length && !r.tap ? null : from)
+    const l = widen(spread(r.stops, r.days, onRoad(off, r.stops)))
     change({
-      from: r.from?.name ?? d.from,
-      start: r.start && r.start >= today() ? r.start : d.start >= today() ? d.start : '',
+      from: off?.name ?? '',
+      start: r.start && r.start >= today() ? r.start : r.tap && d.start >= today() ? d.start : '',
       notes: [
         ...(note ? [note] : []),
         ...r.notes,
@@ -127,7 +136,19 @@ export default function NewJourney() {
       home,
       codes.map((c) => ({ town: gateOf(c), onlyState: true })),
     )
-    take({ from: home, stops: l, days: days ?? null, start: null, notes: [] })
+    // As many days as it needs to be a journey and no race. He can make it shorter.
+    const need = enough(
+      home,
+      l.map((s) => ({ ...s, days: 1 })),
+    )
+    take({
+      from: home,
+      stops: l,
+      days: days ?? Math.max(need, codes.length * 2 > 14 ? need : codes.length * 2),
+      start: null,
+      notes: [],
+      tap: true,
+    })
   }
   const surprise = () => {
     // A town with much to see, and what lies around it: a journey he can really make in a week.
@@ -138,7 +159,14 @@ export default function NewJourney() {
       null,
       [first, ...near.slice(0, 3)].map((town) => ({ town, onlyState: false })),
     )
-    take({ from: from ?? null, stops: l, days: 7, start: null, notes: ['Four places close together, one week. Take it, or ask again.'] })
+    take({
+      from: from ?? null,
+      stops: l,
+      days: 7,
+      start: null,
+      tap: true,
+      notes: ['Four places close together, one week. Take it, or ask again.'],
+    })
   }
   const add = async (file: File | undefined) => {
     if (!file) return
@@ -195,7 +223,13 @@ export default function NewJourney() {
         from={from}
         start={start}
         onMade={() => {
+          // Before the page goes: the next journey begins with an empty box.
           setD(EMPTY)
+          try {
+            localStorage.removeItem(KEY)
+          } catch {
+            /* nothing was kept then */
+          }
         }}
       />
     )
@@ -377,8 +411,19 @@ function Right({
   onNext: () => void
 }) {
   const [open, setOpen] = useState<number | 'add' | 'from' | 'start' | 'days' | null>(null)
-  const days = totalDays(list)
+  const road = onRoad(from, list)
+  const days = totalDays(list) + road
   const said = useMemo(() => honest(from, list), [from, list])
+  const need = useMemo(() => (said.length ? enough(from, list) : 0), [said, from, list])
+  /** Shares the days out again over every place, after what the road takes. */
+  const share = (n: number) =>
+    setList(
+      spread(
+        list.map((s) => ({ town: s.town, onlyState: s.onlyState, ...(s.read ? { read: s.read } : {}) })),
+        n,
+        road,
+      ),
+    )
   const better = useMemo(() => {
     const l = bestOrder(from, list)
     const less = wayLength(from, list) - wayLength(from, l)
@@ -421,6 +466,7 @@ function Right({
           </button>
           <p>
             {list.length} {list.length === 1 ? 'place' : 'places'}, {states} {states === 1 ? 'state' : 'states'}
+            {road > 0 && `, ${road === 1 ? '1 day' : `${road} days`} on the way`}
           </p>
         </div>
       </div>
@@ -429,6 +475,20 @@ function Right({
           {s}
         </p>
       ))}
+      {need > days && need < 180 && (
+        <button
+          type="button"
+          className="j-best"
+          onClick={() => {
+            const old = list
+            share(need)
+            toast(`${need} days now.`, () => setList(old))
+          }}
+        >
+          <b>Make it {need} days</b>
+          <span>then there is time to look</span>
+        </button>
+      )}
       {notes.length > 0 && (
         <div className="howto j-notes">
           {notes.map((n) => (
@@ -557,19 +617,7 @@ function Right({
       )}
       {open === 'days' && (
         <Sheet title="How many days have you got?" onClose={() => setOpen(null)}>
-          <Days
-            n={days}
-            min={1}
-            max={180}
-            onChange={(n) =>
-              setList(
-                spread(
-                  list.map((s) => ({ town: s.town, onlyState: s.onlyState, ...(s.read ? { read: s.read } : {}) })),
-                  n,
-                ),
-              )
-            }
-          />
+          <Days n={days} min={1} max={180} onChange={share} />
           <p className="dim">They are shared out again over all places. You can change every place by itself after that.</p>
           <button type="button" className="btn wide main" onClick={() => setOpen(null)}>
             Good
@@ -606,7 +654,8 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
   const [title, setTitle] = useState(() => nameIt(list))
   const [open, setOpen] = useState(0)
   const [busy, setBusy] = useState(false)
-  const days = useMemo(() => write(list, start), [list, start])
+  const days = useMemo(() => write(list, start, from), [list, start, from])
+  const last = list.at(-1)?.town
   const legs = useMemo(() => legsOf(days), [days])
   const make = async () => {
     setBusy(true)
@@ -617,7 +666,7 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
         shelf.journeys.add({ id, title: title.trim() || nameIt(list), from: from?.name ?? '', days, createdAt: at, updatedAt: at }),
       )
       onMade()
-      go(`/j/${id}`, true)
+      await burn(`/j/${id}`, { x: innerWidth / 2, y: innerHeight - 60 }, undefined, true)
     } catch (e) {
       setBusy(false)
       toast(whyNot(e), undefined, true)
@@ -643,7 +692,10 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
               <article className={on ? 'j-leg on' : 'j-leg'} style={{ '--land': STATES[s.code].inks.land } as React.CSSProperties}>
                 <button type="button" className="j-head" aria-expanded={on} onClick={() => setOpen(on ? -1 : i)}>
                   <img src={`/prints/${s.code}-s.webp`} alt="" loading={i > 2 ? 'lazy' : 'eager'} />
-                  <span className="j-date">{dates(days[l.first]?.date as string, days[l.last]?.date as string)}</span>
+                  <span className="j-date">
+                    {dates(days[l.first]?.date as string, days[l.last]?.date as string)}
+                    {days[l.first]?.stops.some((x) => x.on && x.town === s.town) && ', the first on the way'}
+                  </span>
                   <span className="j-town">
                     <b>{s.town}</b>
                     <span className="own" lang={STATES[s.code].lang}>
@@ -664,6 +716,12 @@ function Plan({ list, from, start, onMade }: { list: Stay[]; from: Town | null; 
           )
         })}
       </ol>
+      {from && last && last !== from && (
+        <div className="j-home-way">
+          <h2 className="j-or">Then home to {from.name}</h2>
+          <Way h={hop(last, from)} />
+        </div>
+      )}
       <p className="howto">
         <b>Hours are guesses from the map.</b> Trains, times and prices are only on the railway's own pages. Look up every train before you
         promise anybody anything. The places to see and the permits are general knowledge: ask if they are open.
@@ -682,12 +740,8 @@ function LegBody({ stop, legDays, stn, n }: { stop: Stop; legDays: Stop[]; stn?:
   const see = legDays.flatMap((d) => d.see.map((x) => x.name))
   return (
     <div className="j-body">
-      {stop.ut ? (
-        <p>
-          {stop.ut} is a union territory, none of the 28 states. I have no list of things to see here yet. Ask somebody at the station: that
-          is the better guide anyway.
-        </p>
-      ) : (
+      {stop.ut && <p>{stop.ut} is a union territory, none of the 28 states.</p>}
+      {(see.length > 0 || !stop.ut) && (
         <ul className="j-sights">
           {see.map((name) => {
             const x = lore.find((q) => q.name === name)

@@ -48,16 +48,23 @@ const forget = async (m: Moment, checks: ReadonlySet<string>) => {
   if (said.length) await tickAll(said, false)
 }
 
+/** News that is good must not look like an alarm. */
+export const GOOD = /\bneed no bed\b/i
+export const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, '')
+
 /** Other ways to travel a leg, only those that still leave. Taking one changes the whole plan. */
 export function Ways({
   m,
   after,
   not,
+  only,
   onTaken,
 }: {
   m: Moment
   after: number
   not?: { option: number; later: number }
+  /** Which of them belong in this list. */
+  only?: (w: Choice) => boolean
   onTaken?: () => void
 }) {
   const t = useTrip()
@@ -77,7 +84,10 @@ export function Ways({
   const mine = holds.join()
   // biome-ignore lint/correctness/useExhaustiveDependencies: `skip`, `mine` and `minute` say all that `not` and `after` can change
   const list = useMemo(
-    () => choices(t.pack, t.ops, m, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number, holds: new Set(holds) }),
+    () =>
+      choices(t.pack, t.ops, m, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number, holds: new Set(holds) }).filter(
+        only ?? (() => true),
+      ),
     [t.pack, t.ops, m, minute, skip, mine],
   )
   const leg = m.leg
@@ -252,7 +262,20 @@ export function Ways({
                 ? `. About ₹${w.o.fare.lowInr}${w.o.fare.highInr && w.o.fare.highInr !== w.o.fare.lowInr ? `–${w.o.fare.highInr}` : ''}`
                 : ''}
             </span>
-            <span className="dim">{w.o.book.where}</span>
+            <span className="dim">
+              {w.o.book.where}
+              {w.o.seatsSeen && w.o.seatsSeen.length < 40 && `. Seats: ${w.o.seatsSeen}`}
+            </span>
+            {w.turn !== undefined && !w.breaks && w.turn >= 3 * 3600_000 && (
+              <span className="best">You have {duration(w.turn)} there before you go on.</span>
+            )}
+            {notes
+              .filter((x) => GOOD.test(x) && !OLD.test(x))
+              .map((x) => (
+                <span key={x} className="best">
+                  {x}
+                </span>
+              ))}
             {w.o.unsure && !w.held && (
               <span className="warn">
                 I could not check its seats. Look on {w.o.mode === 'train' ? 'IRCTC' : 'the airline or bus site'} first.
@@ -277,11 +300,11 @@ export function Ways({
                   ` Go on with ${plainName(w.mend.o)}, ${istTime(w.mend.leaves ?? 0)} on ${prettyDate(istDate(w.mend.leaves ?? 0))}. I change both, and the rest of the plan holds.${w.mend.o.unsure ? ' I could not check its seats: look on IRCTC before you pay for the first one.' : ''}`}
               </span>
             )}
-            {w.turn !== undefined && !w.breaks && (
+            {w.turn !== undefined && !w.breaks && w.turn < 3 * 3600_000 && (
               <span className="warn">That leaves you {duration(w.turn)} there before you have to go on.</span>
             )}
             {notes
-              .filter((x) => !OLD.test(x))
+              .filter((x) => !OLD.test(x) && !GOOD.test(x))
               .map((x) => (
                 <span key={x} className="warn">
                   {x}
@@ -297,6 +320,11 @@ export function Ways({
                     <p key={x}>{x.replace(OLD, '')}</p>
                   ))}
               </details>
+            )}
+            {w.o.book.url && !w.held && w.o.book.rule !== 'on-the-spot' && w.leaves !== null && (
+              <a className="btn seller" href={w.o.book.url} target="_blank" rel="noreferrer">
+                Book it: {siteOf(w.o.book.url)}
+              </a>
             )}
             <span className="row wrap">
               <Trust claim={w.o} sources={t.pack.sources} what={optionName(w.o)} />
@@ -532,10 +560,15 @@ export function Broke({
           )}
           <h3>{which === 'gone' ? 'What still goes' : 'Other ways there'}</h3>
           <Ways m={m} after={Math.max(t.now, m.cannot ? m.cannot.arrives + 30 * 60_000 : 0)} not={here} onTaken={onClose} />
-          <Written text={m.leg.ifItBreaks} by={daysBetween(m.leg.date, m.date)} />
-          <p className="howto">
-            <b>What I noted before you left:</b> {m.leg.ifItBreaks}
-          </p>
+          {/* It was written for the first choice. Whoever goes another way must not be sent back to that train. */}
+          {m.option === m.leg.primary && (
+            <>
+              <Written text={m.leg.ifItBreaks} by={daysBetween(m.leg.date, m.date)} />
+              <p className="howto">
+                <b>What I noted before you left:</b> {m.leg.ifItBreaks}
+              </p>
+            </>
+          )}
           {which === 'ahead' && !m.cannot && (
             <>
               <h3>It is only late</h3>

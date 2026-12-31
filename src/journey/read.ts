@@ -1,7 +1,8 @@
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, istDate, now } from '../core/clock'
 import type { StateCode } from '../core/types'
-import { CODES, gateOf, TOWNS, type Town } from './atlas'
+import { CODES, gateOf, km, REGIONS, TOWNS, type Town } from './atlas'
+import { bestOrder } from './plan'
 
 /**
  * Reads a plan the way a friend would: finds the towns and states in it, in their order, with the days and dates beside them.
@@ -189,7 +190,107 @@ function hits(text: string): Hit[] {
     for (const m of short)
       if (!out.some((h) => m.index < h.to && m.index + 2 > h.from))
         out.push({ state: m[1] as StateCode, from: m.index, to: m.index + 2, off: 0, said: m[1] as string })
+  // "up and mp": small letters count only two together, or alone when they can mean nothing else.
+  if (!out.length) {
+    const two = '(?:up|mp|hp|ap|uk|wb|tn)'
+    const said = text.match(new RegExp(`\\b${two}(?:\\s*(?:,|&|\\+|and|aur)\\s*${two})+\\b`, 'i')) ?? text.match(/\b(?:mp|hp|wb|tn)\b/i)
+    if (said)
+      for (const m of said[0].matchAll(new RegExp(`\\b${two}\\b`, 'gi'))) {
+        const from = (said.index ?? 0) + m.index
+        out.push({ state: m[0].toUpperCase() as StateCode, from, to: from + 2, off: 0, said: m[0] })
+      }
+  }
   return out.sort((a, b) => a.from - b.from)
+}
+
+const COUNT: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }
+/** "8 states", "south india", "all of the northeast": he says how much, and we say which. */
+function wide(t: string, from: Town | null): { codes: StateCode[]; note?: string } | null {
+  const said =
+    t.match(/\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?:\p{L}+\s+){0,2}?(?:states?|rajya)\b/iu) ??
+    t.match(/(\d{1,2})\s*राज्य/)
+  const n = said ? (COUNT[(said[1] as string).toLowerCase()] ?? Number(said[1])) : 0
+  if (n >= 28 || /\b(all|every|each|twenty.?eight)\b[^.\n]{0,20}\bstates?\b/i.test(t) || /(सभी|सारे)\s*राज्य/.test(t)) return { codes: CODES }
+  // A page about hills is no wish to see them all. A wish is short.
+  const region =
+    t.trim().split(/\s+/).length <= 14 &&
+    /\b(?:india|bharat|states?|days?|din|trip|tour|visit|go|weeks?)\b|^\W*(?:\p{L}+\W+){0,1}\p{L}+\W*$/iu.test(t)
+      ? REGIONS.find((r) => r.say.test(t))
+      : undefined
+  const all = region?.codes ?? CODES
+  if (!n) return region ? { codes: all } : null
+  if (n >= all.length) return { codes: all }
+  const near = (at: Town, list: StateCode[]) => [...list].sort((a, b) => km(at, gateOf(a)) - km(at, gateOf(b))).slice(0, n)
+  if (from) {
+    // He is at home there already: that one is no journey.
+    const rest = all.filter((c) => from.ut || c !== from.code)
+    return {
+      codes: near(from, rest.length >= n ? rest : all),
+      note: `The ${n} states nearest to ${from.name}. Take out what you do not want.`,
+    }
+  }
+  // Nobody said where he sets off: the few that lie closest together. The far corners ask for permits and slow roads.
+  const easy = region ? all : all.filter((c) => !['AS', 'ML', 'TR', 'MZ', 'MN', 'NL', 'AR', 'SK'].includes(c))
+  const tight = (easy.length >= n ? easy : all)
+    .map((c) => near(gateOf(c), easy.length >= n ? easy : all))
+    .map((codes) => {
+      const way = bestOrder(
+        null,
+        codes.map((c) => ({ town: gateOf(c) })),
+      )
+      return { codes, long: way.reduce((a, s, i) => a + (i ? km((way[i - 1] as { town: Town }).town, s.town) : 0), 0) }
+    })
+    .sort((a, b) => a.long - b.long)[0]
+  return tight ? { codes: tight.codes, note: `${n} states that lie close together. Say "from Pune", and I take the ones near you.` } : null
+}
+
+const WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+/** "Tomorrow", "next friday", "kal se". Null when he said nothing like it. */
+function soon(t: string, today: string): string | null {
+  const dow = new Date(`${today}T12:00:00Z`).getUTCDay()
+  if (/\b(day after tomorrow|parso|parson)\b|परसों/i.test(t)) return addDays(today, 2)
+  if (/\b(tomorrow|kal|udya)\b|(?<!\p{L})(कल|उद्या)(?![\p{L}\p{M}])/iu.test(t)) return addDays(today, 1)
+  const monday = addDays(today, (8 - dow) % 7 || 7)
+  const day = t.match(/\b(next|this|coming)?\s*(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)\b/i)
+  if (day) {
+    const w = WEEK.indexOf((day[2] as string).toLowerCase())
+    // "Next Friday" is the one of next week.
+    if (/next/i.test(day[1] ?? '')) return addDays(monday, (w + 6) % 7)
+    return addDays(today, (w - dow + 7) % 7 || 7)
+  }
+  if (/\bnext weekend\b/i.test(t)) return addDays(monday, 5)
+  if (/\bweekend\b/i.test(t)) return addDays(today, (6 - dow + 7) % 7)
+  if (/\b(next week|agle hafte|agle hafta)\b/i.test(t)) return monday
+  if (/\b(next month|agle mahine)\b/i.test(t)) {
+    const [y = 0, m = 0] = today.split('-').map(Number)
+    return m === 12 ? `${y + 1}-01-01` : `${y}-${two(m + 1)}-01`
+  }
+  return null
+}
+
+/** Words that stand in a plan and are no place. */
+const TALK = new Set(
+  'want visit trip tour journey travel going plan planning from start with without family friends friend wife husband solo alone only also some more many good best nice food eating shopping trekking trek trip days nights week weekend month year today tomorrow morning evening night next then after before between around about maybe please help make give show cover explore see seeing roam ghumna ghumne jana jaana chahta chahiye mujhe mera main hain karna karne lekar tak wala budget cheap rupees train trains flight flights bike car road bus hotel hostel stay rest return back home beach beaches temple temples mountain mountains hills fort forts lake lakes city cities town towns village place places state states whole complete india bharat like love would could should will need have this that these those where what when which start starting begin total overall including relax party photos reels record'.split(
+    ' ',
+  ),
+)
+/** What stands between two commas like a place, and is none that we know. */
+function strange(t: string, found: Hit[]): string[] {
+  // A page out of a camera is full of such words. Only what he typed himself is looked at.
+  if (t.length > 400 || !found.length) return []
+  const out: string[] = []
+  let at = 0
+  for (const part of t.split(/([,;\n/]|\b(?:and|then|to|aur|phir|fir|se)\b)/i)) {
+    const from = at
+    at += part.length
+    if (found.some((h) => h.from < at && h.to > from) || /["()]/.test(part)) continue
+    const words = part
+      .trim()
+      .split(/\s+/)
+      .filter((w) => /^[\p{L}\p{M}'’-]{4,}$/u.test(w) && !TALK.has(w.toLowerCase()) && !NEVER.has(w.toLowerCase()))
+    if (words.length && words.length <= 2 && part.trim().split(/\s+/).length <= 3) out.push(words.join(' '))
+  }
+  return [...new Set(out)]
 }
 
 const MONTH = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec'
@@ -230,23 +331,45 @@ export function readPlan(text: string, today = istDate(now())): Reading {
   let found = hits(t)
   const dates = datesIn(t, today)
 
-  // "28 states" is a plan in two words.
-  if (!found.length && (/\b(all|28|twenty.?eight)\b[^.\n]{0,20}\bstates?\b/i.test(t) || /(सभी|सारे|28)\s*राज्य/.test(t)))
-    found = CODES.map((state) => ({ state, from: 0, to: 0, off: 0, said: STATES[state].name }))
-
   // Where he sets off. "From Pune to Goa", "start: Pune", "Pune se".
   let from: Town | null = null
   const startAt = found.findIndex(
     (h) =>
-      /(?:\b(?:from|starting(?: (?:from|at|in))?|starts?(?: (?:from|at|in))?|departure|leaving|leave)\s*(?:point|city|town)?\s*[:\-–]?\s*|से शुरू\s*)$/i.test(
+      /(?:\b(?:from|starting(?: (?:from|at|in))?|starts?(?: (?:from|at|in))?|departure|leaving|leave|(?:i|we)(?: am|'?m| are)?(?: now| currently)?(?: (?:live|stay|living|staying))? in|based in|home(?: is)?(?: in)?)\s*(?:point|city|town)?\s*[:\-–]?\s*|से शुरू\s*)$/i.test(
         t.slice(Math.max(0, h.from - 28), h.from),
       ) || /^ (?:se|से|पासून)(?![\p{L}\p{M}])/u.test(t.slice(h.to, h.to + 7)),
   )
   if (startAt >= 0) {
     const h = found[startAt] as Hit
     from = h.town ?? gateOf(h.state as StateCode)
-    if (found.length > 1) found.splice(startAt, 1)
+    found.splice(startAt, 1)
+  } else if (found.length === 2) {
+    // "Pune to Goa": the first one is where he stands. With a number in between it is a stop like the others.
+    const [a, b] = found as [Hit, Hit]
+    if (a.town && /^\s*(?:to|se|->|→)\s*$/i.test(t.slice(a.to, b.from)) && !/\bday\s*[-:]?\s*\d/i.test(t)) {
+      from = a.town
+      found.splice(0, 1)
+    }
   }
+  if (!found.length) {
+    const w = wide(t, from)
+    if (w) {
+      const way =
+        w.codes.length === CODES.length && !from
+          ? w.codes
+          : bestOrder(
+              from,
+              w.codes.map((c) => ({ town: gateOf(c), c })),
+            ).map((x) => x.c)
+      found = way.map((state) => ({ state, from: 0, to: 0, off: 0, said: STATES[state].name }))
+      if (w.note) notes.push(w.note)
+    }
+  }
+  const unknown = strange(
+    t,
+    found.filter((h) => h.to),
+  )
+  if (unknown.length) notes.push(`I do not know ${unknown.slice(0, 4).join(', ')}. Add the next bigger town instead.`)
 
   // A list with numbers is read by its numbers, whatever order the lines came in.
   const num = found.map((h) => {
@@ -306,7 +429,8 @@ export function readPlan(text: string, today = istDate(now())): Reading {
     h,
     town: h.town ?? gateOf(h.state as StateCode),
     onlyState: !h.town,
-    ...(h.off > 0 ? { read: h.said.trim() } : {}),
+    // Another town's name for it: he is told what it was taken for.
+    ...(h.off > 0 || (h.town && !plain(h.town.name).startsWith(plain(h.said).slice(0, 2))) ? { read: h.said.trim() } : {}),
   }))
 
   // How long. "Day 4:" and dates beside the places say it best, then "3 days in Goa".
@@ -353,6 +477,13 @@ export function readPlan(text: string, today = istDate(now())): Reading {
       const near = `${t.slice(Math.max(0, s.from - 22), s.from)}|${t.slice(s.to, s.to + 22)}`
       if (/\b(total|whole|overall|altogether|all)\b|\btrip\b|\bjourney\b|\btour\b|कुल/i.test(near)) return true
       if (stops.length < 2 || fits.length !== 1) return stops.length === 1 && fits.length === 1
+      // "Goa 3 days, then Hampi": it stands right behind one place, and another one follows.
+      const just = stops.find((q) => q.h.to <= s.from && /^[\s,:(-]*(?:for|ke liye|mein|me)?\s*$/i.test(t.slice(q.h.to, s.from)))
+      if (
+        just &&
+        stops.some((q) => q.h.from >= s.to && /^\W*(?:then|fir|phir|uske baad|after that|और फिर|फिर)\b/iu.test(t.slice(s.to, q.h.from)))
+      )
+        return false
       // One number for many places belongs to all of them, unless it stands right at one: "3 days in Goa, then Mumbai".
       return !/^\s*(?:in|at|for|around)\s*$/i.test(t.slice(s.to, stops.find((q) => q.h.from >= s.to)?.h.from ?? s.to))
     })
@@ -370,6 +501,8 @@ export function readPlan(text: string, today = istDate(now())): Reading {
     if (days === null && stops.length && stops.every((s) => s.days)) days = sum
   }
   if (!start && dates.length) start = dates.reduce((a, d) => (d.date < a ? d.date : a), dates[0]?.date as string)
+  // On a printed page "closed on Friday" is no first day.
+  if (t.length <= 400) start ??= soon(t, today)
 
   return { from, stops: stops.map(({ h: _, ...s }) => s), days, start, notes }
 }

@@ -48,6 +48,9 @@ export interface TicketRow {
   status: TicketStatus
   pnr: string
   note: string
+  /** Where he gets on, as his ticket says, and at what hour. A private bus stops at ten corners of one town. */
+  board?: string
+  boardAt?: string
   costInr: number | null
   /** Which option of the leg was booked: 0 = first choice, 1.. = plan B. */
   option: number

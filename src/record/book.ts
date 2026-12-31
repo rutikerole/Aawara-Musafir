@@ -49,6 +49,9 @@ export interface Book {
   witness: Partial<Record<StateCode, Witness[]>>
 }
 
+/** Not one journey but all of them: his 28, whenever and however he came there. */
+export const ANY = '*'
+
 export const placeKey = (journey: string, code: StateCode) => `${journey}|${code}`
 export const setPlace = (journey: string, code: StateCode, station: string) => learn(placeKey(journey, code), { station: station.trim() })
 
@@ -56,12 +59,18 @@ export const setWitness = (journey: string, code: StateCode, list: Witness[]) =>
   learn(placeKey(journey, code), { witness: list.filter((w) => w.name.trim() || w.phone.trim() || w.line.trim()) })
 
 export async function readBook(journey: string): Promise<Book> {
-  const [rows, all] = [await shelf.proof.where('journey').equals(journey).toArray(), await facts.facts.toArray()]
+  const [rows, all] = [
+    journey === ANY ? await shelf.proof.toArray() : await shelf.proof.where('journey').equals(journey).toArray(),
+    await facts.facts.toArray(),
+  ]
   const by = new Map(all.map((f) => [f.id, f]))
   const places: Book['places'] = {}
   const witness: Book['witness'] = {}
-  for (const f of all) {
-    if (!f.id.startsWith(`${journey}|`)) continue
+  // In the library a name typed there comes last, so that it wins over the one from a journey.
+  const named =
+    journey === ANY ? all.filter((f) => f.id.includes('|')).sort((a, b) => Number(a.id[0] === ANY) - Number(b.id[0] === ANY)) : all
+  for (const f of named) {
+    if (journey !== ANY && !f.id.startsWith(`${journey}|`)) continue
     const c = f.id.slice(-2) as StateCode
     if (f.station) places[c] = f.station
     if (f.witness?.length) witness[c] = f.witness

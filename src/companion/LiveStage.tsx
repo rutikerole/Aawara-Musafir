@@ -6,8 +6,8 @@ import { canMove, chosenStill } from '../world/moves'
 import { PLACES } from '../world/places'
 import { bestOf, photosAt } from '../world/shots'
 
-/** `none`: the page is a land of its own, and this one is not there at all. */
-export type View = 'full' | 'strip' | 'plain' | 'none'
+/** `slim`: a list with a narrow strip above it. `none`: the page is a land of its own, and this one is not there at all. */
+export type View = 'full' | 'strip' | 'slim' | 'plain' | 'none'
 /** He looks at this screen for seconds, many times a day. After this long without a touch the picture holds still. */
 const AWAKE = 22_000
 /** The part of a place the app lives in: from his arrival to its best moment, never into the photographs. */
@@ -37,12 +37,15 @@ export const Stage = memo(function Stage({
   gone,
   walking,
   night,
+  sun,
   view,
 }: {
   code: StateCode
   gone: number
   walking: boolean
   night: boolean
+  /** How high the sun stands there at this minute, in degrees. */
+  sun: number
   view: View
 }) {
   const cv = useRef<HTMLCanvasElement>(null)
@@ -51,12 +54,15 @@ export const Stage = memo(function Stage({
   /** Where he should be on the road of this print, and the clock of his walk there. */
   const goal = useRef({ at: 0, slow: false })
   const nudge = useRef<() => void>(() => {})
-  const [came] = useState(last)
+  /** Where he was before: the land of his last visit, and after that the land before this one. */
+  const was = useRef<ReturnType<typeof last>>(undefined)
   const shown = view !== 'plain' || wide()
   const seen = useRef(shown)
   seen.current = shown
 
   useEffect(() => {
+    const came = was.current === undefined ? last() : was.current
+    was.current = code
     try {
       localStorage.setItem(LAST, code)
     } catch {
@@ -72,16 +78,21 @@ export const Stage = memo(function Stage({
     const over = came && came !== code
     const order = over ? [came, code] : [code]
     const base = order.length - 1
-    let at = over ? 0.6 : spot(code, 0)
+    let at = over ? 0.9 : spot(code, 0)
+    /** Over the border in one long stride, and slower the nearer he comes. */
+    let stride = over
     let before = 0
     const step = (t: number) => {
       raf = requestAnimationFrame(step)
-      const dt = Math.min(0.05, (t - before) / 1000)
+      // A slow phone takes longer strides over the border, not more time.
+      const dt = Math.min(stride ? 0.15 : 0.05, (t - before) / 1000)
       before = t
       const to = base + goal.current.at
       const far = to - at
       // His own pace: quick over a border, slow on a normal step, and on a train the land goes by all the time.
-      if (Math.abs(far) > 0.0004) at += Math.sign(far) * Math.min(Math.abs(far), dt * (Math.abs(far) > 0.3 ? 0.11 : 0.017))
+      stride = Math.abs(far) > 0.3 || (stride && Math.abs(far) > 0.01)
+      const pace = stride ? Math.min(0.4, Math.max(at < base ? 0.11 : 0.03, Math.abs(far) * 0.7)) : 0.017
+      if (Math.abs(far) > 0.0004) at += Math.sign(far) * Math.min(Math.abs(far), dt * pace)
       else if (goal.current.slow) goal.current.at = Math.min(goal.current.at + dt * 0.0022, photosAt(code)[0] - 0.02)
       e?.to(at)
     }
@@ -136,7 +147,7 @@ export const Stage = memo(function Stage({
       eng.current = null
       setLive(false)
     }
-  }, [code, came])
+  }, [code])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a page that shows the land wakes it
   useEffect(() => {
@@ -161,7 +172,7 @@ export const Stage = memo(function Stage({
         />
       </picture>
       <canvas ref={cv} key={`c${code}`} />
-      {night && <i className="stage-night" />}
+      <i className="stage-light" data-light={night ? (sun > -7 ? 'blue' : 'night') : sun < 11 ? 'gold' : 'day'} />
       <div className="stage-words" key={`w${code}`}>
         <b lang={s.lang} className="own">
           {s.own}

@@ -54,11 +54,11 @@ const pdf = (lines: string[]) => {
 test('from a sentence to the first day, and the days bend when he is late', async ({ page }) => {
   const bad = errors(page)
   await open(page)
-  await page.locator('.j-ask textarea').fill('From Nagpur: 2 days in Jaipur, Pushkar 1 day, Udaipur 2 days')
+  await page.locator('.j-ask textarea').fill('From Delhi: 2 days in Jaipur, Pushkar 1 day, Udaipur 2 days')
   await page.getByRole('button', { name: 'Make my journey' }).click()
   await expect(page.getByRole('heading', { name: 'Is this right?' })).toBeVisible()
   await expect(slips(page)).toHaveText(['Jaipur', 'Pushkar', 'Udaipur'])
-  await expect(page.locator('.j-cells b')).toHaveText(['Nagpur', 'Today', '5 days'])
+  await expect(page.locator('.j-cells b')).toHaveText(['Delhi', 'Today', '5 days'])
 
   // One place more, and one earlier.
   await page.getByRole('button', { name: 'Add a place' }).click()
@@ -148,4 +148,34 @@ test('28 states in five days: he is told that it does not work', async ({ page }
   await page.getByRole('button', { name: 'Make my journey' }).click()
   await expect(slips(page)).toHaveCount(28)
   await expect(page.locator('.warn').first()).toContainText('This does not work')
+})
+
+test('"8 states from Mumbai": they are picked for him, and a long way takes its day', async ({ page }) => {
+  const bad = errors(page)
+  await open(page)
+  await page.locator('.j-ask textarea').fill('i want to visit 8 states in 15 days from mumbai')
+  await page.getByRole('button', { name: 'Make my journey' }).click()
+  await expect(slips(page)).toHaveCount(8)
+  await expect(page.locator('.j-cells b')).toHaveText(['Mumbai', 'Today', '15 days'])
+  await expect(page.locator('.j-notes')).toContainText('nearest to Mumbai')
+
+  await open(page)
+  await page.locator('.j-ask textarea').fill('kochi 2 days, chennai 2 days from pune')
+  await page.getByRole('button', { name: 'Make my journey' }).click()
+  await expect(page.locator('.j-cells')).toContainText('1 day on the way')
+  await page.getByRole('button', { name: 'Yes, plan it' }).click()
+  await expect(page.getByText('Then home to Pune')).toBeVisible()
+  await page.getByRole('button', { name: 'Start this journey' }).click()
+  await expect(page.locator('h1')).toHaveText('On the way to Kochi')
+  await expect(page.locator('.when')).toHaveText('Day 1 of 5, from Pune')
+  // No photo of a state he is not in yet.
+  await expect(page.getByRole('link', { name: /reel of/ })).toHaveCount(0)
+  // The next journey begins with an empty box, and the website leads back into this one.
+  const here = new URL(page.url()).pathname
+  await page.goto('/new')
+  await expect(page.locator('.j-ask textarea')).toHaveValue('')
+  await expect(page.getByText('Go on with my last list')).toHaveCount(0)
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Open my trip' })).toHaveAttribute('href', here)
+  expect(bad).toEqual([])
 })

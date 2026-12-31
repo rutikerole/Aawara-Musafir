@@ -1,17 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
 import { addDays, daysBetween, duration, istDate, istTime, prettyDate } from '../core/clock'
 import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
 import { dayWord, outOfReach, secondKey, secondTicket, unsaid } from '../core/glance'
 import { oddFile } from '../core/journal'
-import { hasLeft, leaves, legOf, offKey, optionName, setCalled, setOption, strays, whereAt } from '../core/planner'
+import {
+  departure,
+  hasLeft,
+  leaves,
+  legOf,
+  notesOn,
+  offKey,
+  optionName,
+  plainName,
+  setCalled,
+  setOption,
+  strays,
+  whereAt,
+} from '../core/planner'
 import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
 import { shareOrSave, Top, toast, useTyped, Written } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
-import { Ways } from './Fix'
+import { GOOD, siteOf, Ways } from './Fix'
 import { OptionCard } from './PlanView'
 import { setOps, tickAll, undoOps, useTrip } from './store'
 
@@ -251,8 +264,41 @@ const STATUS: [TicketStatus, string][] = [
 ]
 
 /** Saves every key as it is typed. Nothing waits for him to leave the box. */
-function Typed({ label, value, onSave, caps }: { label: string; value: string; onSave: (v: string) => void; caps?: boolean }) {
+function Typed({
+  label,
+  value,
+  onSave,
+  caps,
+  time,
+  calm,
+}: {
+  label: string
+  value: string
+  onSave: (v: string) => void
+  caps?: boolean
+  time?: boolean
+  /** The whole plan is worked out again after it, so it waits for the end of a word. */
+  calm?: boolean
+}) {
   const [v, set] = useTyped(value)
+  const later = useRef<{ id: number; v: string } | null>(null)
+  const save = useRef(onSave)
+  save.current = onSave
+  const flush = () => {
+    if (!later.current) return
+    clearTimeout(later.current.id)
+    save.current(later.current.v)
+    later.current = null
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what is still waiting is written when he leaves the page
+  useEffect(() => {
+    if (!calm) return
+    addEventListener('pagehide', flush)
+    return () => {
+      removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [])
   return (
     <label className="field">
       {label}
@@ -260,9 +306,14 @@ function Typed({ label, value, onSave, caps }: { label: string; value: string; o
         value={v}
         autoComplete="off"
         autoCapitalize={caps ? 'characters' : undefined}
+        type={time ? 'time' : undefined}
+        onBlur={flush}
         onChange={(e) => {
-          set(e.target.value)
-          onSave(e.target.value)
+          const to = e.target.value
+          set(to)
+          if (!calm) return onSave(to)
+          if (later.current) clearTimeout(later.current.id)
+          later.current = { v: to, id: window.setTimeout(flush, 500) }
         }}
       />
     </label>
@@ -295,10 +346,18 @@ export function Ticket({ legId }: { legId: string }) {
   const ride = b.departs > t.now ? t.line.find((m) => m.leg?.id === legId) : undefined
   const save = (patch: Parameters<typeof saveTicket>[1]) => saveTicket(me, patch).then(() => true, sayWhy)
   const putBack = (id: string) => save((x) => ({ files: [...new Set([...x.files, id])], gone: (x.gone ?? []).filter((f) => f !== id) }))
-  const type = (field: 'pnr' | 'note' | 'status', value: string) =>
+  const type = (field: 'pnr' | 'note' | 'status' | 'board' | 'boardAt', value: string) =>
     saveTyped({ kind: 'ticket', of: me, field, value, at: Date.now() }).catch(sayWhy)
+  /** A booking number of a bus or a flight is a bought seat. On a train it can still be a waiting list, so there he says it himself. */
+  const pnr = async (v: string) => {
+    await type('pnr', v)
+    if (b.option.mode === 'train' || v.trim().length < 5 || (b.ticket?.status ?? 'to-book') !== 'to-book') return
+    await type('status', 'booked')
+    toast('Marked as booked.', () => type('status', 'to-book'))
+  }
+  const open = b.status === 'to-book' && !b.ticket?.files.length && b.departs > t.now
   /** Typed, but the phone had no room for it yet. He sees what he typed, not what the database still says. */
-  const shown = (field: 'pnr' | 'note') => waiting({ kind: 'ticket', of: me, field }) ?? b.ticket?.[field] ?? ''
+  const shown = (field: 'pnr' | 'note' | 'board' | 'boardAt') => waiting({ kind: 'ticket', of: me, field }) ?? b.ticket?.[field] ?? ''
   /** One truth: the train he booked is the train the whole plan uses, and the paper goes with it. */
   const booked = async (i: number) => {
     const typedHere =
@@ -370,6 +429,28 @@ export function Ticket({ legId }: { legId: string }) {
           ))}
         </details>
       )}
+      {open && b.option.book.url && b.option.book.rule !== 'on-the-spot' && (
+        <section className="buy">
+          <p className="big">
+            <b>{plainName(b.option)}</b>
+            {b.option.dep && `Leaves ${b.option.dep}`}
+            {b.option.arr && `, there ${b.option.arr}${b.option.arrDayOffset ? ' the next day' : ''}`}
+            {b.option.fare?.lowInr ? `. About ₹${b.option.fare.lowInr}` : ''}
+          </p>
+          {notesOn(b.option, b.leg, b.sits, undefined, t.now)
+            .slice(0, 3)
+            .map((w) => (
+              <p key={w} className={GOOD.test(w) ? 'good' : 'warn'}>
+                {w}
+              </p>
+            ))}
+          <a className="btn wide tall seller" href={b.option.book.url} target="_blank" rel="noreferrer">
+            1. Book it on {siteOf(b.option.book.url)}
+          </a>
+          {b.option.book.note && <p className="dim">{b.option.book.note}</p>}
+          <h3>2. Bought it? Keep it here</h3>
+        </section>
+      )}
       <label className={busy ? 'btn wide main busy' : 'btn wide main'}>
         {busy ? 'Keeping it safe' : b.ticket?.files.length ? 'Add another file' : 'Attach the ticket'}
         <input
@@ -407,8 +488,15 @@ export function Ticket({ legId }: { legId: string }) {
           </button>
         ))}
       </fieldset>
-      <Typed key={`p${me.option}`} label="PNR or booking number" caps value={shown('pnr')} onSave={(v) => type('pnr', v)} />
+      <Typed key={`p${me.option}`} label="PNR or booking number" caps value={shown('pnr')} onSave={pnr} />
       <Typed key={`n${me.option}`} label="Coach, seat, anything" value={shown('note')} onSave={(v) => type('note', v)} />
+      {b.option.mode === 'bus' && (
+        <div className="board">
+          <Typed key={`b${me.option}`} label="Where do you get on?" calm value={shown('board')} onSave={(v) => type('board', v)} />
+          <Typed key={`h${me.option}`} label="At what time?" time calm value={shown('boardAt')} onSave={(v) => type('boardAt', v)} />
+          <p className="dim">Both stand on the ticket. The whole app then goes by them.</p>
+        </div>
+      )}
       {b.wrongDay && (
         <p className="block warn">
           The ticket saved here is for {prettyDate(b.wrongDay)}. You now travel on {prettyDate(b.date)}, and it is not good for that day.
@@ -443,25 +531,30 @@ export function Ticket({ legId }: { legId: string }) {
       )}
       <section className="block">
         <h3>Which one did you take?</h3>
-        {all.map((o, i) => (
-          <div key={optionName(o) + (o.dep ?? '')} className={i === b.optionIndex ? 'pick on' : 'pick'}>
-            <OptionCard o={o} leg={b.leg} date={b.sits} first={i === b.optionIndex} />
-            <div className="row">
-              {i !== b.optionIndex && (
-                <button type="button" className="btn" onClick={() => booked(i)}>
-                  I booked this
-                </button>
-              )}
-              {o.book.url && (
-                <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
-                  {/^[A-Z]\S*[A-Z.]\S*|^(ixigo|redBus|goindigo)/.test(o.book.where)
-                    ? `Book on ${o.book.where.split(/[ ,/(]/)[0]}`
-                    : 'Open the booking site'}
-                </a>
-              )}
+        {all.map((o, i) => {
+          // What has left can only be told about by somebody who holds a ticket for it.
+          const off = departure(o, b.date)
+          if (i !== b.optionIndex && off !== null && off < t.now - 6 * 3600_000 && b.departs > t.now) return null
+          return (
+            <div key={optionName(o) + (o.dep ?? '')} className={i === b.optionIndex ? 'pick on' : 'pick'}>
+              <OptionCard o={o} leg={b.leg} date={b.sits} first={i === b.optionIndex} />
+              <div className="row">
+                {i !== b.optionIndex && (
+                  <button type="button" className="btn" onClick={() => booked(i)}>
+                    I booked this
+                  </button>
+                )}
+                {o.book.url && (
+                  <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
+                    {/^[A-Z]\S*[A-Z.]\S*|^(ixigo|redBus|goindigo)/.test(o.book.where)
+                      ? `Book on ${o.book.where.split(/[ ,/(]/)[0]}`
+                      : 'Open the booking site'}
+                  </a>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </section>
       {b.optionIndex === 0 && (b.leg.firstMile || b.leg.lastMile) && (
         <section className="block">
@@ -472,11 +565,17 @@ export function Ticket({ legId }: { legId: string }) {
       )}
       <section className="block">
         <h3>If you miss it</h3>
-        <Written
-          text={b.leg.ifItBreaks}
-          by={daysBetween(b.leg.primary.depDayOffset ? addDays(b.leg.date, b.leg.primary.depDayOffset) : b.leg.date, b.date)}
-        />
-        <p>{b.leg.ifItBreaks}</p>
+        {b.optionIndex === 0 ? (
+          <>
+            <Written
+              text={b.leg.ifItBreaks}
+              by={daysBetween(b.leg.primary.depDayOffset ? addDays(b.leg.date, b.leg.primary.depDayOffset) : b.leg.date, b.date)}
+            />
+            <p>{b.leg.ifItBreaks}</p>
+          </>
+        ) : (
+          <p>Tap "It broke" on the first screen. It shows what still goes from where you stand.</p>
+        )}
       </section>
     </main>
   )

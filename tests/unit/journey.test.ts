@@ -5,14 +5,18 @@ import {
   asCalendar,
   asText,
   bestOrder,
+  enough,
   honest,
   legsOf,
+  onRoad,
+  roadDays,
   skipNext,
   spread,
   statesOf,
   stayOn,
   totalDays,
   wayLength,
+  widen,
   write,
 } from '../../src/journey/plan'
 import { datesIn, readPlan, readTries, steps, suggest } from '../../src/journey/read'
@@ -290,5 +294,111 @@ describe('the lists behind it', () => {
     expect(h.to).toBeGreaterThan(h.from)
     expect(hop(townOf('Port Blair') as never, townOf('Chennai') as never).way).toBe('sea')
     expect(hop(townOf('Mathura') as never, townOf('Vrindavan') as never).way).toMatch(/near|day/)
+  })
+})
+
+describe('what people really type', () => {
+  const states = (t: string) => read(t).stops.map((s) => s.town.code)
+  it('picks the states when he only says how many', () => {
+    const r = read('i want to visit 8 states in 15 days from mumbai')
+    expect(r.from?.name).toBe('Mumbai')
+    expect(new Set(r.stops.map((s) => s.town.code)).size).toBe(8)
+    expect(r.stops.map((s) => s.town.code)).not.toContain('MH')
+    expect(r.days).toBe(15)
+    expect(r.notes.join()).toContain('nearest to Mumbai')
+    expect(states('5 states in 10 days')).toHaveLength(5)
+    expect(states('from Pune, all 28 states')).toHaveLength(28)
+  })
+  it('knows the parts of the country, and the short names two by two', () => {
+    expect(new Set(states('south india 12 days'))).toEqual(new Set(['KA', 'KL', 'TN', 'AP', 'TG']))
+    expect(states('north east 10 days')).toHaveLength(7)
+    expect(states('3 states of south india')).toHaveLength(3)
+    expect(states('up and mp 7 days')).toEqual(['UP', 'MP'])
+    expect(states('give up')).toEqual([])
+    expect(names('South Goa and Gokarna')).toEqual(['Goa', 'Gokarna'])
+  })
+  it('a start is no stop', () => {
+    expect([read('Pune to Goa').from?.name, names('Pune to Goa')]).toEqual(['Pune', ['Goa']])
+    expect([read('mumbai to kanyakumari 7 days').from?.name, names('mumbai to kanyakumari 7 days')]).toEqual(['Mumbai', ['Kanyakumari']])
+    expect([read('I live in Pune, want to see Hampi').from?.name, names('I live in Pune, want to see Hampi')]).toEqual(['Pune', ['Hampi']])
+    expect(read('from Mumbai').stops).toEqual([])
+  })
+  it('names what it does not know, and stays quiet about ordinary words', () => {
+    expect(read('Rishikesh, Chopta, Tungnath, Auli 6 days').notes.join()).toContain('Chopta, Tungnath')
+    expect(read('Rishikesh, Chopta, Tungnath, Auli 6 days').stops.at(-1)?.read).toBe('Auli')
+    expect(read('i want to go kerla and tamilnadu 6 days from pune').notes).toEqual([])
+    expect(read('Pune, Goa, then Kerala for 10 days with my family').notes).toEqual([])
+  })
+  it('reads the days as they are said', () => {
+    const r = read('pune se goa 3 din fir hampi')
+    expect([r.from?.name, r.stops.map((s) => [s.town.name, s.days])]).toEqual([
+      'Pune',
+      [
+        ['Panaji', 3],
+        ['Hampi', undefined],
+      ],
+    ])
+    // The 31st of December 2026 is a Thursday.
+    const at = (t: string) => readPlan(t, '2026-12-31').start
+    expect(at('goa tomorrow')).toBe('2027-01-01')
+    expect(at('goa kal se 3 din')).toBe('2027-01-01')
+    expect(at('goa this friday')).toBe('2027-01-01')
+    expect(at('goa next friday 3 days')).toBe('2027-01-08')
+    expect(at('goa next week')).toBe('2027-01-04')
+    expect(at('goa on the weekend')).toBe('2027-01-02')
+    expect(at('goa next month')).toBe('2027-01-01')
+    expect(at('goa')).toBeNull()
+  })
+})
+
+describe('the road takes its time', () => {
+  const pune = townOf('Pune') as never
+  const stays = (t: string) => {
+    const r = read(t)
+    return { r, l: widen(spread(r.stops, r.days, onRoad(r.from, r.stops))) }
+  }
+  it('counts the day in the train, and he is not there before he has arrived', () => {
+    const { r, l } = stays('i want to go kerla and tamilnadu 6 days from pune')
+    const days = write(l, '2031-04-01', r.from)
+    expect(days).toHaveLength(6)
+    const first = days[0]?.stops[0]
+    expect([first?.on, first?.town, first?.see]).toEqual(['Pune', 'Kochi', []])
+    expect(days[1]?.stops[0]?.on).toBeUndefined()
+    expect(days[1]?.stops[0]?.see.length).toBeGreaterThan(0)
+    const legs = legsOf(days)
+    expect(legs[0]?.first).toBe(0)
+    // The list of what to see comes from the days there, not from the day in the train.
+    expect(legs[0]?.stop.on).toBeUndefined()
+    expect(new Set(statesOf(days))).toEqual(new Set(['KL', 'TN']))
+  })
+  it('a night train between two places costs no day, and a short way none at all', () => {
+    expect(roadDays(null, [townOf('Jaipur'), townOf('Udaipur')] as never)).toEqual([0, 0])
+    expect(roadDays(pune, [townOf('Panaji')] as never)).toEqual([0])
+    expect(roadDays(pune, [townOf('Kochi')] as never)[0]).toBeGreaterThan(0)
+  })
+  it('a state with days to spare gets more than one town', () => {
+    const l = stays('rajasthan 5 days').l
+    expect(l.length).toBeGreaterThan(1)
+    expect(l.reduce((a, s) => a + s.days, 0)).toBe(5)
+    expect(new Set(l.map((s) => s.town.code))).toEqual(new Set(['RJ']))
+    expect(stays('Jaipur 5 days').l).toHaveLength(1)
+    expect(stays('kerala 2 days').l).toHaveLength(1)
+  })
+  it('the button beside the warning ends the warning', () => {
+    const { r, l } = stays('28 states in 28 days from Pune')
+    expect(honest(r.from, l).length).toBeGreaterThan(0)
+    const n = enough(r.from, l)
+    const road = onRoad(r.from, l)
+    const wide = spread(
+      l.map((s) => ({ town: s.town, onlyState: s.onlyState })),
+      n,
+      road,
+    )
+    expect(honest(r.from, wide)).toEqual([])
+    expect(n).toBeLessThan(120)
+  })
+  it('sends nobody two hundred kilometres for a sight', () => {
+    for (const t of TOWNS) for (const s of sightsNear(t, 9)) expect(s.km, `${s.name} from ${t.name}`).toBeLessThanOrEqual(150)
+    expect(sightsNear(townOf('Delhi') as never).length).toBeGreaterThan(3)
   })
 })

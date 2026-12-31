@@ -52,6 +52,8 @@ export type BookRule = 'tatkal-ac' | 'tatkal-sl' | 'general' | 'anytime' | 'on-t
 
 export interface Point {
   name: string
+  /** As he typed it from his ticket. A map has to look for the name: the place on record is only somewhere in that town. */
+  typed?: boolean
   code?: string | null
   lat?: number | null
   lng?: number | null

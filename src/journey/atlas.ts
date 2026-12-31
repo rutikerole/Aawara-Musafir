@@ -36,6 +36,61 @@ export const TOWNS: Town[] = (towns as unknown as [string, string, number, numbe
 const byName = new Map(TOWNS.map((t) => [t.name, t]))
 export const townOf = (name: string) => byName.get(name)
 export type Sight = { name: string; town: string; why: string; km: number }
+/** The territories, by the name they carry in `ut`. General knowledge, like the lists of the states. */
+const UT_LORE: Record<string, [string, string, string][]> = {
+  Delhi: [
+    ['Red Fort', 'Delhi', 'Long red walls at the edge of the old city.'],
+    ['Jama Masjid', 'Delhi', 'Wide steps, a great courtyard, and the lanes of old Delhi around it.'],
+    ["Humayun's Tomb", 'Delhi', 'A garden tomb, older than the Taj Mahal.'],
+    ['Qutub Minar', 'Delhi', 'A tower of red stone, more than 800 years old.'],
+    ['Lodhi Garden', 'Delhi', 'Old tombs, lawns and people on their morning walk.'],
+    ['India Gate', 'Delhi', 'Best after dark, when the families come.'],
+  ],
+  Chandigarh: [
+    ['Rock Garden', 'Chandigarh', 'A whole people made of broken plates and bangles.'],
+    ['Sukhna Lake', 'Chandigarh', 'A slow walk along the water, with the hills behind.'],
+    ['Rose Garden', 'Chandigarh', 'Hundreds of kinds of roses in the middle of the city.'],
+    ['Capitol Complex', 'Chandigarh', 'Le Corbusier in bare concrete. Ask at the tourist office for a tour.'],
+  ],
+  Puducherry: [
+    ['Promenade Beach', 'Puducherry', 'No cars in the evening, only the sea and everybody walking.'],
+    ['French Quarter', 'Puducherry', 'Yellow walls, bougainvillea and street names in French.'],
+    ['Sri Aurobindo Ashram', 'Puducherry', 'A courtyard full of flowers, and nobody speaks.'],
+    ['Basilica of the Sacred Heart', 'Puducherry', 'Red and white outside, coloured glass inside.'],
+  ],
+  'Jammu and Kashmir': [
+    ['Dal Lake', 'Srinagar', 'Houseboats, and a shikara at first light.'],
+    ['Shalimar Bagh', 'Srinagar', 'A Mughal garden that comes down to the lake in steps.'],
+    ['Shankaracharya Temple', 'Srinagar', 'On its hill, with the whole valley below.'],
+    ['Gulmarg Gondola', 'Gulmarg', 'A cable car up into the snow. Ask in the morning if it runs.'],
+    ['Betaab Valley', 'Pahalgam', 'A green valley with a cold river, short of the big mountains.'],
+    ['Raghunath Temple', 'Jammu', 'Gold inside, in the middle of the old town.'],
+    ['Vaishno Devi', 'Katra', 'About 13 km on foot up to the cave. You need a registration first.'],
+  ],
+  Ladakh: [
+    ['Leh Palace', 'Leh', 'Nine floors of mud and wood above the old town.'],
+    ['Shanti Stupa', 'Leh', 'White, on a hill, for the last light. Climb slowly: the air is thin.'],
+    ['Thiksey Monastery', 'Leh', 'A white hill of rooms in the valley of the Indus.'],
+    ['Kargil War Memorial', 'Kargil', 'At Dras, on the road to Srinagar.'],
+  ],
+  'Andaman and Nicobar': [
+    ['Cellular Jail', 'Port Blair', 'The prison of the freedom fighters. Stay for the evening show.'],
+    ['Ross Island', 'Port Blair', 'Ruins under the roots of trees, a short boat ride away.'],
+    ["Corbyn's Cove", 'Port Blair', 'The beach of the town, under palms.'],
+    ['Radhanagar Beach', 'Port Blair', 'On Havelock Island, by ferry. Take a night there.'],
+  ],
+  'Daman and Diu': [
+    ['Diu Fort', 'Diu', 'A Portuguese fort with the sea on three sides.'],
+    ['Naida Caves', 'Diu', 'Light falls through holes in the rock.'],
+    ["St Paul's Church", 'Diu', 'A white front, and carved dark wood inside.'],
+    ['Moti Daman Fort', 'Daman', 'A small quiet town inside old walls.'],
+    ['Devka Beach', 'Daman', 'Rocks, wind and an evening walk.'],
+  ],
+  Lakshadweep: [
+    ['Kavaratti lagoon', 'Kavaratti', 'Water so clear that the boats seem to float in air.'],
+    ['Ujra Mosque', 'Kavaratti', 'Old, small, with a carved wooden ceiling.'],
+  ],
+}
 const LORE = sights as unknown as Record<StateCode, { gate: string; dish: [string, string]; sights: [string, string, string][] }>
 /** The town a state is entered by when somebody names only the state. */
 export const gateOf = (c: StateCode) => byName.get(LORE[c].gate) as Town
@@ -45,13 +100,76 @@ export const km = (a: { lat: number; lng: number }, b: { lat: number; lng: numbe
 
 /** What to see from this town, the nearest first. Further than two hours away it is a journey of its own, and is left out while there is enough here. */
 export function sightsNear(t: { lat: number; lng: number; code: StateCode; ut?: string }, want = 5): Sight[] {
-  if (t.ut) return []
-  const all = LORE[t.code].sights
+  const all = (t.ut ? (UT_LORE[t.ut] ?? []) : LORE[t.code].sights)
     .map(([name, town, why]) => ({ name, town, why, km: Math.round(km(t, byName.get(town) as Town)) }))
     .sort((a, b) => a.km - b.km)
   const near = all.filter((s) => s.km <= 60)
-  return (near.length >= 3 ? near : all.slice(0, 3)).slice(0, want)
+  // What lies further away is another stop, not something to see from here.
+  return (near.length >= 3 ? near : all.filter((s) => s.km <= FAR).slice(0, 3)).slice(0, want)
 }
+const FAR = 150
+/** Where people go after the gate, in the big states. The lists of sights are too short to tell. */
+const THEN: Partial<Record<StateCode, string[]>> = {
+  RJ: ['Udaipur', 'Jodhpur', 'Jaisalmer'],
+  KL: ['Munnar', 'Alappuzha', 'Thiruvananthapuram'],
+  HP: ['Manali', 'Dharamshala', 'Dalhousie'],
+  UK: ['Rishikesh', 'Mussoorie', 'Nainital'],
+  PB: ['Anandpur Sahib', 'Patiala'],
+  UP: ['Agra', 'Lucknow', 'Prayagraj'],
+  MP: ['Khajuraho', 'Ujjain', 'Gwalior'],
+  GJ: ['Bhuj', 'Dwarka', 'Junagadh'],
+  MH: ['Nashik', 'Mahabaleshwar', 'Kolhapur'],
+  KA: ['Mysuru', 'Hampi', 'Gokarna'],
+  TN: ['Madurai', 'Thanjavur', 'Rameswaram'],
+  AP: ['Tirupati', 'Visakhapatnam'],
+  TG: ['Warangal'],
+  OD: ['Puri'],
+  WB: ['Darjeeling'],
+  AS: ['Kaziranga', 'Majuli'],
+  ML: ['Cherrapunji', 'Dawki'],
+  SK: ['Pelling', 'Lachung'],
+  BR: ['Bodh Gaya', 'Rajgir'],
+  CG: ['Jagdalpur'],
+  AR: ['Ziro', 'Tawang'],
+}
+/** The towns of a state that are worth a night of their own, the richest first, none next to another. */
+export function townsIn(c: StateCode, want: number): Town[] {
+  const gate = gateOf(c)
+  const out = [gate]
+  const known = (THEN[c] ?? []).flatMap((n) => byName.get(n) ?? []).filter((t) => t.code === c && km(gate, t) > 30)
+  out.push(...known.slice(0, Math.max(0, want - 1)))
+  const rich = [...new Set(LORE[c].sights.map((s) => s[1]))]
+    .map((n) => byName.get(n) as Town)
+    .map((t) => ({ t, n: sightsNear(t, 9).filter((s) => s.km <= 60).length, far: km(gate, t) }))
+    .sort((a, b) => b.n - a.n || a.far - b.far)
+  for (const { t } of rich) if (out.length < want && out.every((o) => km(o, t) > 60)) out.push(t)
+  return out
+}
+/** Parts of the country, as people say them. */
+export const REGIONS: { name: string; look: StateCode; codes: StateCode[]; say: RegExp }[] = [
+  {
+    name: 'Northeast',
+    look: 'ML',
+    codes: ['AS', 'ML', 'TR', 'MZ', 'MN', 'NL', 'AR'],
+    say: /\bnorth\s*-?\s*east|\bseven sisters\b|पूर्वोत्तर/i,
+  },
+  {
+    name: 'The South',
+    look: 'KL',
+    codes: ['KA', 'KL', 'TN', 'AP', 'TG'],
+    say: /\bsouth(?:ern)?\b|\bdakshin\b|दक्षिण/i,
+  },
+  {
+    name: 'Himalaya',
+    look: 'HP',
+    codes: ['HP', 'UK', 'SK'],
+    say: /\bhimalayas?\b|\bmountains?\b|\bpaha[dr]\w*\b|\bhills?\b|हिमालय|पहाड़/i,
+  },
+  { name: 'The West', look: 'RJ', codes: ['RJ', 'GJ', 'MH', 'GA'], say: /\bwest(?:ern)?\b|पश्चिम/i },
+  { name: 'The East', look: 'OD', codes: ['WB', 'OD', 'JH', 'BR'], say: /\beast(?:ern)?\b/i },
+  { name: 'The North', look: 'HP', codes: ['PB', 'HR', 'HP', 'UK', 'UP', 'RJ'], say: /\bnorth(?:ern)?\b|\buttar bharat\b/i },
+  { name: 'The middle', look: 'MP', codes: ['MP', 'CG'], say: /\bcentral\b|\bmiddle\b/i },
+]
 
 /** States that ask visitors from the rest of India for an Inner Line Permit. */
 export const PERMIT: Partial<Record<StateCode, string>> = {

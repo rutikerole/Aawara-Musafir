@@ -198,6 +198,7 @@ export class Engine {
     this.resize()
     window.addEventListener('resize', this.resize)
     window.addEventListener('pointermove', this.point, { passive: true })
+    window.addEventListener('deviceorientation', this.sway, { passive: true })
     document.addEventListener('visibilitychange', this.wake)
   }
 
@@ -303,6 +304,17 @@ export class Engine {
   }
   private point = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') this.tilt.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5)
+  }
+  /** How he holds the phone when he holds it still. It follows him slowly, so every way of sitting becomes the middle. */
+  private rest: Vector2 | null = null
+  /** Turning the phone a little turns the view a little, as if one looked into a box. */
+  private sway = (e: DeviceOrientationEvent) => {
+    if (e.gamma === null || e.beta === null) return
+    const now = new Vector2(e.gamma, e.beta)
+    if (!this.rest || this.rest.distanceTo(now) > 60) this.rest = now.clone()
+    this.rest.lerp(now, 0.01)
+    const lean = (d: number) => clamp(d / 34, -0.5, 0.5)
+    this.tilt.lerp(new Vector2(lean(now.x - this.rest.x), lean(now.y - this.rest.y)), 0.14)
   }
   private held = false
   /** The picture stands still and costs nothing. In the app he looks at it for seconds, and the phone has to last until night. */
@@ -1096,6 +1108,7 @@ export class Engine {
     cancelAnimationFrame(this.raf)
     window.removeEventListener('resize', this.resize)
     window.removeEventListener('pointermove', this.point)
+    window.removeEventListener('deviceorientation', this.sway)
     document.removeEventListener('visibilitychange', this.wake)
     this.canvas.removeEventListener('webglcontextlost', this.lost)
     for (const b of this.built.values()) b.dispose()

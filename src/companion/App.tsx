@@ -1,7 +1,7 @@
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
-import { duration, isNight, now, prettyDate, rehearsalOffset } from '../core/clock'
+import { duration, isNight, istDate, now, prettyDate, rehearsalOffset } from '../core/clock'
 import {
   askToPersist,
   clockWentBack,
@@ -17,14 +17,18 @@ import {
 import { allPages, copyPages, rescueAll } from '../core/journal'
 import { fetchPack, packLink } from '../core/pack'
 import { stateAt } from '../core/planner'
+import type { JourneyRow } from '../core/shelf'
 import { placesOf } from '../core/towns'
 import { replayTyped } from '../core/typed'
 import type { StateCode } from '../core/types'
 import { codesOf, useJourneys } from '../journey/journeys'
+import { ANY } from '../record/book'
 import { FileImg } from '../ui/FileView'
 import { shareOrSave, Toasts, toast, useTitle } from '../ui/kit'
 import { link, usePath } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
+import { PLACES } from '../world/places'
+import { sunAt } from '../world/sun'
 import { Doors } from './Doors'
 import { Fix } from './Fix'
 import { Help, Papers, Permits, Rules, TroubleView } from './Help'
@@ -212,16 +216,33 @@ const JourneyHome = lazy(() => import('../journey/JourneyHome'))
 /** These belong to whoever holds the phone, with or without a trip file. */
 const OWN = new Set(['new', 'j', 'record'])
 function Own({ path, trip }: { path: string; trip: Trip | null }) {
-  const [, a = '', b = ''] = path.split('/')
+  const [, a = '', b = '', c = ''] = path.split('/')
   const journeys = useJourneys()
   if (a === 'new') return <NewJourney />
   if (a === 'j') return b ? <JourneyHome id={b} /> : <JourneyHome />
-  const mine = b ? journeys?.find((j) => j.id === b) : trip ? undefined : journeys?.[0]
-  if (!trip || (b && b !== 'trip')) {
-    if (!journeys) return <main className="page" aria-busy="true" />
-    return mine ? <Record journey={mine.id} codes={codesOf(mine)} /> : <Record journey="trip" codes={ALL} />
-  }
-  return <TripRecord trip={trip} />
+  if (trip && (!b || b === 'trip')) return <TripRecord trip={trip} />
+  if (!journeys) return <main className="page" aria-busy="true" />
+  const mine = journeys.find((j) => j.id === b)
+  // A journey that was deleted leaves its pictures behind. They are in the library, like all others.
+  if (!mine) return <Record key="all" journey={ANY} codes={ALL} />
+  const codes = codesOf(mine)
+  const { towns, days, today } = whereIn(mine)
+  const here = codes.find((x) => x === c) ?? today
+  return <Record key={mine.id} journey={mine.id} codes={codes} towns={towns} days={days} {...(here ? { here } : {})} />
+}
+/** Towns and first days of a journey he made himself, and the state he should be in today. */
+function whereIn(j: JourneyRow) {
+  const towns: Partial<Record<StateCode, string>> = {}
+  const days: Partial<Record<StateCode, string>> = {}
+  let today: StateCode | undefined
+  for (const d of j.days)
+    for (const s of d.stops) {
+      if (s.ut || s.on) continue
+      towns[s.code] ??= s.town
+      days[s.code] ??= d.date
+      if (d.date === istDate(now())) today = s.code
+    }
+  return { towns, days, today }
 }
 const ALL = Object.keys(STATES) as StateCode[]
 function TripRecord({ trip }: { trip: Trip }) {
@@ -356,6 +377,13 @@ const VIEW: Record<string, View> = {
   journal: 'strip',
   more: 'strip',
   plan: 'strip',
+  tickets: 'slim',
+  lists: 'slim',
+  money: 'slim',
+  body: 'slim',
+  permits: 'slim',
+  truth: 'slim',
+  keep: 'slim',
   new: 'strip',
   j: 'full',
 }
@@ -458,6 +486,14 @@ function Everything({ path }: { path: string }) {
     if (trip !== undefined) mark(Boolean(trip))
   }, [trip])
   useEffect(() => {
+    // A small knock under the thumb, so that he knows it was taken without looking twice.
+    const f = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('.btn.main, .tabs a, .door')) navigator.vibrate?.(9)
+    }
+    addEventListener('click', f)
+    return () => removeEventListener('click', f)
+  }, [])
+  useEffect(() => {
     const f = () => setQuick(true)
     addEventListener('quick-log', f)
     return () => removeEventListener('quick-log', f)
@@ -483,6 +519,7 @@ function Everything({ path }: { path: string }) {
           gone={asked?.gone ?? gone}
           walking={asked?.walking ?? Boolean(trip?.focus.current?.leg)}
           night={night}
+          sun={sunAt(Math.floor(at / 300_000) * 300_000, PLACES[scene].lat, PLACES[scene].lng).alt}
           view={VIEW[a] ?? 'plain'}
         />
       )}
