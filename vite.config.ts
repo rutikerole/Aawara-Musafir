@@ -51,8 +51,9 @@ function offline(): Plugin {
   }
 }
 
-// Filled in by `npm run golive`, which knows the real address.
-process.env.VITE_SITE ??= ''
+// Filled in by `npm run golive`, which knows the real address. A build from git asks Vercel for it.
+const live = process.env.VERCEL_PROJECT_PRODUCTION_URL
+process.env.VITE_SITE ??= live ? `https://${live}` : ''
 
 export default defineConfig({
   plugins: [react(), offline()],

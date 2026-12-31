@@ -751,6 +751,8 @@ test.describe('a thumb on a phone', () => {
 
   test("a friend's link says where he is, and then the name steps aside for the picture", async ({ page }) => {
     await page.goto('/walk/maharashtra')
+    // The match is not there yet in the first moment: the walk has begun when the first screen is gone too.
+    await expect(page.locator('#boot')).toHaveCount(0, { timeout: 12_000 })
     await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
     await expect(page.locator('.arrive')).toBeVisible()
     await expect(page.locator('.hint')).toHaveCSS('opacity', '0')

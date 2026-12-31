@@ -1,6 +1,7 @@
 // One command from here to live:  npm run golive            (site + your encrypted trip)
 //                                 npm run golive -- --sync   (also sync between devices and public pages)
 //                                 npm run golive -- --dry    (everything except touching Vercel)
+//                                 npm run golive -- --yes --scope=<team>   (asks nothing; the team is needed once, if you have several)
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash, randomInt } from 'node:crypto'
 import fs from 'node:fs'
@@ -9,7 +10,9 @@ import QRCode from 'qrcode'
 
 const dry = process.argv.includes('--dry')
 const sync = process.argv.includes('--sync')
-const NAME = 'aawara-traveller'
+const sure = process.argv.includes('--yes')
+const scope = process.argv.find((a) => a.startsWith('--scope='))?.slice(8)
+const NAME = 'aawara-musafir'
 const say = (s) => console.log(`\n${s}`)
 const stop = (s) => {
   console.error(`\nStopped. ${s}`)
@@ -20,8 +23,9 @@ const run = (cmd, args, opt = {}) => {
   if (r.status !== 0) stop(`This step did not work: ${cmd} ${args.join(' ')}`)
   return r
 }
-const vercel = (args, opt) => run('npx', ['--yes', 'vercel@latest', ...args], opt)
-const quiet = (args) => spawnSync('npx', ['--yes', 'vercel@latest', ...args], { encoding: 'utf8' })
+const team = scope ? ['--scope', scope] : []
+const vercel = (args, opt) => run('npx', ['--yes', 'vercel@latest', ...args, ...team], opt)
+const quiet = (args) => spawnSync('npx', ['--yes', 'vercel@latest', ...args, ...team], { encoding: 'utf8' })
 
 if (!fs.existsSync('private/trip.json') || !fs.existsSync('private/pack-key.json')) stop('Your trip is not in private/. Run: npm run pack')
 const { id, key } = JSON.parse(fs.readFileSync('private/pack-key.json', 'utf8'))
@@ -42,13 +46,24 @@ if (dry) {
 
 say('2. Vercel. If you are not logged in, it asks you now.')
 if (quiet(['whoami']).status !== 0) vercel(['login'])
-const rl = createInterface({ input: process.stdin, output: process.stdout })
-const yes = await rl.question(
-  `\nThis puts the site online as "${NAME}", under your Vercel account${sync ? ', and creates one private Blob store for sync' : ''}. Type yes to go on: `,
-)
-rl.close()
-if (yes.trim().toLowerCase() !== 'yes') stop('Nothing was sent.')
-vercel(['link', '--yes', '--project', NAME])
+// With several teams Vercel would choose one by itself, and everyone in that team can open the project.
+const linked = fs.existsSync('.vercel/project.json')
+if (!linked && !scope) {
+  const teams = quiet(['teams', 'ls'])
+  // The list comes on the error stream.
+  const list = `${teams.stdout}${teams.stderr}`
+  const n = list.split('\n').filter((l) => /^\S+\s{2,}\S/.test(l.trim()) && !/^id\s/.test(l.trim())).length
+  if (n > 1) stop(`You have several teams. Say which one:  npm run golive -- --scope=<id>\n${list}`)
+}
+if (!sure) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  const yes = await rl.question(
+    `\nThis puts the site online as "${NAME}", under your Vercel account${sync ? ', and creates one private Blob store for sync' : ''}. Type yes to go on: `,
+  )
+  rl.close()
+  if (yes.trim().toLowerCase() !== 'yes') stop('Nothing was sent.')
+}
+if (!linked || scope) vercel(['link', '--yes', '--project', NAME])
 
 if (sync) {
   say('3. Switching on sync.')
@@ -73,7 +88,7 @@ say(`${sync ? 4 : 3}. Uploading only the finished build. The private folder neve
 vercel(['pull', '--yes', '--environment=production'])
 const upload = () => {
   vercel(['build', '--prod'], { env })
-  const out = execFileSync('npx', ['--yes', 'vercel@latest', 'deploy', '--prebuilt', '--prod', '--archive=tgz'], {
+  const out = execFileSync('npx', ['--yes', 'vercel@latest', 'deploy', '--prebuilt', '--prod', '--archive=tgz', ...team], {
     encoding: 'utf8',
     stdio: ['inherit', 'pipe', 'inherit'],
   })
@@ -103,6 +118,34 @@ const checks = {
 }
 for (const [k, v] of Object.entries(checks)) console.log(`  ${v ? 'ok ' : 'NO '} ${k}`)
 if (Object.values(checks).includes(false)) stop('The site is up, but a check failed. Do not share it yet.')
+
+// From now on a push to main puts the new code online too. The sealed trip is not in git, so such a build needs its name (scripts/carry-pack.mjs).
+const repo = spawnSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).stdout?.trim()
+if (repo) {
+  say('Connecting the GitHub repository.')
+  const named = spawnSync(
+    'npx',
+    [
+      '--yes',
+      'vercel@latest',
+      'env',
+      'add',
+      'PACK_ID',
+      '--environment',
+      'production',
+      '--sensitive',
+      '--force',
+      '--confirm-name',
+      'PACK_ID',
+      '--yes',
+      ...team,
+    ],
+    { input: id, stdio: ['pipe', 'inherit', 'inherit'] },
+  )
+  const joined =
+    named.status === 0 && spawnSync('npx', ['--yes', 'vercel@latest', 'git', 'connect', repo, '--yes', ...team], { stdio: 'inherit' })
+  if (!joined || joined.status !== 0) say('GitHub is not connected. The site is online all the same. Vercel: Project, Settings, Git.')
+}
 
 const link = `${site}/go#pack=${id}.${key}`
 const svg = await QRCode.toString(link, { type: 'svg', margin: 1 })
