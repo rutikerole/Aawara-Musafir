@@ -142,9 +142,14 @@ if (repo) {
     ],
     { input: id, stdio: ['pipe', 'inherit', 'inherit'] },
   )
-  const joined =
-    named.status === 0 && spawnSync('npx', ['--yes', 'vercel@latest', 'git', 'connect', repo, '--yes', ...team], { stdio: 'inherit' })
-  if (!joined || joined.status !== 0) say('GitHub is not connected. The site is online all the same. Vercel: Project, Settings, Git.')
+  const joined = named.status === 0 && quiet(['git', 'connect', repo, '--yes'])
+  // Joined before counts as joined, though Vercel calls it an error.
+  const fine = joined && (joined.status === 0 || /already connected/.test(`${joined.stdout}${joined.stderr}`))
+  say(
+    fine
+      ? 'GitHub is connected: a push to main goes online.'
+      : 'GitHub is not connected. The site is online all the same. Vercel: Project, Settings, Git.',
+  )
 }
 
 const link = `${site}/go#pack=${id}.${key}`

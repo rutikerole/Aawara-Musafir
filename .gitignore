@@ -22,3 +22,5 @@ START-HERE.md
 
 # the sealed trip pack: encrypted, but still never committed
 public/pack/
+.vercel
+.env*
