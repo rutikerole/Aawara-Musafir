@@ -45,7 +45,7 @@ export async function takeLast(t: Trip): Promise<boolean> {
   try {
     if (await steps()) {
       const ok = await undoOps()
-      if (ok) toast('Your last change is taken back.')
+      if (ok) toast('Your last change is undone.')
       return ok
     }
     const all = await rows()
