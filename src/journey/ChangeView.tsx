@@ -234,6 +234,7 @@ export function Table({ desk }: { desk: Desk }) {
         thread={t}
         all={halts}
         rides={rides}
+        other={look?.other}
         tied={tied}
         first={past.length}
         onTap={(h) => tap(h.key)}
@@ -416,6 +417,7 @@ function Slips({
   thread,
   all,
   rides,
+  other,
   tied,
   first,
   onTap,
@@ -426,6 +428,7 @@ function Slips({
   thread: Desk['thread']
   all: Halt[]
   rides: Record<string, By>
+  other?: Record<string, string>
   tied: ReadonlySet<string>
   first: number
   onTap: (h: Halt) => void
@@ -510,7 +513,9 @@ function Slips({
                 {moved && old && <s>{spanSay(old.arr, old.dep)}</s>}
               </small>
               {h.when === 'next' && way && (
-                <small className="c-way">{planned(thread, all, rides, h) ?? `${by ? WAY[by] : 'by train or bus'}, ${hopWords(way)}`}</small>
+                <small className="c-way">
+                  {other?.[h.key] ?? planned(thread, all, rides, h) ?? `${by ? WAY[by] : 'by train or bus'}, ${hopWords(way)}`}
+                </small>
               )}
               {tied.has(h.key) && <em>Booked, stays as it is</em>}
               {!old && <em className="fresh">New</em>}

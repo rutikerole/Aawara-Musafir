@@ -28,6 +28,8 @@ export interface Look {
   told: string[]
   /** Rides he would take instead of others, because those do not go on the new day. */
   rides?: string[]
+  /** The same, for the line under each place: what he would go by now. */
+  other?: Record<string, string>
   save: (say: string) => Promise<void>
 }
 

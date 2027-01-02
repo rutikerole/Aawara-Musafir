@@ -141,10 +141,14 @@ function ending(key: string): { e: Entry; leaves: boolean; later?: boolean } | n
 }
 /** Words that are a town only by accident, seen by the words beside them. */
 function accident(said: string, before: string, after: string): boolean {
+  // "Kal ka plan" is tomorrow's plan, not Kalka.
+  if (/^(?:kal|aaj|parso)\s+(?:ka|ki|ke|ko)$/i.test(said)) return true
   if (
     /^gaya$/.test(said) &&
-    (/\b(ho|mil|chala|ban|aa|kar|thak|bhool|le|de|gir|reh|so|khatam|chal|bhar|lag)\s*$/i.test(before) ||
-      /^\s*(hai|hu|hoon|hun|tha|to|yaar)\b/i.test(after))
+    (/\b(ho|mil|kho|gum|chori|nikal|toot|phas|ruk|phone|mobile|bag|wallet|purse|paisa|train|bus|ticket|battery|charger|sim|card|chala|ban|aa|kar|thak|bhool|le|de|gir|reh|so|khatam|chal|bhar|lag)\s*$/i.test(
+      before,
+    ) ||
+      /^\s*(hai|hu|hoon|hun|tha|to|yaar|mera|meri|mere|kya|abhi|bhai)\b/i.test(after))
   )
     return true
   if (

@@ -93,6 +93,7 @@ export interface TripLook {
   check: string[]
   told: string[]
   rides: string[]
+  other?: Record<string, string>
   sewn?: Sewn
 }
 /** A change to the big trip, worked out to the last page. Nothing is written. */
@@ -137,6 +138,7 @@ export function previewTrip(
     return { p, l: moments(pack, p, { now: t.now, done: new Set<string>() }) }
   }
   const rides: string[] = []
+  const other: Record<string, string> = {}
   try {
     sewn = sew(t, c, th, laid, { stamp, leaving, why: why?.do === 'stay' ? why.why : undefined })
     ;({ p: plan, l: line } = open(sewn.pack, sewn.ops))
@@ -158,6 +160,9 @@ export function previewTrip(
       sewn = { ...sewn, ops }
       plan = then.p
       line = then.l
+      const on = c.ways.findIndex((w) => w.legs.some((l) => l.leg?.id === leg.id))
+      const key = c.parts[on]?.halt.key
+      if (key) other[key] = `${plainName(to)}${to.dep ? `, ${to.dep}` : ''}`
       rides.push(
         `${prettyDate(x.date)}, ${leg.from} to ${leg.to}: ${plainName(to)}${to.dep ? `, ${to.dep}` : ''}. ${plainName(old)} does not go on ${DAYS[dowOf(x.date)] ?? 'that day'}.`,
       )
@@ -203,6 +208,7 @@ export function previewTrip(
     moves,
     check,
     rides,
+    other,
     told: [
       ...(laid.earliest ? [`Sooner is not possible. The first day you can be done is ${prettyDate(laid.earliest)}.`] : []),
       ...laid.dropped.map((h) => `${h.town} had to go, so that the last day fits.`),

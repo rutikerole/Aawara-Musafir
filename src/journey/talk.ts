@@ -261,6 +261,7 @@ export function talk(text: string, c: Context): Said {
 
   if ((UNDO.test(t) || UNDO.test(raw)) && !new RegExp(`^${STRONG_ASK.source}`, 'iu').test(raw)) return { change: [{ do: 'undo' }] }
   if (AS_IS.test(t)) return { change: [] }
+  if (CHASED.test(t)) return { change: [], ask: { kind: 'help' } }
   if (HOME_NOW.test(t) && !STRONG_ASK.test(t)) return { change: [{ do: 'end', date: c.today }] }
   const asks = t.replace(NO_ASK, ' ')
   const strong = STRONG_ASK.test(asks) || ASKING.test(asks)
@@ -281,6 +282,9 @@ export function talk(text: string, c: Context): Said {
   if (kind === 'next' && place) return { change: [], ask: { kind: 'when', place } }
   return { change: [], ask: { kind, ...told } }
 }
+/** Somebody is after him. Whatever they ride on is no wish of his. */
+const CHASED =
+  /\b(?:chas(?:ing|ed)|follow(?:ing|ed|s)|stalk(?:ing|ed)|threaten(?:ing|ed|s)?|attack(?:ing|ed|s)?|harass(?:ing|ed|es)?|robb(?:ed|ing)|snatch(?:ed|ing))\b(?!\s+the (?:route|plan))[^.!?]*\b(?:me|my)\b|\b(?:mera|mere|meri) (?:peecha|picha|peeche|piche)\b|मेरा पीछा|मेरे पीछे|माझा पाठलाग|माझ्या मागे/iu
 /** "Take me home", "bas ab ghar jaana hai": the journey ends as soon as it can. */
 const HOME_NOW =
   /^(?:[^,.;!?]*[,.;!?]\s*)?(?:(?:ok|please|pls|just|bas|ab|i|so)\s+)*(?:(?:want to|wanna|have to|need to|must|should|let'?s|lets|gotta|take me|get me|bring me|send me)\s+)+(?:go |get |head |come |fly )?(?:back )?home(?:\s+(?:now|today|asap|please|pls|right away|immediately|soon|as soon as possible|early))*\s*[.!]*$|(?:^|\s)(?:mujhe |mala )?(?:bas )?(?:ab |abhi |aata |ata )(?:mujhe )?gh?ar(?:i)? (?:ja\S*|wapas|parat|jaych\S*)[^,.;]{0,16}$|(?:^|\s)(?:अब|अभी|आता|बस) (?:मुझे |मला )?(?:घर|घरी) (?:जा|वापस|परत)[^,.;]{0,16}$/iu
@@ -289,7 +293,7 @@ const HOME_NOW =
 const NO_ASK =
   /\bwhat if\b|\bno matter what\b|\bwhatever\b|\bwhy not\b|\bhow about\b|\bwhat about\b|(?:काय|kay) (?:करणार|करायच\S*|karnar|karaych\S*)|(?:kya|क्या) (?:karenge|karunga|करेंगे|करूंगा|करना)|kab se\b|कब से|kadhi ?pasun|कधीपासून|kyu+n?\b|kyon\b|क्यों|कशाला|kashala/giu
 const ASKING =
-  /^(?:(?:hey|hi|hello|ok|okay|musafir|bhai|yaar|arre)[\s,]+)*(?:is|are|does|did|am|has|have i|should i|do (?:i|we|you)|will (?!you|u\b))\b|(?:mil|hog|hoti|hota|hai|chal|khul|jaat|jat|मिल|होग|होत|है|चल|खुल|जात|आहे)\S*\s+(?:kya|ka|क्या|का)\s*[?!.]*$/iu
+  /^(?:(?:hey|hi|hello|ok|okay|musafir|bhai|yaar|arre)[\s,]+)*(?:can i (?:still |even )?(?:catch|make it|reach)|is|are|does|did|am|has|have i|should i|do (?:i|we|you)|will (?!you|u\b))\b|(?:mil|hog|hoti|hota|hai|chal|khul|jaat|jat|मिल|होग|होत|है|चल|खुल|जात|आहे)\S*\s+(?:kya|ka|क्या|का)\s*[?!.]*$/iu
 const SLIPS: [RegExp, string][] = [
   [/\b(?:aftr|aftre|afetr|afer|aftter)\b/gi, 'after'],
   [/\b(?:befor|bfore|befre|beofre|b4)\b/gi, 'before'],

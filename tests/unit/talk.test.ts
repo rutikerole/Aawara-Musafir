@@ -18,7 +18,7 @@ const same = (x: Record<string, unknown>) => {
   if (y.do === 'leave' && !y.when) delete y.when
   return y
 }
-export const heard = (s: Said) =>
+const heard = (s: Said) =>
   s.ask
     ? {
         ask: s.ask.kind,
@@ -38,3 +38,29 @@ for (const [name, rows] of [
       expect(heard(talk(text, c))).toEqual('change' in want && want.change ? { change: want.change.map(same) } : want)
     })
   })
+
+describe('words that only look like a wish', () => {
+  const wish = (text: string) => talk(text, c).change
+  it.each([
+    'kal ka plan',
+    'kal ka plan kya hai',
+    'aaj ka kya scene hai',
+    'phone kho gaya mera',
+    'mera phone gaya',
+    'wallet chori ho gaya',
+    'battery khatam ho gaya',
+    'guys on a bike are chasing me',
+    'an auto is following me',
+    'bus wale ne mera peecha kiya',
+  ])('%s', (text) => expect(wish(text)).toEqual([]))
+  it.each(['can i catch the train to panaji', 'can i still reach kochi by bus tonight'])('%s is a question', (text) => {
+    expect(wish(text)).toEqual([])
+    expect(talk(text, c).ask).toBeDefined()
+  })
+  it.each([
+    ['add Gaya after Hampi', { do: 'add', place: 'Gaya', after: 'Hampi' }],
+    ['gaya jana hai 2 din', { do: 'add', place: 'Gaya', days: 2 }],
+    ['add Kalka', { do: 'add', place: 'Kalka' }],
+    ['go to Kochi by bike', { do: 'ride', by: 'bike', place: 'Kochi' }],
+  ])('%s stays a wish', (text, want) => expect(wish(text)).toContainEqual(want))
+})
