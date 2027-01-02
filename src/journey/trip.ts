@@ -185,7 +185,9 @@ export function chainOf(t: TripNow): Chain {
     if (k === begun) here = parts.length
     const three = istToMs(addDays(istDate(s.leg.end - 3 * HOUR), 1), '03:00')
     const sleeps = next ? s.leg.end < three && next.leg.at > three : true
-    if (next && !(s.leg.leg?.stop ?? (sleeps || s.own.some((x) => x.item.kind === 'see')))) {
+    // He stands here now and has not gone on yet. However short the stop was meant to be: when he says "here", he means this town.
+    const stands = k === begun && t.now >= s.leg.end
+    if (next && !stands && !(s.leg.leg?.stop ?? (sleeps || s.own.some((x) => x.item.kind === 'see')))) {
       way.toks.push(...s.own)
       return
     }

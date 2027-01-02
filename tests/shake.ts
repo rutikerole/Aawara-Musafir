@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest'
 import { addDays, daysBetween, istDate, istToMs } from '../src/core/clock'
 import { rehearse } from '../src/core/pack'
-import { buildPlan, type Moment, moments, type PlanOp } from '../src/core/planner'
+import { buildPlan, landing, type Moment, moments, type PlanOp } from '../src/core/planner'
 import type { TripPack } from '../src/core/types'
+import { km } from '../src/journey/atlas'
 import { type Change, type Halt, type Knot, pull } from '../src/journey/route'
 import { chainOf, type Sewn, sew, type TripNow, threadOfTrip } from '../src/journey/trip'
 
@@ -118,6 +119,22 @@ export function shake(pack: TripPack, times: number) {
         expect([...plan.states].sort()).toEqual([...t.plan.states].sort())
         expect(s.pack.cuts.length).toBe(pack.cuts.length)
       }
+  })
+
+  it('calls the town "here" where he stands, also on a short stop between two rides', () => {
+    const wrong: string[] = []
+    for (let now = istToMs(addDays(first, 1), '00:30'); now < istToMs(addDays(first, length - 1), '00:00'); now += 47 * 60_000) {
+      const t = open(pack, now)
+      const rides = t.line.filter((m) => m.leg && m.option && !m.guess)
+      const last = rides.filter((m) => m.start <= now).at(-1)
+      if (!last?.leg || !last.option || last.end > now) continue
+      const stands = landing(last.leg, last.option)
+      const here = table(t).th.halts.find((h) => h.when === 'here')
+      if (stands.lat == null || stands.lng == null || !here) continue
+      const off = km({ lat: stands.lat, lng: stands.lng }, here)
+      if (off > 60) wrong.push(`${new Date(now).toISOString()}: he is in ${stands.name}, the map says ${here.town}`)
+    }
+    expect(wrong).toEqual([])
   })
 
   it('holds after any changes at any hour', { timeout: 60_000 }, () => {
