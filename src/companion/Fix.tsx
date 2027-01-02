@@ -612,6 +612,9 @@ export function Broke({
           Take back my last change
         </button>
       )}
+      <a {...link('/change')} className="btn wide">
+        Change the whole plan
+      </a>
       <a {...link('/help')} className="btn wide alarm">
         Something worse
       </a>

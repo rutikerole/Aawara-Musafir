@@ -152,7 +152,7 @@ export function packOf(j: JourneyRow): TripPack {
     budget: {
       totalInr: total,
       perDayInr: total ? Math.round(total / n) : 0,
-      note: total ? 'Your own number. Tap it to change it.' : '',
+      note: total ? 'The budget is your own number. You can change it on this page.' : '',
     },
     todo: [],
   }

@@ -11,10 +11,14 @@ import { Sheet, shareOrSave, toast, useTitle } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
 import { dishOf, hop, sightsNear, townOf } from './atlas'
+import { DAYS, dropJourney, sayLater, tidy, undo, useDropped } from './drop'
+import { hand } from './handoff'
 import { codesOf, putDown, useJourneys } from './journeys'
 import { Before, Real, RouteMap, Trains, Way } from './parts'
-import { asCalendar, asText, dayIndex, goOn, legsOf, nextStay, type Stop, skipNext, stayOn, wayTo } from './plan'
+import { asCalendar, asText, dayIndex, legsOf, nextStay, type Stop, wayTo } from './plan'
+import type { Change } from './route'
 import './journey.css'
+import './change.css'
 
 const today = () => istDate(now())
 /** The date turns over at midnight, also while the page is open. */
@@ -44,20 +48,38 @@ const onRoadNow = (road: string) => {
 export default function JourneyHome({ id }: { id?: string }) {
   const all = useJourneys()
   const date = useToday()
-  const running = (all ?? []).filter((j) => {
+  const [leaving, setLeaving] = useState(false)
+  const now1 = (all ?? []).find((j) => {
     const n = dayIndex(j.days, date)
     return n >= 0 && n < j.days.length
   })
-  const now1 = running[0]
   const road = now1 ? `${now1.id}|${now1.days[0]?.date}|${now1.days.at(-1)?.date}` : ''
   useEffect(() => {
     // The button of the website leads straight back into it.
     if (all) onRoadNow(road)
   }, [all, road])
-  if (!all) return <main className="page" aria-busy="true" />
-  const j = id ? all.find((x) => x.id === id) : all.length === 1 ? all[0] : running.length === 1 ? running[0] : undefined
-  if (j) return <One key={j.id} j={j} date={date} others={all.length - 1} />
+  if (!all || leaving) return <main className="page" aria-busy="true" />
+  // A journey is only shown under its own address, because the address says whose tickets and pages are open.
+  const j = all.find((x) => x.id === id)
+  const drop = async (j: JourneyRow) => {
+    // The page waits empty. Otherwise it would say for a moment that this journey is not on the phone.
+    setLeaving(true)
+    try {
+      await sheetGone()
+      sayLater(await dropJourney(j), j.title)
+      if (now1?.id === j.id) onRoadNow('')
+      go(all.length > 1 ? '/j' : '/new', true)
+    } catch (e) {
+      setLeaving(false)
+      toast(whyNot(e), undefined, true)
+    }
+  }
+  if (j) return <One key={j.id} j={j} date={date} others={all.length - 1} onDrop={() => drop(j)} />
   return <Many all={all} lost={Boolean(id)} date={date} />
+}
+/** A closed sheet takes its place out of the history a moment later. Leaving before that would leave this page behind on the way back. */
+async function sheetGone() {
+  for (let i = 0; i < 25 && (history.state as { over?: boolean } | null)?.over; i++) await new Promise((r) => setTimeout(r, 20))
 }
 
 const stateWord = (n: number) => (n === 1 ? '1 state' : `${n} states`)
@@ -68,6 +90,11 @@ function whenWords(j: JourneyRow, date: string) {
   return n >= j.days.length ? 'done' : `day ${n + 1} of ${j.days.length}`
 }
 function Many({ all, lost, date }: { all: JourneyRow[]; lost: boolean; date: string }) {
+  const gone = useDropped(all)
+  useEffect(() => {
+    // Not from the address of a single journey: its box is open then, even if the journey is gone.
+    if (!lost) tidy().catch(() => {})
+  }, [lost])
   return (
     <main className="page journey">
       <Sky>
@@ -90,12 +117,32 @@ function Many({ all, lost, date }: { all: JourneyRow[]; lost: boolean; date: str
           <b>Start a new journey</b>
           <span>Say where, or add your plan as a photo or PDF</span>
         </a>
+        {gone.length > 0 && (
+          <section className="j-next">
+            <h2>Deleted in the last {DAYS} days</h2>
+            <ul className="c-history">
+              {gone.map((d) => (
+                <li key={d.id}>
+                  <span>
+                    <b>{d.row.title}</b>
+                    <small>
+                      Deleted {prettyDate(istDate(d.at))}, kept until {prettyDate(addDays(istDate(d.at), DAYS))}
+                    </small>
+                  </span>
+                  <button type="button" className="btn" aria-label={`Bring it back: ${d.row.title}`} onClick={() => undo(d.id, true)}>
+                    Bring it back
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </main>
   )
 }
 
-function One({ j, date, others }: { j: JourneyRow; date: string; others: number }) {
+function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others: number; onDrop: () => void }) {
   const n = dayIndex(j.days, date)
   const over = n >= j.days.length
   const [look, setLook] = useState<number | null>(null)
@@ -135,38 +182,22 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
     walking: false,
   })
 
-  const save = (days: JourneyDay[], msg?: string) => {
-    const old = j.days
-    putDown(() => shelf.journeys.update(j.id, { days, updatedAt: Date.now() }))
-      .then(() => {
-        if (!msg) return
-        toast(msg, () => {
-          putDown(() => shelf.journeys.update(j.id, { days: old, updatedAt: Date.now() })).catch((e) => toast(whyNot(e), undefined, true))
-        })
-      })
-      .catch((e) => toast(whyNot(e), undefined, true))
-  }
-  const tick = (stop: number, k: number) =>
-    save(
-      j.days.map((d, i) =>
-        i !== at
-          ? d
-          : {
-              ...d,
-              stops: d.stops.map((s, q) => (q !== stop ? s : { ...s, see: s.see.map((x, m) => (m === k ? { ...x, done: !x.done } : x)) })),
-            },
-      ),
+  const tick = (stop: number, k: number) => {
+    const days = j.days.map((d, i) =>
+      i !== at
+        ? d
+        : {
+            ...d,
+            stops: d.stops.map((s, q) => (q !== stop ? s : { ...s, see: s.see.map((x, m) => (m === k ? { ...x, done: !x.done } : x)) })),
+          },
     )
-  const change = (days: JourneyDay[], msg: string) => {
-    setOpen(null)
-    setLook(null)
-    save(days, msg)
+    putDown(() => shelf.journeys.update(j.id, { days, updatedAt: Date.now() })).catch((e) => toast(whyNot(e), undefined, true))
   }
-  const shift = (by: number) =>
-    change(
-      j.days.map((d) => ({ ...d, date: addDays(d.date, by) })),
-      `It starts ${prettyDate(addDays(j.days[0]?.date as string, by))} now.`,
-    )
+  /** Nothing is changed here. The page for changes knows the tickets, and shows what moves before anything is saved. */
+  const change = (...c: Change[]) => {
+    hand(c)
+    go('/change')
+  }
   const share = async () => {
     const text = asText(j)
     try {
@@ -183,18 +214,6 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
       `${j.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) || 'journey'}.ics`,
       j.title,
     )
-  const drop = () => {
-    // First out of the page, then away with it. The other way round this page would vanish under its own open sheet.
-    go(others ? '/j' : '/new', true)
-    onRoadNow('')
-    putDown(() => shelf.journeys.delete(j.id))
-      .then(() => {
-        toast(`${j.title} is gone.`, () => {
-          putDown(() => shelf.journeys.put(j)).catch((e) => toast(whyNot(e), undefined, true))
-        })
-      })
-      .catch((e) => toast(whyNot(e), undefined, true))
-  }
   const wait = daysBetween(date, j.days[0]?.date as string)
   const isToday = at === n
   /** Today, in a state whose photo or reel is still missing: that is what this day is for. */
@@ -396,54 +415,61 @@ function One({ j, date, others }: { j: JourneyRow; date: string; others: number 
 
       {open === 'late' && (
         <Sheet title={n < 0 ? 'When do you start?' : 'What happened?'} onClose={() => setOpen(null)}>
-          {n < 0 ? (
-            <div className="j-choices">
-              <button type="button" onClick={() => shift(-wait)}>
-                <b>I start today</b>
-                <span>Every day moves with it</span>
-              </button>
-              {wait > 1 && (
-                <button type="button" onClick={() => shift(-1)}>
-                  <b>One day sooner</b>
+          <div className="j-choices">
+            {n < 0 ? (
+              <>
+                <button type="button" onClick={() => change({ do: 'start', by: -wait })}>
+                  <b>I start today</b>
+                  <span>Every day moves with it</span>
                 </button>
-              )}
-              <button type="button" onClick={() => shift(1)}>
-                <b>One day later</b>
-              </button>
-              <button type="button" onClick={() => shift(7)}>
-                <b>One week later</b>
-              </button>
-            </div>
-          ) : (
-            <div className="j-choices">
-              <button
-                type="button"
-                onClick={() => change(stayOn(j.days, at), `One more day in ${here.town}. Everything after it moved by a day.`)}
-              >
-                <b>{road ? 'I am still on the way, one more day' : 'I stay one more day'}</b>
-                <span>{next ? `${next.stop.town} and all after it come a day later` : 'The journey gets a day longer'}</span>
-              </button>
-              {next && !road && (
-                <button type="button" onClick={() => change(goOn(j.days, at), `On to ${next.stop.town}, today.`)}>
-                  <b>I go on to {next.stop.town} today</b>
-                  <span>What was left here is dropped</span>
+                {wait > 1 && (
+                  <button type="button" onClick={() => change({ do: 'start', by: -1 })}>
+                    <b>One day sooner</b>
+                  </button>
+                )}
+                <button type="button" onClick={() => change({ do: 'start', by: 1 })}>
+                  <b>One day later</b>
                 </button>
-              )}
-              {next && (
-                <button type="button" onClick={() => change(skipNext(j.days, at), `${next.stop.town} is out.`)}>
-                  <b>I skip {next.stop.town}</b>
-                  <span>Everything after it comes sooner</span>
+                <button type="button" onClick={() => change({ do: 'start', by: 7 })}>
+                  <b>One week later</b>
                 </button>
-              )}
-            </div>
-          )}
-          <p className="dim">A train you have booked does not move by itself. Change or cancel it on IRCTC.</p>
+              </>
+            ) : (
+              <>
+                {/* On the road this is not offered: a change can only give the day to the town he is going to, and that would be wrong. */}
+                {!road && (
+                  <button type="button" onClick={() => change({ do: 'stay', by: 1 })}>
+                    <b>I stay one more day</b>
+                    <span>{next ? `${next.stop.town} and all after it come a day later` : 'The journey gets a day longer'}</span>
+                  </button>
+                )}
+                {next && !road && (
+                  <button type="button" onClick={() => change({ do: 'leave' })}>
+                    <b>I go on to {next.stop.town} today</b>
+                    <span>What was left here is dropped</span>
+                  </button>
+                )}
+                {next && !next.stop.home && (
+                  <button type="button" onClick={() => change({ do: 'remove', place: next.stop.town })}>
+                    <b>I skip {next.stop.town}</b>
+                    <span>Everything after it comes sooner</span>
+                  </button>
+                )}
+              </>
+            )}
+            <button type="button" onClick={() => change()}>
+              <b>Something else</b>
+              <span>Other places, other days, another way there</span>
+            </button>
+          </div>
+          <p className="dim">You see what moves before anything is saved.</p>
         </Sheet>
       )}
       {open === 'drop' && (
         <Sheet title={`Delete ${j.title}?`} onClose={() => setOpen(null)}>
-          <p>The plan and its ticks go. Your photos and films in the record stay.</p>
-          <button type="button" className="btn wide alarm" onClick={drop}>
+          <p>The plan goes, and with it the tickets, the money and the pages of this journey.</p>
+          <p>Your photos and films in the record stay. For {DAYS} days you can bring all of it back, under My journeys.</p>
+          <button type="button" className="btn wide alarm" onClick={onDrop}>
             Delete it
           </button>
           <button type="button" className="btn wide" onClick={() => setOpen(null)}>

@@ -1,16 +1,28 @@
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
-import { backupName, type Opened, openBackup, packBackup, restore } from '../core/backup'
-import { BAG, inBag } from '../core/bag'
+import {
+  backupName,
+  big,
+  gotOf,
+  holds,
+  type Inside,
+  type Opened,
+  openBackup,
+  packBackup,
+  type RestoreResult,
+  restore,
+} from '../core/backup'
+import { BAG } from '../core/bag'
 import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
-import { askToPersist, db, endRehearsal, kvGet, kvSet, notKept, storageRoom, whyNot } from '../core/db'
+import { askToPersist, db, endRehearsal, keep, kvGet, notKept, storageRoom, whyNot } from '../core/db'
 import { copyPages } from '../core/journal'
 import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
 import { isOlder, packBack, readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
 import type { TripPack } from '../core/types'
+import { offerBack } from '../journey/drop'
 import { burnLink } from '../ui/burn'
-import { Check, shareOrSave, Top, toast } from '../ui/kit'
+import { shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { useLive } from './store'
 
@@ -26,7 +38,7 @@ const OWN_ROWS: [string, string, string][] = [
   ['/papers', 'Papers', 'ID, people, bank'],
   ['/keep', 'Keep it safe', 'Backup and offline'],
   ['/paper', 'Paper card', 'For when the phone is dead'],
-  ['/j', 'My journeys', 'All of them'],
+  ['/j', 'My journeys', 'All of them, also the deleted ones'],
   ['/new', 'Plan another journey', 'From words, a photo or a PDF'],
   ['/', 'The world', 'Walk through all 28'],
 ]
@@ -45,6 +57,7 @@ export function More() {
         ['/keep', 'Keep it safe', 'Backup, offline, rehearsal'],
         ['/paper', 'Paper card', 'For when the phone is dead'],
         ['/truth', 'The truth', 'What this plan cannot promise'],
+        ['/j', 'My journeys', 'The ones you made yourself, also the deleted ones'],
         ['/new', 'Plan another journey', 'From words, a photo or a PDF'],
         ['/', 'The world', 'Walk through all 28'],
       ]
@@ -70,8 +83,11 @@ export function More() {
   )
 }
 
-/** Set while a backup is coming in. If it is still there when the app opens, the phone was switched off in the middle. */
-const HALF = inBag('aawara.restoring')
+/**
+ * Set while a backup is coming in. If it is still there when the app opens, the phone was switched off in the middle.
+ * A backup fills every box, so the mark is the same on every page.
+ */
+const HALF = 'aawara.restoring'
 const half = (on: boolean) => {
   try {
     if (on) localStorage.setItem(HALF, '1')
@@ -88,8 +104,23 @@ const wasCut = () => {
   }
 }
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
+/** "Your trip, your 2 own journeys, 14 tickets and 3 journal pages" */
+function inWords({ trip, own, tickets, pages, files }: Inside): string {
+  const all = [
+    trip && 'your trip',
+    own && (own === 1 ? 'your own journey' : `your ${own} own journeys`),
+    tickets && many(tickets, 'ticket'),
+    pages && many(pages, 'journal page'),
+    files && many(files, 'photo or file', 'photos and files'),
+  ].filter((x) => typeof x === 'string')
+  const last = all.pop()
+  if (!last) return 'Nothing yet'
+  const say = all.length ? `${all.join(', ')} and ${last}` : last
+  return say[0]?.toUpperCase() + say.slice(1)
+}
 
-export function BackupIn({ children }: { children?: ReactNode }) {
+/** `onBack`: something has come in. */
+export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: () => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [opened, setOpened] = useState<Opened | null>(null)
   const [code, setCode] = useState('')
@@ -118,29 +149,37 @@ export function BackupIn({ children }: { children?: ReactNode }) {
   const bring = async (o: Opened) => {
     setBusy('Bringing it back. Keep this open')
     half(true)
-    try {
-      const r = await restore(o)
-      half(false)
-      setCut(false)
+    /** What came in, and what of it did not. `out`: whole journeys that found no room. */
+    const tell = async (r: RestoreResult, out = '') => {
       await copyPages().catch(() => {})
+      onBack?.()
       toast(
-        r.pages || r.files || r.tickets || !r.noPlan
-          ? `Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}. Tickets: ${r.tickets}.${r.noPlan ? ' Now load the trip file, and you will see them.' : ''}`
+        r.pages || r.files || r.tickets || r.own || !r.noPlan
+          ? `Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}. Tickets: ${r.tickets}.${r.own ? ` Own journeys: ${r.own}.` : ''}${r.noPlan ? ' Now load the trip file, and you will see them.' : ''}`
           : 'Nothing in this backup could be read any more. Try an older one.',
       )
       setLeft(
         [
+          out,
           r.left &&
-            `${many(r.left, 'photo or file', 'photos and files')} did not fit or could not be read. Every page and ticket is back. Free some space, then bring the same backup back again: it goes on from there.`,
+            `${many(r.left, 'photo or file', 'photos and files')} did not fit or could not be read.${out ? '' : ' Every page and ticket is back. Free some space, then bring the same backup back again: it goes on from there.'}`,
           r.noPlan &&
             'The trip file inside this backup is damaged. Load the trip file by itself, with the button for it, or try an older backup.',
         ]
           .filter(Boolean)
           .join(' '),
       )
-      if (!r.left) setFile(null)
+      if (!r.left && !out) setFile(null)
+    }
+    try {
+      const r = await restore(o)
+      half(false)
+      setCut(false)
+      await tell(r)
     } catch (e) {
-      toast(notKept(e) ? whyNot(e) : 'That did not work. Nothing was deleted. Try again.')
+      const r = gotOf(e)
+      if (r) await tell(r, whyNot(e))
+      else toast(notKept(e) ? whyNot(e) : 'That did not work. Nothing was deleted. Try again.')
     }
     setBusy('')
   }
@@ -197,9 +236,7 @@ export function BackupIn({ children }: { children?: ReactNode }) {
             <p className="warn">{check.fatal}</p>
           ) : (
             <>
-              <p className="big">
-                {many(check.counts.pages, 'journal page')}, {many(check.counts.files, 'file')}, {many(check.counts.tickets, 'ticket')}
-              </p>
+              <p className="big">{inWords({ trip: Boolean(check.trip), own: check.own ?? 0, ...check.counts })}</p>
               <p className="dim">Made {made(new Date(check.madeAt).toISOString())}</p>
               {check.without && (
                 <p>This is a small copy. {many(check.without, 'photo or voice note', 'photos and voice notes')} are not in it.</p>
@@ -224,8 +261,11 @@ export function BackupIn({ children }: { children?: ReactNode }) {
 
 export function Keep() {
   const off = useOffline()
-  const code = useLive(() => kvGet<string>('recovery'))
-  const lastBackup = useLive(() => kvGet<number>('backupAt'))
+  // The same file comes out wherever it is made, so there is one code and one date for it. They stand with the big trip.
+  const code = useLive(async () => ((await big.kv.get('recovery')) ?? (await db.kv.get('recovery')))?.v as string | undefined)
+  const lastBackup = useLive(async () => (await big.kv.get('backupAt'))?.v as number | undefined)
+  const [inside, setInside] = useState<Inside | null>(null)
+  const count = () => void holds().then(setInside, () => {})
   const [busy, setBusy] = useState(false)
   const [room, setRoom] = useState<Awaited<ReturnType<typeof storageRoom>>>(null)
   const [kept, setKept] = useState<boolean | null>(null)
@@ -233,6 +273,7 @@ export function Keep() {
   const [server, setServer] = useState<Server | null>(null)
   const [when, setWhen] = useState('2027-01-02T04:10')
   useEffect(() => {
+    holds().then(setInside, () => {})
     storageRoom().then(setRoom)
     askToPersist().then(setKept)
     serverStatus().then(setServer)
@@ -241,15 +282,17 @@ export function Keep() {
     setBusy(true)
     setLost('')
     try {
-      const { file, lost } = await packBackup(code || null, db, small)
+      const { file, lost, missing } = await packBackup(code || null, big, small)
       const r = await shareOrSave(file, backupName(now()).replace('.aawara', small ? '-small.aawara' : '.aawara'), 'Aawara backup')
-      if (lost.length)
-        setLost(
-          `${many(lost.length, 'file')} on this phone can no longer be read and ${lost.length === 1 ? 'is' : 'are'} not in the backup: ${lost.slice(0, 5).join(', ')}. Keep your older backups.`,
-        )
+      const gone = [
+        lost.length &&
+          `${many(lost.length, 'file')} on this phone can no longer be read and ${lost.length === 1 ? 'is' : 'are'} not in the backup: ${lost.slice(0, 5).join(', ')}.`,
+        missing.length && `The phone could not read this, and it is not in the backup: ${missing.join(', ')}.`,
+      ].filter(Boolean)
+      if (gone.length) setLost(`${gone.join(' ')} Keep your older backups.`)
       if (r !== 'cancelled') {
         // The file is out. That the phone has no room to note the date does not change that.
-        if (!small) await kvSet('backupAt', Date.now()).catch(() => {})
+        if (!small) await keep(() => big.kv.put({ k: 'backupAt', v: Date.now() }), big).catch(() => {})
         toast(r === 'shared' ? 'Sent. Now it lives in two places.' : 'Saved to Downloads. Now send it to someone, or to your Drive.')
       }
     } catch {
@@ -264,6 +307,8 @@ export function Keep() {
         {busy ? 'Packing everything' : 'Back up everything'}
       </button>
       {lost && <p className="warn">{lost}</p>}
+      {inside && <p>{inWords(inside)}.</p>}
+      <p className="dim">The photos and films of your record are not in it. Pack those on the record page.</p>
       <p className="dim">
         {lastBackup ? `Last one ${made(new Date(lastBackup).toISOString())}. ` : 'Never backed up. '}
         Send it to your own Drive or to someone you trust.
@@ -278,20 +323,28 @@ export function Keep() {
           <>
             <p className="code">{code}</p>
             <p>Copy this onto paper. Without it a locked backup cannot be opened by anyone, you included.</p>
-            <button type="button" className="quiet" onClick={() => db.kv.delete('recovery').catch((e) => toast(whyNot(e)))}>
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => Promise.all([big, db].map((d) => d.kv.delete('recovery'))).catch((e) => toast(whyNot(e)))}
+            >
               Stop locking
             </button>
           </>
         ) : (
           <>
             <p>A backup holds your tickets, papers and drafts. Lock it if you send it through anyone else.</p>
-            <button type="button" className="btn wide" onClick={() => kvSet('recovery', newRecoveryCode()).catch((e) => toast(whyNot(e)))}>
+            <button
+              type="button"
+              className="btn wide"
+              onClick={() => keep(() => big.kv.put({ k: 'recovery', v: newRecoveryCode() }), big).catch((e) => toast(whyNot(e)))}
+            >
               Make a recovery code
             </button>
           </>
         )}
       </section>
-      <BackupIn />
+      <BackupIn onBack={count} />
       <section className="block">
         <h3>Without signal</h3>
         <dl className="facts">
@@ -390,32 +443,46 @@ export function Keep() {
 
 /** A damaged file says what is wrong with it. A full phone says that. */
 export const packSay = (e: unknown) => (notKept(e) || !(e as Error)?.message ? whyNot(e) : (e as Error).message)
-let asked: TripPack | null = null
+/** `over`: he has changed the plan on this phone, and this file knows nothing of it. */
+interface Waiting {
+  pack: TripPack
+  over: boolean
+}
+let asked: Waiting | null = null
 const askers = new Set<() => void>()
-const ask = (p: TripPack | null) => {
+const ask = (p: Waiting | null) => {
   asked = p
   for (const f of askers) f()
 }
-/** Every trip file comes in through here. An older one waits until he has said yes. */
+/** Every trip file comes in through here. An older one waits until he has said yes, and so does one that would undo what he changed himself. */
 export async function takeIn(p: TripPack, say: string) {
-  if (await isOlder(p)) return ask(p)
+  const mine = (await kvGet<TripPack>('pack'))?.mine !== undefined
+  if (mine || (await isOlder(p))) return ask({ pack: p, over: mine })
   await savePack(p)
   go('/go', true)
   toast(say)
 }
 const made = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
 export function OlderPlan() {
-  const p = useSyncExternalStore(
+  const w = useSyncExternalStore(
     (f) => {
       askers.add(f)
       return () => askers.delete(f)
     },
     () => asked,
   )
-  if (!p) return null
+  if (!w) return null
+  const p = w.pack
   return (
     <section className="block warn-block older-plan">
-      <p>This plan was made {made(p.builtAt)}. It is older than the one on this phone.</p>
+      {w.over ? (
+        <p>
+          You have changed your plan on this phone. This one was made {made(p.builtAt)} and does not know that. If you take it, your own
+          changes are gone from the plan. Tickets, pages, pictures and money stay. You can go back under Keep it safe.
+        </p>
+      ) : (
+        <p>This plan was made {made(p.builtAt)}. It is older than the one on this phone.</p>
+      )}
       <div className="row wrap">
         <button type="button" className="btn main" onClick={() => ask(null)}>
           Keep the one I have
@@ -427,12 +494,12 @@ export function OlderPlan() {
             savePack(p)
               .then(() => {
                 ask(null)
-                toast('The older plan is in use now.')
+                toast(w.over ? 'The new plan is in use now.' : 'The older plan is in use now.')
               })
               .catch((e) => toast(packSay(e)))
           }
         >
-          Use the older one
+          {w.over ? 'Take the new one' : 'Use the older one'}
         </button>
       </div>
     </section>
@@ -502,7 +569,9 @@ export function PackIn({ label, main }: { label: string; main?: boolean }) {
   )
 }
 
+/** This bar is the one part that stands on every page, so the way back to a journey that was just deleted is offered from here. */
 export function RehearsalBar() {
+  useEffect(offerBack, [])
   if (!rehearsalOffset()) return null
   return (
     <button
@@ -544,5 +613,3 @@ export function Install() {
     </div>
   )
 }
-
-export const Consent = Check

@@ -7,10 +7,11 @@ import { type By, shelf } from '../core/shelf'
 import type { StateCode } from '../core/types'
 import { burn } from '../ui/burn'
 import { Sheet, Top, toast } from '../ui/kit'
-import { step } from '../ui/router'
+import { link, step } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
 import { CODES, dishOf, gateOf, hop, km, REGIONS, sightsNear, TOWNS, type Town, townOf } from './atlas'
-import { putDown } from './journeys'
+import { useDropped } from './drop'
+import { putDown, useJourneys } from './journeys'
 import { Before, BY, Real, RouteMap, TownSheet, Trains, Way } from './parts'
 import {
   bestOrder,
@@ -304,6 +305,7 @@ function Ask(p: {
 }) {
   const box = useRef<HTMLInputElement>(null)
   const say = useRef<HTMLParagraphElement>(null)
+  const gone = useDropped(useJourneys()).length
   useEffect(() => {
     if (p.said) say.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [p.said])
@@ -408,6 +410,14 @@ function Ask(p: {
           </button>
         </li>
       </ul>
+      {/* After the last journey was deleted he lands here, and nothing else on this page leads back to it. */}
+      {gone > 0 && (
+        <p className="row wrap foot">
+          <a {...link('/j')} className="quiet">
+            Deleted journeys: {gone}
+          </a>
+        </p>
+      )}
       {p.text.trim().length > 1 && (
         <div className="thumb j-thumb">
           <button type="button" className="btn main" onClick={p.onRead}>

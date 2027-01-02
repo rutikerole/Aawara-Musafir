@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { BAG } from '../core/bag'
 import { listsFor } from '../core/checklists'
 import { istDate, istTime, now, prettyDate, rehearsalOffset } from '../core/clock'
 import { type BodyKind, db, keep, logSleep, removeRow, whyNot } from '../core/db'
 import { inr, readMoney, TAGS } from '../core/money'
+import { shelf } from '../core/shelf'
+import { putDown } from '../journey/journeys'
 import { Check, Sheet, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { toggleCheck, useChecks, useTrip } from './store'
@@ -43,11 +46,50 @@ function Glasses({ n }: { n: number }) {
 const HOURS = [2, 3, 4, 5, 6, 7, 8, 9]
 const FEEL = ['Empty', 'Low', 'Fine', 'Good', 'Flying']
 
+/** One amount and what it was for. `back`: the line that says it is kept can take it back again. */
+function Spend({ back = false }: { back?: boolean }) {
+  const [amount, setAmount] = useState('')
+  const [tag, setTag] = useState<string>('Food')
+  return (
+    <>
+      <form
+        className="spend"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const n = Number(amount)
+          if (!(n > 0)) return amount && toast('Write what you spent, without a minus.')
+          let key = 0
+          const write = () => db.money.add({ at: now(), amount: n, tag, note: '', cash: true, ...play() })
+          if (!(await tap(async () => (key = await keep(write))))) return
+          setAmount('')
+          toast(`${inr(n)} on ${tag.toLowerCase()}`, back ? () => tap(() => removeRow('money', key)) : undefined)
+        }}
+      >
+        <input
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^\d.-]/g, ''))}
+          inputMode="decimal"
+          placeholder="₹"
+          aria-label="Amount in rupees"
+        />
+        <button type="submit" className="btn main">
+          Save
+        </button>
+      </form>
+      <div className="seg small">
+        {TAGS.map((x) => (
+          <button key={x} type="button" aria-pressed={tag === x} onClick={() => setTag(x)}>
+            {x}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 /** The plus button: everything that takes one tap, in reach of the thumb. */
 export function QuickLog({ onClose }: { onClose: () => void }) {
   const t = useTrip()
-  const [amount, setAmount] = useState('')
-  const [tag, setTag] = useState<string>('Food')
   const slept = t.bodyRows.some((r) => r.kind === 'sleep' && istDate(r.at) === t.today)
   return (
     <Sheet title="Write it down" onClose={onClose}>
@@ -84,35 +126,7 @@ export function QuickLog({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       <h3>Spent</h3>
-      <form
-        className="spend"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          const n = Number(amount)
-          if (!(n > 0)) return amount && toast('Write what you spent, without a minus.')
-          if (!(await tap(() => keep(() => db.money.add({ at: now(), amount: n, tag, note: '', cash: true, ...play() }))))) return
-          setAmount('')
-          toast(`${inr(n)} on ${tag.toLowerCase()}`)
-        }}
-      >
-        <input
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^\d.-]/g, ''))}
-          inputMode="decimal"
-          placeholder="₹"
-          aria-label="Amount in rupees"
-        />
-        <button type="submit" className="btn main">
-          Save
-        </button>
-      </form>
-      <div className="seg small">
-        {TAGS.map((x) => (
-          <button key={x} type="button" aria-pressed={tag === x} onClick={() => setTag(x)}>
-            {x}
-          </button>
-        ))}
-      </div>
+      <Spend />
       <button
         type="button"
         className="btn wide"
@@ -192,23 +206,75 @@ export function Body() {
   )
 }
 
+/** What all of a journey of his own may cost. It stands in the journey itself, so a change of plan and a backup take it along. */
+function Budget({ set }: { set: number }) {
+  const [typed, type] = useState<string | null>(null)
+  // What was typed is saved now, or it was taken back. Either way the box shows what counts.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the saved number may empty it
+  useEffect(() => type(null), [set])
+  const put = (budget: number | undefined) =>
+    putDown(() => shelf.journeys.update(BAG, { budget, updatedAt: Date.now() })).catch((e) => {
+      toast(whyNot(e), undefined, true)
+      return 0
+    })
+  return (
+    <form
+      className="block"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const n = Math.round(Number(typed ?? set))
+        if (!Number.isFinite(n)) return toast('Write one number, for example 15000.')
+        if (await put(n)) toast(n ? `Your budget is ${inr(n)} now.` : 'There is no budget now.', () => put(set))
+      }}
+    >
+      <h3>{set ? 'Your budget' : 'What may this journey cost?'}</h3>
+      <div className="spend" style={{ gridTemplateColumns: 'auto 1fr auto', alignItems: 'center' }}>
+        <b aria-hidden="true" className="big">
+          ₹
+        </b>
+        <input
+          value={typed ?? (set || '')}
+          onChange={(e) => type(e.target.value.replace(/[^\d.]/g, ''))}
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label="Budget for the whole journey, in rupees"
+        />
+        <button type="submit" className="btn main">
+          Save
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export function Money() {
   const t = useTrip()
   const v = readMoney(t.money, t.pack.budget.totalInr, t.pack.days.length, t.dayNo, t.now)
   const last = Math.max(0, ...t.money.map((m) => m.at))
   const quiet = last && t.dayNo > 0 ? Math.floor((t.now - last) / 864e5) : 0
+  /** Without a budget nothing can be left of it, and nobody can be over it. */
+  const open = Boolean(BAG) && !t.pack.budget.totalInr
   return (
     <main className="page">
       <Top title="Money" up="/more" />
-      <p className="kicker">{v.byTag.length ? 'Left' : 'Your whole budget'}</p>
-      <p className="huge">{inr(v.left)}</p>
+      <p className="kicker">{open ? 'Spent so far' : v.byTag.length ? 'Left' : 'Your whole budget'}</p>
+      <p className="huge">{inr(open ? v.spent : v.left)}</p>
       <p className="lead">
-        {v.byTag.length
-          ? `${inr(v.perDayLeft)} a day from here. ${inr(v.today)} spent today.`
-          : 'Write down what you spend with the + button. Until then I cannot tell you how you are doing.'}
+        {open
+          ? `${v.byTag.length ? `${inr(v.today)} spent today. ` : ''}Write down what it may cost, and you see what is left for each day.`
+          : v.byTag.length
+            ? `${inr(v.perDayLeft)} a day from here. ${inr(v.today)} spent today.`
+            : `Write down what you spend${BAG ? '' : ' with the + button'}. Until then I cannot tell you how you are doing.`}
       </p>
+      {BAG && (
+        <section className="block">
+          <h3>What did you spend?</h3>
+          <Spend back />
+        </section>
+      )}
+      {BAG && <Budget set={t.pack.budget.totalInr} />}
       {quiet >= 2 && <p className="warn">Nothing written down for {quiet} days. What you spent since then is missing here.</p>}
-      {t.dayNo > 0 && v.byTag.length > 0 && quiet < 2 && (
+      {!open && t.dayNo > 0 && v.byTag.length > 0 && quiet < 2 && (
         <p className={v.ahead < 0 ? 'warn' : ''}>
           {v.ahead >= 0 ? `${inr(v.ahead)} under plan.` : `${inr(-v.ahead)} over plan. The next cheap day fixes it.`}
         </p>
