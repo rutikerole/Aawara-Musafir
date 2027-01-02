@@ -210,8 +210,8 @@
 .b-zoom {
   position: absolute;
   right: 8px;
-  bottom: 8px;
-  display: grid;
+  top: 8px;
+  display: flex;
   gap: 5px;
 }
 .b-zoom button {
@@ -231,17 +231,17 @@
   height: 22px;
 }
 .b-hint {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  max-width: calc(100% - 76px);
-  padding: 6px 10px 7px;
-  font-size: 0.88rem;
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.c-rides {
+  margin-top: 12px;
+}
+.c-rides summary {
+  padding-block: 10px;
   font-weight: 700;
-  line-height: 1.25;
-  pointer-events: none;
-  background: #1f1230;
-  color: #fff6df;
 }
 
 .c-edge {
@@ -518,12 +518,38 @@
 }
 .c-save {
   position: sticky;
-  bottom: 0;
+  bottom: -1px;
+  z-index: 2;
   display: grid;
+  grid-template-columns: 1fr 2fr;
   gap: 8px;
-  margin-top: 20px;
-  padding-block: 10px 4px;
-  background: inherit;
+  margin: 20px -20px 0;
+  padding: 10px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 3px solid var(--fg);
+}
+.c-save .btn {
+  min-height: 60px;
+}
+.c-save .main {
+  order: 2;
+}
+.c-back {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px 13px;
+  text-align: left;
+  color: #1f1230;
+  background: #ffc21a;
+  border: 2.5px solid #1f1230;
+}
+.c-back b {
+  font-size: 1.1rem;
+}
+.c-all {
+  margin-top: 8px;
 }
 .c-history {
   display: grid;

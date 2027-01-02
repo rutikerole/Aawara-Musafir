@@ -154,9 +154,9 @@ export function carry(from: TripPack, to: TripPack, s: Saved): Carried {
   const cutDays = (p: TripPack, n: number) =>
     p.cuts.filter((c) => s.ops.some((x) => x.kind === 'cut' && x.cutId === c.id)).flatMap((c) => (c.swap ?? []).filter((d) => d.day === n))
   const checks = s.checks.flatMap((c) => {
-    const step = c.id.match(/^(play\.)?do\.(\d+)(c?)\.(\d+)$/)
+    const step = c.id.match(/^(play\.)?do\.(\d+)(c?)\.(\d+)(\.[a-z]+)?$/)
     if (step) {
-      const [, play = '', n, cut, i] = step
+      const [, play = '', n, cut, i, half = ''] = step
       const day = cut ? cutDays(from, Number(n))[0] : from.days.find((d) => d.day === Number(n))
       const item = day?.timeline[Number(i)]
       const now = cut ? cutDays(to, Number(n))[0] : dayIn(Number(n))
@@ -165,7 +165,7 @@ export function carry(from: TripPack, to: TripPack, s: Saved): Carried {
       // The same words, or the same journey. A step that only stands in the same place is another step.
       const at = now.timeline.findIndex((x) => (item.legId ? x.legId === leg : !x.legId && x.text === item.text))
       const again = at < 0 && !item.legId ? now.timeline.findIndex((x) => !x.legId && x.at === item.at && x.kind === item.kind) : at
-      return again < 0 ? [] : [{ ...c, id: `${play}do.${now.day}${cut}.${again}` }]
+      return again < 0 ? [] : [{ ...c, id: `${play}do.${now.day}${cut}.${again}${half}` }]
     }
     const leave = c.id.match(/^(play\.)?leave\.(\d+)\.(\d+)$/)
     if (leave) {

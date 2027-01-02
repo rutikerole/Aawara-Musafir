@@ -26,6 +26,7 @@ import {
   type Way,
   waysOn,
   whereAt,
+  wrote,
 } from './planner'
 import type { Due } from './todo'
 import type { TripPack } from './types'
@@ -321,7 +322,7 @@ export function rideDues(t: {
     )
   // The plan as it was written has its own list. Only what came into it later has nobody who speaks of it.
   const written = new Set(t.pack.days.flatMap((d) => d.timeline.flatMap((x) => x.legId ?? [])))
-  const changed = (b: BookingView) => b.optionIndex > 0 || b.sits !== b.leg.date || !written.has(b.leg.id)
+  const changed = (b: BookingView) => b.optionIndex > 0 || b.sits !== wrote(b.leg) || !written.has(b.leg.id)
   const rides = t.bookings
     .filter(
       (b) =>

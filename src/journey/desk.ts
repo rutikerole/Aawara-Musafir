@@ -26,6 +26,8 @@ export interface Look {
   moves: Moves
   check: string[]
   told: string[]
+  /** Rides he would take instead of others, because those do not go on the new day. */
+  rides?: string[]
   save: (say: string) => Promise<void>
 }
 

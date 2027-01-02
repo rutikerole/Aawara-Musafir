@@ -1,7 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { STATES } from '../atlas/states'
 import { addDays, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
-import { fogHit, isEarlier, leaves, legsOn, nightAt, notesOn, optionName, optionOf, problemsIn, setOption, sits } from '../core/planner'
+import {
+  fogHit,
+  isEarlier,
+  leaves,
+  legsOn,
+  nightAt,
+  notesOn,
+  optionName,
+  optionOf,
+  problemsIn,
+  setOption,
+  sits,
+  wrote,
+} from '../core/planner'
 import type { Advisory, Leg, LegOption, StateCode, TripDay } from '../core/types'
 import { Top, Trust, toast, Written } from '../ui/kit'
 import { link } from '../ui/router'
@@ -32,7 +45,11 @@ export function PlanView() {
   return (
     <main className="page">
       <Top title="The road" />
-      {t.ops.length > 0 && (
+      <a {...link('/change')} className="btn wide main">
+        Change the plan
+      </a>
+      {t.pack.mine && <p className="dim">You changed this plan yourself. Every version before is under History.</p>}
+      {t.ops.some((x) => x.kind !== 'still' || !t.pack.mine) && (
         <div className="block changed">
           <p>
             <b>You changed the plan.</b> {t.plan.states.length} states, ending {prettyDate(t.plan.finish)}.
@@ -42,9 +59,11 @@ export function PlanView() {
             <button type="button" className="btn" onClick={() => undoOps().then((ok) => ok && toast('Last change undone'))}>
               Undo last
             </button>
-            <button type="button" className="btn" onClick={() => setOps([]).then((ok) => ok && toast('Back to the first plan'))}>
-              First plan
-            </button>
+            {!t.pack.mine && (
+              <button type="button" className="btn" onClick={() => setOps([]).then((ok) => ok && toast('Back to the first plan'))}>
+                First plan
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -152,7 +171,7 @@ export function PlanView() {
 export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; date: string; first?: boolean }) {
   const { pack, now } = useTrip()
   const goes = leaves(o, date)
-  const fog = fogHit(pack.fog, o, goes, leaves(o, leg.date))
+  const fog = fogHit(pack.fog, o, goes, leaves(o, wrote(leg)))
   const early = o !== leg.primary && isEarlier(leg, o)
   return (
     <div className={first ? 'option first' : 'option'}>

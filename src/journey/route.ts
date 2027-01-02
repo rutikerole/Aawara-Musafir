@@ -25,6 +25,10 @@ export interface Halt {
   home?: true
   /** The fewest nights this place can be cut down to. */
   min: number
+  /** Later visits to the same town that are one stay with this one now. */
+  also?: string[]
+  /** When he gets there, in minutes of that day. Only where the rides have hours. */
+  came?: number
 }
 /** A booked thing. A ride holds the day he leaves `from` for `to`, a bed holds the nights in `from`. */
 export interface Knot {
@@ -36,6 +40,10 @@ export interface Knot {
   date: string
   /** Last night of a bed. */
   until?: string
+  /** The date printed on it, when the first ride of that day has another one. */
+  on?: string
+  /** It is still good when he goes on to this place instead: the same train stops there. */
+  good?: (next: Halt) => boolean
 }
 export type Change =
   | { do: 'stay'; by: number; place?: string; why?: 'ill' | 'rest' }
@@ -62,7 +70,24 @@ export interface Thread {
   today: string
   /** Days between leaving one place and standing in the next, for a ride nobody has planned yet. */
   gap: (a: At, b: At, by: By | undefined, leaving?: Halt) => number
+  /**
+   * A plan whose rides have hours answers this instead of `gap`. `kept`: it is the way he had planned. `wait`: nothing goes on the
+   * day he wants to leave, or he comes too late for it, so he stays a day more and it is asked again.
+   */
+  ride?: (a: Halt, b: Halt, kept: boolean, by: By | undefined, leaving: boolean) => { gap: number; came: number; wait?: boolean }
+  /** His own door, as a place. Only with `ride`. */
+  door?: Halt
+  /** `dep` is the day he really leaves. Without this it is his last day there, and he leaves that evening or the next morning. */
+  exact?: true
+  /** The way to a place belongs to that place and not to its name: he comes through the same town more than once. */
+  perPlace?: true
+  /** How he gets to each place as it is planned, in words, and by what. */
+  says?: Record<string, { words: string; by: By }>
+  /** The first day cannot be moved, and this is why. */
+  fixed?: string
 }
+/** Under which name the way to a place is kept. */
+export const wayKey = (t: Pick<Thread, 'perPlace'>, h: Pick<Halt, 'key' | 'town'>) => (t.perPlace ? h.key : h.town)
 export interface At {
   lat: number
   lng: number
@@ -189,6 +214,7 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
       const b = c.place ? bead(c.place) : (here() ?? list.find((x) => x.halt.when === 'next'))
       if (!b) return no(c.place ? `${c.place.replace(/^#/, '')} is not in this plan.` : 'This journey is over.')
       if (b.halt.when === 'past') return no(`${b.halt.town} lies behind you. That part stays as it was.`)
+      if (b.halt.home) return no(`${b.halt.town} is home. To be there later, give another place one more day.`)
       const least = b.halt.when === 'here' ? Math.max(0, daysBetween(b.halt.arr, t.today)) : 0
       const want = c.do === 'stay' ? b.span + c.by : c.days - 1
       if (want < 0 && c.do === 'stay' && b.halt.when === 'next') {
@@ -270,7 +296,7 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
       const b = here()
       if (!b) return no('You are not on the way yet. Move the first day instead.')
       if (!list.some((x) => x.halt.when === 'next')) return no(`${b.halt.town} is the last place.`)
-      const span = Math.max(0, daysBetween(b.halt.arr, t.today))
+      const span = Math.max(0, daysBetween(b.halt.arr, t.today)) + (t.exact && c.when === 'tomorrow' ? 1 : 0)
       if (c.when !== 'tomorrow') now = true
       else if (span === b.span) return no('That is the plan already.')
       b.span = span
@@ -281,10 +307,13 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
       const b = c.place ? bead(c.place) : list.find((x) => x.halt.when === 'next')
       if (!b) return no(c.place ? `${c.place.replace(/^#/, '')} is not in this plan.` : 'There is no ride left.')
       if (b.halt.when !== 'next') return no(`You are in ${b.halt.town} already.`)
-      rides[b.halt.town] = c.by
+      if ((rides[wayKey(t, b.halt)] ?? t.says?.[b.halt.key]?.by ?? t.by) === c.by)
+        return no(`You go to ${b.halt.town} ${WAY[c.by]} already.`)
+      rides[wayKey(t, b.halt)] = c.by
       says.push(`To ${b.halt.town} ${WAY[c.by]}`)
     } else if (c.do === 'start') {
       if (old.some((h) => h.when !== 'next')) return no('You are on the way already. The first day is over.')
+      if (t.fixed) return no(t.fixed)
       const to = c.date ?? addDays(start, c.by ?? 0)
       if (to < t.today) return no('That day is over.')
       if (to === start) return no('It starts on that day already.')
@@ -304,6 +333,7 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
     const [a, b] = [list[i] as Bead, list[i + 1] as Bead]
     if (a.halt.town !== b.halt.town || a.halt.home || b.halt.home || a.halt.when === 'past') continue
     a.span += b.span + 1
+    a.halt = { ...a.halt, also: [...(a.halt.also ?? []), b.halt.key, ...(b.halt.also ?? [])] }
     a.said ||= Boolean(b.said)
     list.splice(i + 1, 1)
     knots = knots.map((k) => ({
@@ -317,15 +347,19 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
   const wasNext = new Map(old.map((h, i) => [h.key, { next: old[i + 1], dep: h.dep }]))
   /** The ride as it was planned keeps its days. A new one is guessed. */
   const gap = (a: Halt | null, b: Halt, leaving: boolean): number => {
+    const k = wayKey(t, b)
+    const by = rides[k] ?? t.by
+    const same = rides[k] === t.rides[k]
     if (!a) {
       const first = old[0]
-      if (first?.key === b.key && rides[b.town] === t.rides[b.town]) return daysBetween(t.start, first.arr)
-      return t.from && t.from.town !== b.town ? Math.max(0, t.gap(t.from, b, rides[b.town] ?? t.by) - 1) : 0
+      if (first?.key === b.key && same) return daysBetween(t.start, first.arr)
+      return t.from && t.from.town !== b.town ? Math.max(0, t.gap(t.from, b, by) - 1) : 0
     }
-    if (leaving) return hours(a, b, rides[b.town] ?? t.by) <= 8 ? 0 : t.gap(a, b, rides[b.town] ?? t.by, a)
-    const was = wasNext.get(a.key)
-    if (was?.next?.key === b.key && rides[b.town] === t.rides[b.town]) return daysBetween(was.dep, was.next.arr)
-    return t.gap(a, b, rides[b.town] ?? t.by, a)
+    const was = wasNext.get(a.also?.at(-1) ?? a.key)
+    const kept = was?.next?.key === b.key && same
+    if (leaving) return hours(a, b, by) <= 8 ? 0 : t.gap(a, b, by, a)
+    if (kept && was?.next) return daysBetween(was.dep, was.next.arr)
+    return t.gap(a, b, by, a)
   }
   const broken: Laid['broken'] = []
   const gave = new Map<string, number>()
@@ -343,7 +377,27 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
         const prev = out.at(-1) ?? null
         const h = b.halt
         if (h.when !== 'next') {
-          out.push(h.when === 'here' ? { ...h, dep: addDays(h.arr, spans.get(h.key) ?? 0) } : h)
+          out.push(h.when === 'here' ? { ...h, dep: addDays(h.arr, spans.get(h.key) ?? 0) } : { ...h })
+          continue
+        }
+        if (t.ride && !prev && old[0]?.key !== h.key && t.door) {
+          const r = t.ride(t.door, h, false, rides[wayKey(t, h)], false)
+          const arr = addDays(start, r.gap)
+          out.push({ ...h, arr, dep: addDays(arr, spans.get(h.key) ?? 0), came: r.came })
+          continue
+        }
+        if (t.ride && prev) {
+          const k = wayKey(t, h)
+          const kept = wasNext.get(prev.also?.at(-1) ?? prev.key)?.next?.key === h.key && rides[k] === t.rides[k]
+          const ask = () =>
+            (t.ride as NonNullable<Thread['ride']>)(prev, h, kept, rides[k], now && prev.when === 'here' && prev.dep === t.today)
+          let r = ask()
+          if (r.wait) {
+            prev.dep = addDays(prev.dep, 1)
+            r = ask()
+          }
+          const arr = addDays(prev.dep, r.gap)
+          out.push({ ...h, arr, dep: addDays(arr, spans.get(h.key) ?? 0), came: r.came })
           continue
         }
         const base = prev ? prev.dep : start
@@ -371,7 +425,13 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
         broken.push({ knot: k, why: `${gone?.town ?? 'That place'} is no longer in the plan.` })
         continue
       }
-      if (k.to && beads[i + 1]?.halt.key !== k.to) {
+      const then = beads[i + 1]?.halt
+      const goes = then && rides[wayKey(t, then)]
+      if (k.to && then?.key === k.to && goes && goes !== t.rides[wayKey(t, then)]) {
+        broken.push({ knot: k, why: `You would go to ${then.town} ${WAY[goes]}, and not with this ticket.` })
+        continue
+      }
+      if (k.to && then?.key !== k.to && !(then && k.good?.(then))) {
         const to = old.find((h) => h.key === k.to)
         broken.push({ knot: k, why: `After ${a.halt.town} you would not go to ${to?.town ?? 'that place'} any more.` })
         continue
@@ -527,8 +587,9 @@ export function compare(t: Thread, l: Laid): Moves {
   const rides = l.halts.flatMap((h, i) => {
     if (h.when !== 'next') return []
     const p = l.halts[i - 1]
-    const by = l.rides[h.town] ?? t.by
-    if (pairs.has(`${p?.key ?? ''}>${h.key}`) && l.rides[h.town] === t.rides[h.town]) return []
+    const k = wayKey(t, h)
+    const by = l.rides[k] ?? t.by
+    if (pairs.has(`${p?.key ?? ''}>${h.key}`) && l.rides[k] === t.rides[k]) return []
     const from = p?.town ?? t.from?.town
     return from ? [{ from, to: h.town, date: p?.dep ?? t.start, by }] : []
   })

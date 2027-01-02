@@ -1252,6 +1252,9 @@ export function MapView() {
               Maps app
             </a>
           </div>
+          <a {...link('/change')} className="btn wide">
+            Change the plan from here
+          </a>
         </section>
       )}
       {pick?.type === 'spot' && (

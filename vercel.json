@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(credits|go|map|plan|truth|fix|tickets|journal|body|money|lists|permits|more|keep|paper|help|papers|rules|new|j|record|start)",
+      "source": "/(credits|go|map|plan|truth|fix|tickets|journal|body|money|lists|permits|more|keep|paper|help|papers|rules|new|j|record|start|change|ask)",
       "destination": "/index.html"
     },
     {

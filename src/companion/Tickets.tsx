@@ -17,6 +17,7 @@ import {
   setOption,
   strays,
   whereAt,
+  wrote,
 } from '../core/planner'
 import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
@@ -569,7 +570,7 @@ export function Ticket({ legId }: { legId: string }) {
           <>
             <Written
               text={b.leg.ifItBreaks}
-              by={daysBetween(b.leg.primary.depDayOffset ? addDays(b.leg.date, b.leg.primary.depDayOffset) : b.leg.date, b.date)}
+              by={daysBetween(b.leg.primary.depDayOffset ? addDays(wrote(b.leg), b.leg.primary.depDayOffset) : wrote(b.leg), b.date)}
             />
             <p>{b.leg.ifItBreaks}</p>
           </>

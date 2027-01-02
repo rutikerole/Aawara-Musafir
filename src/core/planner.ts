@@ -62,6 +62,8 @@ export interface Plan {
   ill: string[]
 }
 
+/** The day something was written for. Once he has moved it himself, that is another one than the day it stands on. */
+export const wrote = (x: { date: string; was?: string }) => x.was ?? x.date
 export const calledKey = (leg: string, option: number, date: string) => `${leg} ${option} ${date}`
 /** Two cuts that rewrite or remove the same day cannot both be made. */
 const touches = (c: Cut) => [...c.removesDays, ...(c.swap ?? []).map((d) => d.day)]
@@ -114,15 +116,15 @@ export function buildPlan(pack: TripPack, ops: PlanOp[]): Plan {
     }
     if (gone.has(src.day)) continue
     while (daysBetween(next, src.date) > 0) {
-      days.push({ type: 'free', date: next, reason: 'gap', afterDay: last })
+      days.push({ type: 'free', date: next, reason: pack.free?.[next] ?? 'gap', afterDay: last })
       next = addDays(next, 1)
     }
-    days.push({ type: 'trip', date: next, src, movedBy: daysBetween(src.date, next) })
+    days.push({ type: 'trip', date: next, src, movedBy: daysBetween(wrote(src), next) })
     next = addDays(next, 1)
     last = src.day
   }
   const states = [...new Set(days.flatMap((d) => (d.type === 'trip' ? d.src.states : [])))]
-  const all = new Set(pack.days.flatMap((d) => d.states))
+  const all = new Set([...pack.days.flatMap((d) => d.states), ...(pack.gone ?? [])])
   // A cut can name a state that another day only brushes past; trust the cut. A train that rides past a state by night loses it too.
   const passed = Object.entries(options).flatMap(([id, i]) =>
     i > 0 ? (pack.legs.find((l) => l.id === id)?.planB[i - 1]?.loses ?? []) : [],
@@ -330,7 +332,7 @@ export const BE_THERE = /^(Be|Stand|Reach)\b.*\b(station|platform|coach|stand|ch
 const deadOn = (pack: TripPack, leg: Leg, o: LegOption, date: string): string | null =>
   runsOn(o.runs, leaves(o, date)) === false
     ? `${o.number ?? o.name} does not run on ${dowOf(leaves(o, date))}.`
-    : fogHit(pack.fog, o, leaves(o, date), leaves(o, leg.date))
+    : fogHit(pack.fog, o, leaves(o, date), leaves(o, wrote(leg)))
 
 const LANDED = {
   kind: 'rest',
@@ -1448,7 +1450,8 @@ export function waysOn(
       if (o.before && after > istToMs(day, o.before)) continue
       // "The same train tomorrow" is already in the list as its own option.
       if (out.some((w) => goes !== null && w.leaves === goes && w.o.number === o.number)) continue
-      if (goes !== null && (runsOn(o.runs, leaves(o, day)) === false || fogHit(pack.fog, o, leaves(o, day), leaves(o, leg.date)))) continue
+      if (goes !== null && (runsOn(o.runs, leaves(o, day)) === false || fogHit(pack.fog, o, leaves(o, day), leaves(o, wrote(leg)))))
+        continue
       // A cab is there half an hour after the call, the next of many a little sooner. That is as good as a timetable.
       const wait = again || o.mode === 'shared-taxi' ? 20 : 30
       const round = (t: number) => Math.ceil(t / (5 * MIN)) * 5 * MIN
@@ -1678,7 +1681,7 @@ export function secondWays(pack: TripPack, m: Moment, after: number): SecondWay[
   const via = own?.onward
   if (!leg || !own || !via) return []
   const off = leaves(own, m.date)
-  const other = off !== leaves(own, leg.date) ? `Seen for ${prettyDate(leaves(own, leg.date))}. Check on NTES if it runs today.` : ''
+  const other = off !== leaves(own, wrote(leg)) ? `Seen for ${prettyDate(leaves(own, wrote(leg)))}. Check on NTES if it runs today.` : ''
   const known = [
     ...(via.dep && via.arr
       ? [{ name: 'The one in the plan', from: via.from, dep: via.dep, arr: via.arr, note: '', ...via, next: undefined, to: undefined }]
@@ -1799,14 +1802,14 @@ const DATED = /\b\d{1,2}(?:st|nd|rd|th)?(?:(?:,| and| to|-) ?\d{1,2})* (?:Dec|Ja
 const TATKAL_ON = /\s*[^.]*\bTatkal on (?:[A-Z][a-z]{2} )?(\d{1,2}) (Dec|Jan)\b[^.]*\./g
 /** What was noted about a journey. Once it has moved to another day, a note with a date in it says which day it was written for. */
 export function notesOn(o: LegOption, leg: Leg, date: string, list: string[] = o.warnings ?? [], at?: number): string[] {
-  const [own, now] = [leaves(o, leg.date), leaves(o, date)]
+  const [own, now] = [leaves(o, wrote(leg)), leaves(o, date)]
   // "Your chance is Tatkal on Saturday" is no advice on Sunday.
   const notes =
     at === undefined
       ? list
       : list.map((w) =>
           w.replace(TATKAL_ON, (all, d: string, mon: string) => {
-            const year = Number(leg.date.slice(0, 4)) - Number(mon === 'Dec' && leg.date.slice(5, 7) === '01')
+            const year = Number(wrote(leg).slice(0, 4)) - Number(mon === 'Dec' && wrote(leg).slice(5, 7) === '01')
             const day = `${year}-${mon === 'Dec' ? '12' : '01'}-${d.padStart(2, '0')}`
             return istToMs(day, '12:00') < at ? ' Its Tatkal is over.' : all
           }),
@@ -1842,7 +1845,7 @@ export function permitNow(pack: TripPack, plan: Plan, p: Permit): PermitNow {
   const inside = trips.filter((d) => d.src.states.includes(p.state)).map((d) => d.date)
   if (!inside.length || !plan.states.includes(p.state)) return { entry: null, leave: null, moved: true, stillGood: false }
   // The border can come the evening before the day that carries the state's name.
-  const written = trips.find((d) => pack.days.find((x) => x.date === p.entryOn)?.day === d.src.day)?.date
+  const written = trips.find((d) => pack.days.find((x) => wrote(x) === p.entryOn)?.day === d.src.day)?.date
   const page = [...inside, ...(written ? [written] : [])].sort()[0] as string
   // The ride that brings him in can leave a day later than its page.
   const rides = trips.flatMap((d) =>
@@ -1888,7 +1891,7 @@ export function problemsIn(pack: TripPack, plan: Plan, tickets: TicketRow[] = []
     for (const leg of legsOn(pack, d.src, plan)) {
       const date = sits(plan, d, leg)
       const works = (o: LegOption) =>
-        runsOn(o.runs, leaves(o, date)) !== false && !fogHit(pack.fog, o, leaves(o, date), leaves(o, leg.date))
+        runsOn(o.runs, leaves(o, date)) !== false && !fogHit(pack.fog, o, leaves(o, date), leaves(o, wrote(leg)))
       const o = optionOf(leg, plan)
       const all = [leg.primary, ...leg.planB]
       for (const ticket of tickets.filter((t) => t.legId === leg.id && (t.status === 'booked' || t.status === 'waitlisted'))) {

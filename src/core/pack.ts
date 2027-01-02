@@ -99,17 +99,18 @@ export function rehearse(p: TripPack, s: Pick<Saved, 'ops' | 'tickets'>) {
  * Puts a trip file in place of the one before. Tickets, changes, ticks and hotels move with it, all in one step.
  * The plan before stays on the phone, so there is a way back. Returns what he should know.
  */
-export async function savePack(p: TripPack, d: AawaraDB = db, fix?: (c: Carried) => void): Promise<string[]> {
+/** `own`: he changed the plan himself. Then the way back is in his history, and the trip file before this one is left as it is. */
+export async function savePack(p: TripPack, d: AawaraDB = db, fix?: (c: Carried, mine: Saved) => void, own = false): Promise<string[]> {
   const news = await keep(
     () =>
       d.transaction('rw', d.kv, d.tickets, d.checks, d.journal, async () => {
         const old = (await d.kv.get('pack'))?.v as TripPack | undefined
         const mine = await readSaved(d)
         const c: Carried = old ? carry(old, p, mine) : { ...mine, news: [] }
-        fix?.(c)
+        fix?.(c, mine)
         rehearse(p, c)
         if (old) await writeSaved(d, c)
-        if (old && old.builtAt !== p.builtAt) {
+        if (old && !own && old.builtAt !== p.builtAt) {
           const opsAt = (await d.kv.get('opsAt'))?.v
           await d.kv.put({ k: 'packBefore', v: { pack: old, saved: mine, opsAt } satisfies Before })
         }

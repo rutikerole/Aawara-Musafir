@@ -33,6 +33,7 @@ import {
   throughTo,
   whereAt,
   wholeAgain,
+  wrote,
 } from '../core/planner'
 import { ticketOf } from '../core/tickets'
 import { Call, Sheet, Top, Trust, toast, Written } from '../ui/kit'
@@ -313,7 +314,7 @@ export function Ways({
             {notes.some((x) => OLD.test(x)) && (
               // Half of it may not be true on this day. Worth knowing, not worth reading first at four in the morning.
               <details className="more">
-                <summary>What I noted for {prettyDate(leaves(w.o, leg.date))}</summary>
+                <summary>What I noted for {prettyDate(leaves(w.o, wrote(leg)))}</summary>
                 {notes
                   .filter((x) => OLD.test(x))
                   .map((x) => (
@@ -563,7 +564,7 @@ export function Broke({
           {/* It was written for the first choice. Whoever goes another way must not be sent back to that train. */}
           {m.option === m.leg.primary && (
             <>
-              <Written text={m.leg.ifItBreaks} by={daysBetween(m.leg.date, m.date)} />
+              <Written text={m.leg.ifItBreaks} by={daysBetween(wrote(m.leg), m.date)} />
               <p className="howto">
                 <b>What I noted before you left:</b> {m.leg.ifItBreaks}
               </p>

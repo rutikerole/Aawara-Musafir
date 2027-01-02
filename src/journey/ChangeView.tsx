@@ -15,16 +15,25 @@ import { take } from './handoff'
 import { useJourneys } from './journeys'
 import { TownSheet } from './parts'
 import type { PastRow } from './past'
-import { type Change, type Halt, spanOf } from './route'
+import { type Change, type Halt, spanOf, type Thread, wayKey } from './route'
 import { talk } from './talk'
+import { useTripDesk } from './tripdesk'
 import './journey.css'
 import './change.css'
 
 export default function ChangeView() {
+  return BAG ? <Own /> : <TripTable />
+}
+function Own() {
   const all = useJourneys()
   const j = all?.find((x) => x.id === BAG)
   if (!j) return <main className="page" aria-busy="true" />
   return <OwnTable j={j} />
+}
+function TripTable() {
+  const desk = useTripDesk()
+  if (!desk.thread.halts.length) return <main className="page" aria-busy="true" />
+  return <Table desk={desk} />
 }
 function OwnTable({ j }: { j: JourneyRow }) {
   const desk = useOwnDesk(j)
@@ -49,6 +58,23 @@ const BYS: [By, string][] = [
 ]
 const WAY: Record<By, string> = { train: 'by train', bus: 'by bus', flight: 'by air', car: 'by car', bike: 'by motorbike' }
 
+/** A day longer than before: where a day can be given back, and what it is worth. The first place that has one to spare. */
+export function spare(look: Look): Halt | undefined {
+  if (daysBetween(look.moves.end.was, look.moves.end.now) <= 0) return undefined
+  const more = new Set(look.laid.gave.map((g) => g.town))
+  return look.laid.halts.find((h) => h.when === 'next' && !h.home && spanOf(h) > h.min && !more.has(h.town))
+}
+/** The way he had planned to this place, in words, as long as it is still that way. */
+function planned(t: Thread, all: Halt[], rides: Record<string, By>, h: Halt): string | undefined {
+  const prev = all[all.indexOf(h) - 1]
+  const i = t.halts.findIndex((x) => x.key === h.key)
+  const was = t.halts[i - 1]?.key
+  const k = wayKey(t, h)
+  return i >= 0 && (prev?.also?.at(-1) ?? prev?.key) === was && rides[k] === t.rides[k] ? t.says?.[h.key]?.words : undefined
+}
+/** So many places are on the screen at first. The rest comes with a tap. */
+const FEW = 8
+
 /** Two taps on the same plus are one change of two days. */
 function join(list: Change[], c: Change): Change[] {
   const last = list.at(-1)
@@ -71,6 +97,7 @@ export function Table({ desk }: { desk: Desk }) {
   const [swapping, swap] = useState<string | null>(null)
   const [asking, ask] = useState(false)
   const [older, showOlder] = useState(false)
+  const [whole, showWhole] = useState(false)
   const [busy, setBusy] = useState(false)
   const now = useRef(desk)
   now.current = desk
@@ -163,11 +190,12 @@ export function Table({ desk }: { desk: Desk }) {
   }
   const past = halts.filter((h) => h.when === 'past')
   const open = halts.filter((h) => h.when !== 'past')
+  const places = open.filter((h) => !h.home)
   const end = halts.at(-1)
   const atHome = halts.every((h) => h.when === 'next')
   const card = halts.find((h) => h.key === tapped)
   /** On a long road he looks at the next stretch first. */
-  const near = open.length > 9 ? open.slice(0, 7).map((h) => h.key) : undefined
+  const near = open.length > 9 ? open.slice(0, 5).map((h) => h.key) : undefined
   const breaks = look?.laid.broken.length ?? 0
   return (
     <main className="page change">
@@ -183,9 +211,8 @@ export function Table({ desk }: { desk: Desk }) {
         }
       />
       <AskLine label="Say what changes" hint="I am ill, one more day here" onSay={said} />
-      <Board thread={t} halts={halts} tied={tied} only={near} on={on}>
-        {!draft.length && <p className="b-hint">Pull a match to another town, or the thread to a new one</p>}
-      </Board>
+      <Board thread={t} halts={halts} tied={tied} only={near} on={on} />
+      <p className="b-hint">Pull a match to another town, or the thread to a new one.</p>
       {atHome && (
         <Edge
           label={t.from ? `Set off from ${t.from.town}` : 'First day'}
@@ -203,7 +230,7 @@ export function Table({ desk }: { desk: Desk }) {
         </details>
       )}
       <Slips
-        halts={open.filter((h) => !h.home)}
+        halts={whole ? places : places.slice(0, FEW)}
         thread={t}
         all={halts}
         rides={rides}
@@ -215,6 +242,11 @@ export function Table({ desk }: { desk: Desk }) {
           apply(before ? { do: 'move', place: `#${h.key}`, before: `#${before.key}` } : { do: 'move', place: `#${h.key}`, to: 'end' })
         }
       />
+      {!whole && places.length > FEW && (
+        <button type="button" className="btn wide c-all" onClick={() => showWhole(true)}>
+          All {places.length} places
+        </button>
+      )}
       <button type="button" className="btn wide c-add" onClick={() => add({})}>
         Add a place
       </button>
@@ -253,7 +285,7 @@ export function Table({ desk }: { desk: Desk }) {
           h={card}
           list={open.filter((h) => !h.home)}
           prev={halts[halts.indexOf(card) - 1]}
-          ride={rides[card.town] ?? t.by}
+          ride={rides[wayKey(t, card)] ?? t.says?.[card.key]?.by ?? t.by}
           tied={t.knots.filter((k) => (k.to ?? k.from) === card.key && !released.has(k.id)).map((k) => k.say)}
           onClose={() => tap(null)}
           onChange={apply}
@@ -297,6 +329,7 @@ export function Table({ desk }: { desk: Desk }) {
           busy={busy}
           onClose={() => ask(false)}
           onSave={save}
+          onChange={apply}
           onRelease={(id, go1) =>
             setReleased((s) => {
               const n = new Set(s)
@@ -335,7 +368,7 @@ export function Table({ desk }: { desk: Desk }) {
             ))}
           </ul>
           <p className="dim">
-            "Before this" brings back the whole plan as it was at that moment. Tickets, money and pages stay as they are.
+            "Before this" brings back the whole plan as it was at that moment. Your tickets, money and pages stay with you.
           </p>
         </Sheet>
       )}
@@ -449,7 +482,7 @@ function Slips({
         const from = prev ?? thread.from
         const old = thread.halts.find((x) => x.key === h.key)
         const moved = old && (old.arr !== h.arr || old.dep !== h.dep)
-        const by = rides[h.town] ?? thread.by
+        const by = rides[wayKey(thread, h)] ?? thread.says?.[h.key]?.by ?? thread.by
         const way = from && from.town !== h.town ? hop(from, h, by) : null
         return (
           <li
@@ -477,9 +510,7 @@ function Slips({
                 {moved && old && <s>{spanSay(old.arr, old.dep)}</s>}
               </small>
               {h.when === 'next' && way && (
-                <small className="c-way">
-                  {by ? WAY[by] : 'by train or bus'}, {hopWords(way)}
-                </small>
+                <small className="c-way">{planned(thread, all, rides, h) ?? `${by ? WAY[by] : 'by train or bus'}, ${hopWords(way)}`}</small>
               )}
               {tied.has(h.key) && <em>Booked, stays as it is</em>}
               {!old && <em className="fresh">New</em>}
@@ -621,6 +652,7 @@ export function Before({
   busy,
   onClose,
   onSave,
+  onChange,
   onRelease,
 }: {
   look: Look
@@ -629,14 +661,18 @@ export function Before({
   busy: boolean
   onClose: () => void
   onSave: () => void
+  onChange: (c: Change) => void
   onRelease: (id: string, go: boolean) => void
 }) {
-  const { laid, moves, check, told } = look
+  const { laid, moves, check, told, rides = [] } = look
   const [all, showAll] = useState(false)
   const places = moves.places.filter((p) => p.was && p.now)
   const shown = all ? places : places.slice(0, 5)
+  const [more, showMore] = useState(false)
+  const looks = more ? check : check.slice(0, 6)
   const later = daysBetween(moves.end.was, moves.end.now)
   const mine = booked.filter((b) => released.has(b.id))
+  const back = spare(look)
   return (
     <Sheet title="Before you save" onClose={onClose}>
       <p className="lead">{laid.say}.</p>
@@ -647,7 +683,7 @@ export function Before({
             <div key={knot.id}>
               <p>
                 <b>{knot.say}</b>
-                {prettyDate(knot.date)}. {why}
+                {prettyDate(knot.on ?? knot.date)}. {why}
               </p>
               <button type="button" className="btn" onClick={() => onRelease(knot.id, true)}>
                 Let it go
@@ -695,18 +731,45 @@ export function Before({
           Your last day: <b>{prettyDate(moves.end.now)}</b>
           {later ? `, ${days(Math.abs(later))} ${later > 0 ? 'later' : 'sooner'}` : ', as before'}
         </p>
+        {back && (
+          <button type="button" className="c-back" onClick={() => onChange({ do: 'stay', by: -1, place: `#${back.key}` })}>
+            <b>Win a day back</b>
+            <span>
+              One day less in {back.town}.{' '}
+              {later === 1 ? 'What comes after it stays on its old date.' : 'What comes after it is a day sooner.'}
+            </span>
+          </button>
+        )}
         {told.map((x) => (
           <p key={x}>{x}</p>
         ))}
+        {rides.length > 0 && (
+          <details className="c-rides">
+            <summary>
+              {rides.length === 1 ? 'One other ride' : `${rides.length} other rides`}, because yours {rides.length === 1 ? 'does' : 'do'}{' '}
+              not go that day
+            </summary>
+            <ul className="c-check">
+              {rides.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
       {check.length > 0 && (
         <section>
           <h3>Look at this again</h3>
           <ul className="c-check">
-            {check.map((x) => (
+            {looks.map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>
+          {check.length > looks.length && (
+            <button type="button" className="quiet" onClick={() => showMore(true)}>
+              {check.length - looks.length} more
+            </button>
+          )}
         </section>
       )}
       <div className="c-save">

@@ -21,10 +21,11 @@ const slug = (s: string) =>
 /** The ride has the same name as long as he goes from here to there, however often the days move. */
 export const legId = (from: string, to: string) => `r_${slug(from)}_${slug(to)}`
 
-type End = Pick<JourneyStop, 'town' | 'code' | 'lat' | 'lng'> & { ut?: string }
+type End = Pick<JourneyStop, 'town' | 'code' | 'lat' | 'lng'> & { ut?: string | undefined }
 const point = (s: End): Point => ({ name: s.town, code: townOf(s.town)?.stn || null, lat: s.lat, lng: s.lng })
 
-function option(by: By, a: End, b: End, nights: number): LegOption {
+/** A ride nobody has looked up: no hour, no price, no number, and where to find them. */
+export function rideOption(by: By, a: End, b: End, nights: number): LegOption {
   const h = hop(a, b, by)
   const mean = (h.from + h.to) / 2
   const [an, bn] = [townOf(a.town)?.stn, townOf(b.town)?.stn]
@@ -81,8 +82,8 @@ export function packOf(j: JourneyRow): TripPack {
       from: a.town,
       to: b.town,
       states: b.ut || home ? [] : [b.code],
-      primary: option(by, a, b, nights),
-      planB: WAYS.filter((w) => w !== by).map((w) => option(w, a, b, nights)),
+      primary: rideOption(by, a, b, nights),
+      planB: WAYS.filter((w) => w !== by).map((w) => rideOption(w, a, b, nights)),
       ifItBreaks: 'Take the next one, or stay a night. Then change the plan: the rest moves with it.',
     })
   }
@@ -140,7 +141,7 @@ export function packOf(j: JourneyRow): TripPack {
     days,
     legs,
     cuts: [],
-    permits: codes.filter((c) => PERMIT[c] !== undefined).map((c) => permit(c, days)),
+    permits: codes.filter((c) => PERMIT[c] !== undefined).map((c) => permitFor(c, days)),
     fog: [],
     advisories: [],
     calendar: [],
@@ -163,7 +164,7 @@ function roadOf(j: JourneyRow, first: number, town: string): number {
   while (j.days[first + n]?.stops.some((s) => s.town === town && s.on)) n++
   return n
 }
-function permit(c: StateCode, days: TripDay[]): Permit {
+export function permitFor(c: StateCode, days: TripDay[]): Permit {
   const on = days.find((d) => d.states.includes(c))?.date ?? null
   const url = PERMIT[c]
   return {

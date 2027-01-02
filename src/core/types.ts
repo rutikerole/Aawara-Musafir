@@ -143,6 +143,10 @@ export interface Leg {
   /** For a road with no timetable: after this time of day he must not set out any more. */
   latest?: string
   date: string
+  /** The day it was written for, when he has moved it himself. What was noted about it speaks of that day. */
+  was?: string
+  /** In a plan he has changed: this ride ends in a place he wants to be in (true), or where he only changes (false). */
+  stop?: boolean
   from: string
   to: string
   states: StateCode[]
@@ -193,6 +197,8 @@ export interface Stay extends Claim {
 export interface TripDay {
   day: number
   date: string
+  /** The day this page was written for, when he has moved it himself. */
+  was?: string
   states: StateCode[]
   title: string
   base: string
@@ -323,6 +329,12 @@ export interface TripPack {
   format: 'aawara-pack'
   version: number
   builtAt: string
+  /** When he changed the plan himself, on this phone. A newer trip file knows nothing of that. */
+  mine?: string
+  /** Days he put in himself, with nothing on them: the date, and why. */
+  free?: Record<string, 'rest' | 'ill' | 'gap' | 'late'>
+  /** States that were in the plan and that he has given up. */
+  gone?: StateCode[]
   researchedOn: string
   startDate: string
   days: TripDay[]

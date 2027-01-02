@@ -1,7 +1,21 @@
 import { chartFor } from './bookings'
 import { addDays, daysBetween, istDate, istTime, istToMs, prettyDate } from './clock'
 import type { TicketRow } from './db'
-import { apart, calledKey, departure, isBerth, landing, leaves, legOf, legsOn, optionOf, type Plan, permitNow, sits } from './planner'
+import {
+  apart,
+  calledKey,
+  departure,
+  isBerth,
+  landing,
+  leaves,
+  legOf,
+  legsOn,
+  optionOf,
+  type Plan,
+  permitNow,
+  sits,
+  wrote,
+} from './planner'
 import { ticketOf } from './tickets'
 import type { TodoPart, TripPack } from './types'
 
@@ -137,7 +151,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     if (x.day !== undefined && !home) continue
     if (x.state && !plan.states.includes(x.state)) continue
     if (x.way && (plan.options[x.way.leg] ?? 0) !== x.way.option) continue
-    const moved = home ? daysBetween(home.src.date, home.date) : 0
+    const moved = home ? daysBetween(wrote(home.src), home.date) : 0
     let last = 0
     let charts = 0
     /** The words name the day he travels. When the plan moves, that day moves in them too, and in the link to the seats. */
@@ -145,7 +159,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       const leg = p.leg ? legOf(pack, p.leg) : undefined
       const day = p.leg && legs.get(p.leg)
       const o = leg && [leg.primary, ...leg.planB][p.option ?? 0]
-      const was = leg && o && leaves(o, leg.date)
+      const was = leg && o && leaves(o, wrote(leg))
       return was && day && leaves(o, day) !== was ? [[was, leaves(o, day)] as [string, string]] : []
     })
     // A permit is made out for the day he really comes in.
@@ -191,7 +205,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
         const gone = off !== null && off + (plan.delays[p.leg]?.mins ?? 0) * 60_000 + 10 * 60_000 < at
         const go = departure(o, day) ?? istToMs(leaves(o, day), '20:00')
         last = Math.max(last, go)
-        charts = Math.max(charts, chartFor(o, leaves(o, day), leaves(o, leg.date), go))
+        charts = Math.max(charts, chartFor(o, leaves(o, day), leaves(o, wrote(leg)), go))
         const t = ticketOf(have.tickets, p.leg, p.option ?? 0)
         const held = t?.status === 'booked' || t?.status === 'waitlisted'
         // The plan has moved, and what he bought is for the old day.

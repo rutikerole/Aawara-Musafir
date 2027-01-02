@@ -53,7 +53,6 @@ export function Board({
   tied,
   only,
   on,
-  children,
 }: {
   thread: Thread
   /** The plan as it would be now. */
@@ -63,7 +62,6 @@ export function Board({
   /** Zoom to these places. */
   only?: string[] | undefined
   on: Moved
-  children?: React.ReactNode
 }) {
   const el = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 360, h: 380 })
@@ -96,8 +94,15 @@ export function Board({
     const xs = l.map((p) => p[0])
     const ys = l.map((p) => p[1])
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    const pad = Math.max(34, (x1 - x0) * 0.17, (y1 - y0) * 0.17)
-    return shaped({ x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad })
+    // The heads of the matches and the buttons take room at the top, the names at the sides.
+    const [side, top, foot] = [46, 92, 30]
+    const u = Math.max((x1 - x0) / Math.max(60, size.w - 2 * side), (y1 - y0) / Math.max(60, size.h - top - foot), 120 / size.w)
+    return {
+      x: (x0 + x1) / 2 - (size.w / 2) * u,
+      y: (y0 + y1) / 2 - ((size.h + top - foot) / 2) * u,
+      w: size.w * u,
+      h: size.h * u,
+    }
   }
   const [box, setBox] = useState<Box>(() => fit(only))
   const now = useRef(box)
@@ -476,7 +481,6 @@ export function Board({
           </button>
         </div>
       )}
-      {children}
     </div>
   )
 }

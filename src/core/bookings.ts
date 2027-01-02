@@ -12,6 +12,7 @@ import {
   type Plan,
   type PlanDay,
   sits as sitsOn,
+  wrote,
 } from './planner'
 import { ticketOf } from './tickets'
 import type { Leg, LegOption, TripPack } from './types'
@@ -80,7 +81,7 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
         .filter((t) => t.status === 'booked' || t.status === 'waitlisted')
       const sits = sitsOn(plan, d, leg)
       const date = leaves(option, sits)
-      const planned = leaves(option, leg.date)
+      const planned = leaves(option, wrote(leg))
       const late = plan.delays[leg.id]
       const typed = plan.times[leg.id]?.dep
       // A flight nobody gave me a time for may go until late. Until then it is still one to buy.
