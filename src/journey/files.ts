@@ -1,4 +1,5 @@
-import type { Worker } from 'tesseract.js'
+import type { Page as Seen, Worker } from 'tesseract.js'
+import type { Line } from '../ask/types'
 import { istDate } from '../core/clock'
 
 /**
@@ -66,6 +67,8 @@ export async function wordsOf(file: File, enough: (text: string) => number, tell
 /* ---------- pictures ---------- */
 interface Reader {
   read: (c: HTMLCanvasElement, sparse: boolean) => Promise<string>
+  /** The same, with the place of every word. The picture is not turned for it, or the places would be wrong. */
+  places: (c: HTMLCanvasElement, sparse: boolean) => Promise<Line[]>
   /** How many looks there will be, so that the match burns evenly. */
   parts: (n: number) => void
   end: () => Promise<unknown>
@@ -115,29 +118,81 @@ async function reader(tell: Tell, signal: AbortSignal, from: number, to: number)
     await end()
     stop(signal)
   }
+  const look = async (c: HTMLCanvasElement, sparse: boolean, boxes: boolean): Promise<Seen> => {
+    await worker.setParameters({
+      tessedit_pageseg_mode: (sparse ? '11' : '3') as never,
+      preserve_interword_spaces: '1',
+      user_defined_dpi: '300',
+      debug_file: '/dev/null',
+    } as never)
+    // He held the phone a little crooked: that is put straight first.
+    const job = boxes ? worker.recognize(c, {}, { text: true, blocks: true }) : worker.recognize(c, { rotateAuto: !sparse })
+    const out = await Promise.race([
+      job,
+      new Promise<never>((_, no) => signal.addEventListener('abort', () => no(new DOMException('Stopped', 'AbortError')), { once: true })),
+    ])
+    part++
+    return out.data
+  }
   return {
     parts: (n) => {
       parts = n
     },
     end,
-    read: async (c, sparse) => {
-      await worker.setParameters({
-        tessedit_pageseg_mode: (sparse ? '11' : '3') as never,
-        preserve_interword_spaces: '1',
-        user_defined_dpi: '300',
-        debug_file: '/dev/null',
-      } as never)
-      // He held the phone a little crooked: that is put straight first.
-      const job = worker.recognize(c, { rotateAuto: !sparse })
-      const out = await Promise.race([
-        job,
-        new Promise<never>((_, no) =>
-          signal.addEventListener('abort', () => no(new DOMException('Stopped', 'AbortError')), { once: true }),
+    read: async (c, sparse) => (await look(c, sparse, false)).text,
+    places: async (c, sparse) => {
+      const box = (b: { x0: number; y0: number; x1: number; y1: number }) => ({ x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 })
+      return ((await look(c, sparse, true)).blocks ?? []).flatMap((b) =>
+        b.paragraphs.flatMap((p) =>
+          p.lines.flatMap((l) => {
+            const words = l.words.filter((w) => w.text.trim()).map((w) => ({ text: w.text, ...box(w.bbox), sure: w.confidence }))
+            return words.length ? [{ text: l.text.trim(), box: box(l.bbox), sure: l.confidence, words }] : []
+          }),
         ),
-      ])
-      part++
-      return out.data.text
+      )
     },
+  }
+}
+
+/** Letters and figures it is fairly sure of. Two tries at one picture are compared by this. */
+const worth = (l: Line[]) =>
+  l.reduce((n, x) => n + x.words.reduce((m, w) => m + (w.sure > 55 ? w.text.replace(/[^\p{L}\p{N}]/gu, '').length : 0), 0), 0)
+/**
+ * Every word of a picture or of the first page of a PDF, with its place in the picture that `draw` makes of it.
+ * A PDF that carries its words is not guessed at: they are taken as they are.
+ */
+export async function linesIn(
+  file: File,
+  draw: (f: File) => Promise<HTMLCanvasElement>,
+  tell: Tell,
+  signal: AbortSignal,
+): Promise<{ canvas: HTMLCanvasElement; lines: Line[]; sharp: boolean }> {
+  if (!file.size) throw new CannotRead('This file is empty.')
+  if (file.size > MOST) throw new CannotRead('This file is larger than 30 MB. Make a screenshot of it and show me that.')
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+  const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46
+  const page = isPdf ? await firstPage(file, tell, signal) : null
+  if (page && page.lines.reduce((n, l) => n + l.text.length, 0) > 40) return { ...page, sharp: true }
+  const canvas = page?.canvas ?? (await draw(file))
+  stop(signal)
+  const grey = prepare(canvas, canvas.width, canvas.height)
+  const k = grey.width / canvas.width
+  const back = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x / k, y: b.y / k, w: b.w / k, h: b.h / k })
+  const eye = await reader(tell, signal, 0, 1)
+  try {
+    eye.parts(2)
+    const whole = await eye.places(grey, false)
+    // A ticket is a page with columns. A signboard is a few words strewn over a street, and wants another look.
+    const strewn = worth(whole) > 60 ? [] : await eye.places(grey, true)
+    const lines = worth(strewn) > worth(whole) ? strewn : whole
+    return {
+      canvas,
+      sharp: false,
+      lines: lines.map((l) => ({ ...l, box: back(l.box), words: l.words.map((w) => ({ ...w, ...back(w) })) })),
+    }
+  } finally {
+    await eye.end()
+    grey.width = 0
   }
 }
 
@@ -212,7 +267,7 @@ async function picture(file: Blob, enough: (t: string) => number, read: Reader):
 
 /* ---------- PDF ---------- */
 type Pdf = typeof import('pdfjs-dist')
-async function pdf(file: File, enough: (t: string) => number, tell: Tell, signal: AbortSignal): Promise<Words> {
+async function openPdf(file: File, tell: Tell) {
   tell(0.05, 'Opening the PDF')
   let lib: Pdf
   try {
@@ -222,12 +277,71 @@ async function pdf(file: File, enough: (t: string) => number, tell: Tell, signal
     throw needsSignal()
   }
   lib.GlobalWorkerOptions.workerSrc = '/ocr/pdf.worker.js'
-  const task = lib.getDocument({
+  return lib.getDocument({
     data: new Uint8Array(await file.arrayBuffer()),
     wasmUrl: '/ocr/wasm/',
     verbosity: 0,
     enableXfa: false,
   } as Parameters<Pdf['getDocument']>[0])
+}
+/** The first page as a picture, and the words that stand in it, if it has any. */
+async function firstPage(file: File, tell: Tell, signal: AbortSignal): Promise<{ canvas: HTMLCanvasElement; lines: Line[] }> {
+  const task = await openPdf(file, tell)
+  try {
+    const doc = await task.promise.catch((e: Error) => {
+      throw new CannotRead(
+        e.name === 'PasswordException'
+          ? 'This PDF is locked with a password. Make a screenshot of it and show me that.'
+          : 'This PDF does not open. Make a screenshot of it and show me that.',
+      )
+    })
+    stop(signal)
+    const page = await doc.getPage(1)
+    const one = page.getViewport({ scale: 1 })
+    const view = page.getViewport({ scale: 1600 / Math.max(one.width, one.height) })
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.ceil(view.width)
+    canvas.height = Math.ceil(view.height)
+    await page.render({ canvas, viewport: view } as Parameters<typeof page.render>[0]).promise
+    const words: Line['words'] = []
+    for (const it of (await page.getTextContent()).items) {
+      if (!('str' in it) || !it.str.trim()) continue
+      const [x, y] = view.convertToViewportPoint(it.transform[4], it.transform[5]) as [number, number]
+      const h = Math.hypot(it.transform[2], it.transform[3]) * view.scale
+      const wide = (it.width * view.scale) / Math.max(1, it.str.length)
+      // One piece can hold several words. Every word gets its share of the length.
+      for (const m of it.str.matchAll(/\S+/g))
+        words.push({ text: m[0], x: x + m.index * wide, y: y - h, w: m[0].length * wide, h, sure: 99 })
+    }
+    return { canvas, lines: rowsIn(words) }
+  } finally {
+    await task.destroy().catch(() => {})
+  }
+}
+/** Words that stand at one height are a line. */
+export function rowsIn(words: Line['words']): Line[] {
+  const rows: Line['words'][] = []
+  for (const w of [...words].sort((a, b) => a.y - b.y)) {
+    const row = rows.find((r) => {
+      const o = r[0] as Line['words'][number]
+      return Math.abs(o.y + o.h / 2 - w.y - w.h / 2) < Math.min(o.h, w.h) * 0.6
+    })
+    if (row) row.push(w)
+    else rows.push([w])
+  }
+  return rows.map((r) => {
+    r.sort((a, b) => a.x - b.x)
+    const [x, y] = [Math.min(...r.map((w) => w.x)), Math.min(...r.map((w) => w.y))]
+    return {
+      text: r.map((w) => w.text).join(' '),
+      box: { x, y, w: Math.max(...r.map((w) => w.x + w.w)) - x, h: Math.max(...r.map((w) => w.y + w.h)) - y },
+      sure: 99,
+      words: r,
+    }
+  })
+}
+async function pdf(file: File, enough: (t: string) => number, tell: Tell, signal: AbortSignal): Promise<Words> {
+  const task = await openPdf(file, tell)
   try {
     let doc: Awaited<typeof task.promise>
     try {

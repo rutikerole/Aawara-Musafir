@@ -1,6 +1,6 @@
 import { istDate, istToMs } from './clock'
 import type { JournalRow } from './db'
-import type { Plan } from './planner'
+import { entered, type Plan } from './planner'
 import type { StateCode } from './types'
 
 /** What a stranger may see. Built field by field from nothing, so a new private field can never leak by default. */
@@ -26,7 +26,7 @@ export function leftStates(plan: Plan, at: number): StateCode[] {
   const lastDate = new Map<StateCode, string>()
   for (const d of plan.days) if (d.type === 'trip') for (const s of d.src.states) lastDate.set(s, d.date)
   return [...lastDate]
-    .filter(([s, date]) => plan.states.includes(s) && at >= istToMs(date, '00:00') + (24 + HOLD_HOURS) * 3600_000)
+    .filter(([s, date]) => entered(plan).includes(s) && at >= istToMs(date, '00:00') + (24 + HOLD_HOURS) * 3600_000)
     .sort((a, b) => a[1].localeCompare(b[1]))
     .map(([s]) => s)
 }

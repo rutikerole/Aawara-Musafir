@@ -1,10 +1,48 @@
-import { type AawaraDB, db, keep, type TicketRow, type TicketStatus } from './db'
+import { type AawaraDB, db, keep, type Paper, type TicketRow, type TicketStatus } from './db'
 import { addFile } from './journal'
 import type { LegOption, TripPack } from './types'
 
 /** One ticket for one train on one leg, always under the same name, so two quick taps can never make two of them. */
 export const ticketId = (legId: string, option: number) => `t-${legId}-${option}`
 const RANK: TicketStatus[] = ['to-book', 'cancelled', 'not-needed', 'waitlisted', 'booked']
+
+const sameNo = (a: string) => a.replace(/[\s-]/g, '').toUpperCase()
+const isLive = (p: Pick<Paper, 'status'>) => p.status === 'booked' || p.status === 'waitlisted'
+const paperOf = ({ pnr, status, date, note, costInr }: TicketRow): Paper => ({ pnr, status, date, note, costInr })
+/** Each number once. The later word on it counts, and nothing that only the earlier one knew is lost. */
+const each = (list: Paper[]): Paper[] => {
+  const out = new Map<string, Paper>()
+  for (const p of list) {
+    const k = sameNo(p.pnr)
+    const was = out.get(k)
+    out.set(k, was ? { ...was, ...p, note: p.note || was.note, costInr: p.costInr ?? was.costInr } : p)
+  }
+  return [...out.values()]
+}
+/** The ticket he can board with on that day in front, the others behind it. */
+export function forDay(t: TicketRow, date: string): TicketRow {
+  if (!t.more?.length) return t
+  const worth = (p: Paper) => (isLive(p) ? (p.date === date ? 10 : 5) + (p.status === 'booked' ? 1 : 0) : 0)
+  const all = each([...t.more, paperOf(t)])
+  const mine = sameNo(t.pnr)
+  const best = all.reduce((a, b) => (worth(b) > worth(a) || (worth(b) === worth(a) && sameNo(b.pnr) === mine) ? b : a))
+  return { ...t, ...best, more: all.filter((p) => p !== best) }
+}
+/** One more ticket for this ride. Only the same number, or one that had none yet, is the same ticket. */
+export function addPaper(t: TicketRow, p: Paper, date: string): TicketRow {
+  const empty = !t.pnr.trim() && !isLive(t)
+  const same = !p.pnr.trim() || !t.pnr.trim() || sameNo(t.pnr) === sameNo(p.pnr)
+  if (empty || (same && (!isLive(t) || t.date === p.date || sameNo(t.pnr) === sameNo(p.pnr))))
+    return forDay({ ...t, ...p, pnr: p.pnr || t.pnr, note: p.note || t.note, costInr: p.costInr ?? t.costInr }, date)
+  return forDay({ ...t, more: each([...(t.more ?? []), p]) }, date)
+}
+/** What two records know of other tickets, and the number of the one that steps back. */
+const moreOf = (front: TicketRow, back: TicketRow) => {
+  const own = sameNo(front.pnr)
+  const two = back.pnr.trim() && own && sameNo(back.pnr) !== own
+  const more = each([...(back.more ?? []), ...(two ? [paperOf(back)] : []), ...(front.more ?? [])]).filter((p) => sameNo(p.pnr) !== own)
+  return more.length ? { more } : {}
+}
 
 /** Where he gets on: from the first ticket that knows it. */
 const at = (a: TicketRow, b: TicketRow) => {
@@ -23,6 +61,9 @@ export function boarding(pack: TripPack, tickets: TicketRow[]): TripPack {
     const t = ticketOf(mine, legId, i)
     if (!t) return o
     const from = t.board?.trim() ? { ...o.from, name: t.board.trim(), code: null, typed: true } : o.from
+    // Nobody could tell me its hour, and his ticket can. What came after it was planned without that hour.
+    if (!o.dep && /^\d\d:\d\d$/.test(t.boardAt ?? ''))
+      return { ...o, from, dep: t.boardAt as string, onTicket: true, ...(o.onward ? { onward: { to: o.onward.to } } : {}) }
     const [h = 0, m = 0] = (t.boardAt ?? '').split(':').map(Number)
     const [dh = 0, dm = 0] = (o.dep ?? '').split(':').map(Number)
     let off = h * 60 + m - (dh * 60 + dm)
@@ -36,9 +77,13 @@ export function boarding(pack: TripPack, tickets: TicketRow[]): TripPack {
       ...o,
       from,
       dep: t.boardAt,
+      ...(off ? { onTicket: true as const } : {}),
       depDayOffset: (o.depDayOffset ?? 0) + day,
       ...(o.arrDayOffset || day ? { arrDayOffset: (o.arrDayOffset ?? 0) - day } : {}),
-      there: `${String(Math.floor(early / 60)).padStart(2, '0')}:${String(early % 60).padStart(2, '0')}`,
+      // Twenty minutes are enough at a bus stop. A train or a flight keeps its own margin.
+      ...(o.mode === 'bus'
+        ? { there: `${String(Math.floor(early / 60)).padStart(2, '0')}:${String(early % 60).padStart(2, '0')}` }
+        : { there: undefined }),
     }
   }
   const legs = new Set(mine.map((t) => t.legId))
@@ -63,6 +108,7 @@ export function ticketOf(tickets: TicketRow[], legId: string, option: number): T
       files: [...new Set([...a.files, ...b.files])],
       gone: [...new Set([...(a.gone ?? []), ...(b.gone ?? [])])],
       status: RANK.indexOf(b.status) > RANK.indexOf(a.status) ? b.status : a.status,
+      ...moreOf(a, b),
     }),
     first,
   )
@@ -84,6 +130,7 @@ export function mergeTickets(a: TicketRow, b: TicketRow): TicketRow {
     ...at(late, early),
     files,
     ...(gone.length ? { gone } : {}),
+    ...moreOf(late, early),
     status: afresh && late.status === 'to-book' ? early.status : late.status,
   }
 }
@@ -101,7 +148,8 @@ function putTicket(of: TicketFor, patch: Patch, d: AawaraDB) {
   return d.transaction('rw', d.tickets, async () => {
     const id = ticketId(of.legId, of.option)
     const rows = await d.tickets.where('legId').equals(of.legId).toArray()
-    const old: TicketRow = ticketOf(rows, of.legId, of.option) ?? {
+    const found = ticketOf(rows, of.legId, of.option)
+    const old: TicketRow = (found && forDay(found, of.date)) ?? {
       id,
       legId: of.legId,
       title: of.title,
@@ -155,6 +203,10 @@ function move(from: TicketFor, to: TicketFor, d: AawaraDB) {
         gone: [...new Set([...(x.gone ?? []), ...(t.gone ?? [])])],
         status: 'booked',
         date: to.date,
+        // Two numbers are two tickets. The one that was here already stays what it was.
+        ...(x.pnr && t.pnr && sameNo(x.pnr) !== sameNo(t.pnr)
+          ? { ...paperOf(x), ...moreOf(x, t) }
+          : moreOf({ ...x, pnr: x.pnr || t.pnr }, t)),
       }),
       d,
     )

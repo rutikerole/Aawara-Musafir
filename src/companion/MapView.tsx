@@ -2,7 +2,9 @@ import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } 
 import { INDIA, kmBetween, project, unitsPerKm } from '../atlas/project'
 import { STATES } from '../atlas/states'
 import { istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { dayLink, dayNumber } from '../core/days'
 import { unsaid } from '../core/glance'
+import { goodFor } from '../core/held'
 import {
   arrival,
   departure,
@@ -950,7 +952,8 @@ export function MapView() {
     const day = g.id === 'bed' ? (ahead?.day ?? (night?.kind === 'bed' ? night.day?.day : undefined)) : undefined
     const bed = day === undefined ? undefined : t.beds.get(day)
     const date = t.plan.days.find((d) => d.type === 'trip' && d.src.day === day)?.date
-    return bed?.name && (!bed.date || bed.date === date) ? bed : undefined
+    const on = ahead ? date : nightDate(t.now)
+    return bed?.name && on && goodFor(bed, on, date) ? bed : undefined
   }
   const tonight =
     night?.kind === 'ride'
@@ -1226,7 +1229,7 @@ export function MapView() {
       {pick?.type === 'stop' && (
         <section className="map-card">
           <p className="dim">
-            Day {pick.stop.day} · {prettyDate(pick.stop.date)}
+            Day {dayNumber(t.plan, pick.stop.date)} · {prettyDate(pick.stop.date)}
             {farOff !== null && ` · ${kmText(farOff)} from you`}
           </p>
           <h2>{pick.stop.name}</h2>
@@ -1235,7 +1238,7 @@ export function MapView() {
           )}
           <p>{pick.stop.title}</p>
           <div className="row">
-            <a {...link(`/plan/${pick.stop.day}`)} className="btn main">
+            <a {...link(dayLink(pick.stop.date))} className="btn main">
               Open the day
             </a>
             <button

@@ -69,3 +69,414 @@
     animation: none;
   }
 }
+
+/* ---------- Ask Musafir ---------- */
+.ask-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ask-page > .top {
+  margin-bottom: 0;
+}
+/* An answer is a slip of paper he can hold on to, torn off at the foot. */
+.a-card,
+.a-look {
+  position: relative;
+  background: #fff6df;
+  color: #1f1230;
+  border: 2.5px solid var(--fg);
+  padding: 16px 16px 14px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 4px 5px 0 color-mix(in oklab, var(--fg) 30%, transparent);
+  animation: a-in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+@keyframes a-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) rotate(1.4deg);
+  }
+}
+.a-card :is(a:not(.btn, .call), .quiet),
+.a-look :is(a:not(.btn, .call), .quiet) {
+  color: inherit;
+}
+.a-q {
+  justify-self: end;
+  max-width: 88%;
+  margin: 0;
+  padding: 7px 13px;
+  background: var(--flame);
+  color: #1a1020;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.a-say {
+  margin: 0;
+  font-size: clamp(1.32rem, 5.6vw, 1.7rem);
+  line-height: 1.24;
+  font-weight: 800;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.a-say.small {
+  font-size: 1.06rem;
+}
+.a-more {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.a-more li {
+  padding-left: 18px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.a-more li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.52em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d8321f;
+}
+.a-acts {
+  display: grid;
+  gap: 9px;
+}
+.a-acts .btn,
+.a-acts .call {
+  width: 100%;
+  margin: 0;
+}
+.a-from {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #55465f;
+  overflow-wrap: anywhere;
+}
+.a-from[data-sure="false"] b {
+  color: #a3200f;
+}
+.a-busy,
+.a-reading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-weight: 700;
+}
+.a-busy > span,
+.a-reading > span {
+  flex: 1;
+}
+/* The slip waits for its answer: a light runs along its edge. */
+.a-card[data-net="busy"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: linear-gradient(90deg, transparent, #ffb020, #e8432d, transparent) 0 / 40% 100% no-repeat;
+  animation: a-run 1.3s linear infinite;
+}
+@keyframes a-run {
+  from {
+    background-position: -60% 0;
+  }
+  to {
+    background-position: 160% 0;
+  }
+}
+.a-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.a-ideas button {
+  min-height: 48px;
+  padding: 9px 15px;
+  text-align: left;
+  font-weight: 700;
+  background: var(--bg);
+  color: var(--fg);
+  border: 2.5px solid var(--fg);
+}
+.a-ideas button:active {
+  background: var(--flame);
+  color: #1a1020;
+}
+.a-before article {
+  display: grid;
+  gap: 9px;
+  padding-block: 14px;
+  border-top: 2px solid color-mix(in oklab, var(--fg) 25%, transparent);
+}
+.a-before .a-from {
+  color: var(--soft);
+}
+.a-note {
+  margin-top: 4px;
+}
+.a-pay,
+.a-pay label {
+  display: grid;
+  gap: 8px;
+}
+.a-pay {
+  gap: 16px;
+}
+.a-pay label > span,
+.a-fields label > span {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.a-pay input {
+  min-height: 52px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: max(1.05rem, 16px);
+  border: 2.5px solid currentColor;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+}
+.a-pay .a-sum {
+  font-size: 2rem;
+  font-weight: 800;
+}
+.a-leaves {
+  margin: 0;
+  padding: 12px 14px 12px 30px;
+  border: 2.5px dashed currentColor;
+  display: grid;
+  gap: 6px;
+}
+
+/* ---------- a picture ---------- */
+.a-photo {
+  position: relative;
+  overflow: hidden;
+  border: 2.5px solid #1f1230;
+  background: #1f1230;
+  display: grid;
+  place-items: center;
+}
+.a-photo :is(img, canvas) {
+  display: block;
+  max-width: 100%;
+  max-height: min(46svh, 420px);
+  width: auto;
+  height: auto;
+}
+.a-blank {
+  width: 62%;
+  aspect-ratio: 0.72;
+  margin: 14px;
+  background: #fff6df;
+}
+/* A struck match is drawn across it, and what it lights is read. */
+.a-scan {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 42%, rgb(255 190 70 / 0.55) 49%, #fff3c4 50%, rgb(255 120 40 / 0.4) 52%, transparent 60%);
+  background-size: 100% 220%;
+  mix-blend-mode: screen;
+  animation: a-strike 1.9s ease-in-out infinite alternate;
+}
+@keyframes a-strike {
+  from {
+    background-position: 0 100%;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.a-kind {
+  margin: -6px 0 0;
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+.a-look .kicker {
+  margin: 0;
+  color: #55465f;
+}
+.a-look .dim {
+  color: #55465f;
+}
+.a-look .lead,
+.a-look .warn {
+  margin: 0;
+}
+.a-look .btn:not(.main) {
+  color: #1f1230;
+  border-color: #1f1230;
+  background: transparent;
+}
+.a-look .seg button {
+  color: #1f1230;
+  border-color: #1f1230;
+}
+.a-look .seg button[aria-pressed="true"] {
+  background: #1f1230;
+  color: #fff6df;
+}
+.a-look fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.a-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+  gap: 10px 12px;
+}
+.a-fields label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.a-look .a-fields input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f1230;
+  background: #fffdf6;
+  border: 2px solid #1f1230;
+}
+.a-look .a-fields label[data-check] input:not([type="checkbox"]) {
+  border-color: #c2290f;
+  background: #ffe6b8;
+}
+.a-fields label b {
+  color: #a3200f;
+}
+.a-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 700;
+}
+.a-count input {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  accent-color: #c2290f;
+}
+.a-fit {
+  display: grid;
+  gap: 10px;
+}
+.a-fit p {
+  margin: 0;
+}
+.a-rides,
+.a-menu {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.a-rides button,
+.a-menu button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  min-height: 52px;
+  padding: 9px 12px;
+  text-align: left;
+  color: #1f1230;
+  background: #fffdf6;
+  border: 2px solid #1f1230;
+}
+.a-rides button span,
+.a-menu button span {
+  grid-column: 1 / -1;
+  font-size: 0.92rem;
+  color: #55465f;
+}
+.a-menu button i {
+  font-style: normal;
+  font-weight: 800;
+}
+.a-rides button[aria-pressed="true"],
+.a-menu button[aria-pressed="true"] {
+  background: #ffd267;
+}
+.a-table,
+.a-sign {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+.a-table li {
+  display: grid;
+  grid-template-columns: 4.2em 1fr;
+  gap: 0 10px;
+  padding: 9px 8px;
+  border-bottom: 2px solid rgb(31 18 48 / 0.2);
+}
+.a-table time {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.a-table span {
+  grid-column: 2;
+  font-size: 0.9rem;
+  color: #55465f;
+}
+.a-table li[data-next] {
+  background: #ffd267;
+}
+.a-sign {
+  gap: 12px;
+}
+.a-sign li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.a-sign b {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+.a-sign span {
+  color: #55465f;
+}
+.a-sign em {
+  font-style: normal;
+  font-weight: 800;
+}
+.a-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 0.92rem;
+}
+.a-blot {
+  display: block;
+  max-width: 100%;
+  max-height: 46svh;
+  margin-inline: auto;
+  border: 2.5px solid currentColor;
+  touch-action: none;
+  cursor: crosshair;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-card,
+  .a-look,
+  .a-scan,
+  .a-card[data-net="busy"]::after {
+    animation: none;
+  }
+}

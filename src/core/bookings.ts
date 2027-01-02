@@ -8,13 +8,15 @@ import {
   legOf,
   legsOn,
   moments,
+  notThatDay,
   originOffset,
   type Plan,
   type PlanDay,
   sits as sitsOn,
   wrote,
 } from './planner'
-import { ticketOf } from './tickets'
+import { thereOn } from './rough'
+import { forDay, ticketOf } from './tickets'
 import type { Leg, LegOption, TripPack } from './types'
 
 /**
@@ -75,21 +77,41 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       // The plan alone says which train it is. A ticket for another one is shown as exactly that.
       const optionIndex = leg.planB[(plan.options[leg.id] ?? 0) - 1] ? (plan.options[leg.id] ?? 0) : 0
       const option = leg.planB[optionIndex - 1] ?? leg.primary
-      const ticket = ticketOf(tickets, leg.id, optionIndex)
       const others = [...new Set(tickets.filter((t) => t.legId === leg.id && t.option !== optionIndex).map((t) => t.option))]
-        .flatMap((i) => ticketOf(tickets, leg.id, i) ?? [])
+        .flatMap((i) => {
+          const o = ticketOf(tickets, leg.id, i)
+          const by = leg.planB[i - 1] ?? leg.primary
+          return o ? [forDay(o, leaves(by, sitsOn(plan, d, leg)))] : []
+        })
         .filter((t) => t.status === 'booked' || t.status === 'waitlisted')
       const sits = sitsOn(plan, d, leg)
       const date = leaves(option, sits)
+      const held1 = ticketOf(tickets, leg.id, optionIndex)
+      const ticket = held1 && forDay(held1, date)
       const planned = leaves(option, wrote(leg))
       const late = plan.delays[leg.id]
-      const typed = plan.times[leg.id]?.dep
+      const { rough } = option
+      // Nobody has looked up a ride of his own journey. The hour that stands on his ticket is the only one there is.
+      const onTicket = rough && ticket && ticket.status !== 'cancelled' && (!ticket.date || ticket.date === date) ? ticket.boardAt : ''
+      const typed = plan.times[leg.id]?.dep ?? (/^\d\d:\d\d$/.test(onTicket ?? '') ? onTicket : undefined)
+      /** Only the day is known. It is still to come until that day is over. */
+      const dayOnly = Boolean(rough) && !typed && !option.dep
       // A flight nobody gave me a time for may go until late. Until then it is still one to buy.
-      const own = typed ? istToMs(date, typed) : (departure(option, sits) ?? istToMs(date, option.mode === 'flight' ? '21:00' : '09:00'))
+      const own = typed
+        ? istToMs(date, typed)
+        : (departure(option, sits) ?? istToMs(date, rough ? '23:59' : option.mode === 'flight' ? '21:00' : '09:00'))
       const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
-      const arrives = (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
+      const there = thereOn({ option, date })
+      const ridden = departs + (rough?.hours[1] ?? 0) * 3600_000
+      const arrives = rough
+        ? rough.home
+          ? Math.max(istToMs(there, '23:59'), ridden)
+          : there > date
+            ? istToMs(there)
+            : ridden
+        : (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
-      const chart = option.mode === 'train' ? chartFor(option, date, planned, departs) : Number.POSITIVE_INFINITY
+      const chart = option.mode === 'train' && !dayOnly ? chartFor(option, date, planned, departs) : Number.POSITIVE_INFINITY
       const left = departs - at
       const held = ticket?.status === 'booked' || ticket?.status === 'waitlisted'
       const wrongDay = ticket && held && ticket.date && ticket.date !== date ? ticket.date : undefined
@@ -101,6 +123,8 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
         [urgency, say] = ['done', status === 'booked' ? 'Booked' : 'No ticket needed']
       else if (departs < at) [urgency, say] = ['missed', 'This one has left']
       else if (status === 'waitlisted') [urgency, say] = ['now', 'Waitlisted. Line up plan B before the chart is made.']
+      else if (dayOnly && date === istDate(at) && option.book.rule !== 'on-the-spot')
+        [urgency, say] = ['now', 'It goes today. No ticket is saved here']
       else if (option.mode === 'train' && at >= chart && option.book.rule !== 'on-the-spot')
         [urgency, say] = ['now', 'The first chart is made. What is left is "current booking" in IRCTC, or ask at the counter']
       else if (left < (option.mode === 'flight' ? 3 : 2) * 3600_000 && option.book.rule !== 'on-the-spot')
@@ -128,6 +152,9 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
           departs - at < 4 * DAY || opens !== null ? 'now' : 'soon',
           opens !== null ? 'Tatkal is open now' : 'You can book this now',
         ]
+      // "You can book this now", for a train that does not run that day, is the worst advice of all.
+      const not = status === 'to-book' && departs > at ? notThatDay(option, date) : ''
+      if (not) [urgency, say] = ['now', not]
       if (ticket?.status === 'cancelled' && departs > at) say = `This ticket is cancelled. Other ways are on its page. ${say}`
       if (wrongDay && departs > at) say = `Your ticket is for ${prettyDate(wrongDay)}. ${say}`
       out.push({

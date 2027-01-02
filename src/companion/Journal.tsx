@@ -536,7 +536,7 @@ export function Page({ date }: { date: string }) {
   return (
     <main className="page write" style={ink(entry.states)}>
       <Top
-        title={entry.day > 0 && entry.day <= t.pack.days.length ? `Day ${entry.day}` : prettyDate(date)}
+        title={entry.day > 0 && entry.day <= t.plan.days.length ? `Day ${entry.day}` : prettyDate(date)}
         up="/journal"
         right={
           <button type="button" className="quiet" onClick={() => flush().then(() => setReading(true))}>

@@ -173,6 +173,19 @@
   margin-inline: -20px;
   padding-inline: 20px;
 }
+/* News after a change stands outside the page, over the land. It needs paper of its own, or nobody can read it. */
+.pack-news {
+  position: relative;
+  z-index: 2;
+  max-width: 620px;
+  margin: 14px auto;
+  width: calc(100% - 28px);
+  box-sizing: border-box;
+  padding: 14px 16px 16px 18px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.28);
+}
 .page.now > .block {
   border-top: 0;
   padding-top: 18px;
@@ -420,9 +433,9 @@
   justify-content: space-between;
 }
 
-/* the tabs: five and the way out */
+/* the tabs: six and the way out */
 .tabs {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   border-top-width: 2.5px;
 }
 .tabs a {
@@ -436,15 +449,15 @@
     transform: translateY(-6px);
   }
 }
-/* The box of 28 is the thing he fills. It stands a little out of the row, like a drawer pulled open. */
-.tabs a[href^="/record"] {
+/* The one he can say everything to stands a little out of the row, in the middle, where the thumb falls. */
+.tabs a[href$="/ask"] {
   margin-top: -10px;
   background: var(--flame);
   color: #1a1020;
   border: 2.5px solid var(--fg);
   border-bottom: 0;
 }
-.tabs a[href^="/record"][aria-current] {
+.tabs a[href$="/ask"][aria-current] {
   background: #2fa84f;
   color: #04140a;
 }

@@ -56,6 +56,51 @@ describe('where and when he gets on, as his ticket says', () => {
     expect(istTime(m.start)).toBe('21:00')
     expect(m.option?.from.name).toBe('Swing bridge')
   })
+  it('takes the hour of a flight from his ticket, when nobody could tell me one', () => {
+    const air = {
+      ...pack,
+      legs: pack.legs.map((l) =>
+        l.id === leg.id
+          ? { ...l, planB: l.planB.map((o, i) => (i ? o : { ...o, mode: 'flight' as const, dep: null, arr: null, arrDayOffset: 0 })) }
+          : l,
+      ),
+    }
+    const at = (rows: TicketRow[]) => {
+      const p = boarding(air, rows)
+      const line = moments(p, buildPlan(p, ops))
+      return { line, m: line.find((x) => x.leg?.id === leg.id)! }
+    }
+    expect(at([row({})]).m.guess).toBe(true)
+    const { line, m } = at([row({ boardAt: '14:10' })])
+    expect(m.guess).toBeFalsy()
+    expect(istTime(m.start)).toBe('14:10')
+    // A counter closes an hour before. He has to be there two hours early.
+    expect(istTime(byWhen(line, m) ?? 0)).toBe('12:10')
+  })
+  it('moves the day too, when it is the ride the plan was written with', () => {
+    for (const l of pack.legs.filter((x) => x.primary.dep)) {
+      const dep = l.primary.dep as string
+      const [h = 0, m = 0] = dep.split(':').map(Number)
+      const other = `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+      const mine = (boardAt: string) => {
+        const p = boarding(pack, [row({ id: ticketId(l.id, 0), legId: l.id, option: 0, date: l.date, boardAt })])
+        return moments(p, buildPlan(p, [])).find((x) => x.leg?.id === l.id)!
+      }
+      expect(istTime(mine(other).start)).toBe(other)
+      expect(mine(dep).start).toBe(moments(pack, buildPlan(pack, [])).find((x) => x.leg?.id === l.id)!.start)
+    }
+  })
+  it('never sends him to a flight or a train twenty minutes before', () => {
+    for (const mode of ['flight', 'train'] as const) {
+      const p = boarding(
+        { ...pack, legs: pack.legs.map((l) => (l.id === leg.id ? { ...l, planB: l.planB.map((o) => ({ ...o, mode })) } : l)) },
+        [row({ boardAt: '21:35' })],
+      )
+      const line = moments(p, buildPlan(p, ops))
+      const m = line.find((x) => x.leg?.id === leg.id)!
+      expect(m.start - (byWhen(line, m) ?? 0)).toBe((mode === 'flight' ? 120 : 40) * 60_000)
+    }
+  })
   it('touches no other ride and no other day', () => {
     const { p } = ride([row({ board: 'Swing bridge', boardAt: '21:35' })])
     expect(p.legs.filter((l) => l.id !== leg.id)).toEqual(pack.legs.filter((l) => l.id !== leg.id))

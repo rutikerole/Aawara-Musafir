@@ -96,7 +96,11 @@ export function Board({
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
     // The heads of the matches and the buttons take room at the top, the names at the sides.
     const [side, top, foot] = [46, 92, 30]
-    const u = Math.max((x1 - x0) / Math.max(60, size.w - 2 * side), (y1 - y0) / Math.max(60, size.h - top - foot), 120 / size.w)
+    const u = Math.max(
+      (x1 - x0) / Math.max(60, size.w - 2 * side),
+      (y1 - y0) / Math.max(60, size.h - top - foot),
+      (keys ? 45 : 120) / size.w,
+    )
     return {
       x: (x0 + x1) / 2 - (size.w / 2) * u,
       y: (y0 + y1) / 2 - ((size.h + top - foot) / 2) * u,
@@ -104,7 +108,37 @@ export function Board({
       h: size.h * u,
     }
   }
-  const [box, setBox] = useState<Box>(() => fit(only))
+  /** His road never leaves the window: the middle of it stays close to his places. */
+  const near = (b: Box): Box => {
+    const l = [...pins.map((p): [number, number] => [p.px, p.py]), ...(home ? [home] : [])]
+    if (!l.length) return b
+    const mid = (v: number, side: number, all: number[]) =>
+      Math.min(Math.max(...all) + side * 0.3, Math.max(Math.min(...all) - side * 0.3, v + side / 2)) - side / 2
+    return {
+      ...b,
+      x: mid(
+        b.x,
+        b.w,
+        l.map((p) => p[0]),
+      ),
+      y: mid(
+        b.y,
+        b.h,
+        l.map((p) => p[1]),
+      ),
+    }
+  }
+  /** Places close together, and home far away: then it opens on the places, or the matches would stand on top of each other. */
+  const look = (() => {
+    if (only) return only
+    const l = pins.filter((p) => !p.home)
+    if (l.length < 2 || !home) return undefined
+    const wide = (q: [number, number][]) =>
+      Math.max(...[0, 1].map((i) => Math.max(...q.map((p) => p[i] as number)) - Math.min(...q.map((p) => p[i] as number))))
+    const own = l.map((p): [number, number] => [p.px, p.py])
+    return wide(own) * 4 < wide([...own, home]) ? l.map((p) => p.key) : undefined
+  })()
+  const [box, setBox] = useState<Box>(() => fit(look))
   const now = useRef(box)
   now.current = box
   const run = useRef(0)
@@ -127,14 +161,14 @@ export function Board({
     run.current = requestAnimationFrame(tick)
   }
   // It looks at the right part when it opens, when the window changes its shape, and when a place outside comes in.
-  const key = `${size.w}x${size.h}|${only?.join() ?? ''}`
+  const key = `${size.w}x${size.h}|${look?.join() ?? ''}`
   const seen = useRef('')
   useEffect(() => {
     if (seen.current === key) return
     const first = !seen.current
     seen.current = key
-    if (first) setBox(fit(only))
-    else glide(fit(only))
+    if (first) setBox(fit(look))
+    else glide(fit(look))
   })
   useEffect(() => () => cancelAnimationFrame(run.current), [])
 
@@ -149,6 +183,8 @@ export function Board({
 
   const [hold, setHold] = useState<Hold | null>(null)
   const [target, setTarget] = useState<Target>(null)
+  /** He pulls at a place that cannot move. */
+  const [stuck, setStuck] = useState<Pin | null>(null)
   const fingers = useRef(new Map<number, [number, number]>())
   const begun = useRef<{ x: number; y: number; far: boolean; pin: Pin | null; pinch: number; box: Box } | null>(null)
   const free = pins.filter((p) => p.when === 'next' && !p.home)
@@ -186,8 +222,9 @@ export function Board({
   /** What he would let go on, for a match held a little above the finger. */
   const under = (x: number, y: number, held: Hold): Target => {
     if (held.kind === 'pan') return null
-    if (held.kind === 'pin' && y > size.h - 62 && Math.abs(x - size.w / 2) < 120) return { fire: true }
     const top = y - LIFT
+    // The fire burns at the foot of the screen, under the finger. The match itself is then still above it, so no town lies under the fire.
+    if (held.kind === 'pin' && y + (el.current?.getBoundingClientRect().top ?? 0) > innerHeight - FIRE) return { fire: true }
     if (held.kind === 'pin') {
       const p = nearPin(
         x,
@@ -246,13 +283,16 @@ export function Board({
       } else if (pull) {
         navigator.vibrate?.(14)
         setHold({ kind: 'thread', ...pull, x, y })
-      } else setHold({ kind: 'pan', box: b.box })
+      } else {
+        if (b.pin) setStuck(b.pin)
+        setHold({ kind: 'pan', box: b.box })
+      }
       return
     }
     if (!hold) return
     if (hold.kind === 'pan') {
       const k = hold.box.w / size.w
-      setBox({ ...hold.box, x: hold.box.x - (x - b.x) * k, y: hold.box.y - (y - b.y) * k })
+      setBox(near({ ...hold.box, x: hold.box.x - (x - b.x) * k, y: hold.box.y - (y - b.y) * k }))
       return
     }
     const h = { ...hold, x, y }
@@ -271,6 +311,7 @@ export function Board({
     const [h, t] = [hold, target]
     setHold(null)
     setTarget(null)
+    setStuck(null)
     if (e.type === 'pointercancel' || !b) return
     if (!b.far) {
       if (b.pin) on.onTap(b.pin)
@@ -284,11 +325,25 @@ export function Board({
       else on.onSwap(h.pin, t.town.name)
     } else if ('town' in t) on.onAdd(t.town.name, h.after, h.before)
   }
+  // One finger up or down over the empty map scrolls the page, as everywhere. On a match or on the thread it pulls. Two fingers move the map.
+  const grabs = useRef<(x: number, y: number) => boolean>(() => false)
+  grabs.current = (x, y) => Boolean(nearPin(x, y, pins, 30) ?? nearThread(x, y))
+  useEffect(() => {
+    const d = el.current
+    if (!d) return
+    const f = (e: TouchEvent) => {
+      const r = d.getBoundingClientRect()
+      const a = e.touches[0]
+      if (a && (e.touches.length > 1 || grabs.current(a.clientX - r.left, a.clientY - r.top))) e.preventDefault()
+    }
+    d.addEventListener('touchstart', f, { passive: false })
+    return () => d.removeEventListener('touchstart', f)
+  }, [])
   const zoomFrom = (from: Box, k: number, x0: number, y0: number, x: number, y: number) => {
     const w = Math.min(FULL.w * 1.5, Math.max(38, from.w * k))
     const q = w / from.w
     const s = from.w / size.w
-    setBox({ x: from.x + x0 * s - x * s * q, y: from.y + y0 * s - y * s * q, w, h: from.h * q })
+    setBox(near({ x: from.x + x0 * s - x * s * q, y: from.y + y0 * s - y * s * q, w, h: from.h * q }))
   }
   const zoom = (k: number) => glide({ x: box.x + (box.w * (1 - k)) / 2, y: box.y + (box.h * (1 - k)) / 2, w: box.w * k, h: box.h * k })
   useEffect(() => {
@@ -389,8 +444,26 @@ export function Board({
     }
     return out
   }, [pins, box, u, size])
+  /** The names of the towns round the match he holds, so that he can choose with his eyes. */
+  const close: { text: string; x: number; y: number; end: boolean }[] = []
+  if (held && tip) {
+    const used: [number, number][] = []
+    for (const q of PLACES.map(({ t, p }) => ({ t, d: Math.hypot(p[0] - tip[0], p[1] - tip[1]) / u, at: toPx(p[0], p[1]) }))
+      .filter((q) => q.d < 130)
+      .sort((a, b) => a.d - b.d)) {
+      const [x, y] = q.at
+      if (close.length === 7) break
+      if (x < 4 || y < 90 || x > size.w - 4 || y > size.h - 6) continue
+      if (names.some((m) => m.text === q.t.name) || used.some(([a, b]) => Math.abs(b - y) < 15 && Math.abs(a - x) < 96)) continue
+      used.push([x, y])
+      const end = x > size.w - 90
+      close.push({ text: q.t.name, x: end ? x - 6 : x + 6, y: y - 6, end })
+    }
+  }
   const word = !held
-    ? ''
+    ? stuck
+      ? `${stuck.town}: ${stuck.home ? 'this is the way home' : stuck.when === 'here' ? 'you are here, so it stays' : 'this lies behind you'}`
+      : ''
     : !target
       ? held.kind === 'pin'
         ? 'Let go over a town'
@@ -447,13 +520,22 @@ export function Board({
             </g>
           )}
         </svg>
+        {close.map((n) => (
+          <span
+            key={`t${n.text}`}
+            className={n.end ? 'b-name b-far end' : 'b-name b-far'}
+            style={{ transform: `translate(${n.x}px, ${n.y}px)` }}
+          >
+            {n.text}
+          </span>
+        ))}
         {names.map((n) => (
           <span key={n.key} className={n.end ? 'b-name end' : 'b-name'} style={{ transform: `translate(${n.x}px, ${n.y}px)` }}>
             {n.text}
           </span>
         ))}
       </div>
-      {held && (
+      {(held || stuck) && (
         <p className="b-word" data-on={Boolean(target)}>
           {word}
         </p>
@@ -486,6 +568,7 @@ export function Board({
 }
 /** The match is held above the finger, so he sees where it goes. */
 const LIFT = 46
+const FIRE = 54
 const sign = (t: Target) => (!t ? '' : 'town' in t ? t.town.name : 'pin' in t ? t.pin.key : 'fire')
 
 function Match({ p, u, tied, away }: { p: Pin; u: number; tied: boolean; away: boolean }) {

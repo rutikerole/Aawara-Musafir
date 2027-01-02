@@ -6,6 +6,7 @@ import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
 import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, NoRoom, type TicketRow, tick, whyNot } from '../core/db'
 import { bothHeld, stillOpen } from '../core/glance'
+import { addFile } from '../core/journal'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
 import {
   buildPlan,
@@ -92,6 +93,13 @@ export interface Bed {
   phone: string
   /** The night it is booked for. */
   date?: string
+  /** The last night, when he stays on in the same room. */
+  until?: string
+  /** What he needs at the desk: where it is, the number of the booking, what is to be paid, and the paper itself. */
+  address?: string
+  ref?: string
+  price?: number
+  file?: string
 }
 export const TripContext = createContext<Trip | null>(null)
 export function useTrip(): Trip {
@@ -200,12 +208,15 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
       focus: focusAt(line, at, done),
       done,
       tickets,
-      bookings: stillOpen(bookings(pack, plan, tickets, at), line, at, done),
+      // He is home: a ride he never booked is no longer one to book.
+      bookings: stillOpen(bookings(pack, plan, tickets, at), line, at, done).filter(
+        (b) => !pack.home || b.departs <= at || b.status !== 'to-book' || Boolean(b.wrongDay),
+      ),
       body: readBody(bodyRows, seen),
       bodyRows,
       money,
       beds,
-      phase: today < pack.startDate ? 'before' : isOver(plan, line, at, done) ? 'after' : 'during',
+      phase: pack.home ? 'after' : today < pack.startDate ? 'before' : isOver(plan, line, at, done) ? 'after' : 'during',
     } satisfies Trip
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks, beds])
 }
@@ -306,6 +317,16 @@ export function useOnline(): boolean {
     }
   }, [])
   return on
+}
+/** One booking for one or more nights, with its picture. All of it is kept, or nothing. */
+export const setBeds = (nights: { day: number; date: string }[], bed: Bed, paper?: File) => {
+  const put = (file?: string) =>
+    db.transaction('rw', db.kv, async () => {
+      const all = { ...((await db.kv.get('beds'))?.v as Record<string, Bed> | undefined) }
+      for (const n of nights) all[n.day] = { ...bed, date: n.date, ...(file ? { file } : {}) }
+      await db.kv.put({ k: 'beds', v: all })
+    })
+  return saved(() => (paper ? addFile(paper, paper.name, db, undefined, { in: [db.kv], do: put }) : put()))
 }
 /** The hotel of one trip day. null takes it away. */
 export const setBed = (day: number, bed: Bed | null) =>

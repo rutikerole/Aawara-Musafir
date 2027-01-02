@@ -66,6 +66,8 @@ export interface Thread {
   halts: Halt[]
   knots: Knot[]
   by?: By | undefined
+  /** He does not fly. */
+  ground?: boolean | undefined
   rides: Record<string, By>
   today: string
   /** Days between leaving one place and standing in the next, for a ride nobody has planned yet. */
@@ -320,7 +322,9 @@ export function pull(t: Thread, changes: Change[], released: ReadonlySet<string>
       says.push(`Start ${dayWord(Math.abs(daysBetween(start, to)))} ${to > start ? 'later' : 'sooner'}`)
       start = to
     } else {
-      const last = old.at(-1)
+      // One day longer than what he sees now: what he changed before counts too.
+      const now = n && c.by ? pull(t, changes.slice(0, n), released) : null
+      const last = (now && !now.cannot ? now.halts : old).at(-1)
       const date = c.date ?? (last ? addDays(last.dep, c.by ?? 0) : t.today)
       if (date < t.today) return no('That day is over.')
       finish = { date }

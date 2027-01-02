@@ -58,6 +58,8 @@ export interface JourneyRow {
   by?: By
   /** Another way to one place, by the name of the town. */
   rides?: Record<string, By>
+  /** He does not fly. */
+  ground?: boolean
   budget?: number
   thrift?: boolean
   back?: boolean
@@ -65,6 +67,10 @@ export interface JourneyRow {
   not?: string[]
   /** The day by which it has to be over. */
   end?: string
+  /** What he said about setting off: not yet, on the way, or there already. Without it the first day is still at home. */
+  out?: 'no' | 'left' | 'there'
+  /** He has said that he is home. This was the last day of the journey. */
+  home?: string
   createdAt: number
   updatedAt: number
 }

@@ -1,6 +1,7 @@
+import { STATES } from '../atlas/states'
 import { addDays, istToMs, prettyDate } from './clock'
 import type { Plan } from './planner'
-import type { TripPack } from './types'
+import type { StateCode, TripPack } from './types'
 
 export interface CheckItem {
   id: string
@@ -41,6 +42,41 @@ const PACKING: [string, string, string?][] = [
   ['share', 'Give one person at home your full plan and a daily check-in time'],
   ['nomatch', 'No matches, no lighter', 'Not allowed on trains or planes. Yours are in here.'],
 ]
+/** High country: cold nights in every month. */
+const HIGH: StateCode[] = ['HP', 'UK', 'SK', 'AR']
+/** Cold and fog from November to February. */
+const PLAINS: StateCode[] = ['PB', 'HR', 'UP', 'BR', 'RJ', 'MP', 'JH']
+/** The bag of a journey of his own: for the places it goes to and the month it is in, and nothing for places it does not see. */
+function bagFor(pack: TripPack): typeof PACKING {
+  const codes = [...new Set(pack.days.flatMap((d) => d.states))]
+  const month = Number(pack.startDate.slice(5, 7))
+  const winter = month >= 11 || month <= 2
+  const high = HIGH.filter((c) => codes.includes(c)).map((c) => STATES[c].name)
+  // The territories in the mountains count as no state. They lie further north than any of the plains.
+  const north = pack.legs.some((l) => (l.primary.to.lat ?? 0) > 32.5)
+  const permits = pack.permits.some((p) => p.needed)
+  const warm: (typeof PACKING)[number] =
+    high.length || north
+      ? [
+          'jacket',
+          winter || month === 3 || month === 10 ? 'Down jacket, thermals, cap, gloves' : 'A warm jacket and a cap',
+          `Nights are cold in ${high.length ? high.join(' and ') : 'the mountains'}`,
+        ]
+      : winter && PLAINS.some((c) => codes.includes(c))
+        ? ['jacket', 'A warm jacket, a cap and a shawl', 'Winter nights and foggy platforms are cold in the north']
+        : ['jacket', 'One warm layer', 'A coach with AC is cold at night']
+  return PACKING.map((x) =>
+    x[0] === 'jacket'
+      ? warm
+      : permits
+        ? x
+        : x[0] === 'photos'
+          ? ['photos', '2 photocopies of your ID', 'A hotel may ask for one']
+          : x[0] === 'aadhaar'
+            ? ['aadhaar', x[1], 'Trains and hotels ask for it']
+            : x,
+  )
+}
 const TONIGHT: [string, string, string?][] = [
   ['charge', 'Phone and power bank on charge'],
   ['tomorrow', 'Read tomorrow once'],
@@ -63,6 +99,8 @@ const pack3 = (list: [string, string, string?][], prefix: string): CheckItem[] =
 
 /** The right lists for this hour. Tonight and morning start fresh every day. */
 export function listsFor(pack: TripPack | null, plan: Plan | null, at: number, today: string): CheckList[] {
+  // He is home. A list would only nag.
+  if (pack?.home) return []
   const out: CheckList[] = []
   const start = pack?.startDate
   const beforeTrip = !start || today < start
@@ -84,7 +122,13 @@ export function listsFor(pack: TripPack | null, plan: Plan | null, at: number, t
         })),
       })
   }
-  out.push({ id: 'packing', title: 'Bag', sub: 'One backpack, under 9 kg', weight: beforeTrip ? 80 : 5, items: pack3(PACKING, 'pack') })
+  out.push({
+    id: 'packing',
+    title: 'Bag',
+    sub: 'One backpack, under 9 kg',
+    weight: beforeTrip ? 80 : 5,
+    items: pack3(pack?.own ? bagFor(pack) : PACKING, 'pack'),
+  })
   if (!beforeTrip) {
     const day = plan?.days.find((d) => d.date === today)
     const tomorrow = plan?.days.find((d) => d.date === addDays(today, 1))

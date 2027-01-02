@@ -2,6 +2,7 @@ import { STATES } from '../atlas/states'
 import { addDays, daysBetween, istDate, istTime, istToMs } from '../core/clock'
 import {
   BE_THERE,
+  entered,
   isBerth,
   landing,
   leaves,
@@ -14,6 +15,7 @@ import {
   runsOn,
   wrote,
 } from '../core/planner'
+import { namesDay } from '../core/redate'
 import type { By } from '../core/shelf'
 import type { Cut, Leg, LegOption, Mode, StateCode, Stay, TimelineItem, Todo, TripDay, TripPack } from '../core/types'
 import { dishOf, hop, km, PERMIT, sightsNear, TOWNS, townOf } from './atlas'
@@ -116,6 +118,12 @@ function placeOf(label: string, spot: { name?: string; lat?: number | null; lng?
 /** "Be at the station", "Walk to the stand": steps that belong to the ride after them. */
 const toRide = (x: TimelineItem) => !x.legId && x.kind !== 'see' && x.kind !== 'eat' && (x.kind === 'move' || BE_THERE.test(x.text))
 
+/** A step can end up on a page with others. Its words still speak of the day they were written for, and what is over stays as he read it. */
+function kept(x: TimelineItem, src: TripDay, m: Moment | undefined, now: number): TimelineItem {
+  if (x.legId || !(namesDay(x.text) || /\b\d{5}\b|leaves at/.test(x.text))) return x
+  if (m && m.start < now) return { ...x, text: m.item.text, over: true }
+  return x.said ? x : { ...x, said: wrote(src) }
+}
 export function chainOf(t: TripNow): Chain {
   const { pack, plan } = t
   const at = new Map(t.line.map((m) => [m.key, m]))
@@ -142,13 +150,14 @@ export function chainOf(t: TripNow): Chain {
         off = late
       }
       const key = `${own}.${i}`
-      const date = addDays(d.date, off)
       const m = at.get(key)
       const sure = m && !m.guess ? m : undefined
+      // A sight that has moved to another day of its stay stands there, and not on the day of its page.
+      const date = sure && !leg && !item.anywhere && m?.item.kind !== 'sleep' ? sure.date : addDays(d.date, off)
       const option = leg && optionOf(leg, plan)
       const start = sure?.start ?? istToMs(option ? leaves(option, date) : date, option?.dep ?? item.at)
       const end = sure?.end ?? start + (option ? (option.durationMin ?? 360) : (item.mins ?? 30)) * MIN
-      page.push({ src: d.src, i, key, date, at: start, end, item, ...(leg && option ? { leg, option } : {}) })
+      page.push({ src: d.src, i, key, date, at: start, end, item: kept(item, d.src, m, t.now), ...(leg && option ? { leg, option } : {}) })
     }
     all.push(...page)
   }
@@ -224,7 +233,7 @@ export function chainOf(t: TripNow): Chain {
   for (const d of plan.days) {
     if (d.type !== 'trip') continue
     for (const code of d.src.states) {
-      if (!plan.states.includes(code)) continue
+      if (!entered(plan).includes(code)) continue
       const on = segs.flatMap((s, k) =>
         s.place.code === code && (s.own.some((x) => x.src === d.src) || (istDate(s.leg.end) === d.date && s.leg.end > 0)) ? [k] : [],
       )
@@ -734,8 +743,13 @@ function stayIn(
     const page = next?.date ?? addDays(p.halt.dep, 1)
     let cut = list.findIndex((x) => x.date >= page)
     if (cut < 0) cut = list.length
-    if (next && p.halt.when === 'here' && page <= t.today) {
-      // The last day here has begun already. What he has done stays today, what is still open waits for the new last day.
+    if (next && p.halt.when === 'here' && page <= t.today && why !== 'ill') {
+      // The last day here has begun already, and it stays as it is. Only what leads to the ride goes with the ride.
+      // And not if that, too, has begun: what is behind him stays where it was.
+      cut = list.length
+      while (cut > 0 && toRide((list[cut - 1] as Tok).item) && (list[cut - 1] as Tok).at > t.now) cut--
+    } else if (next && p.halt.when === 'here' && page <= t.today) {
+      // He is ill. What he has done stays today, what is still open waits for the new last day.
       const open = list.findIndex((x, q) => q >= cut && x.at > t.now && !t.done.has(x.key))
       cut = open < 0 ? list.length : open
     } else if (next && !list.some((x) => x.date < page) && p.halt.arr >= page) {
@@ -842,6 +856,8 @@ function bind(
     const { was: _, ...rest } = l
     return { ...rest, day, date, ...(wrote(l) !== date ? { was: wrote(l) } : {}) }
   }
+  /** Pages taken over as they are. Their words only need a date of their own once some ride has moved. */
+  const said: (() => void)[] = []
   const days = dates.map((date): TripDay => {
     const list = pages.get(date) as Out[]
     const srcs = [...new Set(list.flatMap((x) => x.src ?? []))]
@@ -858,6 +874,9 @@ function bind(
       const { was: _, ...rest } = src
       const page: TripDay = { ...rest, day, date, ...(wrote(src) !== date ? { was: wrote(src) } : {}) }
       whole.set(src, { date, page })
+      said.push(() => {
+        page.timeline = src.timeline.map((x, i) => list.find((y) => Number(y.key?.split('.')[1]) === i)?.item ?? x)
+      })
       numbers.set(src.day, day)
       return page
     }
@@ -939,6 +958,8 @@ function bind(
       planB: 'Stay where you are, or take the next ride. Then change the plan: the rest moves with it.',
     }
   })
+  const rode = new Set([...c.parts.flatMap((p) => p.toks), ...c.ways.flatMap((w) => w.toks), ...c.home].flatMap((x) => x.leg ?? []))
+  if (legs.size !== rode.size || [...rode].some((l) => legs.get(l.id)?.date !== l.date)) for (const put of said) put()
   // ---------- ways out that somebody has checked, as long as no page of theirs was torn ----------
   const cuts = pack.cuts.flatMap((cut): Cut[] => {
     const touched = [...cut.removesDays, ...(cut.swap ?? []).map((d) => d.day)].sort((a, b) => a - b)
@@ -1002,7 +1023,7 @@ function bind(
   const known = new Set(pack.permits.map((p) => p.state))
   const free: NonNullable<TripPack['free']> = {}
   for (let d = start; d <= (dates.at(-1) ?? start); d = addDays(d, 1)) if (!pages.has(d)) free[d] = o.reasons.get(d) ?? 'rest'
-  const gone = [...new Set([...(pack.gone ?? []), ...pack.days.flatMap((d) => d.states), ...t.plan.states])].filter((s) => !states.has(s))
+  const gone = [...new Set([...(pack.gone ?? []), ...pack.days.flatMap((d) => d.states), ...entered(t.plan)])].filter((s) => !states.has(s))
   const { free: _f, gone: _g, ...rest } = pack
   const next: TripPack = {
     ...rest,

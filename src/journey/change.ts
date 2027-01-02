@@ -3,6 +3,7 @@ import { addDays, daysBetween, prettyDate } from '../core/clock'
 import type { JourneyDay, JourneyRow, JourneyStop } from '../core/shelf'
 import { PERMIT, sightsNear, townOf } from './atlas'
 import { legsOf } from './plan'
+import { atHome } from './rides'
 import { type Change, compare, type Halt, type Knot, type Laid, type Moves, nightRide, pull, type Thread } from './route'
 
 /** A thing he has booked for a journey of his own, as far as the plan has to know it. */
@@ -13,12 +14,16 @@ export interface Booked {
   to?: string
   date: string
   until?: string
+  /** Only a place in the queue. It holds the day like a ticket, but nobody may call it one. */
+  wait?: boolean
 }
-type Row = Pick<JourneyRow, 'from' | 'days' | 'by' | 'rides' | 'back' | 'end' | 'not'>
+type Row = Pick<JourneyRow, 'from' | 'days' | 'by' | 'ground' | 'rides' | 'back' | 'end' | 'not' | 'out'>
 
 /** A journey as a thread. The key of a place is its number in the plan of this moment. */
 export function threadOf(j: Row, today: string, booked: Booked[] = []): Thread {
   const legs = legsOf(j.days)
+  /** He has not left yet. The ride out and the first day can still be changed. */
+  const waits = atHome(j, today)
   const halts: Halt[] = legs.map((l, i) => {
     const on = j.days.slice(l.first, l.last + 1).filter((d) => d.stops.some((s) => s.on && s.town === l.stop.town && !s.home)).length
     const first = l.stop.home ? l.last : Math.min(l.first + on, l.last)
@@ -39,7 +44,7 @@ export function threadOf(j: Row, today: string, booked: Booked[] = []): Thread {
       arr,
       dep,
       states: l.stop.ut || l.stop.home ? [] : [l.stop.code],
-      when: gone ? 'past' : arr <= today || off ? 'here' : 'next',
+      when: waits ? 'next' : gone ? 'past' : arr <= today || off ? 'here' : 'next',
       ...(l.stop.home ? { home: true as const } : {}),
       min: 0,
     }
@@ -51,6 +56,7 @@ export function threadOf(j: Row, today: string, booked: Booked[] = []): Thread {
     halts,
     knots: booked.flatMap((b) => knotOf(b, halts, from?.name ?? '', j.days[0]?.date ?? today)),
     by: j.by,
+    ground: j.ground,
     rides: j.rides ?? {},
     today,
     gap: nightRide,
@@ -183,6 +189,8 @@ export function preview(
     ...rest,
     days,
     ...(Object.keys(rides).length ? { rides } : {}),
+    // Another first day: then the question whether he has left begins anew.
+    ...(changes.some((c) => c.do === 'start') ? { out: undefined } : {}),
     ...(ended ? { end: last } : end ? { end } : {}),
   }
   return { laid, moves, row, check: checks(moves, booked, released, row), told: told(laid) }

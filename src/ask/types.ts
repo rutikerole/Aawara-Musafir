@@ -17,6 +17,8 @@ export type Act =
   | { do: 'web'; url: string }
   /** Looks it up online: the same question, sent to the server after he has allowed it. */
   | { do: 'online' }
+  /** He has said how late this ride is. The plan counts with it from now on, and one tap takes it back. */
+  | { do: 'late'; leg: string; mins: number; from: 'start' | 'way' }
 
 /** Where an answer comes from. He sees it under every answer. */
 export type From =
@@ -86,7 +88,10 @@ export interface Picture {
   }
   hotel?: { name?: Field; town?: Field; phone?: Field; in?: Field; out?: Field; ref?: Field; price?: Field<number>; address?: Field }
   /** A table of rides, or of opening hours. */
-  timetable?: { place?: Field; rows: { to: string; name?: string; time: string; sure: boolean }[] }
+  timetable?: {
+    place?: Field
+    rows: { to: string; name?: string; time: string /** "cancelled", "late 01:20", "expected 10:35" */; note?: string; sure: boolean }[]
+  }
   /** "Train 12345 is running 3 hours late", "The ghat road is closed until 5 January". */
   notice?: {
     what: 'late' | 'cancelled' | 'closed' | 'platform' | 'strike' | 'weather' | 'rule' | 'other'

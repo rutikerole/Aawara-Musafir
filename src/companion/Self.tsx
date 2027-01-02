@@ -249,22 +249,26 @@ function Budget({ set }: { set: number }) {
 
 export function Money() {
   const t = useTrip()
-  const v = readMoney(t.money, t.pack.budget.totalInr, t.pack.days.length, t.dayNo, t.now)
+  const v = readMoney(t.money, t.pack.budget.totalInr, t.plan.days.length, t.dayNo, t.now)
   const last = Math.max(0, ...t.money.map((m) => m.at))
   const quiet = last && t.dayNo > 0 ? Math.floor((t.now - last) / 864e5) : 0
   /** Without a budget nothing can be left of it, and nobody can be over it. */
+  /** The journey is over. What was left for each day is of no use to anybody. */
+  const home = Boolean(t.pack.home)
   const open = Boolean(BAG) && !t.pack.budget.totalInr
   return (
     <main className="page">
       <Top title="Money" up="/more" />
-      <p className="kicker">{open ? 'Spent so far' : v.byTag.length ? 'Left' : 'Your whole budget'}</p>
-      <p className="huge">{inr(open ? v.spent : v.left)}</p>
+      <p className="kicker">{home ? 'Spent in all' : open ? 'Spent so far' : v.byTag.length ? 'Left' : 'Your whole budget'}</p>
+      <p className="huge">{inr(home || open ? v.spent : v.left)}</p>
       <p className="lead">
-        {open
-          ? `${v.byTag.length ? `${inr(v.today)} spent today. ` : ''}Write down what it may cost, and you see what is left for each day.`
-          : v.byTag.length
-            ? `${inr(v.perDayLeft)} a day from here. ${inr(v.today)} spent today.`
-            : `Write down what you spend${BAG ? '' : ' with the + button'}. Until then I cannot tell you how you are doing.`}
+        {home
+          ? `${t.pack.budget.totalInr ? (v.left < 0 ? `${inr(-v.left)} more than your budget of ${inr(t.pack.budget.totalInr)}` : `Of a budget of ${inr(t.pack.budget.totalInr)}`) : 'For the whole journey'}. You are home.`
+          : open
+            ? `${v.byTag.length ? `${inr(v.today)} spent today. ` : ''}Write down what it may cost, and you see what is left for each day.`
+            : v.byTag.length
+              ? `${inr(v.perDayLeft)} a day from here. ${inr(v.today)} spent today.`
+              : `Write down what you spend${BAG ? '' : ' with the + button'}. Until then I cannot tell you how you are doing.`}
       </p>
       {BAG && (
         <section className="block">
@@ -273,8 +277,8 @@ export function Money() {
         </section>
       )}
       {BAG && <Budget set={t.pack.budget.totalInr} />}
-      {quiet >= 2 && <p className="warn">Nothing written down for {quiet} days. What you spent since then is missing here.</p>}
-      {!open && t.dayNo > 0 && v.byTag.length > 0 && quiet < 2 && (
+      {!home && quiet >= 2 && <p className="warn">Nothing written down for {quiet} days. What you spent since then is missing here.</p>}
+      {!home && !open && t.dayNo > 0 && v.byTag.length > 0 && quiet < 2 && (
         <p className={v.ahead < 0 ? 'warn' : ''}>
           {v.ahead >= 0 ? `${inr(v.ahead)} under plan.` : `${inr(-v.ahead)} over plan. The next cheap day fixes it.`}
         </p>
@@ -327,10 +331,14 @@ export function Lists() {
   return (
     <main className="page">
       <Top title="Lists" up="/more" />
-      <section className="block" id="todo">
-        <h3>To do, the most urgent first</h3>
-        <TodoList limit={5} />
-      </section>
+      {t.pack.home ? (
+        <p className="lead">You are home. Nothing is left to do.</p>
+      ) : (
+        <section className="block" id="todo">
+          <h3>To do, the most urgent first</h3>
+          <TodoList limit={5} />
+        </section>
+      )}
       {lists.map((l, i) => {
         const left = l.items.filter((x) => !checks.has(x.id)).length
         return (

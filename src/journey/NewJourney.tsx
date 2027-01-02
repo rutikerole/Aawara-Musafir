@@ -19,6 +19,7 @@ import {
   honest,
   legsOf,
   onRoad,
+  rideOf,
   type Stay,
   type Stop,
   spread,
@@ -26,7 +27,6 @@ import {
   totalDays,
   type Ways,
   wayLength,
-  wayTo,
   widen,
   write,
 } from './plan'
@@ -41,6 +41,7 @@ interface Draft {
   list: { town: string; only: boolean; days: number; read?: string }[]
   notes: string[]
   by: By | ''
+  ground?: boolean
   /** Rupees for all of it. 0: he has not said. */
   budget: number
   thrift: boolean
@@ -50,7 +51,7 @@ interface Draft {
 }
 const KEY = 'aw.new'
 const EMPTY: Draft = { text: '', from: '', start: '', list: [], notes: [], by: '', budget: 0, thrift: false, back: false, not: [], end: '' }
-const waysOf = (d: Pick<Draft, 'by' | 'back'>): Ways => ({ by: d.by || undefined, back: d.back })
+const waysOf = (d: Pick<Draft, 'by' | 'back' | 'ground'>): Ways => ({ by: d.by || undefined, back: d.back, ground: d.ground })
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 /** Which one it is, when he said "Nainital or Mussoorie". */
 type Choice = { r: Reading; list: Found[] }
@@ -138,7 +139,9 @@ export default function NewJourney() {
     setSaid('')
     // What he says now counts. A start from an older list is only kept when it was a tap on a picture.
     const off = r.from ?? (d.list.length && !r.tap ? null : from)
-    const wish = r.tap ? { by: d.by, budget: d.budget, thrift: d.thrift, back: d.back, not: d.not, end: d.end } : wishOf(r)
+    const wish = r.tap
+      ? { by: d.by, ground: Boolean(d.ground), budget: d.budget, thrift: d.thrift, back: d.back, not: d.not, end: d.end }
+      : wishOf(r)
     const w = waysOf(wish)
     const first = r.start && r.start >= today() ? r.start : r.tap && d.start >= today() ? d.start : ''
     const no = new Set(wish.not)
@@ -282,6 +285,7 @@ export default function NewJourney() {
 
 const wishOf = (r: Reading) => ({
   by: r.by ?? ('' as const),
+  ground: Boolean(r.ground),
   budget: r.budget ?? 0,
   thrift: r.thrift,
   back: r.back,
@@ -517,8 +521,12 @@ function Right({
     const old = list
     setOpen(null)
     if (list.length === 1) return toast('One place has to stay. Add another one first.')
-    setList(list.filter((_, k) => k !== i))
-    toast(`${old[i]?.town.name} is out.`, () => setList(old))
+    // He said how long he is away. A place less is no reason to come home sooner.
+    const rest = list.filter((_, k) => k !== i).map((s) => ({ ...s }))
+    let spare = old[i]?.days ?? 0
+    for (let k = 0; spare > 0; k = (k + 1) % rest.length, spare--) (rest[k] as Stay).days++
+    setList(rest)
+    toast(`${old[i]?.town.name} is out. Its days go to the others.`, () => setList(old))
   }
   return (
     <main className="page journey-new">
@@ -583,14 +591,14 @@ function Right({
       )}
       <div className="j-wish">
         <button type="button" className="chip" onClick={() => setOpen('by')}>
-          {d.by ? BY[d.by] : 'Any way there'}
+          {d.by ? BY[d.by] : d.ground ? 'No flights' : 'Any way there'}
         </button>
         <button type="button" className="chip" onClick={() => setOpen('money')}>
           {d.budget ? `Budget ${rupees(d.budget)}` : d.thrift ? 'As cheap as it goes' : 'Budget?'}
         </button>
         {from && list.at(-1)?.town !== from && (
           <button type="button" className="chip" aria-pressed={d.back} onClick={() => change({ back: !d.back })}>
-            {d.back ? `Back to ${from.name}` : `Ends in ${list.at(-1)?.town.name}`}
+            {d.back ? `Back to ${from.name}` : 'Way home not planned'}
           </button>
         )}
         {d.not.map((n) => (
@@ -684,6 +692,8 @@ function Right({
       {open === 'add' && (
         <TownSheet
           title="Add a place"
+          near={list.at(-1)?.town.name}
+          skip={list.map((s) => s.town.name)}
           label="Town or state"
           onClose={() => setOpen(null)}
           onPick={(town, onlyState) => {
@@ -742,15 +752,25 @@ function Right({
               <button
                 type="button"
                 key={x}
-                aria-pressed={d.by === x}
+                aria-pressed={d.by === x && !(x === '' && d.ground)}
                 onClick={() => {
-                  change({ by: x })
+                  change({ by: x, ground: false })
                   setOpen(null)
                 }}
               >
                 <b>{x ? BY[x] : 'Whatever fits'}</b>
               </button>
             ))}
+            <button
+              type="button"
+              aria-pressed={!d.by && Boolean(d.ground)}
+              onClick={() => {
+                change({ by: '', ground: true })
+                setOpen(null)
+              }}
+            >
+              <b>Anything but a plane</b>
+            </button>
           </div>
           <p className="dim">You can take another way to every single place later.</p>
         </Sheet>
@@ -818,8 +838,8 @@ function Plan({ list, from, start, d, onMade }: { list: Stay[]; from: Town | nul
   const [title, setTitle] = useState(() => nameIt(list))
   const [open, setOpen] = useState(0)
   const [busy, setBusy] = useState(false)
-  const { by, back } = d
-  const w = useMemo(() => waysOf({ by, back }), [by, back])
+  const { by, back, ground } = d
+  const w = useMemo(() => waysOf({ by, back, ground }), [by, back, ground])
   const days = useMemo(() => write(list, start, from, w), [list, start, from, w])
   const last = list.at(-1)?.town
   const legs = useMemo(() => legsOf(days), [days])
@@ -837,6 +857,7 @@ function Plan({ list, from, start, d, onMade }: { list: Stay[]; from: Town | nul
           createdAt: at,
           updatedAt: at,
           ...(d.by ? { by: d.by } : {}),
+          ...(d.ground ? { ground: true } : {}),
           ...(d.budget ? { budget: d.budget } : {}),
           ...(d.thrift ? { thrift: true } : {}),
           ...(d.back ? { back: true } : {}),
@@ -872,12 +893,12 @@ function Plan({ list, from, start, d, onMade }: { list: Stay[]; from: Town | nul
                   {l.first === legs[i - 1]?.last ? 'That evening' : dates(days[l.first]?.date as string, days[l.last]?.date as string)}:
                   home to {s.town}
                 </h2>
-                {before && <Way h={hop(before, s, wayTo(w, s.town))} />}
+                {before && <Way h={hop(before, s, rideOf(w, 'town' in before ? before.town : before.name, s.town))} ground={ground} />}
               </li>
             )
           return (
             <li key={`${s.town}|${l.first}`}>
-              {before && <Way h={hop(before, s, wayTo(w, s.town))} />}
+              {before && <Way h={hop(before, s, rideOf(w, 'town' in before ? before.town : before.name, s.town))} ground={ground} />}
               <article className={on ? 'j-leg on' : 'j-leg'} style={{ '--land': STATES[s.code].inks.land } as React.CSSProperties}>
                 <button type="button" className="j-head" aria-expanded={on} onClick={() => setOpen(on ? -1 : i)}>
                   <img src={`/prints/${s.code}-s.webp`} alt="" loading={i > 2 ? 'lazy' : 'eager'} />
@@ -897,7 +918,7 @@ function Plan({ list, from, start, d, onMade }: { list: Stay[]; from: Town | nul
                     stop={s}
                     legDays={days.slice(l.first, l.last + 1).map((d) => d.stops.find((x) => x.town === s.town) ?? s)}
                     stn={town?.stn}
-                    by={wayTo(w, s.town)}
+                    by={before ? rideOf(w, 'town' in before ? before.town : before.name, s.town) : undefined}
                     n={i}
                   />
                 )}
@@ -909,7 +930,7 @@ function Plan({ list, from, start, d, onMade }: { list: Stay[]; from: Town | nul
       {from && last && last !== from && !d.back && (
         <div className="j-home-way">
           <h2 className="j-or">Then home to {from.name}</h2>
-          <Way h={hop(last, from, d.by || undefined)} />
+          <Way h={hop(last, from, rideOf(w, last.name, from.name))} ground={ground} />
         </div>
       )}
       <p className="howto">

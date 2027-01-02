@@ -9,6 +9,13 @@ export interface Room {
   phone: string
   /** The night it is booked for. Rooms saved before this was kept are for the date the plan had at first. */
   date?: string
+  /** The last night of it, when they let him stay on. */
+  until?: string
+}
+/** Good for this night. A room without a date is for the night the plan had it for. */
+export const goodFor = (room: Pick<Room, 'date' | 'until'>, night: string, planned = night) => {
+  const first = room.date ?? planned
+  return night >= first && night <= (room.until && room.until > first ? room.until : first)
 }
 export interface LooseRoom {
   day: number
@@ -24,7 +31,7 @@ export function looseRooms(pack: TripPack, plan: Plan, beds: ReadonlyMap<number,
     const was = room.date ?? pack.days.find((d) => d.day === day)?.date
     const own = plan.days.find((d) => d.type === 'trip' && d.src.day === day)
     const now = own?.date ?? null
-    return was && was !== now && was >= today ? [{ day, room, was, now }] : []
+    return was && !(now && goodFor(room, now, was)) && was >= today ? [{ day, room, was, now }] : []
   })
 }
 

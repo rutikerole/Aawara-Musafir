@@ -5,7 +5,7 @@ import type { By } from '../core/shelf'
 import type { StateCode } from '../core/types'
 import { Sheet } from '../ui/kit'
 import { photoUrl } from '../world/photos'
-import { hopWords, PERMIT, type Town } from './atlas'
+import { hopWords, km, ownPlace, PERMIT, TOWNS, type Town, townOf } from './atlas'
 import { suggest } from './names'
 import { photoNear } from './seen'
 
@@ -80,14 +80,27 @@ export function RouteMap({
 export function TownBox({
   label,
   onPick,
+  near,
+  skip,
   autoFocus = true,
 }: {
   label: string
+  /** The town it lies by. With it, a place I do not know can go in under its own name. */
+  near?: string | undefined
+  /** These are in it already. */
+  skip?: string[] | undefined
   onPick: (t: Town, onlyState: boolean) => void
   autoFocus?: boolean
 }) {
   const [typed, set] = useState('')
-  const list = useMemo(() => suggest(typed), [typed])
+  const list = useMemo(() => {
+    const by = near && !typed.trim() ? townOf(near) : undefined
+    if (!by) return suggest(typed)
+    return TOWNS.filter((t) => km(t, by) > 1 && !skip?.includes(t.name))
+      .sort((a, b) => km(a, by) - km(b, by))
+      .slice(0, 6)
+      .map((town) => ({ town, onlyState: false, label: town.name }))
+  }, [typed, near, skip])
   return (
     <div className="j-find">
       <label>
@@ -103,7 +116,7 @@ export function TownBox({
           autoFocus={autoFocus}
           onKeyDown={(e) => {
             const first = list[0]
-            if (e.key === 'Enter' && first) onPick(first.town, first.onlyState)
+            if (e.key === 'Enter' && first && typed.trim()) onPick(first.town, first.onlyState)
           }}
         />
       </label>
@@ -119,7 +132,14 @@ export function TownBox({
         ))}
       </ul>
       {typed.trim().length > 2 && !list.length && (
-        <p className="dim">I do not know this place. Try the next big town, or the name of the state.</p>
+        <>
+          <p className="dim">I do not know this place. Try the next big town, or the name of the state.</p>
+          {near && (
+            <button type="button" className="btn wide" onClick={() => onPick(townOf(ownPlace(typed, near)) as Town, false)}>
+              Put in “{typed.trim()}” all the same, near {near.replace(/ \(near .*/, '')}
+            </button>
+          )}
+        </>
       )}
     </div>
   )
@@ -127,17 +147,21 @@ export function TownBox({
 export function TownSheet({
   title,
   label,
+  near,
+  skip,
   onPick,
   onClose,
 }: {
   title: string
   label: string
+  near?: string | undefined
+  skip?: string[] | undefined
   onPick: (t: Town, onlyState: boolean) => void
   onClose: () => void
 }) {
   return (
     <Sheet title={title} onClose={onClose}>
-      <TownBox label={label} onPick={onPick} />
+      <TownBox label={label} near={near} skip={skip} onPick={onPick} />
     </Sheet>
   )
 }
@@ -221,13 +245,21 @@ export function Trains({ stn, by, codes = [] }: { stn?: string; by?: By | undefi
   )
 }
 export const BY: Record<By, string> = { bus: 'By bus', train: 'By train', flight: 'By plane', car: 'By car', bike: 'By motorbike' }
-export const Way = ({ h }: { h: Parameters<typeof hopWords>[0] }) => (
+export const Way = ({ h, ground }: { h: Parameters<typeof hopWords>[0]; ground?: boolean | undefined }) => (
   <p className="j-hop">
     <span>
       <b>
-        {h.way === 'near' ? 'Next door' : h.way === 'sea' ? 'Over the sea' : h.by ? `${BY[h.by]}, about ${h.km} km` : `About ${h.km} km`}
+        {h.own && h.km < 60
+          ? 'By road'
+          : h.way === 'near'
+            ? 'Next door'
+            : h.way === 'sea'
+              ? 'Over the sea'
+              : h.by
+                ? `${BY[h.by]}, about ${h.km} km`
+                : `About ${h.km} km`}
       </b>{' '}
-      {hopWords(h)}
+      {hopWords(h, ground)}
     </span>
   </p>
 )

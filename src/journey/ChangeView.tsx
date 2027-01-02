@@ -4,17 +4,19 @@ import { STATES } from '../atlas/states'
 import { BAG } from '../core/bag'
 import { daysBetween, prettyDate } from '../core/clock'
 import { whyNot } from '../core/db'
-import type { By, JourneyRow } from '../core/shelf'
+import { inr } from '../core/money'
+import { type By, type JourneyRow, shelf } from '../core/shelf'
 import type { StateCode } from '../core/types'
 import { Sheet, Top, toast } from '../ui/kit'
 import { go } from '../ui/router'
 import { hop, hopWords } from './atlas'
 import { Board, type Moved } from './Board'
 import { type Desk, type Look, useOwnDesk } from './desk'
-import { take } from './handoff'
-import { useJourneys } from './journeys'
+import { take, waits } from './handoff'
+import { putDown, useJourneys } from './journeys'
 import { TownSheet } from './parts'
 import type { PastRow } from './past'
+import { rideOf } from './plan'
 import { type Change, type Halt, spanOf, type Thread, wayKey } from './route'
 import { talk } from './talk'
 import { useTripDesk } from './tripdesk'
@@ -89,9 +91,31 @@ function join(list: Change[], c: Change): Change[] {
   return [...list, c]
 }
 
+const HALF = `aawara-half${BAG ? `-${BAG}` : ''}`
+interface Half {
+  /** The plan it was made for. For another one it is worth nothing. */
+  mark: string
+  draft: Change[]
+  released: string[]
+}
+function readHalf(mark: string): Half | null {
+  try {
+    const h = JSON.parse(localStorage.getItem(HALF) ?? 'null') as Half | null
+    return h && h.mark === mark && Array.isArray(h.draft) && h.draft.length ? h : null
+  } catch {
+    return null
+  }
+}
+function keepHalf(h: Half | null) {
+  try {
+    if (h) localStorage.setItem(HALF, JSON.stringify(h))
+    else localStorage.removeItem(HALF)
+  } catch {
+    // Without this memory it works as before: what is not saved is gone.
+  }
+}
+
 export function Table({ desk }: { desk: Desk }) {
-  const [draft, setDraft] = useState<Change[]>([])
-  const [released, setReleased] = useState<ReadonlySet<string>>(new Set())
   const [tapped, tap] = useState<string | null>(null)
   const [adding, add] = useState<{ after?: string } | null>(null)
   const [swapping, swap] = useState<string | null>(null)
@@ -105,6 +129,16 @@ export function Table({ desk }: { desk: Desk }) {
   // The plan under his hands has changed, for example in another window. What was half done then belongs to nothing.
   const mark = t.halts.map((h) => `${h.key}${h.town}${h.arr}${h.dep}`).join()
   const was = useRef(mark)
+  // A change half done is still there when he comes back, after a call, a closed app or a wrong tap.
+  // But what he asks for on another page begins anew: "one more day", tapped there twice, is still one day.
+  const [half] = useState(() => (waits() ? null : readHalf(mark)))
+  const [draft, setDraft] = useState<Change[]>(half?.draft ?? [])
+  const [released, setReleased] = useState<ReadonlySet<string>>(new Set(half?.released))
+  const [again, sayAgain] = useState(Boolean(half))
+  useEffect(() => {
+    keepHalf(draft.length ? { mark, draft, released: [...released] } : null)
+    if (!draft.length) sayAgain(false)
+  }, [draft, released, mark])
   useEffect(() => {
     if (was.current === mark) return
     was.current = mark
@@ -123,11 +157,34 @@ export function Table({ desk }: { desk: Desk }) {
     return out
   }, [t.knots, released, look])
 
+  const queue = useMemo(() => {
+    const wait = new Set(desk.booked.filter((b) => b.wait).map((b) => b.id))
+    return new Set(t.knots.filter((k) => wait.has(k.id)).map((k) => k.to ?? k.from))
+  }, [t.knots, desk.booked])
+
+  /** Why nothing happened. It stays until he says something else, because a word that passes by is a word not read. */
+  const [no, sayNo] = useState('')
+  /** A new budget he has named. It is written down only with his tap. */
+  const [sum, setSum] = useState(0)
   const apply = (c: Change | Change[]) => {
-    const next = (Array.isArray(c) ? c : [c]).reduce(join, draft)
+    const list = Array.isArray(c) ? c : [c]
+    const next = list.reduce(join, draft)
+    sayNo('')
     if (!next.length) return setDraft([])
     const l = desk.look(next, released)
-    if (l.laid.cannot) return toast(l.laid.cannot)
+    if (l.laid.cannot) return sayNo(l.laid.cannot)
+    const still =
+      !l.moves.places.length &&
+      !l.moves.rides.length &&
+      !l.laid.broken.length &&
+      !l.told.length &&
+      !l.rides?.length &&
+      l.moves.end.was === l.moves.end.now &&
+      JSON.stringify(l.laid.halts.map((h) => h.key)) === JSON.stringify(t.halts.map((h) => h.key))
+    if (still && !draft.length && list[0]?.do === 'leave')
+      return sayNo(
+        'You leave today already, so nothing would change. For an earlier ride, tap "It broke" on the first page, then "The next one".',
+      )
     navigator.vibrate?.(9)
     setDraft(next)
   }
@@ -178,6 +235,10 @@ export function Table({ desk }: { desk: Desk }) {
     })
     if (s.change[0]?.do === 'undo') return draft.length ? setDraft(draft.slice(0, -1)) : void undo()
     if (s.change.length) return apply(s.change)
+    if (s.ask?.kind === 'budget') {
+      if (!BAG || !s.ask.amount) return go('/money')
+      return setSum(s.ask.amount)
+    }
     go(`/ask?q=${encodeURIComponent(text)}`)
   }
   const on: Moved = {
@@ -211,6 +272,53 @@ export function Table({ desk }: { desk: Desk }) {
         }
       />
       <AskLine label="Say what changes" hint="I am ill, one more day here" onSay={said} />
+      {sum > 0 && (
+        <section className="block">
+          <p className="lead">Your budget for this journey: {inr(sum)}?</p>
+          <p className="row">
+            <button
+              type="button"
+              className="btn main"
+              onClick={async () => {
+                const was = (await shelf.journeys.get(BAG))?.budget
+                const put = (budget: number | undefined) => shelf.journeys.update(BAG, { budget, updatedAt: Date.now() })
+                try {
+                  await putDown(() => put(sum))
+                  toast(`Your budget is ${inr(sum)} now.`, () => void put(was))
+                  setSum(0)
+                } catch (e) {
+                  toast(whyNot(e))
+                }
+              }}
+            >
+              Yes, write it down
+            </button>
+            <button type="button" className="quiet" onClick={() => setSum(0)}>
+              No
+            </button>
+          </p>
+        </section>
+      )}
+      {no && (
+        <p className="block warn" role="status">
+          {no}
+        </p>
+      )}
+      {again && (
+        <p className="block" role="status">
+          Your change from before is still here. Nothing of it is saved yet.{' '}
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              setDraft([])
+              setReleased(new Set())
+            }}
+          >
+            Throw it away
+          </button>
+        </p>
+      )}
       <Board thread={t} halts={halts} tied={tied} only={near} on={on} />
       <p className="b-hint">Pull a match to another town, or the thread to a new one.</p>
       {atHome && (
@@ -236,6 +344,7 @@ export function Table({ desk }: { desk: Desk }) {
         rides={rides}
         other={look?.other}
         tied={tied}
+        queue={queue}
         first={past.length}
         onTap={(h) => tap(h.key)}
         onStep={(h, by) => apply({ do: 'stay', by, place: `#${h.key}` })}
@@ -303,6 +412,8 @@ export function Table({ desk }: { desk: Desk }) {
       {adding && (
         <TownSheet
           title="A new place"
+          skip={places.map((h) => h.town)}
+          near={(halts.find((h) => h.key === adding.after) ?? places[0])?.town}
           label={adding.after ? `After ${halts.find((h) => h.key === adding.after)?.town}` : 'Town or state'}
           onClose={() => add(null)}
           onPick={(town) => {
@@ -315,6 +426,8 @@ export function Table({ desk }: { desk: Desk }) {
         <TownSheet
           title={`Instead of ${halts.find((h) => h.key === swapping)?.town}`}
           label="Town or state"
+          near={halts.find((h) => h.key === swapping)?.town}
+          skip={places.map((h) => h.town)}
           onClose={() => swap(null)}
           onPick={(town) => {
             swap(null)
@@ -419,6 +532,7 @@ function Slips({
   rides,
   other,
   tied,
+  queue,
   first,
   onTap,
   onStep,
@@ -430,6 +544,7 @@ function Slips({
   rides: Record<string, By>
   other?: Record<string, string>
   tied: ReadonlySet<string>
+  queue: ReadonlySet<string>
   first: number
   onTap: (h: Halt) => void
   onStep: (h: Halt, by: number) => void
@@ -485,7 +600,7 @@ function Slips({
         const from = prev ?? thread.from
         const old = thread.halts.find((x) => x.key === h.key)
         const moved = old && (old.arr !== h.arr || old.dep !== h.dep)
-        const by = rides[wayKey(thread, h)] ?? thread.says?.[h.key]?.by ?? thread.by
+        const by = rides[wayKey(thread, h)] ?? thread.says?.[h.key]?.by ?? (from ? rideOf({ by: thread.by }, from.town, h.town) : thread.by)
         const way = from && from.town !== h.town ? hop(from, h, by) : null
         return (
           <li
@@ -514,10 +629,16 @@ function Slips({
               </small>
               {h.when === 'next' && way && (
                 <small className="c-way">
-                  {other?.[h.key] ?? planned(thread, all, rides, h) ?? `${by ? WAY[by] : 'by train or bus'}, ${hopWords(way)}`}
+                  {other?.[h.key] ??
+                    planned(thread, all, rides, h) ??
+                    (way.own && way.km < 60
+                      ? `By road. ${hopWords(way)}`
+                      : `${by ? WAY[by] : 'by train or bus'}, ${hopWords(way, thread.ground)}`)}
                 </small>
               )}
-              {tied.has(h.key) && <em>Booked, stays as it is</em>}
+              {tied.has(h.key) && (
+                <em>{queue.has(h.key) ? 'Waiting list. It stays, but the seat is not sure' : 'Booked, stays as it is'}</em>
+              )}
               {!old && <em className="fresh">New</em>}
             </button>
             <Step

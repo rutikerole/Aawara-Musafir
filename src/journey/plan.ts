@@ -2,7 +2,7 @@ import { STATES } from '../atlas/states'
 import { addDays, daysBetween, prettyDate } from '../core/clock'
 import type { By, JourneyDay, JourneyRow, JourneyStop } from '../core/shelf'
 import type { StateCode } from '../core/types'
-import { dishOf, hop, km, sightsNear, type Town, townsIn } from './atlas'
+import { dishOf, hop, km, sightsNear, type Town, townOf, townsIn } from './atlas'
 import type { Found } from './read'
 
 export interface Stay {
@@ -20,10 +20,20 @@ type At = { lat: number; lng: number; code: StateCode; ut?: string }
 export interface Ways {
   by?: By | undefined
   rides?: Record<string, By> | undefined
+  /** No flights. */
+  ground?: boolean | undefined
   /** He comes home at the end, and that takes its days too. */
   back?: boolean | undefined
 }
 export const wayTo = (w: Ways | undefined, town: string): By | undefined => w?.rides?.[town] ?? w?.by
+/** The same for one ride. Between two places in the hills goes no train, and a short way to a town without a station is a bus ride. */
+export function rideOf(w: Ways | undefined, a: string, b: string): By | undefined {
+  const by = wayTo(w, b)
+  const [x, y] = [townOf(a), townOf(b)]
+  if (w?.rides?.[b] || !x || !y || (x.stn && y.stn)) return by
+  const far = km(x, y)
+  return (by === 'train' && far < 90) || (!by && far < 200) ? 'bus' : by
+}
 /**
  * Whole days that go by on one ride. A night train costs no day: he sleeps on it. What is longer than a night takes the day after it too,
  * and a plan that hides that day is wrong from there on. At the wheel nobody drives longer than nine hours, and never at night.
@@ -344,6 +354,11 @@ export const spanWords = (l: Leg, days: JourneyDay[]) => {
   return a === b ? prettyDate(a) : `${prettyDate(a)} to ${prettyDate(b)}`
 }
 /** The plan as words, to send to somebody. */
+/** The first day he is really there. The days before it in this leg go by on the road. */
+const arrivesAt = (l: Leg, days: JourneyDay[]) => {
+  for (let i = l.first; i <= l.last; i++) if (days[i]?.stops.some((s) => s.town === l.stop.town && !s.on)) return i
+  return l.first
+}
 export function asText(j: Pick<JourneyRow, 'title' | 'from' | 'days'>): string {
   const lines = legsOf(j.days).map((l) => {
     if (l.stop.home) return `${spanWords(l, j.days)}: Home to ${l.stop.town}`
@@ -351,7 +366,9 @@ export function asText(j: Pick<JourneyRow, 'title' | 'from' | 'days'>): string {
       .slice(l.first, l.last + 1)
       .flatMap((d) => d.stops.filter((s) => s.town === l.stop.town).flatMap((s) => s.see.map((x) => x.name)))
     const at = l.stop.ut ?? STATES[l.stop.code].name
-    return `${spanWords(l, j.days)}: ${l.stop.town}${at === l.stop.town ? '' : `, ${at}`}${see.length ? `\n  See: ${see.join(', ')}` : ''}${
+    const there = arrivesAt(l, j.days)
+    const road = there > l.first ? `${spanWords({ ...l, last: there - 1 }, j.days)}: On the way to ${l.stop.town}\n` : ''
+    return `${road}${spanWords({ ...l, first: there }, j.days)}: ${l.stop.town}${at === l.stop.town ? '' : `, ${at}`}${see.length ? `\n  See: ${see.join(', ')}` : ''}${
       l.stop.ut ? '' : `\n  Eat: ${dishOf(l.stop.code)[0]}`
     }`
   })
@@ -379,13 +396,28 @@ export function asCalendar(j: Pick<JourneyRow, 'id' | 'title' | 'days'>, stamp =
     return [...out, line].join('\r\n')
   }
   const events = legsOf(j.days).flatMap((l, i) => {
-    const a = j.days[l.first]?.date as string
+    const there = l.stop.home ? l.first : arrivesAt(l, j.days)
+    const a = j.days[there]?.date as string
     const b = j.days[l.last]?.date as string
+    const road = there > l.first ? (j.days[l.first]?.date as string) : ''
     const see = l.stop.see.map((x) => x.name).join(', ')
+    const made = `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d+/g, '')}`
     return [
+      ...(road
+        ? [
+            'BEGIN:VEVENT',
+            `UID:${j.id}-${i}-way@aawara`,
+            made,
+            `DTSTART;VALUE=DATE:${day(road)}`,
+            `DTEND;VALUE=DATE:${day(a)}`,
+            fold(`SUMMARY:${safe(`On the way to ${l.stop.town}`)}`),
+            'TRANSP:TRANSPARENT',
+            'END:VEVENT',
+          ]
+        : []),
       'BEGIN:VEVENT',
       `UID:${j.id}-${i}@aawara`,
-      `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d+/g, '')}`,
+      made,
       `DTSTART;VALUE=DATE:${day(a)}`,
       `DTEND;VALUE=DATE:${day(addDays(b, 1))}`,
       fold(`SUMMARY:${safe(l.stop.home ? `Home to ${l.stop.town}` : `${l.stop.town}, ${l.stop.ut ?? STATES[l.stop.code].name}`)}`),

@@ -10,3 +10,4 @@ export const take = () => {
   waiting = []
   return c
 }
+export const waits = () => waiting.length > 0

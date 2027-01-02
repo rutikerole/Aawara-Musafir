@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 import { defineConfig } from '@playwright/test'
+import { markOf } from './src/core/mark.ts'
+import { fixture } from './tests/fixture.ts'
 
 /** An invented phrase, for tests only. */
 export const PHRASE = 'TESTT-TESTT-TESTT-TESTT'
@@ -7,6 +9,10 @@ const token = createHash('sha256')
   .update(`aawara-token:${PHRASE.replace(/-/g, '')}`)
   .digest('hex')
 const key = createHash('sha256').update(token).digest('hex')
+/** The phone with the invented trip may ask. The answers are made up: no test ever speaks to a real model. */
+const asks = createHash('sha256')
+  .update(await markOf(fixture()))
+  .digest('hex')
 
 /** Several builds can be tested side by side: AW_DIST=dist-map AW_PORT=4300 npx playwright test */
 export const PORT = Number(process.env.AW_PORT ?? 4173)
@@ -30,6 +36,11 @@ export default defineConfig({
   },
   webServer: [
     { command: `${serve} ${PORT}`, port: PORT, reuseExistingServer: true },
-    { command: `${serve} ${PORT + 1} --store .cache/test-store-${PORT} --key ${key}`, port: PORT + 1, reuseExistingServer: true },
+    {
+      command: `${serve} ${PORT + 1} --store .cache/test-store-${PORT} --key ${key}`,
+      port: PORT + 1,
+      reuseExistingServer: true,
+      env: { ASK_MOCK: '1', ASK_KEYS: asks },
+    },
   ],
 })

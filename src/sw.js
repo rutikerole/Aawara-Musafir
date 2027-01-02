@@ -5,6 +5,8 @@ const CORE = new Map(__CORE__)
 const WORLD = __WORLD__
 const C = `core-${V}`
 const W = 'world'
+// What reads his pictures: big, the same for every version of the app, and only on the phone once he has used Ask. src/ask/ready.ts fetches it early.
+const O = 'ocr-7.0.0'
 // Each world file is kept under its path and a mark made from its content, so a redrawn picture replaces the old one.
 const keyOf = new Map(WORLD.map(([u, mark]) => [u, `${u}?v=${mark}`]))
 const keys = new Set(keyOf.values())
@@ -74,7 +76,7 @@ const refill = () => (filling ??= fillCore().finally(() => (filling = undefined)
 async function sweep(all) {
   if (self.registration.installing || self.registration.waiting || !(await isWhole(C))) return
   for (const k of await caches.keys()) {
-    if (k === C || k === W) continue
+    if (k === C || k === W || k === O) continue
     if (all || (await caches.match(MARKS, { cacheName: k }))) await caches.delete(k)
   }
 }
@@ -172,6 +174,26 @@ self.addEventListener('fetch', (e) => {
   // Any page of the app is the same document, already on the phone. It never waits for the network.
   if (e.request.mode === 'navigate') {
     e.respondWith(caches.match('/', { cacheName: C }).then((r) => r ?? fetch(e.request).catch(() => nothing())))
+    return
+  }
+  if (u.pathname.startsWith('/ocr/')) {
+    e.respondWith(
+      (async () => {
+        const hit = await caches.match(u.pathname, { cacheName: O })
+        if (hit) return hit
+        const r = await fetch(e.request)
+        if (r.status === 200 && !(r.headers.get('content-type') ?? '').includes('text/html')) {
+          const copy = r.clone()
+          e.waitUntil(
+            caches
+              .open(O)
+              .then((c) => c.put(u.pathname, copy))
+              .catch(() => {}),
+          )
+        }
+        return r
+      })(),
+    )
     return
   }
   e.respondWith(

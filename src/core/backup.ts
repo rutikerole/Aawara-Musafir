@@ -205,6 +205,9 @@ export async function packBackup(code: string | null, d: AawaraDB = big, small =
     const papers = new Set([
       ...(rows.tickets as TicketRow[]).flatMap((t) => [...t.files, ...(t.gone ?? [])]),
       ...(rows.papers as PaperRow[]).flatMap((p) => p.fileIds),
+      ...Object.values(((rows.kv as KV[]).find((r) => r.k === 'beds')?.v ?? {}) as Record<string, { file?: string }>).flatMap(
+        (b) => b?.file ?? [],
+      ),
     ])
     return { tables, papers, pages: rows.journal.length, tickets: rows.tickets.length }
   }

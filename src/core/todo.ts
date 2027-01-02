@@ -5,6 +5,7 @@ import {
   apart,
   calledKey,
   departure,
+  entered,
   isBerth,
   landing,
   leaves,
@@ -16,6 +17,7 @@ import {
   sits,
   wrote,
 } from './planner'
+import { unseen } from './redate'
 import { ticketOf } from './tickets'
 import type { TodoPart, TripPack } from './types'
 
@@ -149,7 +151,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     }
     const home = x.day === undefined ? undefined : dates.get(x.day)
     if (x.day !== undefined && !home) continue
-    if (x.state && !plan.states.includes(x.state)) continue
+    if (x.state && !entered(plan).includes(x.state)) continue
     if (x.way && (plan.options[x.way.leg] ?? 0) !== x.way.option) continue
     const moved = home ? daysBetween(wrote(home.src), home.date) : 0
     let last = 0
@@ -171,7 +173,7 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       if (was !== permit.entryOn) moves.push([permit.entryOn, entry])
     }
     const told = (s: string) => {
-      let out = say(s)
+      let out = say(moves.length ? unseen(s) || s : s)
       // Each date once, and by way of a mark, so that a day that has moved is not moved again.
       moves.forEach(([was], i) => {
         const [, d, mon] = prettyDate(was).split(' ')
@@ -283,7 +285,8 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
       key,
       title: told(x.title),
       why: told(x.why),
-      mark: waits ? undefined : x.mark,
+      // "4 berths left" was seen for the old day. For the new one nobody has looked.
+      mark: waits || (moves.length && /\b(left|free|seats?|berths?)\b/i.test(x.mark ?? '')) ? undefined : x.mark,
       fixed: fixed && !waits,
       url: x.url && told(x.url),
       minutes: x.minutes,

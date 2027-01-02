@@ -35,7 +35,31 @@ export const TOWNS: Town[] = (towns as unknown as [string, string, number, numbe
   },
 )
 const byName = new Map(TOWNS.map((t) => [t.name, t]))
-export const townOf = (name: string) => byName.get(name)
+/**
+ * A village the map does not know carries the town it lies by in its own name: "Sethan (near Manali)". So it needs no list of its own,
+ * and it comes back whole from a backup, a calendar or another phone. Where exactly it lies nobody says, and no page may pretend to know.
+ */
+const OWN = /^(.{2,40}?) \(near (.+)\)$/
+export const ownPlace = (typed: string, near: string) => {
+  const t = typed
+    .replace(/[()|#]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40)
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)} (near ${near.match(OWN)?.[2] ?? near})`
+}
+const owns = new Map<string, Town>()
+export function townOf(name: string): Town | undefined {
+  const known = byName.get(name) ?? owns.get(name)
+  if (known) return known
+  const by = byName.get(name.match(OWN)?.[2] ?? '')
+  if (!by) return undefined
+  // A little beside it, so that both can be touched on the map.
+  const t: Town = { ...by, name, lat: by.lat + 0.07, lng: by.lng + 0.07, stn: '', alias: [] }
+  owns.set(name, t)
+  return t
+}
+export const isOwn = (name: string) => !byName.has(name) && OWN.test(name)
 export type Sight = { name: string; town: string; why: string; km: number }
 /** The territories, by the name they carry in `ut`. General knowledge, like the lists of the states. */
 const UT_LORE: Record<string, [string, string, string][]> = {
@@ -100,15 +124,21 @@ export const CODES = Object.keys(STATES) as StateCode[]
 export const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => kmBetween([a.lat, a.lng], [b.lat, b.lng])
 
 /** What to see from this town, the nearest first. Further than two hours away it is a journey of its own, and is left out while there is enough here. */
-export function sightsNear(t: { lat: number; lng: number; code: StateCode; ut?: string }, want = 5): Sight[] {
+export function sightsNear(t: { lat: number; lng: number; code: StateCode; ut?: string; name?: string }, want = 5): Sight[] {
+  if (t.name && isOwn(t.name)) return []
   const all = (t.ut ? (UT_LORE[t.ut] ?? []) : LORE[t.code].sights)
     .map(([name, town, why]) => ({ name, town, why, km: Math.round(km(t, byName.get(town) as Town)) }))
     .sort((a, b) => a.km - b.km)
   const near = all.filter((s) => s.km <= 60)
   // What lies further away is another stop, not something to see from here.
-  return (near.length >= 3 ? near : all.filter((s) => s.km <= FAR).slice(0, 3)).slice(0, want)
+  // In the mountains sixty kilometres on the map can be a whole day on the road, over a pass that may be closed.
+  const far = HILLS.has(t.code) ? HIGH : FAR
+  // Whoever names only a state starts at its gate, and is shown a little more of it.
+  const few = (t as { name?: string }).name === gateOf(t.code).name ? 3 : 1
+  return (near.length >= few || far === HIGH ? near : all.filter((s) => s.km <= far).slice(0, 3)).slice(0, want)
 }
 const FAR = 150
+const HIGH = 60
 /** Where people go after the gate, in the big states. The lists of sights are too short to tell. */
 const THEN: Partial<Record<StateCode, string[]>> = {
   RJ: ['Udaipur', 'Jodhpur', 'Jaisalmer'],
@@ -179,6 +209,12 @@ export const PERMIT: Partial<Record<StateCode, string>> = {
   MZ: '',
   MN: '',
 }
+/** Towns people fly to, from general knowledge. It says nothing about a flight on a day, and a name that is missing is only one I do not know. */
+const AIR = new Set(
+  'Delhi|Mumbai|Pune|Bengaluru|Chennai|Kolkata|Hyderabad|Ahmedabad|Kochi|Thiruvananthapuram|Kozhikode|Kannur|Coimbatore|Madurai|Tiruchirappalli|Tirupati|Visakhapatnam|Vijayawada|Mangaluru|Hubballi|Belagavi|Mysuru|Panaji|Goa|Nagpur|Nashik|Chhatrapati Sambhajinagar|Kolhapur|Indore|Bhopal|Jabalpur|Gwalior|Khajuraho|Raipur|Jagdalpur|Bhubaneswar|Ranchi|Deoghar|Patna|Gaya|Bodh Gaya|Varanasi|Lucknow|Prayagraj|Ayodhya|Gorakhpur|Agra|Jaipur|Udaipur|Jodhpur|Jaisalmer|Bikaner|Amritsar|Chandigarh|Dehradun|Srinagar|Jammu|Leh|Dharamshala|Guwahati|Dibrugarh|Jorhat|Silchar|Shillong|Aizawl|Imphal|Dimapur|Agartala|Itanagar|Surat|Vadodara|Rajkot|Bhuj|Jamnagar|Port Blair|Puducherry'.split(
+    '|',
+  ),
+)
 const HILLS = new Set<StateCode>(['SK', 'AR', 'NL', 'MN', 'MZ', 'ML', 'HP', 'UK'])
 export interface Hop {
   km: number
@@ -188,13 +224,19 @@ export interface Hop {
   /** Over the sea or too far for one day on rails. */
   way: 'near' | 'day' | 'night' | 'far' | 'sea'
   by?: By
+  /** By train, and here I know of no station. */
+  rail?: string[]
+  /** By plane, and here I know of no airport. */
+  air?: string[]
+  /** One end is a place only he knows. */
+  own?: true
 }
+type HopEnd = { lat: number; lng: number; code: StateCode; ut?: string; name?: string; town?: string }
 /** How far, and roughly how long. This is a guess from the map. It knows no timetable, and every page that shows it says so. */
-export function hop(
-  a: { lat: number; lng: number; code: StateCode; ut?: string },
-  b: { lat: number; lng: number; code: StateCode; ut?: string },
-  by?: By,
-): Hop {
+export function hop(a: HopEnd, b: HopEnd, by?: By): Hop {
+  const ends = [a, b].map((x) => x.name ?? x.town ?? '').filter(Boolean)
+  const rail = by === 'train' ? ends.filter((x) => townOf(x) && !townOf(x)?.stn).map((x) => x.replace(OWN, '$1')) : []
+  const air = by === 'flight' ? ends.filter((x) => !AIR.has(x)).map((x) => x.replace(OWN, '$1')) : []
   const line = km(a, b)
   const real = Math.round((line * 1.25) / 5) * 5
   const sea = [a.ut, b.ut].some((u) => u === TERRITORIES.AN?.name || u === TERRITORIES.LD?.name)
@@ -213,27 +255,35 @@ export function hop(
     to,
     way: sea && real > 5 ? 'sea' : real < 8 ? 'near' : flies ? 'day' : h > 20 ? 'far' : h > 8 ? 'night' : 'day',
     ...(by ? { by } : {}),
+    ...(rail.length ? { rail } : {}),
+    ...(air.length ? { air } : {}),
+    ...(ends.some(isOwn) ? { own: true as const } : {}),
   }
 }
 /** He sits at the wheel himself: nobody drives through the night. */
 const steers = (h: Hop) => h.by === 'car' || h.by === 'bike'
-export const hopWords = (h: Hop) =>
-  h.way === 'sea'
-    ? 'By plane or ship. There is no road.'
-    : h.way === 'near'
-      ? 'You are nearly there.'
-      : `Rough guess: ${h.from === h.to ? `about ${h.to}` : `${h.from} to ${h.to}`} ${h.to === 1 ? 'hour' : 'hours'}.${
-          steers(h) && h.to > 9
-            ? ' Too long for one day at the wheel. Sleep on the way.'
-            : h.by === 'flight' && h.way === 'day' && h.km > 350
-              ? ' Door to door, with the airport.'
-              : h.way === 'night'
-                ? h.by === 'bus'
-                  ? ' A night bus saves a bed.'
-                  : ' A night train saves a bed.'
-                : h.way === 'far'
+/** `ground`: he does not fly. */
+export const hopWords = (h: Hop, ground = false) =>
+  h.own && h.km < 60
+    ? 'I do not know this place, so I do not know how far it is. Ask in the town before it.'
+    : h.way === 'sea'
+      ? 'By plane or ship. There is no road.'
+      : h.way === 'near'
+        ? 'You are nearly there.'
+        : `Rough guess: ${h.from === h.to ? `about ${h.to}` : `${h.from} to ${h.to}`} ${h.to === 1 ? 'hour' : 'hours'}.${
+            steers(h) && h.to > 9
+              ? ' Too long for one day at the wheel. Sleep on the way.'
+              : h.by === 'flight' && h.way === 'day' && h.km > 350
+                ? ' Door to door, with the airport.'
+                : h.way === 'night'
                   ? h.by === 'bus'
-                    ? ' Very long for a bus. Look at the train first.'
-                    : ' More than one night on rails, or a flight.'
-                  : ''
-        }`
+                    ? ' A night bus saves a bed.'
+                    : ' A night train saves a bed.'
+                  : h.way === 'far'
+                    ? h.by === 'bus'
+                      ? ' Very long for a bus. Look at the train first.'
+                      : h.by || ground
+                        ? ' More than one night on rails.'
+                        : ' More than one night on rails, or a flight.'
+                    : ''
+          }${h.rail ? ` I know no station in ${h.rail.join(' and ')}. That part is by road.` : ''}${h.air ? ` I know no airport in ${h.air.join(' or ')}. Look for one near it, and plan the road from there.` : ''}`

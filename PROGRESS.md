@@ -27,14 +27,18 @@ Read this first, then `LESSONS.md`, then `DECISIONS.md`. The dated plan is only 
 - **A ride longer than about 14 hours takes its day**, also the way home (`rideDays` in `plan.ts`). A photo names its place and says when it is from elsewhere (`seen.ts`).
 - **Upgrade test** (`tests/e2e/upgrade.spec.ts`): a full trip in the live version, then the new one, then the old one again. Every record must be the same. The live version is built by `node scripts/old-build.mjs`. No release without it.
 
-## In work: market-ready (asked for on 31 December, 16:15)
+## In work: market-ready (asked for on 31 December, 16:15, until 3 January, 22:00)
 
-1. Understanding, return, budget, ride days, photos, bottom bar: done.
-2. Change anything: `src/journey/route.ts` (the thread and its knots), `change.ts` (journeys). Then the screen, then the main trip.
-3. Tickets, money, checklists, journal in every journey, in a database of their own (`aawara-kit`).
-4. Pictures: ticket, hotel, timetable, notice, menu, signboard, read on the phone.
-5. Ask Musafir on every screen. Offline first; the server part with a mock, waiting for a key.
-6. Ten full trips lived by agents, then two critic rounds with 9 or more.
+`[x]` built and tested, `[live]` also on the site and checked there.
+
+1. [live] Understanding, return, budget, ride days, photos, bottom bar. 240 sentences right.
+2. [live] Change anything, in both kinds of journeys: `src/journey/route.ts` (the thread and its knots), `change.ts` and `desk.ts` (own journeys), `trip.ts` and `tripdesk.ts` (the big trip), `ChangeView.tsx` (the map table), `past.ts` (history). Tests: `change`, `trip-change`, `trip-save`, `talk` and `tests/e2e/change.spec.ts`.
+3. [live] The same tools in every journey: `/j/<id>/…` shows the same screens over a box of its own (`src/core/bag.ts`, `src/journey/pack.ts`). Delete, bring back, budget, backup with all journeys in it (`drop.ts`, `backup.ts`).
+4. [x] Pictures, `src/ask/`: `read.ts` and `journey/files.ts` (words with their places), `see.ts` (what it is), `blot.ts` (what must be black), `fit.ts` (which ride), `Look.tsx` (the screen), `ready.ts` and `sw.js` (there without signal).
+5. [x] Ask Musafir, `src/ask/`: `answer.ts`, `know.ts`, `hear.ts`, `ride.ts` (offline), `online.ts` and `api/ask.js` (off until a key is set), `AskView.tsx`. Switch on: `node scripts/ask-on.mjs`. Never run against the real model or a real store yet.
+   Parts 4 and 5 are not on the site yet. They follow after the full run and the upgrade test.
+6. [ ] Ten full trips lived by agents on phone size. Four are done. Marks of the worst corner, trust: 3, 3, 4, 4. Their faults are being fixed now.
+7. [ ] Two critic rounds in a row with 9 or more.
 
 ## Rebuild
 

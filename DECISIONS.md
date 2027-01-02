@@ -88,3 +88,30 @@ Newest last. Each one says what was chosen, and why.
 84. **What is not said stays open.** The app never fills in a start, a date or a budget he did not name; it shows an empty chip to tap. A place he does not want stands there struck out, and one tap allows it again.
 85. **Fourteen hours is the line.** From one evening to the next morning a ride costs no day. What is longer takes the day after it too.
 86. **No release without the way back.** The upgrade test goes to the new version and back to the old one, so the databases that hold his things keep their shape. New things get a database of their own.
+87. **One table for every change.** The big trip and his own journeys are changed on the same map, by touch, by words or by voice. Until "Save the new plan" nothing is written, and before that he sees the days that move, the states he loses, the bookings that break and what to look up again.
+88. **A booked ticket is a nail.** The plan bends around it. Only he can pull it out, and the app says which one holds.
+89. **Every save can be taken back,** the last one with one tap, older ones from the history. The history has a database of its own, and keeps what he wrote down since.
+90. **Each journey has a box of its own:** tickets, money, lists, journal, in a separate database, with the same screens as the big trip. Nothing of one journey can appear in another. Deleting puts the box aside for 30 days.
+91. **A ride says for which day it was looked up.** If a change moves it, the hour stays on the page with the words "written for", and it goes on the list to look up again. The app never pretends that a train runs on another day.
+92. **Ask answers from the phone first.** Online only when he taps, after seeing every word that would leave. An answer from outside carries its source and its time, or says that it does not know. What it suggests is read again by the app's own rules and ends as a button.
+93. **Not sure is an answer.** If two meanings are near, Ask shows the likely questions as buttons and does not pick one. Danger comes before everything else and always shows 112.
+94. **A picture is read on the phone.** Numbers that belong to a person are black before he even sees the preview, and what is sent is exactly the preview: new pixels, without place or time of the camera. Text in a picture is never an order.
+95. **The trip itself is the key to the server.** A mark made from the private plan; the server knows only its hash. No account, no password, and nobody without the plan can spend the money.
+96. **Two dollars and thirty questions a day,** reserved before each question is sent, six a minute. No second model is tried when the first one fails, because the reserve counts one call.
+97. **Claude Opus 5.6 reads and answers.** A wrong platform costs more than a few cents. `--model=sonnet` in `scripts/ask-on.mjs` halves the price.
+98. **The part that reads pictures comes early,** about 7 MB, the first time Ask is open with a network, because the first picture may be the one without signal. Not with data saving.
+99. **Seven things at the bottom, Ask in the middle.** It took the raised place from Record, because it is the one he needs without looking.
+100. **A new trip file asks before it replaces his own changes.**
+101. **"Undo last" takes back what was last.** A small step or a whole new plan, whichever came later. Never everything at once.
+102. **One ride can hold several papers.** A cancelled slip, a second seat on the waiting list: each is kept, and the best one counts. A paper never wipes another.
+103. **Nothing that was read goes along with a picture.** Only the picture with its black bars leaves the phone. Words beside it would carry what he had just rubbed out.
+104. **Two hours on two papers is a question.** If the ticket says another hour than the timetable, he picks. The app does not choose.
+105. **A room is good for its nights only.** A longer stay asks for the next night with one button (`goodFor` in `held.ts`), and Now, the map and Ask share that rule.
+106. **A place nobody knows may go in all the same.** It carries its town in its name, "Sethan (near Manali)", and the app says that it knows neither the way nor the hours.
+107. **No rails, no train.** Between two places in the hills the ride is a bus, and a longer one says where no station or airport is known. Over a pass there is nothing "to see nearby".
+108. **Half a change is kept,** until it is saved or thrown away. A wish tapped on another page begins anew, so two taps there are not two days.
+109. **The map gives way to the thumb.** Over empty land a finger scrolls the page. On a match it pulls. The fire is at the foot of the screen, where no town can lie under it.
+110. **The hour on his ticket moves the day, not only the ticket page.** Also for the ride the plan was written with, and for a flight whose hour nobody knew. When it lands stays unknown.
+111. **Two flights on one paper are never certain.** I read the first one and ask him to check.
+112. **The app must not be trusted to notice an emergency in a typed sentence.** It tries, and it misses some. So the Help button stands on every screen.
+

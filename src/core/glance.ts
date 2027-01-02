@@ -1,5 +1,6 @@
 import type { BookingView } from './bookings'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from './clock'
+import { goodFor } from './held'
 import { inr } from './money'
 import {
   apart,
@@ -307,6 +308,7 @@ export function rideDues(t: {
   dues: Due[]
   checks: ReadonlySet<string>
 }): Due[] {
+  if (t.pack.home) return []
   const skip = outOfReach(t)
   const blank = { fixed: false, late: false, past: false }
   const listed = (b: BookingView) =>
@@ -340,13 +342,18 @@ export function rideDues(t: {
         ...blank,
         id: `ride.${b.leg.id}`,
         key,
-        title: `Book${b.option.number ? '' : ':'} ${plainName(b.option)}`,
+        // Three lines that only say "Train" are no list.
+        title: `Book${b.option.number ? '' : ':'} ${plainName(b.option)}${b.option.rough ? `, ${b.leg.from} to ${b.leg.to}` : ''}`,
         why: `${b.leg.from} to ${b.leg.to}, ${prettyDate(b.date)}. ${b.say}.`,
         url: b.option.book.url,
         parts: [{ text: plainName(b.option), leg: b.leg.id, option: b.optionIndex, key, date: b.date, done: false }],
         // A free seat today may be gone tomorrow.
         due: b.opens !== null && b.opens > t.now ? b.opens : Math.max(t.now, Math.min(last, b.departs - 48 * HOUR)),
-        ...(last < t.now ? { say: `Now. It leaves at ${istTime(b.departs)}.` } : {}),
+        ...(b.option.rough && !b.timed
+          ? { say: `It leaves ${dayWord(b.date, istDate(t.now))}.` }
+          : last < t.now
+            ? { say: `Now. It leaves at ${istTime(b.departs)}.` }
+            : {}),
         ticks: [key],
       }
     })
@@ -550,7 +557,7 @@ export function glance(t: {
     const saved = night.day && t.beds.get(night.day.day)
     // A room for another night is no room for this one.
     const booked = saved && (saved.date ?? t.pack.days.find((d) => d.day === night.day?.day)?.date)
-    const mine = booked === nightDate(now) ? saved : undefined
+    const mine = saved && booked && goodFor(saved, nightDate(now), booked) ? saved : undefined
     // A flight of tomorrow says nothing about tonight.
     const open = night.unsure?.option && leaves(night.unsure.option, night.unsure.date) === nightDate(now) ? night.unsure : undefined
     const flies = open?.option?.mode === 'flight' ? open : undefined

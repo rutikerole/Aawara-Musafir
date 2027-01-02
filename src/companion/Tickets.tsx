@@ -4,22 +4,26 @@ import { addDays, daysBetween, duration, istDate, istTime, prettyDate } from '..
 import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
 import { dayWord, outOfReach, secondKey, secondTicket, unsaid } from '../core/glance'
 import { oddFile } from '../core/journal'
+import { inr } from '../core/money'
 import {
   departure,
   hasLeft,
   leaves,
   legOf,
   notesOn,
+  notThatDay,
   offKey,
   optionName,
   plainName,
   setCalled,
   setOption,
   strays,
+  timeUnknown,
   whereAt,
   wrote,
 } from '../core/planner'
-import { attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
+import { daysLater, daysSay, goesToday } from '../core/rough'
+import { addPaper, attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
 import { shareOrSave, Top, toast, useTyped, Written } from '../ui/kit'
@@ -35,12 +39,20 @@ export const ticketFor = (b: BookingView, option = b.optionIndex): TicketFor => 
   title: `${b.leg.from} to ${b.leg.to}`,
   date: leaves([b.leg.primary, ...b.leg.planB][option] ?? b.option, b.sits),
 })
+/** The ride he still holds a seat on, when the one he uses now is cancelled. */
+export const otherSeat = (b: BookingView, now: number): number | undefined =>
+  b.others.find((o) => {
+    const way = [b.leg.primary, ...b.leg.planB][o.option]
+    return o.status === 'booked' && way && o.date === leaves(way, b.sits) && !hasLeft(o, way, now)
+  })?.option
 const AFTER = 12 * 3600_000
 /** Late trains are normal, so for two hours after its time it still counts as the one he is on. */
 const RIDING = 2 * 3600_000
 
 /** `left`: he has said that he is there, or that he got there another way. */
+const TODAY = 'Today'
 const GROUPS: [string, (b: BookingView, now: number, left: boolean) => boolean][] = [
+  [TODAY, (b, now) => goesToday(b, now)],
   ['On this one now', (b, now, left) => b.departs <= now && now < b.arrives + RIDING && !left],
   ['Book now', (b, now) => b.departs > now && b.urgency === 'now'],
   ['Book next', (b, now) => b.departs > now && b.urgency === 'soon'],
@@ -50,6 +62,13 @@ const GROUPS: [string, (b: BookingView, now: number, left: boolean) => boolean][
   ['Just behind you', (b, now, left) => now >= b.arrives + RIDING || (left && b.departs <= now)],
 ]
 
+/** The hour it really leaves: on paper, as he typed it in, or late as he told me. */
+const hourOf = (b: BookingView) => {
+  const { dep } = b.option
+  if (!dep && !b.timed) return 'time ?'
+  const real = istTime(b.departs)
+  return dep && dep !== real ? `${real}, not ${dep}` : real
+}
 function Line({ b, now, wait, say }: { b: BookingView; now: number; wait?: boolean; say?: string }) {
   return (
     <li>
@@ -73,7 +92,7 @@ function Line({ b, now, wait, say }: { b: BookingView; now: number; wait?: boole
         <span className="d">
           {prettyDate(b.date)}
           <br />
-          {b.option.dep}
+          {hourOf(b)}
         </span>
       </a>
     </li>
@@ -137,9 +156,10 @@ export function Tickets() {
   const t = useTrip()
   const extra = useStrays()
   const kept = keptFromOld(t.tickets, extra)
+  const added = t.tickets.filter((x) => x.legId?.startsWith('own-') && x.date >= addDays(t.today, -1))
   // A late train is still his train, so a ticket stays in front for half a day after it should have arrived.
-  const live = t.bookings.filter((b) => b.arrives + AFTER > t.now)
-  const old = t.bookings.filter((b) => b.arrives + AFTER <= t.now)
+  const live = t.bookings.filter((b) => !t.pack.home && b.arrives + AFTER > t.now)
+  const old = t.bookings.filter((b) => t.pack.home || b.arrives + AFTER <= t.now)
   const far = outOfReach(t)
   const { riding } = whereAt(t.line, t.now, t.done)
   const over = (b: BookingView) =>
@@ -179,24 +199,34 @@ export function Tickets() {
           <small>still missing</small>
         </div>
       </div>
-      <button
-        type="button"
-        className="btn wide main"
-        onClick={async () => {
-          const r = await shareOrSave(
-            new Blob([calendarFile(t.pack, t.plan, t.tickets, t.now)], { type: 'text/calendar' }),
-            'aawara-alarms.ics',
-            'Trip alarms',
-          )
-          if (r !== 'cancelled') toast('Open the file and add all events. They ring without signal.')
-        }}
-      >
-        Put every alarm in my calendar
-      </button>
+      {!t.pack.home && (
+        <button
+          type="button"
+          className="btn wide main"
+          onClick={async () => {
+            const r = await shareOrSave(
+              new Blob([calendarFile(t.pack, t.plan, t.tickets, t.now)], { type: 'text/calendar' }),
+              'aawara-alarms.ics',
+              'Trip alarms',
+            )
+            if (r !== 'cancelled') toast('Open the file and add all events. They ring without signal.')
+          }}
+        >
+          Put every alarm in my calendar
+        </button>
+      )}
       {extra.length > 0 && (
         <section className="block">
           <h3>Not in your plan any more. Cancel for the refund</h3>
           {extra.map((x) => (
+            <Stray key={x.id} x={x} />
+          ))}
+        </section>
+      )}
+      {added.length > 0 && (
+        <section className="block">
+          <h3>You added these yourself</h3>
+          {added.map((x) => (
             <Stray key={x.id} x={x} />
           ))}
         </section>
@@ -229,7 +259,7 @@ export function Tickets() {
         </section>
       )}
       {GROUPS.map(([name, test]) => {
-        const list = live.filter((b) => test(b, t.now, over(b)))
+        const list = live.filter((b) => (name === TODAY || !goesToday(b, t.now)) && test(b, t.now, over(b)))
         return list.length ? (
           <section key={name} className="block">
             <h3>{name}</h3>
@@ -356,6 +386,17 @@ export function Ticket({ legId }: { legId: string }) {
     await type('status', 'booked')
     toast('Marked as booked.', () => type('status', 'to-book'))
   }
+  /** One ride is off. If he holds a seat on another one for the same way, that is the one he goes by again. */
+  const status = async (s: TicketStatus) => {
+    await type('status', s)
+    const back = s === 'cancelled' ? otherSeat(b, t.now) : undefined
+    if (back === undefined) return
+    const before = t.ops
+    if (await setOps(setOption(t.ops, b.leg.id, back, t.plan.later[b.leg.id] ?? 0)))
+      toast(`Then you go by ${plainName(all[back] as typeof b.option)}, which you hold.`, () => setOps(before))
+  }
+  /** It does not run on the day he would travel now. Nobody may be sent to buy it. */
+  const not = b.departs > t.now ? notThatDay(b.option, b.date) : ''
   const open = b.status === 'to-book' && !b.ticket?.files.length && b.departs > t.now
   /** Typed, but the phone had no room for it yet. He sees what he typed, not what the database still says. */
   const shown = (field: 'pnr' | 'note' | 'board' | 'boardAt') => waiting({ kind: 'ticket', of: me, field }) ?? b.ticket?.[field] ?? ''
@@ -378,8 +419,15 @@ export function Ticket({ legId }: { legId: string }) {
       <Top title={`${b.leg.from} to ${b.leg.to}`} up="/tickets" />
       <p className="kicker">
         {prettyDate(b.date)}
-        {b.option.dep && ` · ${b.option.dep}`} · {optionName(b.option)}
+        {(b.option.dep || b.timed) && ` · ${hourOf(b)}`} · {plainName(b.option)}
       </p>
+      {b.option.rough && <p>{daysSay(b)}.</p>}
+      {(t.plan.delays[legId]?.mins ?? 0) > 0 && b.arrives > t.now && (
+        <p className="warn">
+          {duration((t.plan.delays[legId]?.mins ?? 0) * 60_000)} late, as you told me. {b.departs > t.now ? 'It leaves' : 'You are there'}{' '}
+          at about {istTime(b.departs > t.now ? b.departs : b.arrives)} on {prettyDate(istDate(b.departs > t.now ? b.departs : b.arrives))}.
+        </p>
+      )}
       {b.opens && b.opens > t.now && b.status === 'to-book' && (
         <section className="block">
           <Matchstick left={(b.opens - t.now) / 86_400_000} />
@@ -430,13 +478,28 @@ export function Ticket({ legId }: { legId: string }) {
           ))}
         </details>
       )}
-      {open && b.option.book.url && b.option.book.rule !== 'on-the-spot' && (
+      {not && (
+        <section className="block warn-block">
+          <p>
+            {not} Do not buy it for {prettyDate(b.date)}.
+          </p>
+          <a {...link('/go')} className="btn wide">
+            Choose another way
+          </a>
+        </section>
+      )}
+      {open && !not && b.option.book.url && b.option.book.rule !== 'on-the-spot' && (
         <section className="buy">
           <p className="big">
             <b>{plainName(b.option)}</b>
-            {b.option.dep && `Leaves ${b.option.dep}`}
-            {b.option.arr && `, there ${b.option.arr}${b.option.arrDayOffset ? ' the next day' : ''}`}
-            {b.option.fare?.lowInr ? `. About ₹${b.option.fare.lowInr}` : ''}
+            {[
+              b.option.dep
+                ? `Leaves ${b.option.dep}${b.option.arr ? `, there ${b.option.arr}${daysLater(b.option)}` : ''}`
+                : 'I do not know its time. Look it up',
+              b.option.fare?.lowInr ? `About ₹${b.option.fare.lowInr}` : '',
+            ]
+              .filter(Boolean)
+              .join('. ')}
           </p>
           {notesOn(b.option, b.leg, b.sits, undefined, t.now)
             .slice(0, 3)
@@ -483,7 +546,7 @@ export function Ticket({ legId }: { legId: string }) {
             key={s}
             type="button"
             aria-pressed={(b.wrongDay ? 'to-book' : (b.ticket?.status ?? 'to-book')) === s}
-            onClick={() => type('status', s)}
+            onClick={() => status(s)}
           >
             {name}
           </button>
@@ -491,13 +554,38 @@ export function Ticket({ legId }: { legId: string }) {
       </fieldset>
       <Typed key={`p${me.option}`} label="PNR or booking number" caps value={shown('pnr')} onSave={pnr} />
       <Typed key={`n${me.option}`} label="Coach, seat, anything" value={shown('note')} onSave={(v) => type('note', v)} />
-      {b.option.mode === 'bus' && (
+      {b.option.mode === 'flight' && !b.option.rough && (timeUnknown(b.option) || b.ticket?.boardAt) && (
+        <div className="board">
+          <Typed key={`h${me.option}`} label="When does it leave?" time calm value={shown('boardAt')} onSave={(v) => type('boardAt', v)} />
+          <p className="dim">I do not know its hour. It stands on your ticket, and then the whole app goes by it.</p>
+        </div>
+      )}
+      {(b.option.mode === 'bus' || b.option.rough) && (
         <div className="board">
           <Typed key={`b${me.option}`} label="Where do you get on?" calm value={shown('board')} onSave={(v) => type('board', v)} />
           <Typed key={`h${me.option}`} label="At what time?" time calm value={shown('boardAt')} onSave={(v) => type('boardAt', v)} />
           <p className="dim">Both stand on the ticket. The whole app then goes by them.</p>
         </div>
       )}
+      {b.ticket?.more?.map((x) => (
+        <section key={x.pnr} className={x.status === 'cancelled' ? 'block' : 'block warn-block'}>
+          <p>
+            <b>{x.status === 'cancelled' ? 'Cancelled' : 'You also hold another ticket for this ride'}</b>: {x.pnr || 'no number'},{' '}
+            {prettyDate(x.date)}
+            {x.note && `. ${x.note}`}
+            {x.costInr ? `. ${inr(x.costInr)}` : ''}
+          </p>
+          {(x.status === 'booked' || x.status === 'waitlisted') && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => saveTicket(me, (r) => addPaper(r, { ...x, status: 'cancelled' }, me.date)).catch(sayWhy)}
+            >
+              I cancelled this one
+            </button>
+          )}
+        </section>
+      ))}
       {b.wrongDay && (
         <p className="block warn">
           The ticket saved here is for {prettyDate(b.wrongDay)}. You now travel on {prettyDate(b.date)}, and it is not good for that day.
@@ -545,7 +633,7 @@ export function Ticket({ legId }: { legId: string }) {
                     I booked this
                   </button>
                 )}
-                {o.book.url && (
+                {o.book.url && !notThatDay(o, leaves(o, b.sits)) && (
                   <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
                     {/^[A-Z]\S*[A-Z.]\S*|^(ixigo|redBus|goindigo)/.test(o.book.where)
                       ? `Book on ${o.book.where.split(/[ ,/(]/)[0]}`

@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { STATES } from '../atlas/states'
 import { addDays, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { dayAtLink, dayLink, dayNumber, faceOf } from '../core/days'
 import {
   fogHit,
   isEarlier,
   leaves,
   legsOn,
+  type Moment,
   nightAt,
   notesOn,
+  notThatDay,
   optionName,
   optionOf,
   problemsIn,
@@ -15,6 +18,7 @@ import {
   sits,
   wrote,
 } from '../core/planner'
+import { daysLater } from '../core/rough'
 import type { Advisory, Leg, LegOption, StateCode, TripDay } from '../core/types'
 import { takeLast, useLast } from '../journey/last'
 import { Top, Trust, toast, Written } from '../ui/kit'
@@ -31,17 +35,8 @@ export function PlanView() {
     const here = road.current?.querySelector('li.here')
     if (here && window.scrollY < 10 && here.getBoundingClientRect().top > window.innerHeight * 0.6) here.scrollIntoView({ block: 'center' })
   }, [])
-  /** The rides moved, and nothing he wanted to see there is left. */
-  const empty = (src: TripDay) =>
-    src.timeline.some((x) => x.kind === 'see') &&
-    !t.line.some((m) => m.day === src && !m.leg && (m.item.kind === 'see' || m.item.kind === 'eat') && !m.item.anywhere)
-  /** The first ride of a day that was moved: he rests on the day itself and travels on the one put in behind it. */
-  const ridesOn = (date: string) => t.line.filter((m) => m.leg && !m.cannot && !m.on && istDate(m.start) === date)
-  const rested = (i: number) => {
-    const d = t.plan.days[i]
-    if (d?.type !== 'trip' || t.plan.days[i + 1]?.type !== 'free' || !t.plan.still.some((at) => istDate(at) === d.date)) return false
-    return !ridesOn(d.date).length && t.line.some((m) => m.leg && m.day === d.src && istDate(m.start) > d.date)
-  }
+  /** Its places are not lost, they have only gone to another day with him. */
+  const movedOn = (src: TripDay) => t.line.some((m) => m.day === src && !m.leg && m.item.kind === 'see')
   const last = useLast()
   const problems = problemsIn(t.pack, t.plan, t.tickets, t.now).filter((p) => p.date >= addDays(t.today, -2))
   return (
@@ -56,6 +51,8 @@ export function PlanView() {
           <p>
             <b>You changed the plan.</b> {t.plan.states.length} states, ending {prettyDate(t.plan.finish)}.
             {t.plan.lost.length > 0 && ` Without ${t.plan.lost.map((s) => STATES[s].name).join(', ')}.`}
+            {t.plan.short.length > 0 &&
+              ` ${t.plan.short.map((s) => STATES[s].name).join(', ')}: you still go there, but too shortly to count it.`}
           </p>
           <div className="row">
             {last !== null && (
@@ -115,49 +112,26 @@ export function PlanView() {
         {t.plan.days.map((d, i) => {
           const past = d.date < t.today
           const here = d.date === t.today
+          const face = faceOf(t.pack, t.plan, t.line, d)
+          const gone = d.type === 'trip' && !past && face.other && d.src.timeline.some((x) => x.kind === 'see') && !movedOn(d.src)
           return (
             <li
               key={d.date}
               className={`${past ? 'past' : ''} ${here ? 'here' : ''} ${d.type}`}
-              style={d.type === 'trip' ? { ['--dot' as string]: STATES[d.src.states.at(-1) ?? 'MH'].inks.hot } : undefined}
+              style={face.states.length ? { ['--dot' as string]: STATES[face.states.at(-1) ?? 'MH'].inks.hot } : undefined}
             >
-              {d.type === 'trip' ? (
-                <a {...link(`/plan/${d.src.day}`)}>
-                  <span className="n">{i + 1}</span>
-                  <span className="t">
-                    <b>{rested(i) ? 'Rest' : d.src.title}</b>
-                    <span>{rested(i) ? 'You needed this' : d.src.states.map((s) => STATES[s].name).join(' → ')}</span>
-                    {!past && t.ops.length > 0 && empty(d.src) && (
-                      <span className="warn">Not as planned: no time is left for its places</span>
-                    )}
-                  </span>
-                  <span className="d">
-                    {prettyDate(d.date)}
-                    {d.src.slack && <em>slack</em>}
-                  </span>
-                </a>
-              ) : (
-                <div>
-                  <span className="n">{i + 1}</span>
-                  <span className="t">
-                    <b>
-                      {ridesOn(d.date)
-                        .map((m) => `${m.leg?.from} to ${m.leg?.to}, ${istTime(m.start)}`)
-                        .join('. ') || (d.reason === 'late' ? 'A lost day' : 'Rest')}
-                    </b>
-                    <span>
-                      {ridesOn(d.date).length
-                        ? 'Moved to this day'
-                        : d.reason === 'gap'
-                          ? 'Freed by a state you skipped'
-                          : d.reason === 'late'
-                            ? 'Lost on the way'
-                            : 'You needed this'}
-                    </span>
-                  </span>
-                  <span className="d">{prettyDate(d.date)}</span>
-                </div>
-              )}
+              <a {...link(dayLink(d.date))}>
+                <span className="n">{i + 1}</span>
+                <span className="t">
+                  <b>{face.title}</b>
+                  <span>{face.say ?? face.states.map((s) => STATES[s].name).join(' → ')}</span>
+                  {gone && <span className="warn">Not as planned: no time is left for its places</span>}
+                </span>
+                <span className="d">
+                  {prettyDate(d.date)}
+                  {d.type === 'trip' && d.src.slack && !face.other && <em>slack</em>}
+                </span>
+              </a>
             </li>
           )
         })}
@@ -173,9 +147,11 @@ export function PlanView() {
 }
 
 export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; date: string; first?: boolean }) {
-  const { pack, now } = useTrip()
+  const { pack, now, bookings } = useTrip()
+  const mine = o.rough && bookings.find((b) => b.leg.id === leg.id && b.option === o && b.timed)
   const goes = leaves(o, date)
   const fog = fogHit(pack.fog, o, goes, leaves(o, wrote(leg)))
+  const not = notThatDay(o, goes)
   const early = o !== leg.primary && isEarlier(leg, o)
   return (
     <div className={first ? 'option first' : 'option'}>
@@ -183,8 +159,8 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
       {early && <span className="early">Leaves before the first choice. Pick it in advance; it is no rescue.</span>}
       <span>
         {goes !== date && `${prettyDate(goes)}, `}
-        {o.dep ?? 'time ?'} {o.from.name} → {o.arr ?? 'time ?'}
-        {o.arrDayOffset ? ' next day' : ''} {o.to.name}
+        {o.dep ?? (mine ? istTime(mine.departs) : 'time ?')} {o.from.name} → {o.arr ?? 'time ?'}
+        {daysLater(o)} {o.to.name}
       </span>
       <span className="dim">
         {o.runs ? `Runs: ${o.runs}. ` : ''}
@@ -194,6 +170,7 @@ export function OptionCard({ o, leg, date, first }: { o: LegOption; leg: Leg; da
         {o.book.where}
       </span>
       {o.seatsSeen && <span className="dim">Seats: {o.seatsSeen}</span>}
+      {not && <span className="warn">{not}</span>}
       {fog && <span className="warn">{fog}</span>}
       {notesOn(o, leg, date, undefined, now).map((w) => (
         <span key={w} className={GOOD.test(w) ? 'best' : 'warn'}>
@@ -219,13 +196,14 @@ function AdvisoryCard({ a }: { a: Advisory }) {
 
 export function DayView({ n }: { n: number }) {
   const t = useTrip()
-  const pd = t.plan.days.find((d) => d.type === 'trip' && d.src.day === n)
-  const day = pd?.type === 'trip' ? pd.src : t.pack.days.find((d) => d.day === n)
-  if (!day)
+  const pd = dayAtLink(t.plan, n)
+  const day = pd ? (pd.type === 'trip' ? pd.src : undefined) : t.pack.days.find((d) => d.day === n)
+  const date = pd?.date ?? day?.date
+  if (!date)
     return (
       <main className="page">
         <Top title="No such day" up="/plan" />
-        <p className="lead">The trip has {t.pack.days.length} days.</p>
+        <p className="lead">The trip has {t.plan.days.length} days.</p>
         <a {...link('/go')} className="btn wide main">
           What is next?
         </a>
@@ -234,33 +212,48 @@ export function DayView({ n }: { n: number }) {
         </a>
       </main>
     )
-  const date = pd?.date ?? day.date
-  const legs = legsOn(t.pack, day, t.plan)
+  const face = pd ? faceOf(t.pack, t.plan, t.line, pd) : { title: day?.title ?? '', states: day?.states ?? [] }
+  const no = dayNumber(t.plan, date)
+  /** What was noted for the day of this page is of no use when he lives another one. */
+  const own = day && !('other' in face && face.other) ? day : undefined
+  const legs = day ? legsOn(t.pack, day, t.plan) : []
   // Once the plan has changed, the bed is where the road really ends that evening.
   const night = pd && t.ops.length > 0 ? nightAt(t.pack, t.plan, t.line, istToMs(pd.date, '20:00'), t.done) : null
   // What this day really looks like now, after late trains and changed ones.
-  const real = new Map(t.line.filter((m) => m.day.day === day.day).map((m) => [m.key, m]))
-  // In the order he lives it now. What fell out stands at the end.
-  const steps = day.timeline
-    .map((x, i) => {
-      const m = real.get(`${day.day}${t.pack.days.includes(day) ? '' : 'c'}.${i}`)
-      return { x, i, m, off: Boolean(pd) && !m }
-    })
-    .sort((a, b) => Number(a.off) - Number(b.off) || (a.m && b.m ? a.m.start - b.m.start : 0) || a.i - b.i)
+  const real = new Map(t.line.filter((m) => day && m.day.day === day.day).map((m) => [m.key, m]))
+  const mark = day && !t.pack.days.includes(day) ? 'c' : ''
+  const written = (day?.timeline ?? []).map((x, i) => {
+    const key = `${day?.day}${mark}.${i}`
+    const m = real.get(key)
+    return { x, key, m, off: Boolean(pd) && !m }
+  })
+  // What came here from another page, and the ways in between, belong to this day as much as what was written on it.
+  const extra = pd
+    ? t.line
+        .filter((m) => istDate(m.start) === date && !m.on && !written.some((w) => w.key === m.key))
+        .map((m) => ({ x: m.item, key: m.key, m, off: false }))
+    : []
+  // In the order he lives it now. Then what has gone to another day, and at the end what fell out.
+  const rank = (s: { m?: Moment; off: boolean }) => (s.off ? 2 : s.m && istDate(s.m.start) !== date ? 1 : 0)
+  // A sight he loses is worth knowing. The alarm for a train he does not take is not.
+  const told = written.filter((w) => !w.off || /^(see|eat)$/.test(w.x.kind))
+  const steps = [...told, ...extra].sort((a, b) => rank(a) - rank(b) || (a.m && b.m ? a.m.start - b.m.start : 0))
+  const by = pd?.type === 'trip' ? pd.movedBy : 0
   // Only what touches the ground he crosses today. A festival in Kerala is no use to someone in Arunachal.
-  const crossed = new Set<string>([...day.states, ...legs.flatMap((l) => l.states)])
+  const crossed = new Set<string>([...face.states, ...legs.flatMap((l) => l.states)])
   const notes = t.pack.calendar.filter((c) => c.date === date && (!c.states?.length || c.states.some((s) => crossed.has(s))))
   const adv = t.pack.advisories.filter((a) => a.level !== 'ok' && crossed.has(a.state))
   const careful = adv.filter((a) => a.level !== 'avoid')
   return (
     <main className="page">
-      <Top title={day.title} up="/plan" />
+      <Top title={face.title} up="/plan" />
       <p className="kicker">
-        Day {n} · {prettyDate(date)}
+        {no > 0 && `Day ${no} of ${t.plan.days.length} · `}
+        {prettyDate(date)}
         {!pd && ' · dropped from the plan'}
       </p>
       <p className="own-row">
-        {day.states.map((s) => (
+        {face.states.map((s) => (
           <span key={s} lang={STATES[s].lang} style={{ background: STATES[s].inks.sky, color: STATES[s].inks.key }}>
             {STATES[s].own}
           </span>
@@ -287,15 +280,15 @@ export function DayView({ n }: { n: number }) {
         </details>
       )}
       <ol className="line full">
-        {steps.map(({ x, i, m, off }) => {
-          const leg = legs.find((l) => l.id === x.legId)
+        {steps.map(({ x, key, m, off }) => {
+          const leg = m?.leg ?? legs.find((l) => l.id === x.legId)
           const past = (m ? m.end : istToMs(date, x.at) + (x.mins ?? 30) * 60_000) < t.now
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a day's timeline never reorders
-            <li key={i} className={`k-${x.kind} ${past ? 'past' : ''} ${off ? 'off' : ''}`}>
-              <time>{m ? istTime(m.start) : x.at}</time>
+            <li key={key} className={`k-${x.kind} ${past ? 'past' : ''} ${off ? 'off' : ''}`}>
+              <time>{m?.guess ? 'time ?' : m ? istTime(m.start) : x.at}</time>
               <div>
                 <span>{m?.item.text ?? x.text}</span>
+                {m?.guess && <small className="warn">Nobody has told me its hour. Look it up before you plan the day around it.</small>}
                 {off && <small>No time for this any more</small>}
                 {m && istDate(m.start) !== date && <small>On {prettyDate(istDate(m.start))}</small>}
                 {m?.cannot && <small className="warn">You cannot catch this one. Open Now to choose another.</small>}
@@ -308,17 +301,24 @@ export function DayView({ n }: { n: number }) {
                     {duration((t.plan.delays[leg.id]?.mins ?? 0) * 60_000)} late, as you told me. Below are its hours on paper.
                   </p>
                 )}
-                {leg && <OptionCard o={optionOf(leg, t.plan)} leg={leg} date={pd?.type === 'trip' ? sits(t.plan, pd, leg) : date} first />}
+                {leg && (
+                  <OptionCard
+                    o={optionOf(leg, t.plan)}
+                    leg={leg}
+                    date={m?.date ?? (pd?.type === 'trip' ? sits(t.plan, pd, leg) : date)}
+                    first
+                  />
+                )}
               </div>
             </li>
           )
         })}
       </ol>
-      {day.eat && day.eat.length > 0 && (
+      {own?.eat && own.eat.length > 0 && (
         <section className="block">
           <h3>Eat</h3>
           <ul className="eat">
-            {day.eat.map((e) => (
+            {own.eat.map((e) => (
               <li key={e.dish}>
                 <b>{e.dish}</b>
                 <span>{[e.where, e.note].filter(Boolean).join('. ')}</span>
@@ -327,77 +327,82 @@ export function DayView({ n }: { n: number }) {
           </ul>
         </section>
       )}
-      {night ? <Tonight night={night} page={day} title="Sleep" /> : day.stay && <StayCard stay={day.stay} day={day} title="Sleep" />}
-      <section className="block planb">
-        <h3>If the day breaks</h3>
-        <Written text={day.planB} by={pd?.type === 'trip' ? pd.movedBy : 0} />
-        <p>{day.planB}</p>
-        {legs.map((l) => (
-          <details key={l.id}>
-            <summary>
-              Other ways: {l.from} to {l.to}
-            </summary>
-            <Written text={l.ifItBreaks} by={pd?.type === 'trip' ? pd.movedBy : 0} />
-            <p className="howto">{l.ifItBreaks}</p>
-            {l.planB.map((o) => (
-              <OptionCard key={optionName(o)} o={o} leg={l} date={date} />
-            ))}
-          </details>
-        ))}
-      </section>
-      <section className="block">
-        <h3>Good to know</h3>
-        <dl className="facts">
-          {day.weather?.text || day.weather?.minC != null ? (
-            <>
-              <dt>Weather</dt>
-              <dd>
-                {day.weather?.minC != null ? `${day.weather.minC}° to ${day.weather.maxC}°. ` : ''}
-                {day.weather?.text}
-              </dd>
-            </>
-          ) : null}
-          {day.cash && (
-            <>
-              <dt>Cash</dt>
-              <dd>{day.cash}</dd>
-            </>
+      {night ? <Tonight night={night} page={day} title="Sleep" /> : day?.stay && <StayCard stay={day.stay} day={day} title="Sleep" />}
+      {(own || legs.length > 0) && (
+        <section className="block planb">
+          <h3>If the day breaks</h3>
+          {own && <Written text={own.planB} by={by} />}
+          {own && <p>{own.planB}</p>}
+          {legs.map((l) => (
+            <details key={l.id}>
+              <summary>
+                Other ways: {l.from} to {l.to}
+              </summary>
+              <Written text={l.ifItBreaks} by={by} />
+              <p className="howto">{l.ifItBreaks}</p>
+              {l.planB.map((o) => (
+                <OptionCard key={optionName(o)} o={o} leg={l} date={pd?.type === 'trip' ? sits(t.plan, pd, l) : date} />
+              ))}
+            </details>
+          ))}
+        </section>
+      )}
+      {own && (
+        <section className="block">
+          <h3>Good to know</h3>
+          <Written text={[own.cash, own.covering, ...(own.risks ?? [])].join(' ')} by={by} />
+          <dl className="facts">
+            {own.weather?.text || own.weather?.minC != null ? (
+              <>
+                <dt>Weather</dt>
+                <dd>
+                  {own.weather?.minC != null ? `${own.weather.minC}° to ${own.weather.maxC}°. ` : ''}
+                  {own.weather?.text}
+                </dd>
+              </>
+            ) : null}
+            {own.cash && (
+              <>
+                <dt>Cash</dt>
+                <dd>{own.cash}</dd>
+              </>
+            )}
+            {own.network && (
+              <>
+                <dt>Network</dt>
+                <dd>{own.network}</dd>
+              </>
+            )}
+            {/* It was written for the first choice. Another way comes in at another hour. */}
+            {!legs.some((l) => t.plan.options[l.id]) && (
+              <>
+                <dt>Does it count?</dt>
+                <dd>{own.covering}</dd>
+              </>
+            )}
+            <dt>Effort</dt>
+            <dd>
+              {own.energyCost} of 5, with {own.plannedSleepH} h of sleep planned
+            </dd>
+          </dl>
+          {own.risks && own.risks.length > 0 && (
+            <ul className="risks">
+              {own.risks.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
           )}
-          {day.network && (
-            <>
-              <dt>Network</dt>
-              <dd>{day.network}</dd>
-            </>
-          )}
-          {/* It was written for the first choice. Another way comes in at another hour. */}
-          {!legs.some((l) => t.plan.options[l.id]) && (
-            <>
-              <dt>Does it count?</dt>
-              <dd>{day.covering}</dd>
-            </>
-          )}
-          <dt>Effort</dt>
-          <dd>
-            {day.energyCost} of 5, with {day.plannedSleepH} h of sleep planned
-          </dd>
-        </dl>
-        {day.risks && day.risks.length > 0 && (
-          <ul className="risks">
-            {day.risks.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
+      )}
       <nav className="row">
-        {n > 1 && (
-          <a {...link(`/plan/${n - 1}`)} className="btn">
-            Day {n - 1}
+        {no > 1 && (
+          <a {...link(dayLink(addDays(date, -1)))} className="btn">
+            Day {no - 1}
           </a>
         )}
-        {n < t.pack.days.length && (
-          <a {...link(`/plan/${n + 1}`)} className="btn">
-            Day {n + 1}
+        {no > 0 && no < t.plan.days.length && (
+          <a {...link(dayLink(addDays(date, 1)))} className="btn">
+            Day {no + 1}
           </a>
         )}
       </nav>

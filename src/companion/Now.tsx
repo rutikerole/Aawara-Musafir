@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { chartBy } from '../core/bookings'
 import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { dayLink } from '../core/days'
 import { db } from '../core/db'
 import {
   alarmFor,
@@ -20,7 +21,7 @@ import {
   secondTicket,
   unsaid,
 } from '../core/glance'
-import { looseRooms, looseTickets } from '../core/held'
+import { goodFor, looseRooms, looseTickets } from '../core/held'
 import { inr } from '../core/money'
 import {
   apart,
@@ -58,6 +59,7 @@ import { placesOf } from '../core/towns'
 import type { StateCode, Stay, TripDay } from '../core/types'
 import { tally, useBook } from '../record/book'
 import { ProofStrip } from '../record/ProofStrip'
+import { FileCard } from '../ui/FileView'
 import { Call, Sheet, Trust, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick, Walker } from '../ui/Walker'
@@ -91,12 +93,15 @@ export function ShowDriver({ day, onClose }: { day: TripDay; onClose: () => void
 }
 
 /** Where he really sleeps: the plan only knows the area. Saved once, then the hotel is one tap away. */
-function MyBed({ day }: { day: number }) {
+function MyBed({ day, night }: { day: number; night?: string | undefined }) {
   const { pack, beds, plan, today } = useTrip()
   const bed = beds.get(day)
   const loose = looseRooms(pack, plan, beds, today).find((r) => r.day === day)
   const date = plan.days.find((d) => d.type === 'trip' && d.src.day === day)?.date
   const [open, set] = useState(false)
+  // He stays on in the same town, and the room is only for the night before.
+  const first = bed && (bed.date ?? date)
+  const on = bed && night && first && night > first && !goodFor(bed, night, first) ? night : undefined
   if (!open)
     return (
       <>
@@ -106,7 +111,24 @@ function MyBed({ day }: { day: number }) {
             {loose && ` This room is booked for ${prettyDate(loose.was)}. Ring them.`}
           </p>
         )}
+        {bed?.address && <p>{bed.address}</p>}
+        {(bed?.ref || bed?.price) && (
+          <p>{[bed.ref && `Booking number ${bed.ref}`, bed.price && inr(bed.price)].filter(Boolean).join(', ')}</p>
+        )}
         {bed?.phone && <Call number={bed.phone}>Call the hotel</Call>}
+        {bed?.file && <FileCard id={bed.file} />}
+        {bed && on && (
+          <button
+            type="button"
+            className="btn wide"
+            onClick={async () =>
+              (await setBed(day, { ...bed, date: first as string, until: on })) &&
+              toast(`Your room is for ${prettyDate(on)} too.`, () => setBed(day, bed))
+            }
+          >
+            They give me {prettyDate(on)} too
+          </button>
+        )}
         <button type="button" className={bed ? 'quiet' : 'btn wide'} onClick={() => set(true)}>
           {bed ? 'Change' : 'Save my hotel'}
         </button>
@@ -121,7 +143,15 @@ function MyBed({ day }: { day: number }) {
         const mine = { name: String(f.get('name')).trim(), phone: String(f.get('phone')).trim() }
         const ok = await setBed(
           day,
-          mine.name || mine.phone ? { name: mine.name || 'My hotel', phone: mine.phone, ...(date ? { date } : {}) } : null,
+          mine.name || mine.phone
+            ? {
+                ...(bed?.name === mine.name ? bed : {}),
+                name: mine.name || 'My hotel',
+                phone: mine.phone,
+                // The same hotel keeps its nights. Another one is for tonight.
+                ...(bed?.name === mine.name ? (date && !bed.date ? { date } : {}) : date ? { date: night ?? date } : {}),
+              }
+            : null,
         )
         if (ok) set(false)
       }}
@@ -135,7 +165,7 @@ function MyBed({ day }: { day: number }) {
   )
 }
 
-export function StayCard({ stay, day, title }: { stay: Stay; day: TripDay; title: string }) {
+export function StayCard({ stay, day, title, night }: { stay: Stay; day: TripDay; title: string; night?: string | undefined }) {
   const { pack, plan } = useTrip()
   const [show, set] = useState(false)
   // "Tonight's train leaves from here at 22:40" is not true for whoever flies instead.
@@ -152,7 +182,7 @@ export function StayCard({ stay, day, title }: { stay: Stay; day: TripDay; title
     <section className="block" id="bed">
       <h3>{title}</h3>
       <p className="big">{stay.area}</p>
-      {!/^(your )?berth/i.test(stay.area) && <MyBed day={day.day} />}
+      {!/^(your )?berth/i.test(stay.area) && <MyBed day={day.day} night={night} />}
       {why && <p>{why}</p>}
       <p className="row wrap">
         {stay.priceInr && (
@@ -314,6 +344,7 @@ function Waitlisted({ m }: { m: Moment }) {
   const t = useTrip()
   if (!m.leg || !m.option) return null
   const { leg, option } = m
+  const off = t.bookings.find((b) => b.leg.id === leg.id)?.ticket?.status === 'cancelled'
   return (
     <>
       <p className="when">
@@ -321,10 +352,13 @@ function Waitlisted({ m }: { m: Moment }) {
       </p>
       <h1 className="huge">{m.start > t.now ? 'Do not board yet' : 'Were you let on?'}</h1>
       <section className="block stuck">
-        <h2>Your ticket for {plainName(option)} is waitlisted</h2>
+        <h2>
+          Your ticket for {plainName(option)} is {off ? 'cancelled' : 'waitlisted'}
+        </h2>
         <p>
-          Look at it now in IRCTC or RailOne. Only CNF or RAC lets you board. If it still says WL after the chart is made, you get your
-          money back and need another way.
+          {off
+            ? 'You may not board with it. Did you get another ticket, or did you go by something else? Say it here, or take another way below.'
+            : 'Look at it now in IRCTC or RailOne. Only CNF or RAC lets you board. If it still says WL after the chart is made, you get your money back and need another way.'}
         </p>
         <button
           type="button"
@@ -334,7 +368,7 @@ function Waitlisted({ m }: { m: Moment }) {
             if (row && (await saved(() => saveTicket({ ...row, legId: leg.id }, { status: 'booked' })))) toast('Good. Now it counts.')
           }}
         >
-          It says CNF or RAC
+          {off ? 'I have a good ticket for it' : 'It says CNF or RAC'}
         </button>
         <h3>{m.start > t.now ? 'What still goes' : 'No, it left without me. What still goes'}</h3>
         <Ways m={m} after={t.now + (m.start > t.now ? 30 : 5) * 60_000} not={{ option: t.plan.options[leg.id] ?? 0, later: 0 }} />
@@ -738,7 +772,7 @@ export function Tonight({ night, page, title = 'Tonight' }: { night: Night; page
         </p>
       )}
       {night.day?.stay ? (
-        <StayCard stay={night.day.stay} day={night.day} title={title} />
+        <StayCard stay={night.day.stay} day={night.day} title={title} night={page ? undefined : nightDate(t.now)} />
       ) : (
         <section className="block" id="bed">
           <h3>{title}</h3>
@@ -915,7 +949,11 @@ function Keepsake({ code, m }: { code: StateCode; m: Moment }) {
   return (
     <Line
       word="Record"
-      row={{ big: `${STATES[code].name}: ${what}`, small: `Before you leave it at ${istTime(m.start)}.`, tone: 'plain' }}
+      row={{
+        big: `${STATES[code].name}: ${what}`,
+        small: m.guess ? 'Before you leave it.' : `Before you leave it at ${istTime(m.start)}.`,
+        tone: 'plain',
+      }}
       to="/record"
     />
   )
@@ -978,6 +1016,12 @@ function LeaveTonight({ m }: { m: Moment }) {
   )
 }
 
+/** The same count as on the road. A state he only hurries through is none of them, and that is said. */
+function stateNo(t: Trip, code: StateCode): string {
+  const list = Object.keys(placesOf(t.pack).days).filter((s) => t.plan.states.includes(s as StateCode))
+  const n = list.indexOf(code) + 1
+  return n ? `State ${n} of ${list.length}` : 'On the way through'
+}
 export function Now() {
   const t = useTrip()
   const [broke, setBroke] = useState<boolean | 'still' | 'missed' | 'late'>(false)
@@ -1392,10 +1436,9 @@ export function Now() {
         {code && day && t.day?.type === 'trip' && (
           <TitleCard
             code={code}
-            day={day.day}
-            // The day of going home is no day of the road.
-            of={t.pack.days.length - 1}
-            state={`State ${Object.keys(placesOf(t.pack).days).indexOf(code) + 1} of ${Object.keys(placesOf(t.pack).days).length}`}
+            day={t.dayNo}
+            of={t.plan.days.length}
+            state={stateNo(t, code)}
             hurry={Boolean(lost || asked || called || (stuck && near) || moving || (next && until - t.now < 40 * 60_000))}
           />
         )}
@@ -1430,7 +1473,7 @@ export function Now() {
         </div>
       )}
       <p className="row handy">
-        <a {...link(day ? `/plan/${day.day}` : '/plan')} className="chip">
+        <a {...link(day ? dayLink(t.today) : '/plan')} className="chip">
           The whole day
         </a>
         <a {...link('/tickets')} className="chip">
@@ -1547,7 +1590,7 @@ export function Now() {
           <ol className="line">
             {(next && next !== main ? [next, ...later] : later).map((m) => (
               <li key={m.key}>
-                <time>{istTime(m.start)}</time>
+                <time>{m.guess ? 'time ?' : istTime(m.start)}</time>
                 <span>
                   {istDate(m.start) !== t.today && <b>{prettyDate(istDate(m.start))}: </b>}
                   {m.item.text}
@@ -1555,7 +1598,7 @@ export function Now() {
               </li>
             ))}
           </ol>
-          <a {...link(`/plan/${day?.day ?? 1}`)} className="btn wide">
+          <a {...link(dayLink(t.today))} className="btn wide">
             See the whole day
           </a>
         </section>
@@ -1607,7 +1650,7 @@ export function Now() {
           </a>
         ) : main && ring && !main.leg && (main.start > t.now || (hour >= 3 && hour < 10)) ? (
           // The alarm has not rung yet. Three sleepy taps on "Done" must not carry him past it.
-          <a {...link(nextLeg?.leg ? `/tickets/${nextLeg.leg.id}` : `/plan/${day?.day ?? 1}`)} className="btn main">
+          <a {...link(nextLeg?.leg ? `/tickets/${nextLeg.leg.id}` : dayLink(t.today))} className="btn main">
             {nextLeg?.leg ? ticketWord(nextLeg) : 'See the whole day'}
           </a>
         ) : main ? (
@@ -1642,7 +1685,7 @@ export function Now() {
             Choose a way
           </button>
         ) : day && !lost ? (
-          <a {...link(`/plan/${day.day}`)} className="btn main">
+          <a {...link(dayLink(t.today))} className="btn main">
             See the whole day
           </a>
         ) : null}

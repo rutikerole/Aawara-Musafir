@@ -3,7 +3,7 @@ import { addDays, daysBetween, prettyDate } from '../core/clock'
 import type { By, JourneyRow, JourneyStop } from '../core/shelf'
 import type { Leg, LegOption, Mode, Permit, Point, StateCode, TripDay, TripPack } from '../core/types'
 import { hop, PERMIT, type Town, townOf } from './atlas'
-import { legsOf, wayTo } from './plan'
+import { legsOf, rideOf } from './plan'
 
 /**
  * A journey he made himself, as a trip file, so that tickets, money, lists and the journal work on it like on the big trip.
@@ -61,6 +61,11 @@ export function rideOption(by: By, a: End, b: End, nights: number): LegOption {
     warnings: ['Nobody has checked this ride. The hours are a guess from the map.'],
   }
 }
+/** The same, for a journey of his own: only its days are known, and the hours are a guess. */
+function onlyDays(o: LegOption, by: By, a: End, b: End, home: boolean): LegOption {
+  const h = hop(a, b, by)
+  return { ...o, rough: { hours: h.way === 'sea' ? [0, 0] : [h.from, h.to], ...(home ? { home: true } : {}) } }
+}
 const WAYS: By[] = ['train', 'bus', 'flight']
 
 export function packOf(j: JourneyRow): TripPack {
@@ -74,7 +79,7 @@ export function packOf(j: JourneyRow): TripPack {
     const id = legId(a.town, b.town)
     const n = used.get(id) ?? 0
     used.set(id, n + 1)
-    const by = wayTo(j, b.town) ?? (townOf(a.town)?.stn && townOf(b.town)?.stn ? 'train' : 'bus')
+    const by = rideOf(j, a.town, b.town) ?? (townOf(a.town)?.stn && townOf(b.town)?.stn ? 'train' : 'bus')
     legs.push({
       id: n ? `${id}_${n + 1}` : id,
       day: Math.min(Math.max(daysBetween(start, date) + 1, 1), j.days.length),
@@ -82,8 +87,8 @@ export function packOf(j: JourneyRow): TripPack {
       from: a.town,
       to: b.town,
       states: b.ut || home ? [] : [b.code],
-      primary: rideOption(by, a, b, nights),
-      planB: WAYS.filter((w) => w !== by).map((w) => rideOption(w, a, b, nights)),
+      primary: onlyDays(rideOption(by, a, b, nights), by, a, b, home),
+      planB: WAYS.filter((w) => w !== by && !(j.ground && w === 'flight')).map((w) => onlyDays(rideOption(w, a, b, nights), w, a, b, home)),
       ifItBreaks: 'Take the next one, or stay a night. Then change the plan: the rest moves with it.',
     })
   }
@@ -134,6 +139,8 @@ export function packOf(j: JourneyRow): TripPack {
   const total = j.budget ?? 0
   return {
     format: 'aawara-pack',
+    own: true,
+    ...(j.home ? { home: j.home } : {}),
     version: 1,
     builtAt: new Date(j.updatedAt || 0).toISOString(),
     researchedOn: start,

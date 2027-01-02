@@ -62,7 +62,9 @@ const typos = (t: string) =>
   })
 /** The same words with every number as digits, weeks as days and months in one spelling. Places stay as they are. */
 export function tidy(text: string): string {
-  let t = typos(text)
+  let t = typos(
+    text.replace(/\b(?:baj[ae]?t|bajj?et|budjet|bugdet|budgt|budge)\b/gi, 'budget').replace(/\b(?:fl[iy]te?s?|flightt?)\b/gi, 'flight'),
+  )
     .normalize('NFC')
     .replace(/[०-९]/g, (d) => String('०१२३४५६७८९'.indexOf(d)))
     .replace(/\r/g, '')
@@ -358,6 +360,11 @@ export function ridesIn(t: string): Ride[] {
   return out.sort((a, b) => a.from - b.from)
 }
 /** The one way he wants to travel. Two of them, and he has not chosen. */
+/** He names a plane only to say no to it. */
+export const noFlight = (t: string) => {
+  const f = ridesIn(t).filter((r) => r.by === 'flight')
+  return f.length > 0 && f.every((r) => r.no)
+}
 export function rideIn(t: string): By | null {
   const all = ridesIn(t)
   const no = new Set(all.filter((r) => r.no).map((r) => r.by))

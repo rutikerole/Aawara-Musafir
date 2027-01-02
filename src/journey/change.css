@@ -6,8 +6,7 @@
 .b-map {
   position: relative;
   margin-inline: -20px;
-  height: min(52svh, 460px);
-  overflow: hidden;
+  height: clamp(250px, 52svh, 460px);
   background: color-mix(in oklab, var(--bg) 82%, #35a7ff);
   border-block: 3px solid var(--fg);
   user-select: none;
@@ -19,7 +18,7 @@
 .b-touch {
   position: absolute;
   inset: 0;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
   overflow: hidden;
 }
@@ -155,6 +154,11 @@
   right: 100%;
   left: auto;
 }
+.b-far {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
 .b-word {
   position: absolute;
   top: 10px;
@@ -175,13 +179,13 @@
   background: var(--flame);
 }
 .b-fire {
-  position: absolute;
+  position: fixed;
   bottom: 0;
+  z-index: 60;
   left: 50%;
   transform: translateX(-50%);
-  width: 240px;
-  max-width: 90%;
-  height: 58px;
+  width: 100%;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -368,8 +372,9 @@
   min-width: 0;
 }
 .c-in b {
-  font-size: 1.14rem;
-  overflow-wrap: anywhere;
+  font-size: clamp(0.98rem, 4.6vw, 1.14rem);
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .c-in small {
   font-size: 0.92rem;

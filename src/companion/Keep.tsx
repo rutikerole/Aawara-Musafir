@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import {
   backupName,
   big,
@@ -12,8 +12,9 @@ import {
   restore,
 } from '../core/backup'
 import { BAG } from '../core/bag'
-import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
+import { istDate, istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
+import { stillNews } from '../core/days'
 import { askToPersist, db, endRehearsal, keep, kvGet, notKept, storageRoom, whyNot } from '../core/db'
 import { copyPages } from '../core/journal'
 import { letNewIn, offlineState, onOffline, packWorld } from '../core/offline'
@@ -24,7 +25,7 @@ import { offerBack } from '../journey/drop'
 import { burnLink } from '../ui/burn'
 import { shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
-import { useLive } from './store'
+import { TripContext, useLive } from './store'
 
 export const useOffline = () => useSyncExternalStore(onOffline, offlineState)
 
@@ -44,8 +45,9 @@ const OWN_ROWS: [string, string, string][] = [
 ]
 export function More() {
   const off = useOffline()
+  const permits = useContext(TripContext)?.pack.permits.length
   const rows: [string, string, string][] = BAG
-    ? OWN_ROWS
+    ? OWN_ROWS.map((r) => (r[0] === '/lists' && !permits ? [r[0], r[1], 'Bag, tonight, tomorrow'] : r))
     : [
         ['/plan', 'The road', 'Every day, one after the other'],
         ['/change', 'Change the plan', 'Days, places, rides, the last day'],
@@ -507,7 +509,8 @@ export function OlderPlan() {
 }
 /** What of his did not fit the new plan. It stays until he has read it, so a killed tab cannot swallow it. */
 export function PackNews() {
-  const news = useLive(async () => (await kvGet<string[]>('packNews')) ?? [])
+  const all = useLive(async () => (await kvGet<string[]>('packNews')) ?? [])
+  const news = all?.filter((n) => stillNews(n, istDate(now())))
   if (!news?.length) return null
   return (
     <section className="block warn-block pack-news">

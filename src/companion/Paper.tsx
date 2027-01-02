@@ -2,6 +2,7 @@ import { STATES } from '../atlas/states'
 import { istTime, istToMs, prettyDate } from '../core/clock'
 import { db } from '../core/db'
 import { byWhen, departure, legsOn, nightAt, optionName, optionOf, sits, sleepsIn, staysOn } from '../core/planner'
+import { daysLater } from '../core/rough'
 import type { Leg, LegOption } from '../core/types'
 import { Top } from '../ui/kit'
 import { HELP } from './Help'
@@ -29,6 +30,8 @@ export function Paper() {
   const t = useTrip()
   const papers = useLive(() => db.papers.toArray()) ?? []
   const common = new Set(HELP.emergency.filter((e) => e.scope === 'national').map((e) => e.number))
+  /** On a journey of his own only the numbers of its states. */
+  const states = new Set<string>(t.pack.days.flatMap((d) => d.states))
   const people = papers.filter((p) => /person/i.test(p.label) && p.number)
   return (
     <main className="paper">
@@ -90,15 +93,24 @@ export function Paper() {
                     {legs.map((l) => {
                       const o = optionOf(l, t.plan)
                       const m = t.line.find((x) => x.leg?.id === l.id)
+                      // A ride of his own journey is told like on the ticket page.
+                      const own = o.rough && t.bookings.find((b) => b.leg.id === l.id)
                       const by = m ? byWhen(t.line, m) : null
                       return (
                         <div key={l.id}>
                           {optionName(o)}{' '}
-                          {o.dep ? (
+                          {own ? (
+                            <>
+                              {own.timed ? <b>{istTime(own.departs)}</b> : 'time not known'}
+                              {own.status === 'booked' ? ', booked' : own.status === 'waitlisted' ? ', waiting list' : ''}
+                              {own.status !== 'to-book' && own.ticket?.pnr && ` ${own.ticket.pnr}`}
+                              {own.wrongDay && `. Your ticket is for ${prettyDate(own.wrongDay)}`}
+                            </>
+                          ) : o.dep ? (
                             <>
                               <b>{o.dep}</b>
                               {m && staysOn(t.line, m) ? ', same train, do not get off' : by ? `, be there ${istTime(by)}` : ''}
-                              {o.arr ? `, in ${o.arr}${o.arrDayOffset ? ' next day' : ''}` : ''}
+                              {o.arr ? `, in ${o.arr}${daysLater(o)}` : ''}
                             </>
                           ) : (
                             <>
@@ -106,7 +118,7 @@ export function Paper() {
                               {m && <b>{istTime(m.start)}</b>}
                             </>
                           )}
-                          {o.confidence === 'unverified' ? '. Not confirmed: ask there' : ''}
+                          {o.confidence === 'unverified' && own?.status !== 'booked' ? '. Not confirmed: ask there' : ''}
                         </div>
                       )
                     })}
@@ -142,7 +154,10 @@ export function Paper() {
           {HELP.emergency
             .filter(
               (e) =>
-                e.number && e.confidence !== 'unverified' && !/^SBI/.test(e.label) && (e.scope === 'national' || !common.has(e.number)),
+                e.number &&
+                e.confidence !== 'unverified' &&
+                !/^SBI/.test(e.label) &&
+                (e.scope === 'national' || (!common.has(e.number) && (!t.pack.own || states.has(e.scope)))),
             )
             .map((e) => (
               <span key={e.scope + e.number + e.label}>

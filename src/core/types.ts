@@ -73,6 +73,8 @@ export interface LegOption extends Claim {
   depDayOffset?: number
   /** Running days at the boarding station: "daily" or "Mon,Thu,Sat". Anything else is treated as unknown. */
   runs?: string | null
+  /** A ride nobody has looked up: only its days are known. `hours` is the guess from the map, [0, 0] when there is none. */
+  rough?: { hours: [number, number]; home?: true }
   /** It goes again and again until this hour. Missing one means waiting for the next, not for another way. */
   till?: string
   /** And it begins at this hour in the morning. */
@@ -114,6 +116,8 @@ export interface LegOption extends Claim {
   }
   /** Be there by this time, when the usual margin is not enough. */
   there?: string
+  /** Its hour stands on his ticket and is another one than in the plan. The ticket is right. */
+  onTicket?: true
   /** Not after this time of day: what it leads to would be missed. */
   before?: string
   /** This one still saves the day after the first choice is lost, even if the clock says it leaves earlier. */
@@ -145,6 +149,8 @@ export interface Leg {
   date: string
   /** The day it was written for, when he has moved it himself. What was noted about it speaks of that day. */
   was?: string
+  /** The day its words speak of now, once they have been moved along with it. */
+  said?: string
   /** In a plan he has changed: this ride ends in a place he wants to be in (true), or where he only changes (false). */
   stop?: boolean
   from: string
@@ -182,6 +188,10 @@ export interface TimelineItem extends Claim {
   shut?: string[]
   /** A suggestion of ours (sleep, eat, wash), not a fact about the world. It carries no trust mark. */
   choice?: boolean
+  /** The day its words were written for, when that is not the day of the page it stands on. */
+  said?: string
+  /** It was behind him when he changed the plan. It stays as he read it then. */
+  over?: boolean
 }
 
 export interface Stay extends Claim {
@@ -331,6 +341,10 @@ export interface TripPack {
   builtAt: string
   /** The mark of the first version of this trip, see core/mark.ts. */
   ask?: string
+  /** Made on this phone from a journey of his own. */
+  own?: true
+  /** He has said that he is home, on this day. Nothing of this journey is still to do. */
+  home?: string
   /** When he changed the plan himself, on this phone. A newer trip file knows nothing of that. */
   mine?: string
   /** Days he put in himself, with nothing on them: the date, and why. */

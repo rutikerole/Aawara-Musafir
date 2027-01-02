@@ -181,6 +181,7 @@ const PAGES = new Set([
   'keep',
   'paper',
   'change',
+  'ask',
 ])
 function NotFound({ mine }: { mine: boolean }) {
   return (
@@ -197,15 +198,10 @@ function NotFound({ mine }: { mine: boolean }) {
           <circle className="burnt-ember" cx="50" cy="65" r="4.5" />
         </svg>
       </div>
-      {/* A sentence from the change map that asks for no change lands here until there is a page for questions. */}
-      <h1>{location.pathname.endsWith('/ask') ? 'I heard no change' : 'This match is burnt'}</h1>
-      <p className="lead">
-        {location.pathname.endsWith('/ask')
-          ? 'There I can only move your plan, and nothing was changed. What comes next stands under Now, your tickets are in the Box, and the emergency numbers under Help.'
-          : 'There is no page here. An aawara would turn around and call it a detour.'}
-      </p>
+      <h1>This match is burnt</h1>
+      <p className="lead">There is no page here. An aawara would turn around and call it a detour.</p>
       <a {...link(mine ? '/go' : '/')} className="btn wide main">
-        {location.pathname.endsWith('/ask') ? 'Show me what comes next' : 'Back to the road'}
+        Back to the road
       </a>
     </main>
   )
@@ -215,6 +211,7 @@ const TABS: [string, string, string][] = [
   ['/go', 'Now', 'M12 3v18M5 10l7-7 7 7'],
   ['/map', 'Map', 'M4 19C8 9 14 21 20 5M4 19h.01M20 5h.01'],
   ['/record', 'Record', 'M3 6h18v12H3zM8 6v12M12 9.5v5M15 9.5v5M18 9.5v5'],
+  ['/ask', 'Ask', 'M4 4h16v12h-9l-5 4.5V16H4zM8 8.5h8M8 12h5'],
   ['/journal', 'Journal', 'M5 4h14v16H5zM9 9h6M9 13h6'],
   ['/more', 'Box', 'M3 8h18v11H3zM3 8l3-4h12l3 4M12 12v3'],
 ]
@@ -227,13 +224,14 @@ const Record = lazy(() => import('../record/Record'))
 const NewJourney = lazy(() => import('../journey/NewJourney'))
 const JourneyHome = lazy(() => import('../journey/JourneyHome'))
 const ChangeView = lazy(() => import('../journey/ChangeView'))
+const AskView = lazy(() => import('../ask/AskView'))
 /** These belong to whoever holds the phone, with or without a trip file. */
 const OWN = new Set(['new', 'j', 'record'])
 function Own({ path, trip }: { path: string; trip: Trip | null }) {
   const [, a = '', b = '', c = ''] = path.split('/')
   const journeys = useJourneys()
   if (a === 'new') return <NewJourney />
-  if (a === 'j') return b ? <JourneyHome id={b} /> : <JourneyHome />
+  if (a === 'j') return b ? <JourneyHome id={b} trip={trip} /> : <JourneyHome />
   if (trip && !BAG && (!b || b === 'trip')) return <TripRecord trip={trip} />
   if (!journeys) return <main className="page" aria-busy="true" />
   const mine = journeys.find((j) => j.id === b)
@@ -243,6 +241,15 @@ function Own({ path, trip }: { path: string; trip: Trip | null }) {
   const { towns, days, today } = whereIn(mine)
   const here = codes.find((x) => x === c) ?? today
   return <Record key={mine.id} journey={mine.id} codes={codes} towns={towns} days={days} {...(here ? { here } : {})} />
+}
+/** The journey he is on, else the next one, else the last one he touched. */
+const roadOf = (all?: JourneyRow[]) => {
+  const today = istDate(now())
+  const runs = (j: JourneyRow) => !j.home && (j.days[0]?.date ?? '9') <= today && (j.days.at(-1)?.date ?? '') >= today
+  const next = all
+    ?.filter((j) => (j.days[0]?.date ?? '') > today)
+    .sort((x, y) => ((x.days[0]?.date ?? '') < (y.days[0]?.date ?? '') ? -1 : 1))
+  return (all?.find(runs) ?? next?.[0] ?? all?.[0])?.id
 }
 /** Towns and first days of a journey he made himself, and the state he should be in today. */
 function whereIn(j: JourneyRow) {
@@ -301,6 +308,12 @@ function Screen({ path }: { path: string }) {
       return (
         <Suspense fallback={<main className="page" aria-busy="true" />}>
           <ChangeView />
+        </Suspense>
+      )
+    case 'ask':
+      return (
+        <Suspense fallback={<main className="page" aria-busy="true" />}>
+          <AskView />
         </Suspense>
       )
     default:
@@ -405,6 +418,7 @@ const VIEW: Record<string, View> = {
   truth: 'slim',
   keep: 'slim',
   new: 'strip',
+  ask: 'slim',
   j: 'full',
 }
 const mark = (mine: boolean) => {
@@ -542,6 +556,12 @@ function Everything({ path }: { path: string }) {
   const open = a === 'help' || a === 'papers' || a === 'rules'
   // Without a trip these addresses show the first screen, and that one has the whole land.
   const doors = trip === null && !BAG && !open && !OWN.has(a) && PAGES.has(a)
+  // No big trip, but a journey of his own that runs or comes next: its journal, its money and its plan are what he means.
+  const mine = useJourneys()
+  const to = doors && a && a !== 'go' ? roadOf(mine) : undefined
+  useEffect(() => {
+    if (to) location.replace(`/j/${to}${at1}${location.search}`)
+  }, [to, at1])
   const view = doors ? 'full' : (VIEW[a] ?? 'plain')
   useTitle(TITLES[a])
   return (
@@ -611,6 +631,8 @@ function Everything({ path }: { path: string }) {
           <Suspense fallback={<main className="page" aria-busy="true" />}>
             <JourneyHome id={BAG} />
           </Suspense>
+        ) : to || (doors && a && a !== 'go' && !mine) ? (
+          <main className="page" aria-busy="true" />
         ) : doors ? (
           <Doors state={scan} />
         ) : (

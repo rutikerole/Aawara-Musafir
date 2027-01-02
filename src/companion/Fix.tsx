@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { lossSay } from '../core/count'
 import { secondKey } from '../core/glance'
 import {
   buildPlan,
@@ -13,6 +14,7 @@ import {
   leaves,
   leavesFirst,
   legsInHand,
+  lossOf,
   type Moment,
   moments,
   notesOn,
@@ -87,9 +89,12 @@ export function Ways({
   // biome-ignore lint/correctness/useExhaustiveDependencies: `skip`, `mine` and `minute` say all that `not` and `after` can change
   const list = useMemo(
     () =>
-      choices(t.pack, t.ops, m, after, not, { at: m.cannot?.at, aboard: m.cannot?.option.number, holds: new Set(holds) }).filter(
-        only ?? (() => true),
-      ),
+      choices(t.pack, t.ops, m, after, not, {
+        at: m.cannot?.at,
+        aboard: m.cannot?.option.number,
+        holds: new Set(holds),
+        done: t.done,
+      }).filter(only ?? (() => true)),
     [t.pack, t.ops, m, minute, skip, mine],
   )
   const leg = m.leg
@@ -110,6 +115,7 @@ export function Ways({
   if (!leg) return null
   const day = istDate(t.now)
   const then = whole && moments(t.pack, whole.plan).find((x) => x.leg && !x.cannot && x.start > t.now && x.n >= m.n)
+  const missed = whole ? lossSay({ short: [], misses: whole.misses ?? [] }) : ''
   const answer = whole && (
     <div className="option whole">
       <span className="best">What I would do</span>
@@ -118,8 +124,14 @@ export function Ways({
         {list[0] && list[0].turn !== undefined && !list[0].breaks
           ? `You would get to ${leg.to} only to turn round.`
           : `No ride that still goes gets you to ${leg.to} and to the next one in time.`}{' '}
-        {whole.loses.length > 0
-          ? `Without ${whole.loses.map((c) => STATES[c].name).join(' and ')} the rest of the plan holds${whole.daysLate ? ', a day later' : ''}.`
+        {whole.loses.length > 0 || missed
+          ? [
+              whole.loses.length ? `${whole.loses.map((c) => STATES[c].name).join(' and ')} will not count then.` : '',
+              missed,
+              whole.daysLate ? 'The rest goes on a day later.' : 'The rest stays.',
+            ]
+              .filter(Boolean)
+              .join(' ')
           : whole.daysLate
             ? 'A day later everything fits again.'
             : 'The spare day makes up for it, and the rest of the plan holds.'}
@@ -146,7 +158,7 @@ export function Ways({
       </a>
     </div>
   )
-  const take = async (w: Choice) => {
+  const take = async (w: Pick<Choice, 'option' | 'later' | 'about' | 'arrives' | 'o' | 'mend' | 'breaks'>) => {
     const own = takeWay(t.ops, leg.id, w)
     const ops = w.mend && w.breaks?.leg ? takeWay(own, w.breaks.leg.id, w.mend) : own
     if (!(await setOps(ops))) return
@@ -157,7 +169,7 @@ export function Ways({
     toast(
       stuck?.leg
         ? `Changed to ${plainName(w.o)}. Now ${stuck.leg.from} to ${stuck.leg.to} needs a new way too.`
-        : `Changed to ${plainName(w.o)}. The rest of the plan moved with it.`,
+        : `Changed to ${plainName(w.o)}. ${lossSay(lossOf(t.pack, t.ops, ops, t.now)) || 'The rest of the plan moved with it.'}`,
     )
     onTaken?.()
   }
@@ -216,19 +228,28 @@ export function Ways({
           <span className="warn">
             Bags are shut about an hour before. Only if you stand in the airport: run to the airline desk and ask.
           </span>
-          <button type="button" className="btn" onClick={() => take({ ...w, weak: false })}>
+          <button type="button" className="btn" onClick={() => take(w)}>
             They take me
           </button>
         </div>
       ))}
       {rows.slice(0, more ? 20 : 3).map((w, i) => {
-        const on = w.leaves === null ? day : istDate(w.leaves)
+        const on = istDate(w.leaves ?? w.about ?? istToMs(leaves(w.o, istDate(istToMs(m.date) + w.later * 86_400_000)), '12:00'))
         const notes = notesOn(w.o, leg, istDate(istToMs(m.date) + w.later * 86_400_000), undefined, t.now)
         // A bus, train or flight without a known hour. It may be the only way, but nobody can say that the plan holds.
         const blind = w.leaves === null && /^(bus|train|flight)$/.test(w.o.mode)
         // Marked as the best only if it is: the trip goes on whole, and it surely goes.
         const best =
-          i === 0 && (!w.breaks || w.mend) && w.turn === undefined && !w.weak && !w.o.full && !w.o.unsure && !w.o.loses?.length && !blind
+          i === 0 &&
+          !w.short.length &&
+          (!w.breaks || w.mend) &&
+          w.turn === undefined &&
+          !w.weak &&
+          !w.o.full &&
+          !w.o.unsure &&
+          !w.o.loses?.length &&
+          !blind
+        const loss = lossSay(w)
         return (
           <div key={`${w.option}.${w.later}`} className="option">
             {w.held ? (
@@ -238,7 +259,9 @@ export function Ways({
                 <span className="best">
                   {w.still?.leg
                     ? `Best way on. ${w.still.leg.from} to ${w.still.leg.to} comes after it and needs a new way, whichever you take.`
-                    : 'Best way on. The rest of the plan holds.'}
+                    : loss
+                      ? 'Best way on, and it still costs you something.'
+                      : 'Best way on. The rest of the plan holds.'}
                 </span>
               )
             )}
@@ -299,9 +322,10 @@ export function Ways({
                   ? `Then it is too late to start for ${w.breaks.leg.to} on the planned day.`
                   : `Then the ${istTime(w.breaks.start)} to ${w.breaks.leg.to} is gone too.`}
                 {w.mend &&
-                  ` Go on with ${plainName(w.mend.o)}, ${istTime(w.mend.leaves ?? 0)} on ${prettyDate(istDate(w.mend.leaves ?? 0))}. I change both, and the rest of the plan holds.${w.mend.o.unsure ? ' I could not check its seats: look on IRCTC before you pay for the first one.' : ''}`}
+                  ` Go on with ${plainName(w.mend.o)}, ${istTime(w.mend.leaves ?? 0)} on ${prettyDate(istDate(w.mend.leaves ?? 0))}. I change both${loss ? '' : ', and the rest of the plan holds'}.${w.mend.o.unsure ? ' I could not check its seats: look on IRCTC before you pay for the first one.' : ''}`}
               </span>
             )}
+            {loss && <span className="warn">{loss}</span>}
             {w.turn !== undefined && !w.breaks && w.turn < 3 * 3600_000 && (
               <span className="warn">That leaves you {duration(w.turn)} there before you have to go on.</span>
             )}
@@ -364,7 +388,7 @@ export function Second({ m, onTaken }: { m: Moment; onTaken?: () => void }) {
     toast(
       stuck?.leg
         ? `Changed. ${goal} at ${on.arr}. Now ${stuck.leg.from} to ${stuck.leg.to} needs a new way too.`
-        : `Changed. ${goal} at ${on.arr}. The rest of the plan holds.`,
+        : `Changed. ${goal} at ${on.arr}. ${lossSay(lossOf(t.pack, t.ops, ops, t.now)) || 'The rest of the plan holds.'}`,
     )
     onTaken?.()
   }
@@ -763,7 +787,8 @@ export function Fix() {
               <small>{r.problems.length === 1 ? 'thing to fix' : 'things to fix'}</small>
             </div>
           </div>
-          {r.loses.length > 0 && <p className="warn">You would miss {r.loses.map((s) => STATES[s].name).join(', ')}.</p>}
+          {r.loses.length > 0 && <p className="warn">{r.loses.map((s) => STATES[s].name).join(', ')} would not count any more.</p>}
+          {Boolean(r.misses?.length) && <p className="warn">{lossSay({ short: [], misses: r.misses ?? [] })}</p>}
           {r.problems.length > 0 && (
             <details>
               <summary>What needs fixing</summary>

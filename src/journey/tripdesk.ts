@@ -4,10 +4,11 @@ import { useLive, useTrip } from '../companion/store'
 import type { BookingView } from '../core/bookings'
 import { carry, type Saved } from '../core/carry'
 import { addDays, dowOf, istDate, istTime, prettyDate } from '../core/clock'
-import { db, Said } from '../core/db'
+import { db, Said, type TicketRow } from '../core/db'
 import { readSaved, rehearse, savePack } from '../core/pack'
 import {
   buildPlan,
+  leaves,
   type Moment,
   moments,
   optionOf,
@@ -58,7 +59,8 @@ export function knotsOf(
     const from = c.parts[i - 1]
     const id = b.ticket?.id ?? b.leg.id
     const title = `${plainName(b.option)}, ${b.leg.from} to ${b.leg.to}`
-    booked.push({ id, title, from: b.leg.from, to: b.leg.to, date: b.date })
+    const wait = b.status === 'waitlisted' ? { wait: true } : {}
+    booked.push({ id, title, from: b.leg.from, to: b.leg.to, date: b.date, ...wait })
     knots.push({
       id,
       say: title,
@@ -236,10 +238,17 @@ export function moveSaved(c: Saved & { news: string[] }, mine: Saved, old: TripP
   const other = carry(old, s.pack, { ...mine, ops: [], opsPast: [], checks: [], tickets: mine.tickets.filter((t) => !kept.includes(t)) })
   const date = new Map(s.pack.legs.map((l) => [l.id, l.date]))
   const was = new Map(old.legs.map((l) => [l.id, l.date]))
+  // A ride after midnight leaves on the day after its page.
+  const goes = (t: TicketRow, page: string) => {
+    const l = s.pack.legs.find((x) => x.id === t.legId)
+    const way = l && [l.primary, ...l.planB][t.option]
+    return way ? leaves(way, page) : page
+  }
   const news = kept.flatMap((t) => {
     const [a, b] = [was.get(t.legId as string), date.get(t.legId as string)]
-    if (!a || !b || a === b || (t.status !== 'booked' && t.status !== 'waitlisted')) return []
-    return [`Your ticket ${t.title} is for ${prettyDate(t.date)}. The plan makes this journey on ${prettyDate(b)} now.`]
+    // Only news if the ticket itself is for another day than the one he travels on now.
+    if (!a || !b || a === b || t.date === goes(t, b) || (t.status !== 'booked' && t.status !== 'waitlisted')) return []
+    return [`Your ticket ${t.title} is for ${prettyDate(t.date)}. The plan makes this journey on ${prettyDate(goes(t, b))} now.`]
   })
   c.tickets = [...kept, ...other.tickets.filter((t) => !kept.some((k) => k.id === t.id))]
   c.beds = other.beds

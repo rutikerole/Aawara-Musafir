@@ -6,6 +6,7 @@ import { type JourneyRow, shelf } from '../core/shelf'
 import { type Booked, preview, threadOf } from './change'
 import { putDown } from './journeys'
 import { forget, type PastRow, remember, takenBack, unpack, usePast } from './past'
+import { titled } from './rides'
 import type { Change, Laid, Moves, Thread } from './route'
 
 /** The table on which a plan is moved about. The same for the big trip and for a journey of his own. */
@@ -67,6 +68,7 @@ export function useOwnDesk(j: JourneyRow): Desk {
         from: b.leg.from,
         to: b.leg.to,
         date: b.leg.date,
+        ...(b.status === 'waitlisted' ? { wait: true } : {}),
       }))
     const nights: Booked[] = []
     for (const [n, b] of [...t.beds].sort((x, y) => x[0] - y[0])) {
@@ -94,7 +96,9 @@ export function useOwnDesk(j: JourneyRow): Desk {
           // First the way back, then the change. Without the first there is no second.
           const id = await putDown(() => remember(j.id, say, { row: j, beds: Object.fromEntries(t.beds) }))
           try {
-            await putDown(() => shelf.journeys.update(j.id, { ...p.row, updatedAt: Date.now() }))
+            await putDown(() =>
+              shelf.journeys.update(j.id, { ...p.row, title: titled(j.title, j.days, p.row.days), updatedAt: Date.now() }),
+            )
           } catch (e) {
             await forget(id)
             throw e
@@ -115,7 +119,15 @@ export async function backOnOwn(r: PastRow, past: PastRow[], j: JourneyRow, nigh
     r.id === past.find((x) => !x.undone)?.id
       ? 0
       : await remember(j.id, `Back to how it was before "${r.say}"`, { row: now, beds: Object.fromEntries(nights) })
-  const row = { ...was.row, title: now.title, updatedAt: Date.now(), days: withTicks(was.row.days, now.days) }
+  const row = {
+    ...was.row,
+    title: titled(now.title, now.days, was.row.days),
+    updatedAt: Date.now(),
+    days: withTicks(was.row.days, now.days),
+    // Where he is says he himself, not an older plan.
+    ...(now.home ? { home: now.home } : {}),
+    ...(now.out ? { out: now.out } : {}),
+  }
   try {
     await putDown(() => shelf.journeys.put(row))
   } catch (e) {

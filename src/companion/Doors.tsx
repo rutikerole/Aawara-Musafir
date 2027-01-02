@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { STATES } from '../atlas/states'
+import { istDate, now } from '../core/clock'
 import type { StateCode } from '../core/types'
 import { codesOf, useJourneys } from '../journey/journeys'
+import { isRunning } from '../journey/rides'
 import { ANY, tally, useBook } from '../record/book'
 import { burnLink } from '../ui/burn'
 import { link } from '../ui/router'
@@ -29,7 +31,10 @@ export function Doors({ state }: { state: string }) {
         </Sky>
       </main>
     )
-  const last = journeys?.[0]
+  const today = istDate(now())
+  // All he is on today. Otherwise the last one he touched.
+  const live = journeys?.filter((j) => isRunning(j, today)) ?? []
+  const first = live.length ? live : (journeys?.slice(0, 1) ?? [])
   const shot = tally(book?.rows ?? [], Object.keys(STATES) as StateCode[])
   return (
     <main className="page doors">
@@ -40,15 +45,18 @@ export function Doors({ state }: { state: string }) {
         </div>
       </Sky>
       <div className="ground">
-        {last && (
-          <a {...link(`/j/${last.id}`)} className="door go-on">
-            <b>Go on: {last.title}</b>
+        {live.length > 1 && <p>You are on {live.length} journeys today. Which one?</p>}
+        {first.map((last) => (
+          <a key={last.id} {...link(`/j/${last.id}`)} className="door go-on">
+            <b>
+              {last.home ? 'Look back' : 'Go on'}: {last.title}
+            </b>
             <span>
               {last.days.length} {last.days.length === 1 ? 'day' : 'days'}, {codesOf(last).length}{' '}
               {codesOf(last).length === 1 ? 'state' : 'states'}
             </span>
           </a>
-        )}
+        ))}
         <a {...link('/new')} className="door new">
           <b>Start a new journey</b>
           <span>Say where, or add your plan as a photo or PDF</span>

@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { Sky } from '../companion/Sky'
 import { useScene } from '../companion/stage'
+import type { Trip } from '../companion/store'
+import { bookings } from '../core/bookings'
 import { addDays, daysBetween, istDate, now, prettyDate } from '../core/clock'
 import { whyNot } from '../core/db'
-import { type JourneyDay, type JourneyRow, shelf } from '../core/shelf'
+import { buildPlan } from '../core/planner'
+import { type By, type JourneyDay, type JourneyRow, shelf } from '../core/shelf'
 import { ANY, tally, useBook } from '../record/book'
 import { burnLink } from '../ui/burn'
 import { Sheet, shareOrSave, toast, useTitle } from '../ui/kit'
@@ -14,8 +17,11 @@ import { dishOf, hop, sightsNear, townOf } from './atlas'
 import { DAYS, dropJourney, sayLater, tidy, undo, useDropped } from './drop'
 import { hand } from './handoff'
 import { codesOf, putDown, useJourneys } from './journeys'
-import { Before, Real, RouteMap, Trains, Way } from './parts'
-import { asCalendar, asText, dayIndex, legsOf, nextStay, type Stop, wayTo } from './plan'
+import { packOf } from './pack'
+import { Before, BY, Real, RouteMap, Trains, Way } from './parts'
+import { asCalendar, asText, dayIndex, legsOf, nextStay, rideOf, type Stop } from './plan'
+import { Ended, Ride } from './Ride'
+import { atHome, daysDone, isHome, isRunning, leftOver, ridesOn, rivals, seeNow, staySay } from './rides'
 import type { Change } from './route'
 import './journey.css'
 import './change.css'
@@ -45,15 +51,16 @@ const onRoadNow = (road: string) => {
   }
 }
 
-export default function JourneyHome({ id }: { id?: string }) {
+export default function JourneyHome({ id, trip = null }: { id?: string; trip?: Trip | null }) {
   const all = useJourneys()
   const date = useToday()
   const [leaving, setLeaving] = useState(false)
-  const now1 = (all ?? []).find((j) => {
-    const n = dayIndex(j.days, date)
-    return n >= 0 && n < j.days.length
-  })
-  const road = now1 ? `${now1.id}|${now1.days[0]?.date}|${now1.days.at(-1)?.date}` : ''
+  const live = (all ?? []).filter((j) => isRunning(j, date))
+  const now1 = live[0]
+  // Two on the same days: then the button leads to the list, and he says which one it is.
+  const from = live.map((j) => j.days[0]?.date as string).sort()
+  const to = live.map((j) => j.days.at(-1)?.date as string).sort()
+  const road = now1 ? `${live.length > 1 ? '*' : now1.id}|${from.at(-1)}|${to[0]}` : ''
   useEffect(() => {
     // The button of the website leads straight back into it.
     if (all) onRoadNow(road)
@@ -74,7 +81,18 @@ export default function JourneyHome({ id }: { id?: string }) {
       toast(whyNot(e), undefined, true)
     }
   }
-  if (j) return <One key={j.id} j={j} date={date} others={all.length - 1} onDrop={() => drop(j)} />
+  if (j)
+    return (
+      <One
+        key={j.id}
+        j={j}
+        trip={trip?.pack.own ? trip : null}
+        also={rivals(j, all, date)}
+        date={date}
+        others={all.length - 1}
+        onDrop={() => drop(j)}
+      />
+    )
   return <Many all={all} lost={Boolean(id)} date={date} />
 }
 /** A closed sheet takes its place out of the history a moment later. Leaving before that would leave this page behind on the way back. */
@@ -85,6 +103,7 @@ async function sheetGone() {
 const stateWord = (n: number) => (n === 1 ? '1 state' : `${n} states`)
 const dayWord = (n: number) => (n === 1 ? '1 day' : `${n} days`)
 function whenWords(j: JourneyRow, date: string) {
+  if (isHome(j, date)) return 'done'
   const n = dayIndex(j.days, date)
   if (n < 0) return `starts ${prettyDate(j.days[0]?.date as string)}`
   return n >= j.days.length ? 'done' : `day ${n + 1} of ${j.days.length}`
@@ -142,11 +161,26 @@ function Many({ all, lost, date }: { all: JourneyRow[]; lost: boolean; date: str
   )
 }
 
-function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others: number; onDrop: () => void }) {
-  const n = dayIndex(j.days, date)
+function One({
+  j,
+  trip,
+  also,
+  date,
+  others,
+  onDrop,
+}: {
+  j: JourneyRow
+  trip: Trip | null
+  also: JourneyRow[]
+  date: string
+  others: number
+  onDrop: () => void
+}) {
+  const closed = isHome(j, date)
+  const n = closed ? j.days.length : dayIndex(j.days, date)
   const over = n >= j.days.length
   const [look, setLook] = useState<number | null>(null)
-  const [open, setOpen] = useState<'late' | 'drop' | null>(null)
+  const [open, setOpen] = useState<'late' | 'drop' | 'way' | null>(null)
   const legs = useMemo(() => legsOf(j.days), [j.days])
   const at = Math.min(look ?? Math.max(0, n), j.days.length - 1)
   const day = j.days[at] as JourneyDay
@@ -165,11 +199,18 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
       : 0
   const next = homeward ? undefined : nextStay(j.days, at)
   const codes = codesOf(j)
+  const at1 = trip?.now ?? now()
+  // Until his tickets are read the plan alone speaks, in the same words.
+  const list = useMemo(() => {
+    if (trip) return trip.bookings
+    const pack = packOf(j)
+    return bookings(pack, buildPlan(pack, []), [], now())
+  }, [trip, j])
+  const rides = ridesOn(j, list, at, date)
   const st = STATES[here.code]
   const all = j.days.flatMap((d) => d.stops.flatMap((s) => s.see))
   const seen = all.filter((x) => x.done).length
   const legAt = legs.findLastIndex((l) => l.first <= at && !(homeward && l.stop.home))
-  const town = townOf(here.town)
   useTitle(j.title)
   useScene({
     code: here.code,
@@ -182,6 +223,29 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
     walking: false,
   })
 
+  const isToday = at === n
+  /** The first day, and he has not said that he has left. */
+  const waits = isToday && !over && atHome(j, date)
+  const write = (to: Partial<JourneyRow>) => putDown(() => shelf.journeys.update(j.id, { ...to, updatedAt: Date.now() }))
+  const say = (to: Partial<JourneyRow>, words?: string, back?: Partial<JourneyRow>) =>
+    write(to).then(
+      () => words && toast(words, back && (() => say(back))),
+      (e) => toast(whyNot(e), undefined, true),
+    )
+  /** Home is home when he says so, and he can take it back. */
+  const end = (home: boolean) => {
+    const last = j.days.at(-1)?.date as string
+    setLook(null)
+    window.scrollTo(0, 0)
+    return home
+      ? say({ home: date < last ? date : last }, 'Welcome home. Nothing more to do here.', { home: undefined })
+      : say({ home: undefined }, 'Good. The journey goes on.')
+  }
+  const canEnd = !closed && isToday && (Boolean(here.home) || at === j.days.length - 1 || over) && !waits
+  const seeOpen = (stop: number, town: string, k: number) => {
+    const o = leftOver(j.days, at, town, n)[k]
+    if (o) say({ days: seeNow(j.days, at, stop, o), ...(waits ? { out: 'there' as const } : {}) })
+  }
   const tick = (stop: number, k: number) => {
     const days = j.days.map((d, i) =>
       i !== at
@@ -191,7 +255,8 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
             stops: d.stops.map((s, q) => (q !== stop ? s : { ...s, see: s.see.map((x, m) => (m === k ? { ...x, done: !x.done } : x)) })),
           },
     )
-    putDown(() => shelf.journeys.update(j.id, { days, updatedAt: Date.now() })).catch((e) => toast(whyNot(e), undefined, true))
+    // Whoever has seen something there has arrived.
+    say({ days, ...(waits ? { out: 'there' as const } : {}) })
   }
   /** Nothing is changed here. The page for changes knows the tickets, and shows what moves before anything is saved. */
   const change = (...c: Change[]) => {
@@ -214,10 +279,17 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
       `${j.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) || 'journey'}.ics`,
       j.title,
     )
+  /** Held for today, and the plan knows nothing of it any more. */
+  const stray =
+    isToday && trip && !over
+      ? trip.tickets.filter(
+          (x) =>
+            x.date === date && (x.status === 'booked' || x.status === 'waitlisted') && !trip.bookings.some((b) => b.leg.id === x.legId),
+        )
+      : []
   const wait = daysBetween(date, j.days[0]?.date as string)
-  const isToday = at === n
   /** Today, in a state whose photo or reel is still missing: that is what this day is for. */
-  const shoot = isToday && !over && !here.ut && !road && kept < 2
+  const shoot = isToday && !over && !waits && !here.ut && !road && kept < 2
   const late = (
     <button type="button" className="btn wide" onClick={() => setOpen('late')}>
       I am late, or want to skip
@@ -233,11 +305,16 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
           </span>
         </p>
         <div className="say">
-          {over && look === null ? (
+          {over && !closed && look === null ? (
+            <>
+              <h1 className="huge">Are you home?</h1>
+              <p className="lead">Your plan ended {prettyDate(j.days.at(-1)?.date as string)}. Still on the way? Your tickets stay here.</p>
+            </>
+          ) : over && look === null ? (
             <>
               <h1 className="huge">You did it</h1>
               <p className="lead">
-                {j.title}: {dayWord(j.days.length)}, {stateWord(codes.length)}
+                {j.title}: {dayWord(daysDone(j))}, {stateWord(codes.length)}
                 {seen ? `, ${seen} ${seen === 1 ? 'place' : 'places'} seen` : ''}.
               </p>
             </>
@@ -265,29 +342,81 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
       </Sky>
 
       <div className="ground j-ground">
-        {n < 0 && look === null && <Before codes={codes} />}
-        {day.stops
-          .filter((s) => !(s as Stop).on)
-          .map((s, q) => (
-            <Sights key={s.town} stop={s} head={day.stops.length > 1} onTick={(k) => tick(q, k)} />
-          ))}
-        {road && (
-          <section className="j-next">
-            <h2>
-              {road} to {here.town}
-            </h2>
-            {townOf(road) && <Way h={hop(townOf(road) as never, here, wayTo(j, here.town))} />}
-            <Trains
-              by={wayTo(j, here.town)}
-              codes={[townOf(road)?.code ?? here.code, here.code]}
-              {...(townOf(road)?.stn && town?.stn ? { stn: `${townOf(road)?.stn} to ${town.stn}` } : {})}
-            />
-            <p className="j-eat">
-              <b>In the bag:</b> water, something to eat, a charged phone, a warm layer for the night.
-            </p>
-          </section>
+        {closed && look === null && (
+          <Ended
+            spent={trip?.money.reduce((a, m) => a + m.amount, 0) ?? 0}
+            photos={book?.rows.filter((r) => r.journey === j.id).length ?? 0}
+            onBack={j.home ? () => end(false) : undefined}
+          />
         )}
-        {!here.ut && !road && (
+        {n < 0 && look === null && <Before codes={codes} />}
+        {!over && here.home && at === j.days.length - 1 && <p className="lead">You should be home today. Say it when you are.</p>}
+        {!over && rides.in && <Ride j={j} b={rides.in} day={day.date} now={at1} />}
+        {!over &&
+          rides.today.map((b, i) => (
+            <Ride key={b.leg.id} j={j} b={b} day={day.date} now={at1}>
+              {waits && i === 0 && (
+                <div className="j-choices">
+                  <button type="button" onClick={() => say({ out: 'left' }, 'Have a good road.', { out: j.out })}>
+                    <b>I have left</b>
+                  </button>
+                  <button type="button" onClick={() => say({ out: 'there' }, 'Good. Now look around.', { out: j.out })}>
+                    <b>I am in {b.leg.to} already</b>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => change({ do: 'start', by: Math.max(1, daysBetween(j.days[0]?.date as string, date) + 1) })}
+                  >
+                    <b>I start tomorrow</b>
+                    <span>Every day moves with it</span>
+                  </button>
+                  <button type="button" onClick={() => setOpen('way')}>
+                    <b>Go another way</b>
+                    <span>Train, bus or something else</span>
+                  </button>
+                </div>
+              )}
+            </Ride>
+          ))}
+        {/* The ride of today stands before everything. */}
+        {also.map((x) => (
+          <a key={x.id} {...link(`/j/${x.id}`)} className="door go-on">
+            <b>You have another journey on these days</b>
+            <span>Open {x.title}</span>
+          </a>
+        ))}
+        {stray.map((x) => (
+          <section key={x.id} className="j-next">
+            <h2>You hold a ticket for today</h2>
+            <p>
+              {x.title}
+              {x.pnr && `, ${x.pnr}`}. It is not in your plan any more.
+            </p>
+            <a {...link('/tickets')} className="btn wide">
+              Open the tickets
+            </a>
+          </section>
+        ))}
+        {!(over && look === null) &&
+          day.stops.map(
+            (s, q) =>
+              !(s as Stop).on && (
+                <Sights
+                  key={s.town}
+                  stop={s}
+                  head={day.stops.length > 1}
+                  open={over ? [] : leftOver(j.days, at, s.town, n).map((o) => o.name)}
+                  onTick={(k) => tick(q, k)}
+                  onOpen={(k) => seeOpen(q, s.town, k)}
+                />
+              ),
+          )}
+        {road && !over && (
+          <p className="j-eat">
+            <b>In the bag:</b> water, something to eat, a charged phone, a warm layer for the night.
+          </p>
+        )}
+        {!here.ut && !road && !(over && look === null) && (
           <a {...link(`/record/${j.id}/${here.code}`)} className="j-proof">
             <span className="own" lang={st.lang}>
               {st.own}
@@ -302,33 +431,22 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
             </span>
           </a>
         )}
-        {!here.ut && <Real code={here.code} at={here} n={at} />}
+        {!here.ut && !(over && look === null) && <Real code={here.code} at={here} n={at} />}
 
-        {next ? (
+        {/* What leaves on this day stands on top. Here is only what comes later. */}
+        {!over && rides.next && <Ride j={j} b={rides.next} day={day.date} now={at1} />}
+        {!over && !next && !here.home && !rides.next && !rides.today.some((b) => b.leg.from === here.town) && (
           <section className="j-next">
-            <h2>
-              Next: {next.stop.home ? `home to ${next.stop.town}` : next.stop.town}
-              <small>
-                {next.first === at + 1 ? (isToday ? 'tomorrow' : 'the day after') : prettyDate(j.days[next.first]?.date as string)}
-              </small>
-            </h2>
-            <Way h={hop(here, next.stop, wayTo(j, next.stop.town))} />
-            <Trains
-              by={wayTo(j, next.stop.town)}
-              codes={[here.code, next.stop.code]}
-              {...(town?.stn && townOf(next.stop.town)?.stn ? { stn: `${town.stn} to ${townOf(next.stop.town)?.stn}` } : {})}
-            />
-            {shoot && late}
+            <h2>{j.from ? `Then home to ${j.from}` : 'This is the last place'}</h2>
+            {j.from && townOf(j.from) && <Way h={hop(here, townOf(j.from) as never, rideOf(j, here.town, j.from))} ground={j.ground} />}
+            <Trains by={rideOf(j, here.town, j.from)} codes={[here.code]} />
           </section>
-        ) : (
-          !over && (
-            <section className="j-next">
-              <h2>{j.from ? `Then home to ${j.from}` : 'This is the last place'}</h2>
-              {j.from && townOf(j.from) && <Way h={hop(here, townOf(j.from) as never, wayTo(j, j.from))} />}
-              <Trains by={wayTo(j, j.from)} codes={[here.code]} />
-              {shoot && late}
-            </section>
-          )
+        )}
+        {shoot && late}
+        {canEnd && !here.home && (
+          <button type="button" className="btn wide" onClick={() => end(true)}>
+            I am home
+          </button>
         )}
 
         <h2 className="j-or">The whole way</h2>
@@ -354,10 +472,10 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
                 >
                   <i>{i + 1}</i>
                   <span>
-                    <b>{s.home ? `Home to ${s.town}` : s.town}</b>
+                    <b className={s.town.length > 11 ? 'long' : undefined}>{s.home ? `Home to ${s.town}` : s.town}</b>
                     <small>{s.ut ?? STATES[s.code].name}</small>
                   </span>
-                  <em>{prettyDate(j.days[l.first]?.date as string).replace(/^\w+ /, '')}</em>
+                  <em>{staySay(l, j.days)}</em>
                 </button>
               </li>
             )
@@ -387,7 +505,7 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
         </p>
       </div>
       <div className="thumb j-thumb">
-        {look !== null && look !== n && n >= 0 && !over ? (
+        {look !== null && look !== n && (n >= 0 || over) ? (
           <button
             type="button"
             className="btn main"
@@ -396,7 +514,11 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
               window.scrollTo(0, 0)
             }}
           >
-            Back to today
+            {over ? 'Back' : 'Back to today'}
+          </button>
+        ) : canEnd && (over || here.home) ? (
+          <button type="button" className="btn main" onClick={() => end(true)}>
+            I am home
           </button>
         ) : over ? (
           <a {...link(`/record/${j.id}`)} className="btn main">
@@ -436,6 +558,18 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
               </>
             ) : (
               <>
+                {!waits && j.from && at <= (legs[0]?.last ?? 0) && townOf(j.from)?.name !== legs[0]?.stop.town && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(null)
+                      say({ out: 'no' })
+                    }}
+                  >
+                    <b>I have not left home yet</b>
+                    <span>Then the first day can still move</span>
+                  </button>
+                )}
                 {/* On the road this is not offered: a change can only give the day to the town he is going to, and that would be wrong. */}
                 {!road && (
                   <button type="button" onClick={() => change({ do: 'stay', by: 1 })}>
@@ -465,6 +599,20 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
           <p className="dim">You see what moves before anything is saved.</p>
         </Sheet>
       )}
+      {open === 'way' && rides.today[0] && (
+        <Sheet title={`To ${rides.today[0].leg.to}`} onClose={() => setOpen(null)}>
+          <div className="j-choices">
+            {(Object.keys(BY) as By[])
+              .filter((by) => !(by === 'flight' && j.ground))
+              .map((by) => (
+                <button key={by} type="button" onClick={() => change({ do: 'ride', by, place: rides.today[0]?.leg.to as string })}>
+                  <b>{BY[by]}</b>
+                </button>
+              ))}
+          </div>
+          <p className="dim">You see what moves before anything is saved.</p>
+        </Sheet>
+      )}
       {open === 'drop' && (
         <Sheet title={`Delete ${j.title}?`} onClose={() => setOpen(null)}>
           <p>The plan goes, and with it the tickets, the money and the pages of this journey.</p>
@@ -481,7 +629,20 @@ function One({ j, date, others, onDrop }: { j: JourneyRow; date: string; others:
   )
 }
 
-function Sights({ stop, head, onTick }: { stop: Stop; head: boolean; onTick: (k: number) => void }) {
+function Sights({
+  stop,
+  head,
+  open,
+  onTick,
+  onOpen,
+}: {
+  stop: Stop
+  head: boolean
+  /** From the days before, not seen yet. */
+  open: string[]
+  onTick: (k: number) => void
+  onOpen: (k: number) => void
+}) {
   const lore = useMemo(() => sightsNear(stop, 15), [stop])
   return (
     <section className="j-see">
@@ -508,7 +669,23 @@ function Sights({ stop, head, onTick }: { stop: Stop; head: boolean; onTick: (k:
           )
         })}
       </ul>
-      {!stop.see.length && (
+      {open.length > 0 && (
+        <>
+          <h3>Still open here</h3>
+          <ul>
+            {open.map((name, k) => (
+              <li key={name}>
+                <button type="button" className="j-sight" aria-pressed="false" onClick={() => onOpen(k)}>
+                  <b>{name}</b>
+                  <span>{lore.find((q) => q.name === name)?.why}</span>
+                  <i aria-hidden="true">Seen</i>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!stop.see.length && !open.length && (
         <p>
           {stop.ut
             ? 'Nothing on my list near here. Ask somebody at the station: that is the better guide anyway.'

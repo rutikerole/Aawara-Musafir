@@ -11,7 +11,8 @@ const running = () => {
 const where = () => {
   try {
     const id = localStorage.getItem('aw.mine') === '1' ? null : running()
-    return id ? `/j/${id}` : '/go'
+    // Two journeys on the same days: the list, and he says which.
+    return id === '*' ? '/j' : id ? `/j/${id}` : '/go'
   } catch {
     return '/go'
   }

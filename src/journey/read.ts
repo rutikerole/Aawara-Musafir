@@ -5,7 +5,7 @@ import { CODES, gateOf, km, REGIONS, type Town, townsIn } from './atlas'
 import { type Hit, hits, isName, NEVER, plain } from './names'
 import { bestOrder } from './plan'
 import { dayRoles, roles, SAME_DAY } from './roles'
-import { type By, budgetIn, datesIn, rideIn, ridesIn, soonIn, spansIn, THRIFT, tidy } from './when'
+import { type By, budgetIn, datesIn, noFlight, rideIn, ridesIn, soonIn, spansIn, THRIFT, tidy } from './when'
 
 export { steps } from './letters'
 export { suggest } from './names'
@@ -41,6 +41,8 @@ export interface Reading {
   budget: number | null
   thrift: boolean
   by: By | null
+  /** No flights. */
+  ground?: boolean
   /** "Nainital or Mussoorie": he has not chosen yet. */
   either: Found[]
 }
@@ -373,7 +375,8 @@ export function readPlan(text: string, today = istDate(now())): Reading {
       sure.clear()
     }
     for (const m of [sure, maybe]) for (const [s, f] of m) if (s !== all) f.days ??= s.n
-    if (all && all.low === undefined) days = all.n
+    // "6-7 days": he has seven. What is left over he can take away with one tap.
+    if (all && (all.low === undefined || all.n - all.low === 1)) days = all.n
     const sum = stops.reduce((a, s) => a + (s.days ?? 0), 0)
     if (days === null && stops.length && stops.every((s) => s.days)) days = sum
   }
@@ -398,6 +401,7 @@ export function readPlan(text: string, today = istDate(now())): Reading {
     budget: typed ? budgetIn(t) : null,
     thrift: typed && THRIFT.test(t),
     by: typed ? rideIn(t) : null,
+    ...(typed && noFlight(t) ? { ground: true } : {}),
     either: (role?.either ?? []).map((h) => ({ town: h.town ?? gateBut(h.state as StateCode, noTown), onlyState: !h.town })),
   }
 }

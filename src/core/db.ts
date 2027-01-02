@@ -41,6 +41,14 @@ export interface JournalRev {
   cut?: boolean
 }
 export type TicketStatus = 'to-book' | 'waitlisted' | 'booked' | 'not-needed' | 'cancelled'
+/** One bought seat. A ride can have several: a waiting list he gave up, and the seat he got after it. */
+export interface Paper {
+  pnr: string
+  status: TicketStatus
+  date: string
+  note: string
+  costInr: number | null
+}
 export interface TicketRow {
   id: string
   legId: string | null
@@ -58,6 +66,8 @@ export interface TicketRow {
   files: string[]
   /** Files he took off. They stay on the phone until he says to delete them for good. */
   gone?: string[]
+  /** Other tickets for the same ride, with numbers of their own. Their pictures lie with this one. */
+  more?: Paper[]
   updatedAt: number
 }
 export type BodyKind = 'water' | 'meal' | 'sleep' | 'energy' | 'ill'

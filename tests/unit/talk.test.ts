@@ -39,6 +39,20 @@ for (const [name, rows] of [
     })
   })
 
+describe('longer in a town that is further on', () => {
+  it.each([
+    ['one more day in kochi', 1],
+    ['stay in kochi one day longer', 1],
+    ['i want to stay a day longer in kochi', 1],
+    ['2 din aur kochi me', 2],
+    ['kochi me ek din aur', 1],
+    ['kochi madhe ajun ek divas', 1],
+    ['kochi 2 days longer please', 2],
+  ])('%s', (text, by) => expect(talk(text, c).change).toEqual([{ do: 'stay', by, place: 'Kochi' }]))
+  it('"and" between days and a new town stays an "and"', () =>
+    expect(talk('hampi 2 din aur goa 3 din', c).change).not.toEqual([expect.objectContaining({ do: 'stay', by: 2, place: 'Panaji' })]))
+})
+
 describe('words that only look like a wish', () => {
   const wish = (text: string) => talk(text, c).change
   it.each([
@@ -63,4 +77,57 @@ describe('words that only look like a wish', () => {
     ['add Kalka', { do: 'add', place: 'Kalka' }],
     ['go to Kochi by bike', { do: 'ride', by: 'bike', place: 'Kochi' }],
   ])('%s stays a wish', (text, want) => expect(wish(text)).toContainEqual(want))
+})
+
+describe('not leaving, and starting on another day', () => {
+  it.each([
+    ['I cannot leave today', { do: 'stay', by: 1 }],
+    ["I can't leave today, still sick", { do: 'stay', by: 1 }],
+    ["don't leave tomorrow", { do: 'stay', by: 1 }],
+    ['kal mat niklo', { do: 'stay', by: 1 }],
+    ['aaj nahi nikal sakta', { do: 'stay', by: 1 }],
+    ['आज नहीं निकल सकता', { do: 'stay', by: 1 }],
+    ['aaj nighu nako', { do: 'stay', by: 1 }],
+    ['not today, leave tomorrow', { do: 'leave', when: 'tomorrow' }],
+    ['ab theek hu, kal nikal sakta hu', { do: 'leave', when: 'tomorrow' }],
+    ['start later', { do: 'start', by: 1 }],
+    ['start 2 days later', { do: 'start', by: 2 }],
+    ['start one day later', { do: 'start', by: 1 }],
+    ['start the trip 3 days earlier', { do: 'start', by: -3 }],
+    ['2 din baad shuru karna hai', { do: 'start', by: 2 }],
+    ['दो दिन बाद शुरू करना है', { do: 'start', by: 2 }],
+    ['postpone the trip by 4 days', { do: 'start', by: 4 }],
+  ])('%s', (text, want) => expect(talk(text, c).change).toEqual([want]))
+  it.each(['why can I not leave today?', 'when does it start', 'do not go by bus'])('%s is no such wish', (text) => {
+    expect(talk(text, c).change.some((x) => x.do === 'stay' || x.do === 'start')).toBe(false)
+  })
+})
+
+describe('a journey in the hills, in Hinglish', () => {
+  const h = { today: '2027-02-14', towns: ['Manali', 'Kasol'], from: 'Mumbai', here: 'Manali' }
+  const own = 'Sethan (near Manali)'
+  it.each([
+    ['manali ke baad sethan gaon bhi jana h ek din', { do: 'add', place: own, days: 1, after: 'Manali' }],
+    ['add Sethan after Manali for one day', { do: 'add', place: own, days: 1, after: 'Manali' }],
+    ['sethan bhi jodo', { do: 'add', place: own, after: 'Manali' }],
+    ['a night in the village of Malana before Kasol', { do: 'add', place: 'Malana (near Kasol)', days: 1, before: 'Kasol' }],
+    ['add Kheer Ganga after Kasol', { do: 'add', place: 'Kheer Ganga (near Kasol)', after: 'Kasol' }],
+    ['ek din pehle ghar jana hai', { do: 'end', by: -1 }],
+    ['ghar ek din jaldi jana hai', { do: 'end', by: -1 }],
+    ['home one day earlier', { do: 'end', by: -1 }],
+    ['घर दो दिन बाद जाना है', { do: 'end', by: 2 }],
+  ])('%s', (text, want) => expect(talk(text, h).change).toEqual([want]))
+  it.each(['bajet ab 18000 kar do', 'budget 18000 kar do', 'make the budget 18k', 'बजट 18000 करो'])('%s', (text) =>
+    expect(talk(text, h)).toEqual({ change: [], ask: { kind: 'budget', amount: 18000 } }),
+  )
+  it.each([
+    'add a rest day',
+    'museum bhi add karo',
+    'kal market jana hai',
+    'ghar jana hai',
+    'add my ticket',
+    'hotel bhi jodo',
+    'add Kasol',
+    'mummy ko bhi add karo',
+  ])('%s puts no made-up place into the plan', (text) => expect(JSON.stringify(talk(text, h).change)).not.toContain('(near'))
 })

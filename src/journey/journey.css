@@ -381,6 +381,9 @@
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
+.j-slips b.long {
+  font-size: clamp(0.84rem, 4.1vw, 1.14rem);
+}
 .j-slips small {
   font-size: 0.88rem;
   line-height: 1.25;
@@ -831,4 +834,14 @@ label.j-find > span {
   position: fixed;
   margin: auto auto 0;
   padding: 0;
+}
+.j-held {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.j-note {
+  overflow-wrap: anywhere;
+}
+.j-ride .j-choices {
+  margin-top: 10px;
 }
