@@ -197,10 +197,15 @@ function NotFound({ mine }: { mine: boolean }) {
           <circle className="burnt-ember" cx="50" cy="65" r="4.5" />
         </svg>
       </div>
-      <h1>This match is burnt</h1>
-      <p className="lead">There is no page here. An aawara would turn around and call it a detour.</p>
+      {/* A sentence from the change map that asks for no change lands here until there is a page for questions. */}
+      <h1>{location.pathname.endsWith('/ask') ? 'I heard no change' : 'This match is burnt'}</h1>
+      <p className="lead">
+        {location.pathname.endsWith('/ask')
+          ? 'There I can only move your plan, and nothing was changed. What comes next stands under Now, your tickets are in the Box, and the emergency numbers under Help.'
+          : 'There is no page here. An aawara would turn around and call it a detour.'}
+      </p>
       <a {...link(mine ? '/go' : '/')} className="btn wide main">
-        Back to the road
+        {location.pathname.endsWith('/ask') ? 'Show me what comes next' : 'Back to the road'}
       </a>
     </main>
   )
