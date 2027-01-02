@@ -172,6 +172,53 @@ test('a match is pulled to another town, and the thread to a new one', async ({ 
   await expect(slip(page, 'Madurai')).toBeVisible()
 })
 
+test('what was changed last is taken back, and nothing else: first the small step, then the plan', async ({ page }) => {
+  await open(page, WHEN)
+  // A ride he chose two days ago. Taking back a change of today must leave it alone.
+  const mine = [{ id: 'mine', kind: 'option', legId: 'T12', option: 1 }]
+  await page.evaluate(
+    (ops) =>
+      new Promise<void>((ok, no) => {
+        const r = indexedDB.open('aawara')
+        r.onerror = () => no(r.error)
+        r.onsuccess = () => {
+          const t = r.result.transaction('kv', 'readwrite')
+          t.objectStore('kv').put({ k: 'ops', v: ops })
+          t.objectStore('kv').put({ k: 'opsPast', v: [[]] })
+          t.oncomplete = () => {
+            r.result.close()
+            ok()
+          }
+        }
+      }),
+    mine,
+  )
+  const before = await dates(page)
+  await page.goto('/change')
+  await say(page, 'one more day here')
+  await save(page)
+  expect((await dates(page)).length).toBe(before.length + 1)
+
+  await page.goto('/plan')
+  await page.getByRole('button', { name: 'Undo last' }).click()
+  await expect(page.locator('.toast')).toContainText('Taken back')
+  await expect.poll(() => dates(page)).toEqual(before)
+  expect(await kv(page, 'ops')).toEqual(mine)
+
+  // The same button on the first screen, and then there is only the small step left.
+  await page.goto('/change')
+  await say(page, 'one more day here')
+  await save(page)
+  await page.goto('/go?broke=missed')
+  await sheet(page).getByRole('button', { name: 'Take back my last change' }).click()
+  await expect.poll(() => dates(page)).toEqual(before)
+  expect(await kv(page, 'ops')).toEqual(mine)
+  await page.goto('/plan')
+  await page.getByRole('button', { name: 'Undo last' }).click()
+  await expect.poll(() => kv(page, 'ops')).toEqual([])
+  await expect(page.getByRole('button', { name: 'Undo last' })).toHaveCount(0)
+})
+
 test('whoever has travelled on is not sent back to a plan of before', async ({ page }) => {
   await open(page, WHEN)
   await page.goto('/change')

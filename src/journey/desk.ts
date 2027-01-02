@@ -100,28 +100,31 @@ export function useOwnDesk(j: JourneyRow): Desk {
             throw e
           }
           await moveBeds(j.days[0]?.date as string, p.row.days)
+          // The small steps before this one lie behind it. Undone now, they would take back something else.
+          await kvSet('opsPast', [])
         },
       }
     },
-    back: async (r) => {
-      const was = await unpack<{ row: JourneyRow; beds: Beds }>(r)
-      const now = (await shelf.journeys.get(j.id)) ?? j
-      const id =
-        r === past.find((x) => !x.undone)
-          ? 0
-          : await remember(j.id, `Back to how it was before "${r.say}"`, { row: now, beds: Object.fromEntries(t.beds) })
-      const row = { ...was.row, title: now.title, updatedAt: Date.now(), days: withTicks(was.row.days, now.days) }
-      try {
-        await putDown(() => shelf.journeys.put(row))
-      } catch (e) {
-        if (id) await forget(id)
-        throw e
-      }
-      // What he booked since then stays on the date it is for.
-      await moveBeds(now.days[0]?.date as string, row.days, was.beds)
-      if (!id && r.id) await takenBack(r.id)
-    },
+    back: (r) => backOnOwn(r, past, j, t.beds),
   }
+}
+export async function backOnOwn(r: PastRow, past: PastRow[], j: JourneyRow, nights: ReadonlyMap<number, Bed>) {
+  const was = await unpack<{ row: JourneyRow; beds: Beds }>(r)
+  const now = (await shelf.journeys.get(j.id)) ?? j
+  const id =
+    r.id === past.find((x) => !x.undone)?.id
+      ? 0
+      : await remember(j.id, `Back to how it was before "${r.say}"`, { row: now, beds: Object.fromEntries(nights) })
+  const row = { ...was.row, title: now.title, updatedAt: Date.now(), days: withTicks(was.row.days, now.days) }
+  try {
+    await putDown(() => shelf.journeys.put(row))
+  } catch (e) {
+    if (id) await forget(id)
+    throw e
+  }
+  // What he booked since then stays on the date it is for.
+  await moveBeds(now.days[0]?.date as string, row.days, was.beds)
+  if (!id && r.id) await takenBack(r.id)
 }
 async function moveBeds(was: string, days: JourneyRow['days'], older: Beds = {}) {
   const beds = { ...older, ...((await kvGet<Beds>('beds')) ?? {}) }

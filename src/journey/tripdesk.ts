@@ -3,7 +3,7 @@ import { STATES } from '../atlas/states'
 import { useLive, useTrip } from '../companion/store'
 import type { BookingView } from '../core/bookings'
 import { carry, type Saved } from '../core/carry'
-import { addDays, dowOf, istDate, prettyDate } from '../core/clock'
+import { addDays, dowOf, istDate, istTime, prettyDate } from '../core/clock'
 import { db, Said } from '../core/db'
 import { readSaved, rehearse, savePack } from '../core/pack'
 import {
@@ -339,6 +339,46 @@ export async function tripBack(k: Kept, now: TripPack, d = db) {
   )
 }
 
+/** Why there is no way back to an old plan, or nothing if there is one. */
+export function noWayBack(was: { pack: TripPack; ops: PlanOp[] }, now: { pack: TripPack; line: Moment[] }, at: number): string {
+  if (!wentOn(was, now, at)) return ''
+  const mine = new Set(now.line.filter((m) => m.leg && m.start <= at && !m.cannot).map((m) => `${m.leg?.id}@${m.date}`))
+  const old = moments(was.pack, buildPlan(was.pack, was.ops), { now: at, done: new Set() }).filter(
+    (m) => m.leg && m.start <= at && !m.cannot,
+  )
+  const gone = old.find((m) => !mine.has(`${m.leg?.id}@${m.date}`))
+  const same = new Set(old.map((m) => `${m.leg?.id}@${m.date}`))
+  // Only the clock is in the way, not the road: then he wants to know which ride he would have to be on.
+  if (gone?.leg && [...mine].every((x) => same.has(x)))
+    return `By that plan you left for ${gone.leg.to} at ${istTime(gone.start)} on ${prettyDate(istDate(gone.start))}. It is too late for that one. Change the plan from here instead.`
+  return 'You have travelled on since then. That plan no longer fits the road behind you.'
+}
+
+/** Back to the plan before a change. A step back from the latest one is an undo; from an older one it is a change like any other. */
+export async function backOnTrip(r: PastRow, past: PastRow[], t: { raw: TripPack; pack: TripPack; line: Moment[]; now: number }) {
+  const k = await unpack<Kept>(r)
+  const no = noWayBack({ pack: k.pack, ops: k.saved.ops }, { pack: t.pack, line: t.line }, t.now)
+  if (no) throw new Said(no)
+  const last = r.id === past.find((x) => !x.undone)?.id
+  const mine = await readSaved(db)
+  const id = last
+    ? 0
+    : await remember(TRIP, `Back to how it was before "${r.say}"`, {
+        pack: t.raw,
+        saved: { ops: mine.ops, opsPast: mine.opsPast, checks: mine.checks, beds: mine.beds },
+        after: k.saved.ops,
+        at: Date.now(),
+      } satisfies Kept)
+  try {
+    // The small steps of an old plan belong to it only if he really undoes his way there.
+    await tripBack(last ? k : { ...k, saved: { ...k.saved, opsPast: [] } }, t.raw)
+  } catch (e) {
+    if (id) await forget(id)
+    throw e
+  }
+  if (last && r.id) await takenBack(r.id)
+}
+
 export function useTripDesk(): Desk {
   const t = useTrip()
   const past = usePast(TRIP)
@@ -392,28 +432,7 @@ export function useTripDesk(): Desk {
           },
         }
       },
-      back: async (r: PastRow) => {
-        const k = await unpack<Kept>(r)
-        if (wentOn({ pack: k.pack, ops: k.saved.ops }, { pack, line: t.line }, t.now))
-          throw new Said('You have travelled on since then. That plan no longer fits the road behind you.')
-        const last = r === past.find((x) => !x.undone)
-        const mine = await readSaved(db)
-        const id = last
-          ? 0
-          : await remember(TRIP, `Back to how it was before "${r.say}"`, {
-              pack: raw,
-              saved: { ops: mine.ops, opsPast: mine.opsPast, checks: mine.checks, beds: mine.beds },
-              after: k.saved.ops,
-              at: Date.now(),
-            } satisfies Kept)
-        try {
-          await tripBack(k, raw)
-        } catch (e) {
-          if (id) await forget(id)
-          throw e
-        }
-        if (last && r.id) await takenBack(r.id)
-      },
+      back: (r: PastRow) => backOnTrip(r, past, { raw, pack, line: t.line, now: t.now }),
     }
   }, [raw, t.ops, t.line, t.now, t.today, t.done, t.bookings, t.beds, t.tickets, past])
 }

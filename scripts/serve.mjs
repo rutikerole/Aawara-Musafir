@@ -68,7 +68,9 @@ http
       r.writeHead(200, h).end(b)
     } catch (e) {
       console.error(e)
-      r.writeHead(500).end()
+      // An answer that has begun cannot begin again. Trying to would end the whole server.
+      if (!r.headersSent) r.writeHead(500)
+      r.end()
     }
   })
   .listen(port, () => console.log(`http://localhost:${port}`))

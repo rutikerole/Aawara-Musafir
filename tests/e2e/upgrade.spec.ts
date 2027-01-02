@@ -20,10 +20,16 @@ const CLIP = Buffer.concat([Buffer.from('1a45dfa3', 'hex'), Buffer.alloc(40_000,
 
 /** Puts a build where the server looks, the way a release does. The number of the version is new each time. */
 function release(dist: string, dir: string, name: string) {
-  fs.rmSync(dir, { recursive: true, force: true })
-  fs.cpSync(dist, dir, { recursive: true })
-  const sw = path.join(dir, 'sw.js')
+  // Whole first, then in its place. A host never serves half a release either.
+  const next = `${dir}-next`
+  fs.rmSync(next, { recursive: true, force: true })
+  fs.cpSync(dist, next, { recursive: true })
+  const sw = path.join(next, 'sw.js')
   fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(/const V = '[^']+'/, `const V = '${name}'`))
+  fs.rmSync(`${dir}-was`, { recursive: true, force: true })
+  fs.renameSync(dir, `${dir}-was`)
+  fs.renameSync(next, dir)
+  fs.rmSync(`${dir}-was`, { recursive: true, force: true })
 }
 
 /** Every record of every box on this phone, files as fingerprints. */
@@ -187,11 +193,27 @@ async function fill(page: Page, at: string) {
 }
 async function update(page: Page, at: string, name: string) {
   // On a busy machine the first look can find the server still putting its files down. The phone looks again too.
+  const t0 = Date.now()
   await expect
-    .poll(() => page.evaluate(async () => Boolean(await (await navigator.serviceWorker.getRegistration())?.update())).catch(() => false), {
-      timeout: 20_000,
-    })
-    .toBe(true)
+    .poll(
+      async () => {
+        const r = await page
+          .evaluate(async () => {
+            const g = await navigator.serviceWorker.getRegistration()
+            if (!g) return 'no registration'
+            const st = `${g.installing?.state}/${g.waiting?.state}/${g.active?.state}`
+            return g.update().then(
+              () => 'yes',
+              (e) => `${e} [${st}]`,
+            )
+          })
+          .catch((e) => `page: ${String(e).slice(0, 200)}`)
+        if (r !== 'yes') console.log(name, Date.now() - t0, r)
+        return r
+      },
+      { timeout: 20_000 },
+    )
+    .toBe('yes')
   await page.goto(`${at}/more`)
   const ready = page.getByRole('button', { name: 'A newer version is ready' })
   await ready.waitFor()

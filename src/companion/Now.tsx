@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
 import { chartBy } from '../core/bookings'
 import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
@@ -64,7 +64,7 @@ import { Matchstick, Walker } from '../ui/Walker'
 import { Broke, GOOD, Second, Ways } from './Fix'
 import { log } from './Self'
 import { Sky } from './Sky'
-import { type Bed, saved, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
+import { saved, setBed, setOps, type Trip, tickAll, toggleCheck, undoOps, useChecks, useLive, useTrip } from './store'
 import { TitleCard } from './TitleCard'
 import { TodoBody, TodoList, Tried, tried, useDues, useFinish, When } from './Todo'
 import './now.css'
@@ -89,16 +89,6 @@ export function ShowDriver({ day, onClose }: { day: TripDay; onClose: () => void
     </Sheet>
   )
 }
-
-const setBed = (day: number, bed: Bed | null) =>
-  saved(() =>
-    db.transaction('rw', db.kv, async () => {
-      const all = { ...((await db.kv.get('beds'))?.v as Record<string, Bed> | undefined) }
-      if (bed) all[day] = bed
-      else delete all[day]
-      await db.kv.put({ k: 'beds', v: all })
-    }),
-  )
 
 /** Where he really sleeps: the plan only knows the area. Saved once, then the hotel is one tap away. */
 function MyBed({ day }: { day: number }) {
@@ -990,7 +980,14 @@ function LeaveTonight({ m }: { m: Moment }) {
 
 export function Now() {
   const t = useTrip()
-  const [broke, setBroke] = useState<boolean | 'still'>(false)
+  const [broke, setBroke] = useState<boolean | 'still' | 'missed' | 'late'>(false)
+  // An answer that says "choose how you go on" opens the choice itself. The address is used once, or the sheet would come back.
+  useEffect(() => {
+    const said = new URLSearchParams(location.search).get('broke')
+    if (said !== 'missed' && said !== 'late') return
+    setBroke(said)
+    history.replaceState(history.state, '', location.pathname)
+  }, [])
   const dues = useDues()
   const slow = t.line.find((m) => m.leg && !m.cannot && m.start > t.now && (m.delay ?? 0) >= 120)
   const minute = Math.floor(t.now / 300_000)
@@ -1657,6 +1654,7 @@ export function Now() {
       {broke && (
         <Broke
           still={broke === 'still'}
+          said={broke === 'missed' || broke === 'late' ? broke : undefined}
           onClose={() => setBroke(false)}
           onDay={async (r, leg) => {
             // Said once is said. Whoever is ill and puts the phone away must not be sent up to a temple at noon.

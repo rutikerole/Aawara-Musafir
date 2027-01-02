@@ -36,6 +36,7 @@ import {
   wrote,
 } from '../core/planner'
 import { ticketOf } from '../core/tickets'
+import { takeLast, useLast } from '../journey/last'
 import { Call, Sheet, Top, Trust, toast, Written } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { setOps, tickAll, undoOps, useChecks, useTrip } from './store'
@@ -475,22 +476,29 @@ export function Broke({
   onClose,
   onDay,
   still,
+  said,
 }: {
   onClose: () => void
   onDay: (why: Why, missed?: string) => void
   /** He has just said that he still sits in it. */
   still?: boolean
+  /** What he has said elsewhere, so he need not say it again. */
+  said?: 'missed' | 'late' | undefined
 }) {
   const t = useTrip()
+  const last = useLast()
   const { gone, next } = legsInHand(t.line, t.now, t.done)
   // What leaves first comes first. A ride that broke further on has its own place on the first page.
   const { stuck } = t.focus
   const ahead = stuck && next && next.n < stuck.n ? next : (stuck ?? next)
   const [which, setWhich] = useState<'gone' | 'ahead'>(
     // On paper it is in. As long as he has not said so, he may still sit in it.
-    gone && (still || t.now < Math.max(gone.end, inBy(gone)) || !ahead || t.done.has(gone.key)) ? 'gone' : 'ahead',
+    gone &&
+      (still || (said && t.now < gone.end + 3 * 3_600_000) || t.now < Math.max(gone.end, inBy(gone)) || !ahead || t.done.has(gone.key))
+      ? 'gone'
+      : 'ahead',
   )
-  const [what, setWhat] = useState<'missed' | 'late' | null>(still ? 'late' : null)
+  const [what, setWhat] = useState<'missed' | 'late' | null>(still ? 'late' : (said ?? null))
   const m = which === 'gone' ? gone : ahead
   const name = (x: Moment) => (x.option?.number ? x.option.number : (x.option?.name ?? 'it'))
   const here = m && { option: t.plan.options[m.leg?.id ?? ''] ?? 0, later: 0 }
@@ -600,16 +608,17 @@ export function Broke({
       <button type="button" className="btn wide" onClick={() => onDay('ill', what === 'missed' ? lost : undefined)}>
         I am ill
       </button>
-      {t.ops.length > 0 && (
+      {last !== null && (
         <button
           type="button"
           className="btn wide"
           onClick={async () => {
-            if (await undoOps()) toast('Your last change is taken back.')
+            await takeLast(t)
             onClose()
           }}
         >
           Take back my last change
+          {last && <small>{last}</small>}
         </button>
       )}
       <a {...link('/change')} className="btn wide">

@@ -255,15 +255,21 @@ export const setOps = (ops: PlanOp[]) =>
       await kvSet('opsAt', Date.now())
     }),
   )
-export const undoOps = () =>
-  saved(() =>
+/** One small step back. With no step on record nothing is touched: an empty list would throw away every ride he has chosen. */
+export const undoOps = async () => {
+  let did = false
+  const kept = await saved(() =>
     db.transaction('rw', db.kv, async () => {
       const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
-      await kvSet('ops', past.at(-1) ?? [])
+      did = past.length > 0
+      if (!did) return
+      await kvSet('ops', past.at(-1))
       await kvSet('opsPast', past.slice(0, -1))
       await kvSet('opsAt', Date.now())
     }),
   )
+  return kept && did
+}
 /** Ticks made while rehearsing are play. They live under another name and go when the rehearsal ends. */
 const ticks = () => (rehearsalOffset() ? 'play.' : '')
 export const toggleCheck = (id: string, on: boolean) =>
@@ -301,3 +307,13 @@ export function useOnline(): boolean {
   }, [])
   return on
 }
+/** The hotel of one trip day. null takes it away. */
+export const setBed = (day: number, bed: Bed | null) =>
+  saved(() =>
+    db.transaction('rw', db.kv, async () => {
+      const all = { ...((await db.kv.get('beds'))?.v as Record<string, Bed> | undefined) }
+      if (bed) all[day] = bed
+      else delete all[day]
+      await db.kv.put({ k: 'beds', v: all })
+    }),
+  )
