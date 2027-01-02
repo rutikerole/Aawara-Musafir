@@ -351,3 +351,79 @@ test('a change half done is still there after the app was closed, and can be thr
   await expect(page.locator('.b-pin').first()).toBeVisible()
   await expect(page.locator('.c-bar')).toHaveCount(0)
 })
+
+test('a hotel stands at its own town, breaks by name, and makes no ride "booked"', async ({ page }) => {
+  await open(page, WHEN)
+  await page.evaluate(
+    () =>
+      new Promise<void>((ok, no) => {
+        const r = indexedDB.open('aawara')
+        r.onerror = () => no(r.error)
+        r.onsuccess = () => {
+          const t = r.result.transaction('kv', 'readwrite')
+          t.objectStore('kv').put({ k: 'beds', v: { 8: { name: 'Lodge Test', phone: '9800000003', date: '2027-01-07' } } })
+          t.oncomplete = () => {
+            r.result.close()
+            ok()
+          }
+        }
+      }),
+  )
+  await page.goto('/change')
+  await page.getByRole('button', { name: /^All \d+ places$/ }).click()
+  // He comes to Town 9 on the evening of that day, and sleeps there. In the morning he was still in Town 8.
+  await expect(slip(page, 'Town 9')).toContainText('Lodge Test')
+  await expect(slip(page, 'Town 8')).not.toContainText('Lodge Test')
+  await expect(page.locator('.c-slips')).not.toContainText('Booked')
+  await slip(page, 'Town 8')
+    .getByRole('button', { name: /one day more/ })
+    .click()
+  await slip(page, 'Town 8')
+    .getByRole('button', { name: /one day more/ })
+    .click()
+  await page.getByRole('button', { name: 'Look and save' }).click()
+  await expect(sheet(page).locator('.c-break')).toContainText('Lodge Test')
+  await expect(page.getByRole('button', { name: 'First decide about the booking' })).toBeDisabled()
+})
+
+test('a day less that does not work says why where he can read it, and leaves nothing to save', async ({ page }) => {
+  await open(page, WHEN)
+  await ticket(page, 20, '2027-01-19')
+  await page.goto('/change')
+  await page.getByRole('button', { name: /^All \d+ places$/ }).click()
+  await slip(page, 'Town 20')
+    .getByRole('button', { name: /one day less/ })
+    .click()
+  const why = page.locator('.block.warn[role=status]')
+  await expect(why).toContainText('A day less in Town 20 does not work.')
+  await expect(why).toBeInViewport()
+  await expect(page.locator('.c-bar')).toHaveCount(0)
+  await why.getByRole('button', { name: 'Close' }).click()
+  await expect(why).toHaveCount(0)
+})
+
+test('a new place tells its way before he saves, and a change taken back by hand leaves nothing to save', async ({ page }) => {
+  await open(page, WHEN)
+  await page.goto('/change')
+  await say(page, 'add Ooty')
+  await page.getByRole('button', { name: 'Look and save' }).click()
+  await expect(sheet(page)).toContainText(/Ooty comes after Town \d+\. (?:It lies on your way|That is about \d+ km more on the road)\./)
+  await expect(sheet(page).locator('.c-moves')).toContainText(/Ooty\s*New, /)
+  await sheet(page).getByRole('button', { name: 'Not yet' }).click()
+  await page.getByRole('button', { name: 'Take back' }).click()
+  // The day he has just asked for is not offered to be taken away again.
+  await slip(page, 'Town 7')
+    .getByRole('button', { name: /one day more/ })
+    .click()
+  await page.getByRole('button', { name: 'Look and save' }).click()
+  await expect(sheet(page)).toContainText('1 day later')
+  await expect(sheet(page)).not.toContainText('One day less in Town 7')
+  await sheet(page).getByRole('button', { name: 'Not yet' }).click()
+  await page.getByRole('button', { name: 'Take back' }).click()
+  await slip(page, 'Town 8').locator('.c-in').click()
+  await sheet(page).getByRole('button', { name: 'After Town 9' }).click()
+  await expect(page.locator('.c-bar')).toBeVisible()
+  await slip(page, 'Town 8').locator('.c-in').click()
+  await sheet(page).getByRole('button', { name: 'Before Town 9' }).click()
+  await expect(page.locator('.c-bar')).toHaveCount(0)
+})

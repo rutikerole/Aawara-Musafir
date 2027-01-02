@@ -131,3 +131,50 @@ describe('a journey in the hills, in Hinglish', () => {
     'mummy ko bhi add karo',
   ])('%s puts no made-up place into the plan', (text) => expect(JSON.stringify(talk(text, h).change)).not.toContain('(near'))
 })
+
+describe('a ride is named by both of its ends', () => {
+  const ride = (text: string) => talk(text, c).change
+  it.each([
+    ['take a flight from Mysuru to Kochi', 'flight'],
+    ['from Mysuru to Kochi by bus', 'bus'],
+    ['take a train to Kochi from Mysuru', 'train'],
+    ['Mysuru to Kochi by train please', 'train'],
+    ['Mysuru Kochi flight le lo', 'flight'],
+    ['Mysuru se Kochi flight se jana hai', 'flight'],
+    ['Mysuru se Kochi tak bus lo', 'bus'],
+    ['Kochi jana hai Mysuru se train se', 'train'],
+    ['मैसूर से कोच्चि बस से जाना है', 'bus'],
+    ['मैसूर से कोच्चि तक ट्रेन लो', 'train'],
+    ['मैसूर से कोच्चि बस लो', 'bus'],
+    ['म्हैसूरहून कोचीला विमानाने जायचं', 'flight'],
+  ])('%s', (text, by) => expect(ride(text)).toEqual([{ do: 'ride', by, from: 'Mysuru', place: 'Kochi' }]))
+  it('with one end only, it is the ride that leaves there or comes there', () => {
+    expect(ride('take a bus from Mysuru')).toEqual([{ do: 'ride', by: 'bus', from: 'Mysuru' }])
+    expect(ride('take a bus to Mysuru')).toEqual([{ do: 'ride', by: 'bus', place: 'Mysuru' }])
+  })
+  it('the way home, and a town the plan does not have', () => {
+    expect(ride('take a flight from Madurai to Pune')).toEqual([{ do: 'ride', by: 'flight', from: 'Madurai', place: 'Pune' }])
+    expect(ride('take a bus from Nashik to Kochi')).toEqual([{ do: 'ride', by: 'bus', from: 'Nashik', place: 'Kochi' }])
+    expect(ride('Mysuru se Ooty bus se jana hai')).toEqual([
+      { do: 'add', place: 'Ooty', after: 'Mysuru' },
+      { do: 'ride', by: 'bus', place: 'Ooty' },
+    ])
+  })
+})
+
+describe('a state is as good as its town', () => {
+  it.each([
+    ['leave out Goa', [{ do: 'remove', place: 'Panaji' }]],
+    ['leave out Tamil Nadu', [{ do: 'remove', place: 'Madurai' }]],
+    ["I don't want to go to Tamil Nadu", [{ do: 'remove', place: 'Madurai' }]],
+    ['Tamil Nadu nahi jana', [{ do: 'remove', place: 'Madurai' }]],
+    ['केरल छोड़ दो', [{ do: 'remove', place: 'Kochi' }]],
+    ['one more day in Kerala', [{ do: 'stay', by: 1, place: 'Kochi' }]],
+    ['take a bus from Kerala to Tamil Nadu', [{ do: 'ride', by: 'bus', from: 'Kochi', place: 'Madurai' }]],
+  ])('%s', (text, want) => expect(talk(text, c).change).toEqual(want))
+  it('"applied 9 days ago for Kerala" speaks of a paper, and not of nine days there', () =>
+    expect(talk('applied 9 days ago for Kerala', c).change).toEqual([]))
+  it.each(['leave out Karnataka', 'leave out Sikkim'])('%s: two towns there, or none. Nothing is guessed', (text) =>
+    expect(talk(text, c).change).toEqual([]),
+  )
+})

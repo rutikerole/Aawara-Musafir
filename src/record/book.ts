@@ -122,6 +122,9 @@ export function tally(rows: Proof[], codes: StateCode[]): { by: Map<StateCode, T
   }
   return { by, full, half, bytes: rows.reduce((n, r) => n + r.size, 0) }
 }
+/** States he has pictures of although his plan does not count them any more. What he has taken never goes out of sight. */
+export const uncounted = (rows: { code: StateCode }[], codes: StateCode[]) =>
+  [...new Set(rows.map((r) => r.code))].filter((c) => !codes.includes(c))
 /** The states of India that this journey leaves out. */
 export const missing = (codes: StateCode[]) => (Object.keys(STATES) as StateCode[]).filter((c) => !codes.includes(c))
 

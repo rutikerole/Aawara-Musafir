@@ -1,9 +1,11 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
-import { type Trip, undoOps } from '../companion/store'
+import { type Trip, undoPlan } from '../companion/store'
 import { BAG } from '../core/bag'
 import { db, kvGet, whyNot } from '../core/db'
+import type { PlanOp } from '../core/planner'
 import { shelf } from '../core/shelf'
+import { begun, sameButDelay } from '../core/steps'
 import type { TripPack } from '../core/types'
 import { toast } from '../ui/kit'
 import { past } from './past'
@@ -20,7 +22,11 @@ const rows = async () =>
       .reverse()
       .sortBy('id')
   ).filter((r) => !r.undone)
-const steps = async () => ((await kvGet<unknown[]>('opsPast')) ?? []).length
+const steps = async () => {
+  const ops = (await kvGet<PlanOp[]>('ops')) ?? []
+  // A delay he told is no choice. There is nothing to take back in it.
+  return ((await kvGet<PlanOp[][]>('opsPast')) ?? []).filter((x) => !sameButDelay(x, ops)).length
+}
 
 /** What he changed last, in words. Null when there is nothing to take back. */
 export function useLast(): string | null {
@@ -43,10 +49,9 @@ export function useLast(): string | null {
 
 export async function takeLast(t: Trip): Promise<boolean> {
   try {
-    if (await steps()) {
-      const ok = await undoOps()
-      if (ok) toast('Your last change is undone.')
-      return ok
+    if ((await steps()) && (await undoPlan(begun(t.line, t.now)))) {
+      toast('Your last change is undone.')
+      return true
     }
     const all = await rows()
     const r = all[0]

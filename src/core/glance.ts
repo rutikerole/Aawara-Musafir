@@ -29,6 +29,7 @@ import {
   whereAt,
   wrote,
 } from './planner'
+import { unseen } from './rough'
 import type { Due } from './todo'
 import type { TripPack } from './types'
 
@@ -500,7 +501,11 @@ export function glance(t: {
               ? ` Your ticket is for ${prettyDate(ticket.wrongDay)}.`
               : ' No ticket yet.'
     ride = leg.guess
-      ? { big: `${day}${RIDE[o.mode]} to ${goal}`, small: 'I do not know its time. Look it up and type it in.', tone: 'now' }
+      ? {
+          big: `${day}${RIDE[o.mode]} to ${goal}`,
+          small: unseen(o) ? 'No ride known yet. Look up what goes, and when.' : 'I do not know its time. Look it up and type it in.',
+          tone: 'now',
+        }
       : {
           big: `${day}${leg.loose ? 'about ' : ''}${istTime(leg.start)} ${RIDE[o.mode]} to ${goal}`,
           small: `${leg.loose && o.mode !== 'cab' ? 'No timetable: ask when it goes. ' : ''}${by === null ? `From ${o.from.name}.` : by <= now ? `Be at ${o.from.name} now.` : `Be at ${o.from.name} by ${istTime(by)}.`}${have}`,
@@ -655,13 +660,15 @@ export function glance(t: {
             : b.departs - now < 36 * HOUR
               ? `Waitlisted. Look again at ${istTime(b.chart)}${istDate(b.chart) === today ? '' : ` ${dayWord(istDate(b.chart), today)}`}, when the chart is made. Have a second way ready.`
               : `Waitlisted. ${goes}`
-          : charted
-            ? `Chart made. Try "current booking" in IRCTC, or the counter. ${goes}`
-            : b.departs - now < (b.option.mode === 'train' ? 4 : 3) * HOUR
-              ? b.say
-              : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)
-                ? `${tatkal}, in ${duration(opens - now)}. ${opens - now < 14 * HOUR ? '' : goes}`.trim()
-                : `${b.wrongDay ? `Your ticket is for ${prettyDate(b.wrongDay)}. Book again.` : 'Book it now.'} ${goes}`,
+          : b.ticket?.status === 'cancelled'
+            ? `Your ticket is cancelled. Choose another way first. ${goes}`
+            : charted
+              ? `Chart made. Try "current booking" in IRCTC, or the counter. ${goes}`
+              : b.departs - now < (b.option.mode === 'train' ? 4 : 3) * HOUR
+                ? b.say
+                : tatkal && (!b.option.book.openNow || opens - now < 14 * HOUR)
+                  ? `${tatkal}, in ${duration(opens - now)}. ${opens - now < 14 * HOUR ? '' : goes}`.trim()
+                  : `${b.wrongDay ? `Your ticket is for ${prettyDate(b.wrongDay)}. Book again.` : 'Book it now.'} ${goes}`,
       tone: due - now < 14 * HOUR ? 'now' : 'plain',
     }
   }

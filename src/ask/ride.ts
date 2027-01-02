@@ -20,6 +20,7 @@ import {
   throughTo,
   whereAt,
 } from '../core/planner'
+import { sitsIn } from '../core/rough'
 import type { LegOption } from '../core/types'
 import { km } from '../journey/atlas'
 import { type Idea, nameKey, type Place } from './hear'
@@ -62,6 +63,48 @@ export const ridesOf = ({ t }: Ask): Ride[] =>
   t.bookings.filter((b) => !t.plan.covered.has(b.leg.id)).map((b) => ({ b, m: t.line.find((m) => m.leg?.id === b.leg.id) }))
 /** The ride he sits in by the plan. If his ticket is only waitlisted, nobody knows if they let him on. */
 export const aboard = ({ t, own }: Ask): Moment | undefined => (own ? undefined : whereAt(t.line, t.now, t.done).riding)
+/** The same as a ride. On a journey of his own there is no plan hour by hour: there his ticket says it, or the guess from the map. */
+export function seat(a: Ask, all = ridesOf(a)): Ride | undefined {
+  const m = aboard(a)
+  const b = a.own ? sitsIn(a.t.bookings, a.t.now) : undefined
+  return all.find((r) => (m ? r.m === m : b && r.b === b))
+}
+/** When he is there, on a ride nobody has looked up. `say` is the hour, and `sure` only if it stands on his ticket. */
+export function there(a: Ask, r: Ride): { say: string; line: string; at?: number } | undefined {
+  const { lands, departs, timed, option, arrives } = r.b
+  const hours = option.rough?.hours
+  const { now } = a.t
+  if (!hours) return undefined
+  if (lands) {
+    const say = `at about ${clock(lands, now)}`
+    return { say, at: lands, line: `By your ticket you arrive ${say}.` }
+  }
+  if (!timed || !hours[1] || arrives <= now) return undefined
+  const [x, y] = [departs + hours[0] * HOUR, departs + hours[1] * HOUR]
+  const say = x > now ? `between ${clock(x, now)} and ${clock(y, now)}` : `before ${clock(y, now)}`
+  return { say, line: `You arrive ${say}. That is a guess from the map.` }
+}
+/** Every question about the end of such a ride. Undefined: nothing at all is known of it. */
+function endOf(a: Ask, r: Ride | undefined, first = ''): Answer | undefined {
+  const t = r && there(a, r)
+  if (!r || !t) return undefined
+  const on = r === seat(a, [r])
+  const left = t.at && t.at > a.t.now ? ` That is in ${duration(t.at - a.t.now)}.` : ''
+  const say = `${cap(t.say)}, in ${goal(r)}.${on ? left : ''}`
+  return reply(first || say, {
+    more: [
+      first && say,
+      on ? `You are on the ${what(r.b.option)} from ${r.b.leg.from}.` : line(a, r),
+      t.at
+        ? 'This is by your ticket. Nobody here knows if it runs late.'
+        : 'That is a guess from the map. When it arrives stands on the ticket.',
+      on && ticketSay(r),
+    ],
+    from: phone(t.at ? 'your ticket' : 'the map'),
+    acts: [ticketPage(r, held(r) ? 'Open the ticket' : 'Open its page'), ...live(r.b.option).slice(0, 2)],
+    sure: Boolean(t.at),
+  })
+}
 const ahead = (a: Ask, r: Ride) =>
   r.m
     ? r.m.cannot
@@ -82,6 +125,11 @@ const modeOf = (a: Ask): RegExp | undefined =>
       : a.h.ideas.has('train')
         ? /train/
         : undefined
+/** The next one of the kind he names: "the flight" is the flight, also when a train goes first. */
+export const ofMode = (a: Ask): Ride | undefined => {
+  const mode = modeOf(a)
+  return mode && ridesOf(a).find((r) => mode.test(r.b.option.mode) && r.b.date >= a.t.today && !(r.m && a.t.done.has(r.m.key)))
+}
 export const goal = (r: Ride) => (r.m ? goalOf(r.m) : landing(r.b.leg, r.b.option).name)
 const goes = (r: Ride, p: Place) =>
   p.whole ? r.b.leg.states.includes(p.code as never) : same(p, landing(r.b.leg, r.b.option)) || same(p, { name: r.b.leg.to })
@@ -162,8 +210,7 @@ export const named = (a: Ask) => Boolean(a.h.places.length || a.date || numbered
 export function rideFor(a: Ask, now: 'on board' | 'next' = 'next', any = false): Ride | undefined {
   const all = ridesOf(a)
   const mode = any ? undefined : modeOf(a)
-  const riding = aboard(a)
-  const on = riding && all.find((r) => r.m === riding)
+  const on = seat(a, all)
   const best = (rs: Ride[]) => {
     const kind = mode ? rs.filter((r) => mode.test(r.b.option.mode)) : []
     const some = kind.length ? kind : rs
@@ -184,7 +231,8 @@ export function rideFor(a: Ask, now: 'on board' | 'next' = 'next', any = false):
       if (hit) return hit
     }
   if (a.h.places.length) return undefined
-  if (a.date) return best(thatDay(all)) ?? all.find((r) => r.m && istDate(r.m.end) === a.date)
+  if (a.date)
+    return best(thatDay(all)) ?? all.find((r) => r.m && istDate(r.m.end) === a.date) ?? (a.own && a.date === a.t.today ? on : undefined)
   if (now === 'on board' && on) return on
   const next = nextRide(a)
   // "My night train" is the next one he sleeps in.
@@ -211,6 +259,9 @@ export const soundOn = (a: Ask, date: string) => ridesOf(a).filter((r) => dayOf(
 
 // ---------- small pieces ----------
 const what = (o: LegOption) => RIDE[o.mode]
+/** A stop he typed himself is looked up by its name. The point of the plan is another corner, perhaps across the river. */
+const standing = (r: Ride, o: LegOption): Button =>
+  way(o.from.typed ? { name: `${o.from.name}, ${r.b.leg.from}` } : o.from, `Show the way to ${o.from.name}`)
 const ticketPage = (r: Ride, label = 'Open the ticket') => open(label, `/tickets/${r.b.leg.id}`)
 /** Where the railway itself tells him what no phone can know without a network. */
 export const live = (o?: LegOption): Button[] =>
@@ -230,7 +281,11 @@ const hangs = (a: Ask, r: Ride) => {
     ? `This hangs on ${stuck.leg.from} to ${stuck.leg.to}, and that is still open. First choose how you go on there.`
     : undefined
 }
-const source = (a: Ask, r: Ride) => trust(r.b.option, a.t.pack.sources, held(r) ? 'your plan and your ticket' : 'your plan')
+const source = (a: Ask, r: Ride) =>
+  // What stands on his own ticket needs nobody to confirm it.
+  r.b.option.rough && held(r) && timed(r)
+    ? { from: phone('your ticket'), sure: true, note: undefined }
+    : trust(r.b.option, a.t.pack.sources, held(r) ? 'your plan and your ticket' : 'your plan')
 const by = (a: Ask, r: Ride) => (r.m ? byWhen(a.t.line, r.m) : null)
 const beThere = (a: Ask, r: Ride) => {
   const t = by(a, r)
@@ -266,7 +321,7 @@ export function unknown(a: Ask, r: Ride, about: 'start' | 'end' | 'place' = 'sta
         'When it arrives is not on the phone.',
       ],
       from: phone('your ticket'),
-      acts: [ticketPage(r), !gone && way(o.from, `Show the way to ${o.from.name}`), online],
+      acts: [ticketPage(r), !gone && standing(r, o), online],
     })
   const title = b.ticket && held(r) ? b.ticket.title : ''
   return reply(
@@ -330,6 +385,23 @@ export function noRide(a: Ask): Answer {
   }
   const where = a.h.places[0] && nameOf(a.h.places[0])
   const kind = modeOf(a)?.source
+  // A ticket in his hand weighs more than a plan that does not know it.
+  const day = a.date ?? a.t.today
+  const loose = where
+    ? undefined
+    : a.t.tickets
+        .filter((x) => /booked|waitlisted/.test(x.status) && !all.some((r) => r.b.leg.id === x.legId))
+        .filter((x) => (a.date ? x.date === day : x.date >= day))
+        .sort((x, y) => (x.date < y.date ? -1 : 1))[0]
+  if (loose)
+    return reply(
+      `You hold a ticket for ${onDay(loose.date, a.t.today).replace(/^on /, '')}: ${loose.title || 'its name is not written down'}.`,
+      {
+        more: [loose.note && `${loose.note}.`, loose.pnr && `PNR ${loose.pnr}.`, 'It is not in your plan.'],
+        from: phone('your ticket'),
+        acts: [open('See my tickets', '/tickets'), open('Open the plan', '/plan')],
+      },
+    )
   return reply(
     where
       ? `There is no ride to ${where} in your plan.`
@@ -445,13 +517,14 @@ export const leave = (a: Ask, r = rideFor(a)): Answer =>
     return reply(
       `${gone ? 'It left at' : m.loose ? 'About' : 'At'} ${clock(m.start, a.t.now)}: ${plainName(o)} from ${o.from.name} to ${goal(r)}.`,
       {
-        more: [!gone && beThere(a, r), !gone && ticketSay(r), `You arrive at ${clock(inBy(m), a.t.now)}.`, late(m)],
-        from: source(a, r).from,
-        acts: [
-          ticketPage(r),
-          !gone && way(o.from, `Show the way to ${o.from.name}`),
-          ...(o.mode === 'train' ? [web('Look on NTES', NTES)] : []),
+        more: [
+          !gone && beThere(a, r),
+          !gone && ticketSay(r),
+          o.rough ? there(a, r)?.line : `You arrive at ${clock(inBy(m), a.t.now)}.`,
+          late(m),
         ],
+        from: source(a, r).from,
+        acts: [ticketPage(r), !gone && standing(r, o), ...(o.mode === 'train' ? [web('Look on NTES', NTES)] : [])],
       },
     )
   })
@@ -467,7 +540,7 @@ export const beAt = (a: Ask): Answer =>
       {
         more: [`${plainName(o)} to ${goal(r)}.`, r.b.leg.firstMile && brief(r.b.leg.firstMile)],
         from: source(a, r).from,
-        acts: [way(o.from, `Show the way to ${o.from.name}`), ticketPage(r)],
+        acts: [standing(r, o), ticketPage(r)],
         sure: t !== null,
       },
     )
@@ -487,9 +560,7 @@ export const from = (a: Ask): Answer =>
           r.b.leg.firstMile && brief(r.b.leg.firstMile),
         ],
         from: source(a, r).from,
-        acts: asked
-          ? [way(o.from, `Show the way to ${o.from.name}`), ...live(o).slice(0, 2)]
-          : [way(o.from, `Show the way to ${o.from.name}`), ticketPage(r)],
+        acts: asked ? [standing(r, o), ...live(o).slice(0, 2)] : [standing(r, o), ticketPage(r)],
         sure: !asked || o.mode !== 'train',
       },
     )
@@ -501,7 +572,7 @@ export const which = (a: Ask): Answer =>
       {
         more: m.start > a.t.now ? [beThere(a, r), ticketSay(r)] : [r.m === aboard(a) ? ticketSay(r) : undefined],
         from: source(a, r).from,
-        acts: [ticketPage(r), way(r.b.option.from, `Show the way to ${r.b.option.from.name}`)],
+        acts: [ticketPage(r), standing(r, r.b.option)],
       },
     ),
   )
@@ -511,7 +582,12 @@ const ends = (a: Ask, m: Moment) => {
   const change = m.change && m.change.at > a.t.now ? m.change : undefined
   return { at: change ? change.at : inBy(last), name: change ? change.spot.name : goalOf(last), change, last }
 }
+const ofOwn = (a: Ask, first?: (r: Ride) => string): Answer | undefined => {
+  const r = a.own ? rideFor(a, 'on board') : undefined
+  return endOf(a, r, r && first?.(r))
+}
 export const arrive = (a: Ask): Answer =>
+  ofOwn(a) ??
   about(
     a,
     rideFor(a, 'on board'),
@@ -532,6 +608,7 @@ export const arrive = (a: Ask): Answer =>
     'end',
   )
 export const off = (a: Ask): Answer =>
+  ofOwn(a, (r) => `Get down at ${goal(r)}.`) ??
   about(
     a,
     rideFor(a, 'on board'),
@@ -555,6 +632,7 @@ export const off = (a: Ask): Answer =>
     'place',
   )
 export const stops = (a: Ask): Answer =>
+  ofOwn(a, (r) => `The stops on the way are not on the phone. You get down at ${goal(r)}.`) ??
   about(
     a,
     rideFor(a, 'on board'),
@@ -573,6 +651,7 @@ export const stops = (a: Ask): Answer =>
 const UNTIL =
   /\b(?:until|till|til|left|remaining|more|bacha|bache|bachi|baki|baaki|urla|urle|urli|rahila|rahile|away)\b|बचा|बचे|बाकी|उरल|राहिल|बाक़ी/
 export const long = (a: Ask): Answer =>
+  ofOwn(a) ??
   about(
     a,
     rideFor(a, 'on board'),
@@ -602,6 +681,7 @@ export const long = (a: Ask): Answer =>
   )
 /** Is it late now? That is never on the phone. What the plan says is, and so is the number that knows. */
 export const isLate = (a: Ask): Answer =>
+  (seat(a) && ofOwn(a, () => 'I cannot see that without a network.')) ||
   about(a, rideFor(a, 'on board'), (r, m) => {
     const o = r.b.option
     const on = m.start <= a.t.now
@@ -750,7 +830,7 @@ export const catchIt = (a: Ask): Answer => {
           'If the train itself is late, only the railway knows.',
         ],
         from: source(a, r).from,
-        acts: [way(o.from, `Show the way to ${o.from.name}`), ticketPage(r), ...live(o).slice(1, 2)],
+        acts: [standing(r, o), ticketPage(r), ...live(o).slice(1, 2)],
       },
     )
   })
@@ -803,6 +883,81 @@ export const missed = (a: Ask): Answer => {
     },
   )
 }
+/** The night belongs to the evening before: what goes at one still goes "tonight". */
+const tonight = (at: number, now: number) => at < istToMs(istDate(now - 4 * HOUR)) + 29 * HOUR
+/** What he waits for: the one he names, the one that should have gone, or the one that goes soon. */
+function due(a: Ask): Ride | undefined {
+  const { t } = a
+  if (named(a)) return rideFor(a)
+  const { gone } = legsInHand(t.line, t.now, t.done)
+  const late = gone && !t.done.has(gone.key) && t.now - gone.start < 12 * HOUR ? gone : undefined
+  const mode = modeOf(a)
+  const all = [late && ridesOf(a).find((r) => r.m === late), nextRide(a)].filter((r): r is Ride => Boolean(r))
+  if (!mode) return all[0]
+  // One without an hour is passed over by the clock. It may still be the one he stands there for.
+  return (
+    all.find((r) => mode.test(r.b.option.mode)) ??
+    ridesOf(a).find((r) => r.b.date === t.today && mode.test(r.b.option.mode) && !(r.m && t.done.has(r.m.key)))
+  )
+}
+/** The next ride of the plan, and what else goes there today: for a road that is closed, a strike, a bus that does not come. */
+export function wayOut(a: Ask): { more: (string | undefined)[]; act: Button | undefined } {
+  const r = due(a)
+  if (!r?.m?.leg || a.own || r.m.start - a.t.now > 24 * HOUR) return { more: [], act: undefined }
+  const at = { option: a.t.plan.options[r.m.leg.id] ?? 0, later: a.t.plan.later[r.m.leg.id] ?? 0 }
+  const other = waysFrom(a, r.m, a.t.now, at).find((w) => w.leaves !== null && w.leaves > a.t.now && tonight(w.leaves, a.t.now))
+  return { more: [other ? `Else there is, ${wayLine(other, a.t.now).replace(/^From/, 'from')}` : undefined], act: choose(a, r) }
+}
+/** He stands there, and it does not come. Nobody on this phone knows if it still does, so: whom to ring, and what else goes. */
+export function noShow(a: Ask): Answer {
+  const { t } = a
+  const r = due(a)
+  const room = open('If I need a room', '/help/no-room-midnight')
+  const mode = modeOf(a)
+  if (!r)
+    return reply(`Which one do you wait for? Your plan has no ${mode?.source ?? 'ride'} now.`, {
+      more: [nextRide(a) && `The next one: ${line(a, nextRide(a) as Ride)}`],
+      acts: [open('See my tickets', '/tickets'), room],
+      sure: false,
+    })
+  if (r.m?.cannot && !t.done.has(r.m.key)) return broken(a, r.m)
+  const train = r.b.option.mode === 'train'
+  const ring = train
+    ? 'Ring 139 or look at the board: it may only be late.'
+    : r.b.option.mode === 'flight'
+      ? 'Ask at the desk of the airline.'
+      : 'Ring the number on your ticket, or ask at the stand: it may only be late.'
+  if (!r.m?.leg || !timed(r) || a.own)
+    return reply(ring, {
+      more: [`In your plan: ${line(a, r)}`, 'I do not know what else goes there. Nobody has looked it up.'],
+      from: source(a, r).from,
+      acts: [train && call('Call 139', '139'), ticketPage(r), room],
+      sure: false,
+    })
+  const at = { option: t.plan.options[r.m.leg.id] ?? 0, later: t.plan.later[r.m.leg.id] ?? 0 }
+  const ways = waysFrom(a, r.m, t.now, at).filter((w) => w.leaves !== null && w.leaves > t.now)
+  const today = ways.filter((w) => tonight(w.leaves as number, t.now))
+  const first = today[0] ?? ways[0]
+  const gone = r.m.start <= t.now
+  return reply(
+    `${gone ? 'It was due' : 'By the plan it leaves only'} at ${clock(r.m.start, t.now)}. ${
+      first && today.length
+        ? `If it does not come: ${wayLine(first, t.now).replace(/^From/, 'from')}`
+        : 'I know of nothing else that goes there tonight.'
+    }`,
+    {
+      more: [
+        ring,
+        today[1] && wayLine(today[1], t.now),
+        !today.length && first && `The next after that: ${wayLine(first, t.now)}`,
+        train && 'The old ticket is not valid on another train.',
+      ],
+      from: source(a, r).from,
+      acts: [choose(a, r), train ? call('Call 139', '139') : ticketPage(r), room],
+      sure: false,
+    },
+  )
+}
 /** The other rides on the same way that he can still reach. */
 export const waysFor = (a: Ask, r: Ride): string[] =>
   r.m?.leg && timed(r) && !a.own
@@ -823,6 +978,24 @@ export const others = (a: Ask): Answer => {
   const all = sort.length ? sort : any
   const at = (w: Choice) => w.leaves ?? w.about ?? Number.NaN
   const [early, late] = [all.filter((w) => at(w) < start), all.filter((w) => at(w) >= start)]
+  // "Another bus tonight": one that goes tomorrow is no yes.
+  if (a.date === a.t.today && a.h.dated && !a.h.ideas.has('earlier') && !a.h.ideas.has('after2')) {
+    const now = all.filter((w) => at(w) > a.t.now && tonight(at(w), a.t.now))
+    const later = all.find((w) => !tonight(at(w), a.t.now))
+    return reply(
+      now.length ? `Yes, ${wayLine(now[0] as Choice, a.t.now).replace(/^From/, 'from')}` : 'No, I know of none that still goes today.',
+      {
+        more: [
+          ...now.slice(1, 3).map((w) => wayLine(w, a.t.now)),
+          later && `After that: ${wayLine(later, a.t.now)}`,
+          'There may be one that nobody has looked up.',
+        ],
+        from: source(a, r).from,
+        acts: [choose(a, r), ticketPage(r, 'See the other ways'), ...live(r.b.option).slice(0, 1)],
+        sure: now.length > 0 && !now[0]?.weak,
+      },
+    )
+  }
   const asked = a.h.ideas.has('earlier') ? 'earlier' : a.h.ideas.has('after2') ? 'later' : undefined
   const ways = asked === 'earlier' ? early : asked === 'later' ? late : all
   const rest = asked === 'earlier' ? late : early
@@ -872,12 +1045,7 @@ export const fare = (a: Ask): Answer => {
 /** Not asked for one by name: the ticket he needs next. */
 const ticketFor = (a: Ask): Ride | undefined => {
   if (named(a) || modeOf(a)) return rideFor(a, 'on board')
-  const on = aboard(a)
-  return (
-    ridesOf(a).find((r) => r.m && r.m === on) ??
-    ridesOf(a).find((r) => ahead(a, r) && r.b.option.book.rule !== 'on-the-spot') ??
-    nextRide(a)
-  )
+  return seat(a) ?? ridesOf(a).find((r) => ahead(a, r) && r.b.option.book.rule !== 'on-the-spot') ?? nextRide(a)
 }
 const ofRide = (a: Ask, r: Ride) =>
   timed(r)

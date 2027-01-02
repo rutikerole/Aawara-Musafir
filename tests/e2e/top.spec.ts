@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, open, test } from './kit'
+import { airplane, expect, open, readyOffline, test } from './kit'
 
 /** What lies on top, small screens, and a line that is thin: the first touch is always answered. */
 type World = { at: number; box: [number, number, number]; to: (n: number, jump?: boolean) => void; hangs: (n: number) => number[] }
@@ -259,4 +259,23 @@ test.describe('on a laptop', () => {
     }
     expect([...places]).toHaveLength(1)
   })
+})
+
+test('a note above the page never lies under the title', async ({ page, context }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await open(page, '2027-01-02T09:00')
+  await readyOffline(page)
+  await airplane(context)
+  for (const path of ['/tickets', '/ask', '/journal']) {
+    await page.goto(path)
+    const note = page.locator('.offline').last()
+    await expect(note).toBeVisible()
+    // As high as a phone with two notes at once.
+    await note.evaluate((el) => {
+      el.append(' More words, so that it needs three lines on a narrow phone, as it does when the clock is wrong as well.')
+      dispatchEvent(new Event('resize'))
+    })
+    const low = await note.evaluate((el) => el.getBoundingClientRect().bottom)
+    await expect.poll(() => page.locator('.top h1').evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(low - 4)
+  }
 })

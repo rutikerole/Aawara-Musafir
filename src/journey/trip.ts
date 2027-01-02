@@ -16,6 +16,7 @@ import {
   wrote,
 } from '../core/planner'
 import { namesDay } from '../core/redate'
+import { ANYHOW } from '../core/rough'
 import type { By } from '../core/shelf'
 import type { Cut, Leg, LegOption, Mode, StateCode, Stay, TimelineItem, Todo, TripDay, TripPack } from '../core/types'
 import { dishOf, hop, km, PERMIT, sightsNear, TOWNS, townOf } from './atlas'
@@ -155,8 +156,10 @@ export function chainOf(t: TripNow): Chain {
       // A sight that has moved to another day of its stay stands there, and not on the day of its page.
       const date = sure && !leg && !item.anywhere && m?.item.kind !== 'sleep' ? sure.date : addDays(d.date, off)
       const option = leg && optionOf(leg, plan)
-      const start = sure?.start ?? istToMs(option ? leaves(option, date) : date, option?.dep ?? item.at)
-      const end = sure?.end ?? start + (option ? (option.durationMin ?? 360) : (item.mins ?? 30)) * MIN
+      // Another ride than the page was written for, and nobody knows its hour: then the guess of the other pages counts, not the hour of the page.
+      const told = sure ?? (option && !option.dep && option !== leg?.primary ? m : undefined)
+      const start = told?.start ?? istToMs(option ? leaves(option, date) : date, option?.dep ?? item.at)
+      const end = told?.end ?? start + (option ? (option.durationMin ?? 360) : (item.mins ?? 30)) * MIN
       page.push({ src: d.src, i, key, date, at: start, end, item: kept(item, d.src, m, t.now), ...(leg && option ? { leg, option } : {}) })
     }
     all.push(...page)
@@ -268,6 +271,15 @@ function spareDays(p: Part, free: Chain['free'], today: string): string[] {
   ]
 }
 
+/** The town he sleeps in after this day: where he is at three in the morning, as on every other page. On a night in a train, the one he leaves that evening. */
+export function sleepsAt(c: Chain, date: string): Halt | undefined {
+  const three = istToMs(addDays(date, 1), '03:00')
+  const i = c.parts.findLastIndex((p) => istToMs(p.halt.arr, '00:00') + (p.halt.came ?? 0) * MIN <= three)
+  const p = c.parts[i]
+  // A hotel for a night in which he has gone on already belongs to the evening before he goes.
+  return p && p.halt.dep >= date ? p.halt : undefined
+}
+
 /* ---------- a way nobody has planned yet ---------- */
 interface Ride {
   /** Rides that are in the trip file already, with everything between them. `side` says by which end they hang. */
@@ -282,6 +294,8 @@ interface Ride {
   came: number
   /** Nothing goes on the day he wants to leave. */
   wait?: boolean
+  /** The ride he had planned has left by then. This is a later one of the same day. */
+  later?: boolean
 }
 const slug = (s: string) =>
   s
@@ -295,7 +309,16 @@ const WAIT: Ride = { at: '00:00', gap: 1, came: 12 * 60, wait: true }
  * How he gets from one place to the next. One answer for the map and for the pages, so that the two never differ.
  * `a` stands on its new days already. `kept`: it is the way that was planned.
  */
-export function rideTo(t: TripNow, c: Chain, a: Halt, b: At & Partial<Halt>, kept: boolean, by: By | undefined, leaving: boolean): Ride {
+export function rideTo(
+  t: TripNow,
+  c: Chain,
+  a: Halt,
+  b: At & Partial<Halt>,
+  kept: boolean,
+  by: By | undefined,
+  leaving: boolean,
+  held?: ReadonlySet<string>,
+): Ride {
   const i = c.parts.findIndex((p) => p.halt.key === (a.also?.at(-1) ?? a.key))
   const k = b.key ? c.parts.findIndex((p) => p.halt.key === b.key) : -1
   const [pa, pb] = [c.parts[i], c.parts[k]]
@@ -310,7 +333,9 @@ export function rideTo(t: TripNow, c: Chain, a: Halt, b: At & Partial<Halt>, kep
   if (kept && !by && pa && pb && out) {
     const same = whole(out.toks, out.legs, 'dep', pa.halt.dep, out.legs.at(-1) as Tok)
     // He came a few minutes later than the plan likes, as it was written. That is for him and the other pages to judge.
-    if (!same.wait || a.arr !== pa.halt.arr || a.dep !== pa.halt.dep || a.came !== pa.halt.came) return same
+    if (!same.wait) return same
+    if (a.arr !== pa.halt.arr || a.dep !== pa.halt.dep || a.came !== pa.halt.came)
+      return (held?.has(pb.halt.key) ? undefined : laterOn(t, out, a, b, soon)) ?? same
     return {
       ...same,
       wait: false,
@@ -394,7 +419,7 @@ export function rideTo(t: TripNow, c: Chain, a: Halt, b: At & Partial<Halt>, kep
   /** With a night there he may come late. In a place for a few hours he may not. */
   const until = !pb || pb.halt.dep > pb.halt.arr || leaving ? 21.5 * 60 : Math.min(21.5 * 60, need + 90)
   const make = (at: number, end = at + length): Ride => ({
-    leg: blank(t.pack, a, b, way, Math.floor(end / DAY), end - at),
+    leg: blank(t.pack, a, b, way, Math.floor(end / DAY), end - at, Boolean(by)),
     at: clock(at),
     gap: Math.floor(end / DAY),
     came: end % DAY,
@@ -419,6 +444,24 @@ export function rideTo(t: TripNow, c: Chain, a: Halt, b: At & Partial<Halt>, kep
       (nights[0] as number),
   )
 }
+/** He comes too late for the ride he had planned. Is there another one that day, looked up already? Better than a day of waiting. */
+function laterOn(t: TripNow, w: Way, a: Halt, b: At, soon: number): Ride | undefined {
+  const x = w.legs.length === 1 ? w.legs[0] : undefined
+  const leg = x?.leg
+  if (!leg || !x.option) return undefined
+  const now = t.plan.options[leg.id] ?? 0
+  return [leg.primary, ...leg.planB]
+    .flatMap((o, n): Ride[] => {
+      if (n === now || o.full || o.onward || o.depDayOffset || !o.dep || !o.arr || o.loses?.length) return []
+      // From another station he needs the time to get across the town.
+      const cross = km({ ...a, ...o.from } as At, { ...a, ...x.option?.from } as At) > 3 ? 120 : 0
+      if (mins(o.dep) < soon + cross || runsOn(o.runs, a.dep) === false || !near(landing(leg, o), b) || !near(o.from, x.option?.from))
+        return []
+      const end = (o.arrDayOffset ?? 0) * DAY + mins(o.arr)
+      return [{ old: { toks: w.toks, side: 'dep' }, option: n, at: o.dep, gap: Math.floor(end / DAY), came: end % DAY, later: true }]
+    })
+    .sort((p, q) => p.gap * DAY + p.came - (q.gap * DAY + q.came))[0]
+}
 /** His own door, as the place before the first one. */
 export const doorOf = (c: Chain): Halt => ({
   ...c.from,
@@ -432,11 +475,22 @@ export const doorOf = (c: Chain): Halt => ({
 })
 const guessBy = (a: At, b: At): By => (townOf(a.town)?.stn && townOf(b.town)?.stn ? 'train' : 'bus')
 /** A ride nobody has looked at: it has a name and a length from the map, and no hour. */
-function blank(pack: TripPack, a: At, b: At, by: By, nights: number, length: number): Leg {
+function blank(pack: TripPack, a: At, b: At, by: By, nights: number, length: number, his: boolean): Leg {
   const id = `x_${slug(a.town)}_${slug(b.town)}`
   let n = 1
   while (pack.legs.some((l) => l.id === (n > 1 ? `${id}_${n}` : id))) n++
-  const one = (w: By): LegOption => ({ ...rideOption(w, a, b, nights), ...(w === by ? { durationMin: length } : {}) })
+  const one = (w: By): LegOption => ({
+    ...rideOption(w, a, b, nights),
+    ...(w === by ? { durationMin: length } : {}),
+    // I took the means of travel from the map. Called a train, he would look for its platform.
+    ...(w === by && !his
+      ? {
+          name: ANYHOW,
+          mode: 'local' as const,
+          book: { where: 'Look up first what goes there', url: null, rule: 'anytime' as const },
+        }
+      : {}),
+  })
   return {
     id: n > 1 ? `${id}_${n}` : id,
     day: 0,
@@ -445,7 +499,7 @@ function blank(pack: TripPack, a: At, b: At, by: By, nights: number, length: num
     to: b.town,
     states: b.ut ? [] : [b.code],
     primary: one(by),
-    planB: (['train', 'bus', 'flight'] as By[]).filter((w) => w !== by).map(one),
+    planB: (['train', 'bus', 'flight'] as By[]).filter((w) => w !== by || !his).map((w) => rideOption(w, a, b, nights)),
     ifItBreaks: 'Take the next one, or stay a night. Then change the plan: the rest moves with it.',
   }
 }
@@ -464,7 +518,7 @@ export function threadOfTrip(t: TripNow, c: Chain, knots: Knot[] = []): Thread {
       by: modeBy(main.option),
     }
   })
-  return {
+  const me: Thread = {
     from: c.from,
     start: c.start,
     halts: c.parts.map((p) => p.halt),
@@ -472,14 +526,17 @@ export function threadOfTrip(t: TripNow, c: Chain, knots: Knot[] = []): Thread {
     rides: {},
     today: t.today,
     gap: () => 1,
-    ride: (a, b, kept, by, leaving) => rideTo(t, c, a, b, kept, by, leaving),
+    ride: (a, b, kept, by, leaving) => rideTo(t, c, a, b, kept, by, leaving, heldIn(me)),
     door: doorOf(c),
     exact: true,
     perPlace: true,
     says,
     fixed: FIXED,
   }
+  return me
 }
+/** The places he has a ticket to. That ride is never changed for him. */
+const heldIn = (t: Thread) => new Set(t.knots.flatMap((k) => k.to ?? []))
 /** Is this ticket still good when he goes on to another place than planned? Only if that place lies on the same rides. */
 export const stillGood = (c: Chain, key: string, legId: string) => (next: Halt) => {
   const i = c.parts.findIndex((p) => p.halt.key === key)
@@ -510,6 +567,8 @@ export interface Sewn {
   days: Map<number, number>
   /** New rides, and if somebody has ever looked them up. */
   rides: { from: string; to: string; date: string; known: boolean; seen?: string }[]
+  /** Rides of his plan that have left when he comes, and the later one he takes now. */
+  later: { key: string; from: string; to: string; date: string; was: string; now: string; dep: string }[]
   /** Sights of a kept place for which there is no time any more. */
   missed: string[]
 }
@@ -547,6 +606,7 @@ export function sew(
   const options: { legId: string; option: number }[] = []
   const rides: Sewn['rides'] = []
   const missed: string[] = []
+  const later: Sewn['later'] = []
   const reasons = new Map<string, 'rest' | 'ill' | 'gap' | 'late'>()
   const moved = (x: Tok, by: number, halt?: Halt): Out => ({
     date: addDays(x.date, by),
@@ -578,7 +638,7 @@ export function sew(
       for (const x of way.legs) keptLegs.add(x.leg?.id ?? '')
     } else {
       const a = prev ?? doorOf(c)
-      const r = rideTo(t, c, a, h, kept, laid.rides[h.key], Boolean(o.leaving && prev?.when === 'here'))
+      const r = rideTo(t, c, a, h, kept, laid.rides[h.key], Boolean(o.leaving && prev?.when === 'here'), heldIn(th))
       const date = a.dep
       const leave = istToMs(date, r.at)
       const same = kept && Boolean(r.old) && r.option === undefined
@@ -600,7 +660,11 @@ export function sew(
           out.push(moved(x, by))
           if (x.leg) keptLegs.add(x.leg.id)
         }
-        if (r.option !== undefined) options.push({ legId: r.old.toks.find((x) => x.leg)?.leg?.id ?? '', option: r.option })
+        const x = r.option === undefined ? undefined : r.old.toks.find((q) => q.leg)
+        if (r.option !== undefined) options.push({ legId: x?.leg?.id ?? '', option: r.option })
+        const other = r.later && x?.leg && [x.leg.primary, ...x.leg.planB][r.option ?? 0]
+        if (other && x?.option)
+          later.push({ key: h.key, from: a.town, to: h.town, date, was: plainName(x.option), now: plainName(other), dep: other.dep ?? '' })
         if (!same) there = istToMs(addDays(date, r.gap), clock(r.came))
       } else if (r.leg) {
         let id = r.leg.cutId || r.leg.id.startsWith('x_') ? r.leg.id : `x_${slug(r.leg.from)}_${slug(r.leg.to)}`
@@ -714,7 +778,7 @@ export function sew(
       item: line(istTime(at), 'see', `Take your ${STATES[h.code].name} photo and a short reel.`, h, { mins: 20 }),
     })
   }
-  return bind(t, c, laid, out, { stops, options, rides, missed, reasons, why: o.why, stamp: o.stamp })
+  return bind(t, c, laid, out, { stops, options, rides, later, missed, reasons, why: o.why, stamp: o.stamp })
 }
 
 /** The lines of one place on their new days. More days become free ones, fewer days take out whole pages. */
@@ -818,7 +882,7 @@ function bind(
   c: Chain,
   laid: Laid,
   out: Out[],
-  o: Pick<Sewn, 'rides' | 'missed'> & {
+  o: Pick<Sewn, 'rides' | 'later' | 'missed'> & {
     stops: ReadonlySet<string>
     options: { legId: string; option: number }[]
     reasons: Map<string, 'rest' | 'ill' | 'gap' | 'late'>
@@ -1003,6 +1067,8 @@ function bind(
       },
     ]
   })
+  // A ride somebody has looked up for a way out is still known, also when that way out is none any more.
+  for (const l of pack.legs) if (l.cutId && !legs.has(l.id)) legs.set(l.id, l)
   const legDay = (id?: string) => (id ? legs.get(id)?.day : undefined)
   const todo = pack.todo.flatMap((x): Todo[] => {
     const parts = x.parts?.flatMap((p) => {
@@ -1059,5 +1125,5 @@ function bind(
   })
   for (const z of o.options) ops.push({ kind: 'option', id: `opt-${z.legId}`, legId: z.legId, option: z.option })
   if (o.why) ops.push({ kind: 'still', id: `still-${t.now}`, at: t.now, ...(o.why === 'ill' ? { ill: true } : {}) })
-  return { pack: next, ops, keys, days: numbers, rides: o.rides, missed: [...new Set(o.missed)] }
+  return { pack: next, ops, keys, days: numbers, rides: o.rides, later: o.later, missed: [...new Set(o.missed)] }
 }

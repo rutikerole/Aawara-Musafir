@@ -320,7 +320,7 @@ export const THRIFT =
 export type { By }
 
 const MODES: [By, string][] = [
-  ['bus', '\\b(?:bus|buses|buss|volvo)\\b|बस(?=\\s*(?:से|ने|नी|का|की|में|पकड़))|बसने|बसनं|एसटी'],
+  ['bus', '\\b(?:bus|buses|buss|volvo)\\b|बस(?=\\s*(?:से|ने|नी|का|की|में|पकड़|लो(?![\\p{L}\\p{M}])))|बसने|बसनं|एसटी'],
   ['train', '\\b(?:trains?|trian|tren|rail|railway)\\b|ट्रेन|रेलगाड़ी|रेलवे|रेल्वे|रेल(?![\\p{L}\\p{M}])'],
   ['flight', '\\b(?:flights?|fly|flying|plane|aeroplane|hawai jahaz|viman\\w*|by air)\\b|हवाई जहाज|हवाई जहाज़|फ्लाइट|विमान'],
   ['car', '\\b(?:car|cab|taxi|drive|driving|self.drive|gaadi|gadi)\\b|(?<![\\p{L}\\p{M}])कार(?=$|[\\s,.।]|ने)|गाड़ी|गाडी|टैक्सी|टॅक्सी'],

@@ -1,10 +1,12 @@
+import { spelled } from '../../api/_hide.js'
 import type { Box, Line } from './types'
 
 /**
  * Finds what nobody else may see on a picture: ticket numbers, Aadhaar, phones, cards, mail, names.
  * One box too many costs nothing. One too few can cost a lot, so every doubt ends in a box.
  */
-export type What = 'pnr' | 'aadhaar' | 'phone' | 'card' | 'mail' | 'upi' | 'name' | 'code'
+/** `doubt`: a word that was only guessed, whatever it is. */
+export type What = 'pnr' | 'aadhaar' | 'phone' | 'card' | 'mail' | 'upi' | 'name' | 'code' | 'doubt'
 export interface Secret {
   box: { x: number; y: number; w: number; h: number }
   what: What
@@ -94,7 +96,7 @@ export function upright(lines: Line[]): Line[] {
   return lines.map((l) => ({ ...l, box: turn(l.box), words: l.words.map(turn) }))
 }
 /** How much the page leans: how far a line falls on its way to the right. The phone is never held quite straight. */
-function lean(list: Word[][]): number {
+export function lean(list: Word[][]): number {
   const all = list
     .flatMap((w) => {
       const [a, z] = [w[0] as Word, w.at(-1) as Word]
@@ -163,14 +165,14 @@ const OPEN =
 const LABEL =
   /\b(?:(pnr)(?:\s*(?:no|number|status))?|(?:booking|reservation|confirmation|reference|voucher|itinerary|order|e-?ticket|ticket|tkt|transaction|txn|trans|uts|invoice|bill|customer|member|receipt|passport|licen[cs]e|voter|pan|aadhaa?r|identity|id(?:\s*(?:card|proof))?)\s*(?:id|ref(?:erence)?|no|number|code|card|#)\.?(?:\s*(?:no|number|id))?|booking(?=\s*[:#])|ref|otp|pin(?:\s*code)?|cvv|password|passcode|crn|tin|rrn|utr)\b[\s.:#)=-]*/gi
 /** Words of the form itself. They are never a name and never a number. */
-const FORM = new Set(
+export const FORM = new Set(
   'name names age sex gender male female seat berth coach class quota date day time from to train bus flight number no pnr ticket status passenger passengers details booking booked current booked boarding dropping point departure arrival general sleeper express mail super superfast superfast fare total amount mobile phone email contact address station hotel room rooms guest guests adult adults child children confirmed waitlisted cancelled electronic reservation slip normal user journey distance transaction payment id type code service operator travels tours house lower upper middle side window gate terminal zone group sequence nights night check in out the and of for at on is are your you we sir madam all customer list proof card information info count mode primary lead sr adhaar aadhaar start end chart prepared not issue place pay paid price cost via train coach yes ok welcome thank thanks there team user valid only'.split(
     ' ',
   ),
 )
 const NAME = "(?:[A-Z][A-Za-z.']*)(?: (?:[A-Z][A-Za-z.']*)){0,3}"
 const SEX = '(?:male|female|transgender|m|f|t)'
-const isForm = (w: string) => FORM.has(w.toLowerCase().replace(/[^a-z]/g, ''))
+export const isForm = (w: string) => FORM.has(w.toLowerCase().replace(/[^a-z]/g, ''))
 /** The part of a row of words that can be a name: it ends where a word of the form begins. */
 const nameIn = (s: string) => {
   const out: string[] = []
@@ -258,6 +260,14 @@ function find(s: string, sms = /\bpnr\b/i.test(s) && /\b(?:trn|doj|train)\b/i.te
   for (const m of s.matchAll(/(?<![\w•])(?=[A-Z0-9]*[A-Z])(?=(?:[A-Z]*\d){4})[A-Z0-9]{8,}(?!\w)/g))
     if (free(m.index, m.index + m[0].length)) put(m.index, m.index + m[0].length, 'code')
   for (const m of s.matchAll(/\bM\d[A-Z]{2,}\/[A-Z ]{2,}.*$/g)) put(m.index, s.length, 'code')
+
+  // Written out in words, or in a way no form prints it. The server looks with the same eyes.
+  for (const p of spelled(s)) {
+    const over = out.filter((o) => p.from < o.to && p.to > o.from)
+    if (over.some((o) => o.from <= p.from && o.to >= p.to)) continue
+    for (const o of over) out.splice(out.indexOf(o), 1)
+    out.push({ ...p, from: Math.min(p.from, ...over.map((o) => o.from)), to: Math.max(p.to, ...over.map((o) => o.to)) })
+  }
 
   // Names.
   const name = (at: number, text: string) => {
@@ -484,12 +494,12 @@ export const blotLines = (lines: Line[]): string[] =>
     .filter((s) => s.trim())
 
 /** A word that was really read: letters that make a word, or a plain number, and the reading programme believed it. */
-const readable = (w: Box) => {
+export const readable = (w: Box) => {
   const t = w.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
   if (w.sure < 65 || t.length < 2) return false
   return /^(?:\d[\d:.,/-]*|[A-Z0-9/.():,&'+-]{2,}|\p{Lu}?[\p{Ll}\p{M}'.-]+|[^A-Za-z]+|\p{Lu}?\p{Ll}+[/(:-].*)$/u.test(t)
 }
-const share = (lines: Line[]) => {
+export const share = (lines: Line[]) => {
   const words = lines.flatMap((l, i) => wordsIn(l, i).words)
   const size = (l: Box[]) => l.reduce((n, w) => n + w.text.replace(/\s/g, '').length, 0)
   const good = words.filter(readable)

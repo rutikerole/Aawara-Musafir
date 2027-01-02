@@ -1,4 +1,4 @@
-import { type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   backupName,
   big,
@@ -10,6 +10,7 @@ import {
   packBackup,
   type RestoreResult,
   restore,
+  wasHere,
 } from '../core/backup'
 import { BAG } from '../core/bag'
 import { istDate, istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
@@ -22,6 +23,7 @@ import { isOlder, packBack, readPackFile, savePack } from '../core/pack'
 import { type Server, serverStatus } from '../core/sync'
 import type { TripPack } from '../core/types'
 import { offerBack } from '../journey/drop'
+import type { ProofBox } from '../record/back'
 import { burnLink } from '../ui/burn'
 import { shareOrSave, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
@@ -121,6 +123,7 @@ function inWords({ trip, own, tickets, pages, files }: Inside): string {
   return say[0]?.toUpperCase() + say.slice(1)
 }
 
+const BACKUP = 'aawara-backup-file'
 /** `onBack`: something has come in. */
 export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: () => void }) {
   const [file, setFile] = useState<File | null>(null)
@@ -129,9 +132,26 @@ export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: 
   const [busy, setBusy] = useState('')
   const [cut, setCut] = useState(wasCut)
   const [left, setLeft] = useState('')
+  const [proof, setProof] = useState<ProofBox | null>(null)
   const check = opened?.check
   const look = async (f: File, c: string) => {
     setBusy('Reading every page of it')
+    setProof(null)
+    setOpened(null)
+    // The packed record is a ZIP. It comes back through the same door.
+    if (
+      (await f
+        .slice(0, 2)
+        .text()
+        .catch(() => '')) === 'PK'
+    ) {
+      const { openProof } = await import('../record/back')
+      const box = await openProof(f, BAG || 'trip').catch(() => null)
+      if (box) {
+        setProof(box)
+        return setBusy('')
+      }
+    }
     setOpened(
       await openBackup(f, c || null).catch(() => ({
         check: {
@@ -148,6 +168,19 @@ export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: 
     )
     setBusy('')
   }
+  const take = (f: File) => {
+    setFile(f)
+    setCode('')
+    setLeft('')
+    look(f, '')
+  }
+  const taker = useRef(take)
+  taker.current = take
+  useEffect(() => {
+    const on = (e: Event) => taker.current((e as CustomEvent<File>).detail)
+    window.addEventListener(BACKUP, on)
+    return () => window.removeEventListener(BACKUP, on)
+  }, [])
   const bring = async (o: Opened) => {
     setBusy('Bringing it back. Keep this open')
     half(true)
@@ -156,15 +189,18 @@ export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: 
       await copyPages().catch(() => {})
       onBack?.()
       toast(
-        r.pages || r.files || r.tickets || r.own || !r.noPlan
-          ? `Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}. Tickets: ${r.tickets}.${r.own ? ` Own journeys: ${r.own}.` : ''}${r.noPlan ? ' Now load the trip file, and you will see them.' : ''}`
-          : 'Nothing in this backup could be read any more. Try an older one.',
+        wasHere(r)
+          ? 'Everything in this backup is already on this phone. Nothing was changed.'
+          : r.pages || r.files || r.tickets || r.own || !r.noPlan
+            ? `Back: ${many(r.pages, 'page')}, ${many(r.files, 'file')}. Tickets: ${r.tickets}.${r.own ? ` Own journeys: ${r.own}.` : ''}${r.noPlan ? ' Now load the trip file, and you will see them.' : ''}`
+            : 'Nothing in this backup could be read any more. Try an older one.',
       )
       setLeft(
         [
           out,
           r.left &&
             `${many(r.left, 'photo or file', 'photos and files')} did not fit or could not be read.${out ? '' : ' Every page and ticket is back. Free some space, then bring the same backup back again: it goes on from there.'}`,
+          (r.away ?? 0) > 0 && `${many(r.away ?? 0, 'line')} of money or body that you deleted on this phone stayed away.`,
           r.noPlan &&
             'The trip file inside this backup is damaged. Load the trip file by itself, with the button for it, or try an older backup.',
         ]
@@ -185,6 +221,34 @@ export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: 
     }
     setBusy('')
   }
+  const bringRecord = async (b: ProofBox) => {
+    setBusy('Counting every photo and reel. Keep this open')
+    try {
+      const { bringProof } = await import('../record/back')
+      const r = await bringProof(b, (n, of) => setBusy(`${n + 1} of ${of}. Keep this open`))
+      toast(
+        r.came
+          ? `Back in your record: ${r.came}.`
+          : r.had && !r.bad && !r.left
+            ? 'All of it is in your record already.'
+            : 'Nothing came in.',
+      )
+      setLeft(
+        [
+          r.left && `${many(r.left, 'file')} found no room. Free some space, then bring the same file back again.`,
+          r.bad &&
+            `${many(r.bad, 'file')} did not match the seal in the log, so ${r.bad === 1 ? 'it was' : 'they were'} not brought in. ${r.bad === 1 ? 'It lies' : 'They lie'} in the file as before.`,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      )
+      setFile(null)
+      setProof(null)
+    } catch (e) {
+      toast(notKept(e) ? whyNot(e) : 'That did not work. Nothing was deleted. Try again.')
+    }
+    setBusy('')
+  }
   return (
     <>
       {cut && !file && (
@@ -201,16 +265,28 @@ export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: 
           onChange={(e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
-            if (!f) return
-            setFile(f)
-            setCode('')
-            setLeft('')
-            look(f, '')
+            if (f) take(f)
           }}
         />
       </label>
       {busy && <p>{busy}</p>}
       {left && <p className="warn">{left}</p>}
+      {file && proof && (
+        <div className="block">
+          <p className="big">
+            Your record: {many(proof.photos, 'photo')} and {many(proof.reels, 'reel')}
+          </p>
+          <p>Each comes back with its time, its place and its seal. Nothing on this phone is deleted.</p>
+          <button
+            type="button"
+            className="btn wide main"
+            disabled={Boolean(busy) || !proof.cards.length}
+            onClick={() => bringRecord(proof)}
+          >
+            Bring it back
+          </button>
+        </div>
+      )}
       {file && check && (
         <div className="block">
           {check.locked && (
@@ -248,7 +324,7 @@ export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: 
               )}
               <p>
                 Nothing on this phone is deleted. If both have the same page, the newer words win and the others are kept as an older
-                version.
+                version. If both have another number for the same paper, or another hotel for the same night, you will see both.
               </p>
               <button type="button" className="btn wide main" disabled={Boolean(busy)} onClick={() => opened && bring(opened)}>
                 Bring it back
@@ -561,6 +637,12 @@ export function PackIn({ label, main }: { label: string; main?: boolean }) {
           const f = e.target.files?.[0]
           e.target.value = ''
           if (!f) return
+          // He took the wrong one of two buttons. The file knows what it is, so the other one takes it.
+          const first = await f
+            .slice(0, 7)
+            .text()
+            .catch(() => '')
+          if (first === 'AAWARA1' || first.startsWith('PK')) return window.dispatchEvent(new CustomEvent(BACKUP, { detail: f }))
           try {
             await takeIn(await readPackFile(f), 'The trip is on this phone.')
           } catch (err) {

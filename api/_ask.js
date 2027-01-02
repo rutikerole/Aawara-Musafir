@@ -1,6 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { spelled } from './_hide.js'
 import { allowed, body, hasKey, hasStore, json, no, off, parse } from './_lib.js'
 
 /**
@@ -171,6 +172,7 @@ const CODED =
 /** The phone has blotted already. This is the second pair of eyes, and it would rather blot too much. */
 export function blot(text) {
   let s = digits(text).replace(/(?<=\d)[\u200c\u200d]+(?=\d)/g, '')
+  for (const p of spelled(s).reverse()) s = s.slice(0, p.from) + DOTS + s.slice(p.to)
   const keep = (m) => (DATE.test(m) ? m : DOTS)
   for (const re of PRIVATE) s = s.replace(re, keep)
   return s
@@ -332,6 +334,7 @@ The message is JSON. "question" is what they ask. "now" is the time in India. "f
 Where an answer comes from
 - Only from "facts", from "read", from the picture, or from a page that web_search gives you now. Never from memory: trains, times, prices, rules and opening hours change.
 - Everything that changes from day to day needs a page you found now, or a line in "facts": whether something runs, is late, is open or closed, a time, a price, a rule, a strike, the weather. If you have web_search, use it for that, at most ${SEARCHES} times. Choose the official page where there is one. A page about another date does not count.
+- "My train" is the train in "facts" that comes next. A page about another number says nothing about it. "Cancelled" on a page is never "on time".
 - Cite the page for every line that comes from it. Cite the passage in which the number itself stands.
 - Copy numbers exactly, in digits. Do not calculate, round or convert them, and do not write them as words.
 - Give a telephone number only if it stands in "facts" or on the office's own page.
@@ -904,6 +907,56 @@ const LIVE = [
   [`${IS}running|runs|चल रही|चल रहा|chal rahi|chal raha`, 'run\\w*|चल रही|चल रहा'],
   [`${IS}(?:full|blocked|safe)`, 'full|blocked|safe'],
 ].map((p) => p.map((w) => rx(`${L}(?:${w})${R}`, 'iu')))
+/** What is true for one day only. A page that says it must be about that day, and about that train. */
+const MINE = rx(
+  `${L}(?:my|our|meri|mera|mere|hamari|majhi|mazi|maza|majha|मेरी|मेरा|मेरे|हमारी|माझी|माझा|माझ्या|आमची)(?: [^ ]+){0,2}? (?:train|gaadi|gadi|ट्रेन|गाड़ी|गाडी|रेल)${R}`,
+  'iu',
+)
+const [ON_TIME, LATE, GONE, OFF, STRIKE] = LIVE.map(([said]) => said)
+const RUNS = LIVE[7][0]
+const PUNCTUAL = rx(`${L}(?:on time|right time|no delay|not (?:late|delayed)|0+ ?min\\w*(?: late| delay)?|समय पर|वेळेवर)${R}`, 'iu')
+const NOT_GONE = rx(`${L}(?:not (?:been )?|never |no )(?:cancel\\w*|diver\\w*|late|delay\\w*)${R}`)
+const CANCELLED = rx(`${L}(?:cancel\\w*|रद्द)${R}`, 'iu')
+const AWAY = rx(`${L}(?:cancel\\w*|रद्द|divert\\w*|suspended|late|delay\\w*|लेट|देरी|देर से|उशिरा|उशीर)${R}`, 'iu')
+const NEXT = rx(`${L}(?:tomorrow|kal|udya|कल|उद्या)${R}`, 'iu')
+const DAY_MS = 86_400_000
+const trains = (s) => numbers(s).flatMap((n) => (n.kind === 'train' ? [n.value] : []))
+/** Do the cited pages speak of his train, of this day, and say the same thing? If not, the answer is somebody else's. */
+function fits(all, p, cited, ages) {
+  const text = all.join(' ')
+  const asked = trains(p.q)
+  const status = [ON_TIME, LATE, GONE, OFF, RUNS].some((re) => re.test(text))
+  const his = new Set([...asked, ...[...p.facts, ...p.read].flatMap(trains)])
+  const lines = cited.map((c) => `${line(c.title)} · ${line(c.cited_text)}`)
+  if (MINE.test(p.q) || (!asked.length && status)) {
+    if (all.flatMap(trains).some((n) => !his.has(n))) return false
+    const there = lines.flatMap(trains)
+    if (there.length && !there.some((n) => his.has(n))) return false
+  }
+  if (!lines.length || !(status || STRIKE.test(text))) return true
+  const plainly = lines.join(' · ')
+  const rest = plainly.replace(PUNCTUAL, ' ').replace(NOT_GONE, ' ')
+  if (ON_TIME.test(text) && !LATE.test(text) && !GONE.test(text) && (!PUNCTUAL.test(plainly) || AWAY.test(rest))) return false
+  if ((LATE.test(text) || RUNS.test(text)) && !GONE.test(text) && CANCELLED.test(rest)) return false
+  // The day: today, one he named, or the day of his ride in the plan.
+  const today = Date.parse(`${p.now.slice(0, 10)}T00:00Z`)
+  const iso = (at) => new Date(at).toISOString().slice(0, 10)
+  const days = numbers(
+    [iso(today), ...(NEXT.test(p.q) ? [iso(today + DAY_MS)] : []), p.q, ...p.facts.filter((f) => trains(f).length)].join(' · '),
+  )
+    .filter((n) => n.kind === 'date')
+    .map((n) => n.value)
+  const year = Number(p.now.slice(0, 4))
+  return cited.every((c, i) => {
+    const on = numbers(lines[i]).filter((n) => n.kind === 'date')
+    if (on.length && !on.some((d) => days.includes(d.value) && (!d.year || Math.abs(d.year - year) < 1))) return false
+    const years = (lines[i].match(/(?<![\d:.,₹])20[1-4]\d(?![\d:.,])/g) ?? []).map(Number)
+    if (!on.length && years.length && !years.includes(year)) return false
+    // `page_age` says when the page was last changed, like "April 30, 2025".
+    const age = Date.parse(`${ages.get(c.url) ?? ''} UTC`)
+    return Number.isNaN(age) || today - age <= 2 * DAY_MS
+  })
+}
 /** It can only propose. If it says that it has done something, the sentence does not go through. */
 const DONE = rx(
   `${L}(?:^done|all set|(?:is|are|was|were|has been|have been) (?:now )?(?:saved|added|recorded)|i(?:'ve| have)?(?: just| now| already)? (?:changed|booked|cancell?ed|added|saved|moved|updated|removed|deleted|paid|reserved|recorded|noted)|your (?:plan|trip|ticket|booking|stay|route)(?: has been| is now| was| is) (?:changed|updated|booked|cancell?ed|saved|moved|extended)|(?:बदल|जोड़|हटा|लिख|बुक कर|रद्द कर|सेव कर|कैंसल कर) (?:दिया|दी|दिए|लिया)(?! (?:गया|गयी|गई))|(?:badal|jod|hata|likh|book kar|cancel kar|save kar) (?:diya|di|liya)(?! gay)|(?:बदलला|बदलले|जोडला|जोडले|बुक केले|रद्द केले|जतन केले) (?:आहे|आहेत))${R}`,
@@ -932,14 +985,19 @@ const web = (u) => {
 /** The pages the search really gave, and the passages that were cited from them. */
 export function pages(msg) {
   const found = new Map()
+  const ages = new Map()
   for (const b of list(msg?.content))
     if (b?.type === 'web_search_tool_result')
-      for (const r of list(b.content)) if (r?.type === 'web_search_result' && web(r.url)) found.set(r.url, cut(line(r.title), 140))
+      for (const r of list(b.content))
+        if (r?.type === 'web_search_result' && web(r.url)) {
+          found.set(r.url, cut(line(r.title), 140))
+          ages.set(r.url, line(r.page_age))
+        }
   const cited = list(msg?.content)
     .filter((b) => b?.type === 'text')
     .flatMap((b) => list(b.citations))
     .filter((c) => c?.type === 'web_search_result_location' && found.has(c.url))
-  return { found, cited }
+  return { found, cited, ages }
 }
 const sourcesOf = (urls, found) => [...new Set(urls)].slice(0, 4).map((url) => ({ title: found.get(url) || new URL(url).hostname, url }))
 
@@ -997,7 +1055,7 @@ const shown = ({ say, more }) => ({ say, ...(more.length ? { more } : {}) })
 export function checked(msg, p, at) {
   const w = SAY[tongue(p.q)]
   const t = told(msg)
-  const { found, cited } = pages(msg)
+  const { found, cited, ages } = pages(msg)
   const own = sourcesOf(
     cited.map((c) => c.url),
     found,
@@ -1018,6 +1076,7 @@ export function checked(msg, p, at) {
   if (!numbers(plan).every((n) => stands(n, base) || stands(n, asked))) return lost()
   if (all.some((s) => DONE.test(s))) return act ? { say: w.look, known: t.known, sources: own, at, act } : lost()
   if (!all.flatMap(numbers).every(fine)) return lost()
+  if (!fits(all, p, cited, ages)) return lost()
   const hosts = own.map((s) => new URL(s.url).hostname)
   const known = [...p.facts, ...p.read].join(' ').toLowerCase()
   const site = (s) => {
@@ -1306,10 +1365,12 @@ const TABLE = [
   [/invent/i, () => reply(says('KNOWN: yes', 'FROM: facts', 'SAY: Take train 54321 at 03:33, it costs ₹777.'))],
   [
     /late|लेट/i,
-    (m) =>
-      reply(
+    (m, _, x) => {
+      // The number he names, or the next train of his plan.
+      const no = /\d{5}/.exec(x.question)?.[0] ?? /(?<!\d)\d{5}(?!\d)/.exec(x.facts.join(' '))?.[0] ?? '12345'
+      return reply(
         [
-          { type: 'server_tool_use', id: 'srvtoolu_mock', name: 'web_search', input: { query: 'train 12345 status' } },
+          { type: 'server_tool_use', id: 'srvtoolu_mock', name: 'web_search', input: { query: `train ${no} status` } },
           {
             type: 'web_search_tool_result',
             tool_use_id: 'srvtoolu_mock',
@@ -1318,20 +1379,21 @@ const TABLE = [
           { type: 'text', text: 'KNOWN: yes\nFROM: web\nSAY: ' },
           {
             type: 'text',
-            text: /[a-z]/i.test(m[0]) ? 'Train 12345 is running 40 minutes late.' : 'गाड़ी 12345 अभी 40 मिनट लेट है।',
+            text: /[a-z]/i.test(m[0]) ? `Train ${no} is running 40 minutes late.` : `गाड़ी ${no} अभी 40 मिनट लेट है।`,
             citations: [
               {
                 type: 'web_search_result_location',
                 ...PAGE,
                 encrypted_index: 'x',
-                cited_text: '12345 Test Express: running late by 40 minutes',
+                cited_text: `${no} Test Express: running late by 40 minutes`,
               },
             ],
           },
         ],
         'end_turn',
         1,
-      ),
+      )
+    },
   ],
   [
     /more day|दिन और/i,
@@ -1350,7 +1412,7 @@ async function mock(_, init) {
   }
   for (const [re, f] of TABLE) {
     const m = re.exec(x.question)
-    if (m) return f(m, init.signal)
+    if (m) return f(m, init.signal, x)
   }
   return reply(says('KNOWN: no', 'FROM: none', 'SAY: I do not know that, and I found no page that says it.'))
 }

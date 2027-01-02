@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { airplane, expect, open, readyOffline, test } from './kit'
+import { airplane, expect, ist, open, readyOffline, test } from './kit'
 
 /** A real picture and a real film, made by the browser itself. */
 async function camera(page: Page) {
@@ -104,6 +104,36 @@ test('the proof is one box with every file and a log', async ({ page }) => {
   expect(zip.includes(reel.buffer)).toBe(true)
 })
 
+test('the packed proof comes back on another phone, with its time and its seal', async ({ page, browser }) => {
+  await book(page)
+  const { photo, reel } = await camera(page)
+  await page.locator('.r-here .r-go input').setInputFiles(photo)
+  await expect(page.locator('.r-here .r-go')).toContainText('Now a reel')
+  await page.locator('.r-here .r-go input').setInputFiles(reel)
+  await expect(page.locator('.r-box.has2')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Pack my proof' }).click()
+  await expect(page.getByText('Your proof is packed')).toBeVisible()
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Share or save/ }).click()])
+  const other = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await other.newPage()
+  await open(p, '2027-01-09T09:00')
+  await p.goto('/keep')
+  const back = p.getByLabel('Bring a backup back')
+  await back.setInputFiles(await file.path())
+  await expect(p.getByText('Your record: 1 photo and 1 reel')).toBeVisible()
+  await p.getByRole('button', { name: 'Bring it back' }).click()
+  await expect(p.getByText('Back in your record: 2.')).toBeVisible()
+  await back.setInputFiles(await file.path())
+  await p.getByRole('button', { name: 'Bring it back' }).click()
+  await expect(p.getByText('All of it is in your record already.')).toBeVisible()
+  await p.goto('/record')
+  await expect(p.locator('.r-box.has2')).toHaveCount(1)
+  await p.locator('.r-box.has2').click()
+  await expect(p.locator('dialog .r-item')).toHaveCount(2)
+  await expect(p.locator('dialog')).toContainText('Sat 2 Jan')
+  await other.close()
+})
+
 test('a full phone is told plainly, and the picture can still be saved', async ({ page }) => {
   await book(page)
   const { photo } = await camera(page)
@@ -177,4 +207,51 @@ test('a journey of his own: the photo lands in the state he is in, the struck ma
   await page.goto('/go')
   await page.getByRole('link', { name: /My record: 2 of 28/ }).click()
   await expect(count(page)).toContainText(/^2\s*of 28/)
+})
+
+test('a state left out of the plan keeps its picture in sight and in the packed proof', async ({ page }) => {
+  await page.clock.setSystemTime(ist('2027-03-05T07:30'))
+  await page.goto('/new')
+  await page.locator('.j-ask textarea').fill('From Pune by bus: Goa 2 days')
+  await page.getByRole('button', { name: 'Make my journey' }).click()
+  await page.getByRole('button', { name: 'Yes, plan it' }).click()
+  await page.getByRole('button', { name: 'Start this journey' }).click()
+  await expect(page).toHaveURL(/\/j\/[\w-]+$/)
+  await page.goto(`/record/${new URL(page.url()).pathname.split('/')[2]}`)
+  const { photo } = await camera(page)
+  await page.locator('.r-here .r-go input').setInputFiles(photo)
+  await expect(page.locator('.r-box.has1')).toHaveCount(1)
+  // As if the plan had gone there when he took it, and does not any more.
+  await page.evaluate(
+    () =>
+      new Promise<void>((ok, no) => {
+        const r = indexedDB.open('aawara-shelf')
+        r.onsuccess = () => {
+          const t = r.result.transaction('proof', 'readwrite')
+          const s = t.objectStore('proof')
+          s.openCursor().onsuccess = (e) => {
+            const c = (e.target as IDBRequest<IDBCursorWithValue | null>).result
+            if (c) c.update({ ...c.value, code: 'MZ' })
+          }
+          t.oncomplete = () => {
+            r.result.close()
+            ok()
+          }
+          t.onerror = () => no(t.error)
+        }
+      }),
+  )
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Kept, but not counted' })).toBeVisible()
+  await expect(page.locator('.r-rest .r-box.has1')).toHaveCount(1)
+  await expect(count(page)).toContainText(/^0\s*of/)
+  await page.locator('.r-rest .r-box').click()
+  await expect(page.getByRole('dialog')).toContainText('Mizoram')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Pack my proof' }).click()
+  await expect(page.getByText('Your proof is packed')).toBeVisible()
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Share or save/ }).click()])
+  const zip = readFileSync(await file.path())
+  expect(zip.includes('MZ-photo-1.jpg')).toBe(true)
+  expect(zip.includes(photo.buffer)).toBe(true)
 })

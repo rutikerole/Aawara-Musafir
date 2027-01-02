@@ -114,4 +114,14 @@ Newest last. Each one says what was chosen, and why.
 110. **The hour on his ticket moves the day, not only the ticket page.** Also for the ride the plan was written with, and for a flight whose hour nobody knew. When it lands stays unknown.
 111. **Two flights on one paper are never certain.** I read the first one and ask him to check.
 112. **The app must not be trusted to notice an emergency in a typed sentence.** It tries, and it misses some. So the Help button stands on every screen.
+113. **A backup takes no number away.** Two numbers for one paper, or two hotels for one night, both stay in sight, and he picks. Before, the later one won in silence.
+114. **The packed record comes back.** The same button opens it. Every file is counted again, and one that does not match its seal stays out.
+115. **The wrong button opens the right thing.** A backup given to "Load my trip file" goes to the backup.
+116. **A list of dates is read by its rides.** The first ride starts at home, the last one may end there, and a station next door to the goal is no stop.
+117. **When something has gone wrong, a sure wrong answer is the worst one.** Ask answers trouble only if the topic is beyond doubt. Otherwise it shows the same few ways out: my ride, my bed, change the plan, help.
+118. **Whoever builds the answers does not write the exam.** New questions come from somebody who has not seen the code, and somebody else judges them.
+119. **No identity card leaves the phone,** not even blacked out.
+120. **A picture of a state that is not counted any more stays in sight,** and goes into the packed proof. What was taken never disappears because a plan changed.
+121. **A guess carries its label.** Ask gives its best answer as "If you mean …: …", so a wrong guess is seen at once. Never a guess: yes or no, a sum, "you need no permit".
+122. **Ask learns from examples.** An independent exam of 150 new questions gave 38 right, 38 useful questions back, 55 useless ones, 19 wrong. More rules by hand do not cure that. A small classifier, trained from thousands of written sentences and kept on the phone, helps the rules to choose.
 

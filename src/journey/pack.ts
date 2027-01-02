@@ -1,8 +1,11 @@
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, prettyDate } from '../core/clock'
+import type { TicketRow } from '../core/db'
+import { NOBODY } from '../core/rough'
 import type { By, JourneyRow, JourneyStop } from '../core/shelf'
 import type { Leg, LegOption, Mode, Permit, Point, StateCode, TripDay, TripPack } from '../core/types'
 import { hop, PERMIT, type Town, townOf } from './atlas'
+import { hits } from './names'
 import { legsOf, rideOf } from './plan'
 
 /**
@@ -58,23 +61,38 @@ export function rideOption(by: By, a: End, b: End, nights: number): LegOption {
         : own
           ? { where: 'Your own way', url: null, rule: 'on-the-spot' }
           : { where: by === 'flight' ? "The airline's own page" : 'The state bus page, or the stand', url: null, rule: 'anytime' },
-    warnings: ['Nobody has checked this ride. The hours are a guess from the map.'],
+    warnings: [NOBODY],
   }
 }
 /** The same, for a journey of his own: only its days are known, and the hours are a guess. */
-function onlyDays(o: LegOption, by: By, a: End, b: End, home: boolean): LegOption {
+function onlyDays(o: LegOption, by: By, a: End, b: End, home: boolean, came = false): LegOption {
   const h = hop(a, b, by)
-  return { ...o, rough: { hours: h.way === 'sea' ? [0, 0] : [h.from, h.to], ...(home ? { home: true } : {}) } }
+  return {
+    ...o,
+    rough: { hours: h.way === 'sea' ? [0, 0] : [h.from, h.to], ...(home ? { home: true } : {}), ...(came ? { came: true } : {}) },
+  }
 }
 const WAYS: By[] = ['train', 'bus', 'flight']
 
-export function packOf(j: JourneyRow): TripPack {
+/**
+ * From where to where a ticket goes that he kept although the plan had no such ride. Older ones have it only in their name,
+ * "SHT 12, Varanasi to Pune", and the hour in the note, both in the words this app wrote itself.
+ */
+export function looseWay(x: TicketRow): { from: string; to: string; mode?: By; dep?: string } | undefined {
+  if (!x.legId?.startsWith('own-') || !x.date || x.status === 'cancelled' || x.status === 'not-needed') return undefined
+  const m = x.title.match(/^(?:.*, )?(.+?) to (.+)$/)
+  const way = x.way ?? (m ? { from: m[1] as string, to: m[2] as string } : undefined)
+  const dep = x.boardAt || x.note.match(/^Leaves (\d\d:\d\d)\b/)?.[1]
+  return way?.from && way.to ? { ...way, ...(dep ? { dep } : {}) } : undefined
+}
+
+export function packOf(j: JourneyRow, tickets: TicketRow[] = []): TripPack {
   const stays = legsOf(j.days)
   const from = townOf(j.from)
   const start = j.days[0]?.date as string
   const legs: Leg[] = []
   const used = new Map<string, number>()
-  const ride = (a: End, b: End, date: string, nights: number, home: boolean) => {
+  const ride = (a: End, b: End, date: string, nights: number, home: boolean, came = false) => {
     if (a.town === b.town) return
     const id = legId(a.town, b.town)
     const n = used.get(id) ?? 0
@@ -87,23 +105,77 @@ export function packOf(j: JourneyRow): TripPack {
       from: a.town,
       to: b.town,
       states: b.ut || home ? [] : [b.code],
-      primary: onlyDays(rideOption(by, a, b, nights), by, a, b, home),
-      planB: WAYS.filter((w) => w !== by && !(j.ground && w === 'flight')).map((w) => onlyDays(rideOption(w, a, b, nights), w, a, b, home)),
+      primary: onlyDays(rideOption(by, a, b, nights), by, a, b, home, came),
+      planB: WAYS.filter((w) => w !== by && !(j.ground && w === 'flight')).map((w) =>
+        onlyDays(rideOption(w, a, b, nights), w, a, b, home, came),
+      ),
       ifItBreaks: 'Take the next one, or stay a night. Then change the plan: the rest moves with it.',
     })
   }
+  /** He has seen something there, or said so: then he is there, whatever the guess from the map says. */
+  const came = (l: (typeof stays)[number], first: boolean) =>
+    (first && j.out === 'there') ||
+    j.days.slice(l.first, l.last + 1).some((d) => d.stops.some((s) => s.town === l.stop.town && !s.home && s.see.some((x) => x.done)))
   stays.forEach((l, i) => {
     const before = i ? stays[i - 1] : null
     const date = j.days[l.first]?.date as string
     if (!before) {
-      if (from && from.name !== l.stop.town) ride(endOf(from), l.stop, date, Math.max(0, roadOf(j, l.first, l.stop.town)), false)
+      if (from && from.name !== l.stop.town)
+        ride(endOf(from), l.stop, date, Math.max(0, roadOf(j, l.first, l.stop.town)), false, came(l, true))
       return
     }
     const left = j.days[before.last]?.date as string
     // He leaves on the evening of the last day there, or on that day when both are in it.
     const arrives = addDays(date, l.stop.home ? daysBetween(date, j.days[l.last]?.date as string) : roadOf(j, l.first, l.stop.town))
-    ride(before.stop, l.stop, left, Math.max(0, daysBetween(left, arrives)), Boolean(l.stop.home))
+    ride(before.stop, l.stop, left, Math.max(0, daysBetween(left, arrives)), Boolean(l.stop.home), came(l, false))
   })
+  for (const x of tickets) {
+    const way = looseWay(x)
+    if (!way) continue
+    const n = daysBetween(start, x.date)
+    const here = (j.days[Math.min(Math.max(n, 0), j.days.length - 1)]?.stops.at(-1) ?? stays[0]?.stop) as JourneyStop
+    const [a, b] = [way.from, way.to].map((name) => hits(name)[0]?.town)
+    // A town the map does not know still has a name.
+    const end = (t: Town | null | undefined, name: string): End =>
+      t ? endOf(t) : { town: name, code: here.code, lat: here.lat, lng: here.lng, ut: here.ut }
+    const [from1, to1] = [end(a, way.from), end(b, way.to)]
+    // The plan has this very ride, and no ticket for it. It is this one.
+    const same = legs.findIndex(
+      (l) =>
+        l.from === from1.town &&
+        l.to === to1.town &&
+        l.date === x.date &&
+        !tickets.some((y) => y.legId === l.id && y.status !== 'cancelled'),
+    )
+    const old = same < 0 ? undefined : legs.splice(same, 1)[0]
+    const home = Boolean(from && to1.town === from.name && from1.town !== from.name)
+    const by = way.mode ?? rideOf(j, from1.town, to1.town) ?? 'bus'
+    const known = Boolean(a && b)
+    const o = onlyDays(rideOption(by, from1, to1, 0), by, from1, to1, home, Boolean(old?.primary.rough?.came))
+    const hours: [number, number] = known ? (o.rough?.hours ?? [0, 0]) : [1, 24]
+    const sets = way.dep ? Number(way.dep.slice(0, 2)) : 20
+    const nights = x.arrives ? daysBetween(x.date, x.arrives.slice(0, 10)) : Math.floor((sets + (hours[0] + hours[1]) / 2) / 24)
+    const nowhere = (p: Point, t: unknown): Point => (t ? p : { ...p, lat: null, lng: null })
+    legs.push({
+      id: x.legId as string,
+      day: Math.min(Math.max(n + 1, 1), j.days.length),
+      date: x.date,
+      from: from1.town,
+      to: to1.town,
+      states: b && !b.ut && !home ? [b.code] : [],
+      primary: {
+        ...o,
+        from: nowhere(o.from, a),
+        to: nowhere(o.to, b),
+        ...(known ? {} : { km: null, durationMin: null }),
+        arrDayOffset: Math.max(0, nights),
+        ...(way.dep ? { dep: way.dep, onTicket: true as const } : {}),
+        rough: { ...o.rough, hours },
+      },
+      planB: [],
+      ifItBreaks: 'Take the next one, or stay a night. Then change the plan: the rest moves with it.',
+    })
+  }
   const days: TripDay[] = j.days.map((d, i) => {
     const real = d.stops.filter((s) => !s.home && !s.on)
     const last = d.stops.at(-1) as JourneyStop
@@ -140,6 +212,7 @@ export function packOf(j: JourneyRow): TripPack {
   return {
     format: 'aawara-pack',
     own: true,
+    ...(from ? { from: from.name } : {}),
     ...(j.home ? { home: j.home } : {}),
     version: 1,
     builtAt: new Date(j.updatedAt || 0).toISOString(),

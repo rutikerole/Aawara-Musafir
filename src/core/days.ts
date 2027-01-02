@@ -32,7 +32,13 @@ export interface Face {
 }
 /** What a day is called on the road: by its page as long as that is what he lives that day, and by what really happens when it is not. */
 export function faceOf(pack: TripPack, plan: Plan, line: Moment[], d: PlanDay): Face {
-  if (d.type === 'trip' && !d.movedBy && !pack.mine && !plan.days.some((x) => x.type === 'free') && !Object.keys(plan.later).length)
+  if (
+    d.type === 'trip' &&
+    !d.movedBy &&
+    !pack.mine &&
+    !plan.days.some((x) => x.type === 'free') &&
+    !Object.values(plan.later).some((n) => n > 0)
+  )
     return { title: d.src.title, states: d.src.states }
   const here = onDate(line, d.date)
   const does = (m: Moment) => !m.leg && !m.item.anywhere && (m.item.kind === 'see' || m.item.kind === 'eat')
@@ -40,6 +46,14 @@ export function faceOf(pack: TripPack, plan: Plan, line: Moment[], d: PlanDay): 
     const written = d.src.timeline.some((x) => x.kind === 'see')
     const rides = line.filter((m) => m.leg && m.day === d.src)
     const held = rides.some((m) => istDate(m.start) === d.date && !m.cannot)
+    // He came in on time for this page, or a little late, and goes on from here today. It is his day, also when a sight has to go.
+    const before = new Set(plan.days.flatMap((x) => (x.type === 'trip' && x.date < d.date ? [x.src] : [])))
+    const into = line
+      .filter((m) => m.leg && before.has(m.day))
+      .sort((a, b) => a.n - b.n)
+      .at(-1)
+    const came = !into || (!into.cannot && istDate(into.end) <= d.date)
+    if (came && (held || !rides.length)) return { title: d.src.title, states: d.src.states }
     if (!written ? held || !rides.length : line.some((m) => m.day === d.src && m.item.kind === 'see' && istDate(m.start) === d.date))
       return { title: d.src.title, states: d.src.states }
   }
@@ -86,3 +100,6 @@ export function stillNews(say: string, today: string): boolean {
   const [held, goes] = [dateOf(m[1] as string, m[2] as string, today), dateOf(m[3] as string, m[4] as string, today)]
   return held !== goes && held >= today
 }
+
+/** The rides that really leave on this day, whatever page they were written on. With a day of rest or a delay that is another page. */
+export const ridesOn = (line: Moment[], date: string): Moment[] => line.filter((m) => m.leg && !m.own && istDate(m.start) === date)

@@ -3,9 +3,10 @@ import { istDate, istTime, now, prettyDate } from '../core/clock'
 import { AawaraDB, db } from '../core/db'
 import { tripMark } from '../core/pack'
 import { optionName } from '../core/planner'
+import { hits } from '../journey/names'
 import { talk } from '../journey/talk'
 import { blotText } from './blot'
-import { type AskTrip, pageOn, townsOf } from './know'
+import { type AskTrip, pageOn, pages, spotAt, townNear, townsOf } from './know'
 import type { Answer, OnlineAnswer, OnlineNo, OnlineQuestion, Picture } from './types'
 
 /**
@@ -54,12 +55,37 @@ export async function isOn(): Promise<boolean> {
 }
 
 const nice = (date: string) => prettyDate(date).replace(',', '')
+/** The town on the map. The title of a day is a line of his diary, and nobody can look up "Late train, good supper". */
+const townAt = (p: { name?: string; lat?: number | null; lng?: number | null }) =>
+  hits(p.name ?? '').find((h) => h.town && h.off === 0)?.town?.name ?? townNear(p)?.name ?? ''
+/** The town of a day: as the map knows it, or as the plan writes it. */
+function townOf(t: AskTrip, date: string): string {
+  const d = pageOn(t, date)
+  if (d?.type !== 'trip') return ''
+  const { base, stay } = d.src
+  const known = townAt({ name: base })
+  if (known) return known
+  // "On the night train" is no town. Then the bed says where it is.
+  if (/train|\bbus\b|flight|road|night|ferry|\bto\b/i.test(base)) return stay ? townAt(stay) : ''
+  return base.replace(/\s*\([^)]*\)/g, '').trim()
+}
+function whereNow(t: AskTrip): string {
+  const s = spotAt({ t, own: Boolean(t.pack.own) }, t.now)
+  const ride = s?.riding
+  if (ride) {
+    const to = townAt(s) || ride.leg?.to
+    return to ? `on the way to ${to}` : ''
+  }
+  // The town of the day is where he sleeps. Before the ride he is not there yet.
+  const here = s ? townAt(s) || s.name : townOf(t, t.today)
+  return here ? `in or near ${here}` : ''
+}
 /** What a stranger would need to answer, and no more: towns, trains and days. No name, no number of a ticket, no hotel, no phone. */
 export function factsOf(t: AskTrip): string[] {
   const out: string[] = []
-  const page = pageOn(t, t.today)
+  const here = t.phase === 'before' ? '' : whereNow(t)
   const { towns } = townsOf(t.pack)
-  if (page?.type === 'trip') out.push(`Today, ${nice(t.today)}, they are in or near ${page.src.title}.`)
+  if (here) out.push(`Today, ${nice(t.today)}, they are ${here}.`)
   const rides = t.bookings.filter((b) => b.arrives > t.now).slice(0, 4)
   for (const b of rides)
     out.push(
@@ -67,7 +93,10 @@ export function factsOf(t: AskTrip): string[] {
         b.option.arr ? `, arrives ${b.option.arr}${b.option.arrDayOffset ? ' the next day' : ''}` : ''
       }.`,
     )
-  for (const d of t.plan.days) if (d.type === 'trip' && d.date > t.today && out.length < 9) out.push(`${nice(d.date)}: ${d.src.title}.`)
+  for (const d of pages(t)) {
+    const town = d.date > t.today && out.length < 9 && townOf(t, d.date)
+    if (town) out.push(`${nice(d.date)}: ${town}.`)
+  }
   if (!out.length && towns.length) out.push(`The plan goes to ${towns.slice(0, 8).join(', ')}.`)
   return out.map((s) => blotText(s).slice(0, 300))
 }
@@ -84,24 +113,38 @@ export type Back = OnlineAnswer | OnlineNo | { error: 'line' }
 export async function send(x: OnlineQuestion, signal?: AbortSignal): Promise<Back> {
   const key = await token()
   if (!key) return { error: 'not yours' }
-  const limit = AbortSignal.timeout(82_000)
+  // When the signal goes, the phone can go on waiting for a minute. He is told at once.
+  const line = new AbortController()
+  const lost = () => line.abort()
+  addEventListener('offline', lost)
+  const limit = AbortSignal.any([AbortSignal.timeout(82_000), line.signal, ...(signal ? [signal] : [])])
   try {
     const r = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify(x),
-      signal: signal ? AbortSignal.any([signal, limit]) : limit,
+      signal: limit,
     })
     const b = (await r.json()) as Back
-    if (r.ok ? typeof (b as OnlineAnswer).say !== 'string' : typeof (b as OnlineNo).error !== 'string') return { error: 'busy' }
+    // Without its list of pages an answer is broken: nobody could say where it comes from.
+    if (
+      r.ok
+        ? typeof (b as OnlineAnswer).say !== 'string' || !Array.isArray((b as OnlineAnswer).sources)
+        : typeof (b as OnlineNo).error !== 'string'
+    )
+      return { error: 'busy' }
     if ('error' in b && b.error === 'off') known = { at: Date.now(), on: false }
     return b
   } catch (e) {
     if (signal?.aborted) throw e
-    return { error: navigator.onLine ? 'busy' : 'line' }
+    return { error: navigator.onLine && !line.signal.aborted ? 'busy' : 'line' }
+  } finally {
+    removeEventListener('offline', lost)
   }
 }
 
+/** He left the page while it was looking. */
+export const LEFT = 'You left this page before the answer came, so I stopped looking. Ask it again if you still want to know.'
 const NO: Record<Exclude<OnlineNo['error'], 'slow down' | 'spent'> | 'line', string> = {
   off: 'Looking things up online is not switched on yet. Everything saved on this phone still answers.',
   'not yours': 'The server does not know this phone. Scan the code of your trip once more, then it will.',
@@ -118,7 +161,7 @@ export function noSay(b: OnlineNo | { error: 'line' }): string {
   return NO[b.error]
 }
 
-/** An answer from outside, in the same shape as one from the phone. What it wants to change is read here again, by our own rules. */
+/** An answer from outside, in the same shape as one from the phone. It never calls itself "your plan", and it stands under the phone's own. What it wants to change is read here again, by our own rules. */
 export function answerOf(b: OnlineAnswer, t: AskTrip): Answer {
   const acts: Answer['acts'] = []
   const a = b.act
@@ -130,13 +173,13 @@ export function answerOf(b: OnlineAnswer, t: AskTrip): Answer {
   else if (a?.do === 'money' && a.amount > 0)
     acts.push({ label: 'Write it down', act: { do: 'money', amount: a.amount, tag: a.tag, note: a.note } })
   const from: Answer['from'] = b.sources
-    .filter((s) => /^https:\/\//.test(s.url))
+    .filter((s) => /^https?:\/\//i.test(s.url))
     .slice(0, 4)
     .map((s) => ({ kind: 'web', what: s.title, url: s.url, at: b.at }))
   return {
     say: b.say,
     ...(b.more?.length ? { more: b.more.slice(0, 4) } : {}),
-    from: from.length ? from : b.known ? [{ kind: 'phone', what: 'your plan' }] : [{ kind: 'none' }],
+    from: from.length ? from : b.known ? [{ kind: 'net', at: b.at }] : [{ kind: 'none' }],
     acts,
     sure: b.known,
   }

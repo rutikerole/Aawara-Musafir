@@ -41,6 +41,8 @@ export interface Ask {
   here?: { lat: number; lng: number }
   /** What he has ticked off in his lists. Without it, a thing he has done may still stand in the answer. */
   checks?: ReadonlySet<string>
+  /** The papers that hold a number or a picture, by their label on the page of his papers. */
+  papers?: ReadonlySet<string>
   /** A journey he made himself: nobody has looked up a train, an hour or a price. */
   own: boolean
   /** The day he asks about, if he named one. */

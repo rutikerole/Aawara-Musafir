@@ -1,7 +1,8 @@
 import { STATES } from '../atlas/states'
 import { istDate, istTime, prettyDate } from '../core/clock'
 import type { StateCode } from '../core/types'
-import { type Book, mega, missing, type Proof, tally, type Witness } from './book'
+import { CARD, type Cards, cardsOf } from './back'
+import { type Book, mega, missing, type Proof, tally, uncounted, type Witness } from './book'
 import { shaOf } from './sha'
 import { deal, zip } from './zip'
 
@@ -28,7 +29,7 @@ const extOf = (r: Proof) =>
 /** In the order of the journey, then in the order they were taken: 01-MH-photo-1.jpg, 01-MH-reel-2.mp4 */
 export function nameAll(rows: Proof[], codes: StateCode[]): Line[] {
   const out: Line[] = []
-  for (const [n, c] of codes.entries()) {
+  for (const [n, c] of [...codes, ...uncounted(rows, codes)].entries()) {
     const seen = { photo: 0, video: 0 }
     for (const row of rows.filter((r) => r.code === c).sort((a, b) => a.at - b.at)) {
       seen[row.kind]++
@@ -61,7 +62,8 @@ const cell = (v: string | number) => {
   const s = typeof v === 'string' && /^[=+\-@\t]/.test(v) ? `'${v}` : String(v)
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
-export function csv(lines: Line[], codes: StateCode[]): string {
+export function csv(lines: Line[], counted: StateCode[]): string {
+  const codes = withRest(lines, counted)
   const rows = lines.map(({ file, row: r }) => [
     codes.indexOf(r.code) + 1,
     STATES[r.code].name,
@@ -102,17 +104,28 @@ const seen = (list: Witness[]) =>
     )}${list.length < 2 ? '<p class="w">Witness, name and phone: ______________________________ Signature: ____________________</p>' : ''}`
 
 /** A log that a person can read and print. It needs nothing but the files beside it. */
+const withRest = (lines: Line[], codes: StateCode[]) => [
+  ...codes,
+  ...uncounted(
+    lines.map((l) => l.row),
+    codes,
+  ),
+]
 export function html(lines: Line[], codes: StateCode[], made = Date.now(), witness: Book['witness'] = {}): string {
   const { by, full } = tally(
     lines.map((l) => l.row),
     codes,
   )
+  const rest = tally(
+    lines.map((l) => l.row),
+    withRest(lines, codes),
+  ).by
   const out = missing(codes)
-  const part = codes
+  const part = withRest(lines, codes)
     .map((c, n) => {
       const mine = lines.filter((l) => l.row.code === c)
       const s = STATES[c]
-      const t = by.get(c)
+      const t = by.get(c) ?? rest.get(c)
       const items = mine
         .map(({ file, row: r }) => {
           const f = encodeURI(file)
@@ -128,7 +141,7 @@ export function html(lines: Line[], codes: StateCode[], made = Date.now(), witne
         })
         .join('\n')
       return `<section style="--sky:${s.inks.sky};--hot:${s.inks.hot};--key:${s.inks.key}"><h2><i>${n + 1}</i> ${safe(s.name)} <span lang="${s.lang}">${s.own === s.name ? '' : s.own}</span></h2>
-<p>${safe(mine.at(-1)?.row.station || '')}${t?.has === 2 ? ' Photo and reel.' : t?.has ? ' One of the two is missing.' : ' Nothing yet.'}</p>${items ? `<ul>${items}</ul>` : ''}
+<p>${by.has(c) ? '' : '<b>Kept, but not counted in this journey.</b> '}${safe(mine.at(-1)?.row.station || '')}${t?.has === 2 ? ' Photo and reel.' : t?.has ? ' One of the two is missing.' : ' Nothing yet.'}</p>${items ? `<ul>${items}</ul>` : ''}
 ${seen(witness[c] ?? [])}</section>`
     })
     .join('\n')
@@ -141,6 +154,12 @@ ${seen(witness[c] ?? [])}</section>`
 ${part}</html>`
 }
 
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\d]+/gu, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40)
 const text = (s: string, type: string) => new Blob([s], { type: `${type};charset=utf-8` })
 /** Everything in one box, or in several when there is more than one box can hold. Each box has the whole log in it. */
 export async function packProof(
@@ -150,6 +169,10 @@ export async function packProof(
   stopped: () => boolean,
   witness: Book['witness'] = {},
   limit?: number,
+  /** Given: the box can be brought back into the app. */
+  words?: Cards['words'],
+  /** Whose record it is, for the name of the file. */
+  of = '',
 ): Promise<{ name: string; blob: Blob }[]> {
   const counted: Proof[] = []
   for (const r of rows) {
@@ -161,6 +184,7 @@ export async function packProof(
   const logs = [
     { name: 'log.html', blob: text(html(lines, codes, at, witness), 'text/html'), at },
     { name: 'log.csv', blob: text(csv(lines, codes), 'text/csv'), at },
+    ...(words ? [{ name: CARD, blob: text(JSON.stringify(cardsOf(lines, words)), 'application/json'), at }] : []),
     ...(Object.keys(witness).length ? [{ name: 'witnesses.csv', blob: text(people(witness, codes), 'text/csv'), at }] : []),
   ]
   const boxes = deal(
@@ -173,7 +197,10 @@ export async function packProof(
     const before = done
     const blob = await zip([...logs, ...files], (k) => say(before + Math.max(0, k - logs.length), lines.length), stopped)
     done += files.length
-    out.push({ name: `aawara-proof-${istDate(at)}${boxes.length > 1 ? `-${n + 1}-of-${boxes.length}` : ''}.zip`, blob })
+    out.push({
+      name: `aawara-proof-${of ? `${slug(of)}-` : ''}${istDate(at)}${boxes.length > 1 ? `-${n + 1}-of-${boxes.length}` : ''}.zip`,
+      blob,
+    })
   }
   return out
 }

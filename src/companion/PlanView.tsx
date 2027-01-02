@@ -15,10 +15,12 @@ import {
   optionOf,
   problemsIn,
   setOption,
+  shortSay,
   sits,
   wrote,
 } from '../core/planner'
 import { daysLater } from '../core/rough'
+import { backTo, begun, samePlan } from '../core/steps'
 import type { Advisory, Leg, LegOption, StateCode, TripDay } from '../core/types'
 import { takeLast, useLast } from '../journey/last'
 import { Top, Trust, toast, Written } from '../ui/kit'
@@ -38,7 +40,12 @@ export function PlanView() {
   /** Its places are not lost, they have only gone to another day with him. */
   const movedOn = (src: TripDay) => t.line.some((m) => m.day === src && !m.leg && m.item.kind === 'see')
   const last = useLast()
-  const problems = problemsIn(t.pack, t.plan, t.tickets, t.now).filter((p) => p.date >= addDays(t.today, -2))
+  // A delay he told and the ride he sits in stay true in the first plan, too.
+  const first = backTo([], t.ops, begun(t.line, t.now))
+  const problems = problemsIn(t.pack, t.plan, t.tickets, t.now).filter(
+    // Why a state does not count stands under the count already.
+    (p) => p.date >= addDays(t.today, -2) && !t.plan.short.some((s) => p.text.startsWith(`${STATES[s].name} will not count`)),
+  )
   return (
     <main className="page">
       <Top title="The road" />
@@ -51,8 +58,6 @@ export function PlanView() {
           <p>
             <b>You changed the plan.</b> {t.plan.states.length} states, ending {prettyDate(t.plan.finish)}.
             {t.plan.lost.length > 0 && ` Without ${t.plan.lost.map((s) => STATES[s].name).join(', ')}.`}
-            {t.plan.short.length > 0 &&
-              ` ${t.plan.short.map((s) => STATES[s].name).join(', ')}: you still go there, but too shortly to count it.`}
           </p>
           <div className="row">
             {last !== null && (
@@ -60,14 +65,19 @@ export function PlanView() {
                 Undo last
               </button>
             )}
-            {!t.pack.mine && (
-              <button type="button" className="btn" onClick={() => setOps([]).then((ok) => ok && toast('Back to the first plan'))}>
+            {!t.pack.mine && !samePlan(first, t.ops) && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setOps(first, 'Back to the first plan').then((ok) => ok && toast('Back to the first plan'))}
+              >
                 First plan
               </button>
             )}
           </div>
         </div>
       )}
+      {t.plan.short.length > 0 && <p className="dim">{shortSay(t.plan, t.line)}</p>}
       {problems.length > 0 && (
         <section className="block stuck">
           <h2>{problems.length === 1 ? 'One thing to fix' : `${problems.length} things to fix`}</h2>
@@ -218,7 +228,7 @@ export function DayView({ n }: { n: number }) {
   const own = day && !('other' in face && face.other) ? day : undefined
   const legs = day ? legsOn(t.pack, day, t.plan) : []
   // Once the plan has changed, the bed is where the road really ends that evening.
-  const night = pd && t.ops.length > 0 ? nightAt(t.pack, t.plan, t.line, istToMs(pd.date, '20:00'), t.done) : null
+  const night = pd && t.ops.length > 0 ? nightAt(t.pack, t.plan, t.line, istToMs(pd.date, '20:00'), t.done, t.now) : null
   // What this day really looks like now, after late trains and changed ones.
   const real = new Map(t.line.filter((m) => day && m.day.day === day.day).map((m) => [m.key, m]))
   const mark = day && !t.pack.days.includes(day) ? 'c' : ''

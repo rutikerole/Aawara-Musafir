@@ -1,9 +1,9 @@
 import { Fragment, useContext } from 'react'
 import { STATES } from '../atlas/states'
 import { prettyDate } from '../core/clock'
-import { db, kvGet, whyNot } from '../core/db'
+import { db, kvGet, type PaperRow, whyNot } from '../core/db'
 import { oddFile } from '../core/journal'
-import { permitNow } from '../core/planner'
+import { elsewhere, permitNow } from '../core/planner'
 import { attachPaper, savePaper, saveTyped, waiting } from '../core/typed'
 import type { EmergencyNumber, Permit, Rule, Source, Trouble } from '../core/types'
 import data from '../data/help.json'
@@ -164,7 +164,7 @@ function EntryDate({ p }: { p: Permit }) {
 }
 
 export function Permits() {
-  const { pack } = useTrip()
+  const { pack, plan } = useTrip()
   return (
     <main className="page">
       <Top title="Permits" up="/lists" />
@@ -209,7 +209,11 @@ export function Permits() {
           ))}
           {p.ifRefusedOrLate && (
             <p>
-              <b>If it is late or refused:</b> {p.ifRefusedOrLate}
+              <b>If it is late or refused:</b>{' '}
+              {elsewhere(pack, plan, p, p.ifRefusedOrLate) && (
+                <i>Written for the first plan. The offices are right, the days and towns may not fit yours any more. </i>
+              )}
+              {p.ifRefusedOrLate}
             </p>
           )}
         </section>
@@ -256,12 +260,26 @@ const takeOff = (label: string, id: string) =>
     )
     .catch((e) => toast(whyNot(e)))
 
-export function Papers() {
+/** A backup brought another number. He takes it, or sends it away. The one that steps back is kept. */
+const swapNumber = (label: string, number: string, use: boolean) => {
+  let before: Pick<PaperRow, 'number' | 'was'> | undefined
+  return savePaper(label, (p) => {
+    before = { number: p.number, was: p.was }
+    const rest = (p.was ?? []).filter((x) => x.number !== number)
+    return use
+      ? { number, was: [...rest, ...(p.number ? [{ number: p.number, at: Date.now() }] : [])] }
+      : { was: [...rest, { number, at: Date.now(), off: true as const }] }
+  })
+    .then(() => toast(use ? 'Changed.' : 'Hidden.', () => before && savePaper(label, () => before ?? {}).catch((e) => toast(whyNot(e)))))
+    .catch((e) => toast(whyNot(e)))
+}
+
+export function Papers({ up = '/help' }: { up?: string }) {
   const rows = useLive(() => db.papers.toArray()) ?? []
   const synced = Boolean(useLive(() => kvGet<string>('syncPhrase')))
   return (
     <main className="page">
-      <Top title="My papers" up="/help" />
+      <Top title="My papers" up={up} />
       <p className="lead">
         {synced
           ? 'On this phone. Sync is on, so a sealed copy is also in your own store. Only your phrase opens it.'
@@ -273,8 +291,26 @@ export function Papers() {
         return (
           <section key={label} className="block">
             <h3>{label}</h3>
-            <PaperNo label={label} saved={r?.number ?? ''} phone={phone} />
+            <PaperNo key={r?.was?.map((w) => w.number).join()} label={label} saved={r?.number ?? ''} phone={phone} />
             {phone && r?.number && <Call number={r.number}>Call</Call>}
+            {r?.was
+              ?.filter((w) => !w.off)
+              .map((w) => (
+                <div key={w.number} className="option">
+                  <p>
+                    Another number came with a backup: <b>{w.number}</b>
+                  </p>
+                  {phone && <Call number={w.number}>Call</Call>}
+                  <div className="row wrap">
+                    <button type="button" className="btn" onClick={() => swapNumber(label, w.number, true)}>
+                      Use this one
+                    </button>
+                    <button type="button" className="quiet" onClick={() => swapNumber(label, w.number, false)}>
+                      It is wrong, hide it
+                    </button>
+                  </div>
+                </div>
+              ))}
             {r?.fileIds.map((id) => (
               <FileCard key={id} id={id} onRemove={() => takeOff(label, id)} />
             ))}

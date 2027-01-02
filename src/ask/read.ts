@@ -38,13 +38,22 @@ export function cover(
   from: HTMLCanvasElement,
   boxes: { x: number; y: number; w: number; h: number }[],
   rubs: number[][] = [],
+  /** If given, all of it is black but these places. */
+  open?: { x: number; y: number; w: number; h: number }[],
 ): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = from.width
   c.height = from.height
   const g = c.getContext('2d') as CanvasRenderingContext2D
-  g.drawImage(from, 0, 0)
   g.fillStyle = '#14081f'
+  if (open) {
+    g.fillRect(0, 0, c.width, c.height)
+    for (const o of open) {
+      const [x, y] = [Math.max(0, Math.floor(o.x)), Math.max(0, Math.floor(o.y))]
+      const [w, h] = [Math.min(c.width - x, Math.ceil(o.w)), Math.min(c.height - y, Math.ceil(o.h))]
+      if (w > 0 && h > 0) g.drawImage(from, x, y, w, h, x, y, w, h)
+    }
+  } else g.drawImage(from, 0, 0)
   for (const b of boxes) g.fillRect(b.x, b.y, b.w, b.h)
   g.strokeStyle = '#14081f'
   g.lineCap = 'round'

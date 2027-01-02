@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import type { AskTrip } from '../src/ask/answer'
 import type { Answer } from '../src/ask/types'
 import { readBody } from '../src/core/body'
-import { bookings } from '../src/core/bookings'
+import { bookings, phaseOf } from '../src/core/bookings'
 import { addDays, istDate, istToMs, tripDay } from '../src/core/clock'
 import type { MoneyRow, TicketRow } from '../src/core/db'
 import { stillOpen } from '../src/core/glance'
-import { buildPlan, dayAt, focusAt, isOver, moments, type PlanOp, settle } from '../src/core/planner'
+import { buildPlan, dayAt, focusAt, moments, type PlanOp, settle } from '../src/core/planner'
 import type { JourneyRow } from '../src/core/shelf'
 import { boarding } from '../src/core/tickets'
 import { STATE_CODES, type Streets, type TripPack } from '../src/core/types'
@@ -97,6 +97,7 @@ function rich(): TripPack {
       documents: ['photo ID', 'one photo'],
       entryOn: p.days[17]!.date,
       coversDays: 5,
+      ifRefusedOrLate: 'Go to the test office in the morning and ask for the permit at the counter.',
       confidence: 'single',
       sourceIds: ['t1'],
     },
@@ -177,6 +178,7 @@ export function tripAt(whole: TripPack, now: number, o: Setting = {}): AskTrip {
   const plan = buildPlan(pack, ops)
   const line = moments(pack, plan, { now, done })
   const today = istDate(now)
+  const rides = stillOpen(bookings(pack, plan, tickets, now), line, now, done)
   return {
     pack,
     ops,
@@ -189,11 +191,11 @@ export function tripAt(whole: TripPack, now: number, o: Setting = {}): AskTrip {
     dayNo: tripDay(now, pack.startDate),
     day: dayAt(plan, now),
     focus: focusAt(line, now, done),
-    bookings: stillOpen(bookings(pack, plan, tickets, now), line, now, done),
+    bookings: rides,
     body: readBody([], now),
     money: (o.money ?? []).filter((m) => m.at <= now),
     beds: o.beds ?? new Map(),
-    phase: today < pack.startDate ? 'before' : isOver(plan, line, now, done) ? 'after' : 'during',
+    phase: phaseOf(pack, plan, line, rides, now, done),
   }
 }
 /** "d5 10:00" is ten in the morning of the fifth day. */
@@ -227,6 +229,10 @@ export const SETS: Record<string, [TripPack, Setting]> = {
   late: [RICH, { ...ALL, ops: [{ kind: 'delay', id: 'x', legId: 'T5', mins: 1200, from: 'start' }] }],
   lost: [RICH, { ...ALL, ops: [{ kind: 'lost', id: 'x', beforeDay: 5, reason: 'rest' }] }],
   papers: [RICH, { ...ALL, ...PAPERS }],
+  // He typed another stop on the ticket of the bus than the plan has.
+  typed: [RICH, { ...ALL, tickets: [...TICKETS, row(20, 0, { title: 'Hill bus', board: 'Test Square', boardAt: '15:00' })] }],
+  // One state is gone, because he left it out.
+  short: [RICH, { ...ALL, ops: [{ kind: 'cut', id: 'x', cutId: 'c12' }] }],
   own: [OWN, {}],
 }
 export const words = (a: Answer) => [a.say, ...(a.more ?? [])].join('\n')

@@ -3,6 +3,7 @@ import { useTrip } from '../companion/store'
 import { addDays, daysBetween } from '../core/clock'
 import { db, kvGet, kvSet } from '../core/db'
 import { type JourneyRow, shelf } from '../core/shelf'
+import { backSay } from '../core/steps'
 import { type Booked, preview, threadOf } from './change'
 import { putDown } from './journeys'
 import { forget, type PastRow, remember, takenBack, unpack, usePast } from './past'
@@ -115,10 +116,7 @@ export function useOwnDesk(j: JourneyRow): Desk {
 export async function backOnOwn(r: PastRow, past: PastRow[], j: JourneyRow, nights: ReadonlyMap<number, Bed>) {
   const was = await unpack<{ row: JourneyRow; beds: Beds }>(r)
   const now = (await shelf.journeys.get(j.id)) ?? j
-  const id =
-    r.id === past.find((x) => !x.undone)?.id
-      ? 0
-      : await remember(j.id, `Back to how it was before "${r.say}"`, { row: now, beds: Object.fromEntries(nights) })
+  const id = r.id === past.find((x) => !x.undone)?.id ? 0 : await remember(j.id, backSay(r), { row: now, beds: Object.fromEntries(nights) })
   const row = {
     ...was.row,
     title: titled(now.title, now.days, was.row.days),

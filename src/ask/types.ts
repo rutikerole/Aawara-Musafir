@@ -25,6 +25,8 @@ export type From =
   /** From the plan, the tickets, the money or the rules saved on this phone. `what` names it: "your plan", "your ticket", "the rules, checked on 30 Dec". */
   | { kind: 'phone'; what: string }
   | { kind: 'web'; what: string; url: string; at: number }
+  /** Made online, out of the lines that were sent. No page stands behind it. */
+  | { kind: 'net'; at: number }
   /** Nobody knows. Then `say` admits it, and a button shows how to find out. */
   | { kind: 'none' }
 
@@ -78,6 +80,8 @@ export interface Picture {
     /** HH:MM */
     dep?: Field
     arr?: Field
+    /** The day he arrives, if the ticket names it. A bus can be on the road for longer than a day. */
+    arrDate?: Field
     pnr?: Field
     /** "S4 23", "B2 41 LB" */
     seat?: Field

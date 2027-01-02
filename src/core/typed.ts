@@ -83,14 +83,14 @@ export function withTyped(tickets: TicketRow[], papers: PaperRow[]): { tickets: 
   return { tickets: [...t.values()], papers: [...p.values()] }
 }
 
-type Paper = { number: string; fileIds: string[] }
+type Paper = Pick<PaperRow, 'number' | 'fileIds' | 'was'>
 /** Reads what is there at that moment, so two quick changes can never undo each other. */
 export const savePaper = (label: string, patch: (p: Paper) => Partial<Paper>, d: AawaraDB = db) => keep(() => putPaper(label, patch, d), d)
 const putPaper = (label: string, patch: (p: Paper) => Partial<Paper>, d: AawaraDB) =>
   d.transaction('rw', d.papers, async () => {
     const old = (await d.papers.toArray()).find((r) => r.label === label)
-    const was = { number: old?.number ?? '', fileIds: old?.fileIds ?? [] }
-    await d.papers.put({ id: old?.id ?? newId(), label, ...was, ...patch(was), updatedAt: Math.max(Date.now(), (old?.updatedAt ?? 0) + 1) })
+    const was = { ...old, number: old?.number ?? '', fileIds: old?.fileIds ?? [] }
+    await d.papers.put({ ...was, id: old?.id ?? newId(), label, ...patch(was), updatedAt: Math.max(Date.now(), (old?.updatedAt ?? 0) + 1) })
   })
 /** The picture and the paper that points to it are one step. */
 export const attachPaper = (label: string, f: Blob, name: string, d: AawaraDB = db) =>

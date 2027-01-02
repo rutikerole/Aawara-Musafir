@@ -21,7 +21,7 @@ what: what|what's|whats|wat|kya|kay|kaay|क्या|काय|wht|wats|kyaa|ky
 do: what should i do|what do i do|what to do|what shall i do|what can i do|wat to do|what now|now what|kya kar*|kya karu*|kya kare*|kay karu|kay karaych*|kay karaycha|kay karav*|kay karayla|क्या कर*|काय कर*|tips|advice|what should i|what shud i do|what shall we do|what can i do now|what else can i do|kya karun|kya kru|kya kre|kya karna*|ab kya|aata kay|ata kay|aage kya|kay karu aata|अब क्या|आता काय|आगे क्या|पुढे काय|what are my options|kya option*
 before: before|pehle|pahle|aadhi|adhi|agodar|पहले|आधी|अगोदर
 earlier: earlier|sooner|an early one|jaldi wali|jaldi wala|jaldi ki|pehle wali|pahle wali|phle wali|pehle ki|isse pehle|is se pehle|usse pehle|us se pehle|aadhichi|adhichi|yachya aadhi|yachya adhi|tyachya aadhi|lavkarchi|lavkar chi|lawkarchi|पहले वाली|पहले की|इससे पहले|उससे पहले|जल्दी वाली|जल्दी की|आधीची|याच्या आधी|त्याच्या आधी|लवकरची|लवकर सुटणारी|subah wali|subeh wali|morning one|morning train|morning bus|सुबह वाली|sakalchi|sakal chi|सकाळची|lavkar pohch*|lavkar pohoch*|लवकर पोहोच*|jaldi pahunch*|jaldi pahuch*|जल्दी पहुंच*|जल्दी पहुँच*|morning wali|morning wala|morning chi|early wali|पहले वाली जल्दी
-other: another train*|another bus*|another one|another ride|other train*|other bus*|other option*|any other|something else|alternative*|alternate*|dusri gadi*|dusri gaadi*|dusri train*|dusri bus*|doosri gadi*|doosri gaadi*|doosri train*|doosri bus*|dusra option*|koi aur train|koi aur gadi|koi aur gaadi|koi aur bus|koi dusri|koi doosri|aur koi train|aur koi gadi|दूसरी गाड़ी*|दूसरी गाडी*|दूसरी ट्रेन*|दूसरी बस*|कोई और ट्रेन|कोई और गाड़ी|कोई दूसरी|दुसरी गाडी*|दुसरी ट्रेन*|दुसरी बस*|पर्याय*|paryay*
+other: कोई और|और कोई|कोई दूसरी|कोई दूसरा|दुसरी कोणती*|आणखी कोणती*|अजून कोणती*|अजून एखादी|ajun konti|ajun ekhadi|koi aur|aur koi|another train*|another bus*|another one|another ride|other train*|other bus*|other option*|any other|something else|alternative*|alternate*|dusri gadi*|dusri gaadi*|dusri train*|dusri bus*|doosri gadi*|doosri gaadi*|doosri train*|doosri bus*|dusra option*|koi aur train|koi aur gadi|koi aur gaadi|koi aur bus|koi dusri|koi doosri|aur koi train|aur koi gadi|दूसरी गाड़ी*|दूसरी गाडी*|दूसरी ट्रेन*|दूसरी बस*|कोई और ट्रेन|कोई और गाड़ी|कोई दूसरी|दुसरी गाडी*|दुसरी ट्रेन*|दुसरी बस*|पर्याय*|paryay*
 after2: later train*|later bus*|later flight*|later one*|a later|one later|baad wali|baad ki|bad wali|iske baad wali|uske baad wali|nantarchi|ushirachi|बाद वाली|बाद की|नंतरची|उशिराची|something later|smth later|sth later|anything later|later same day|later that day|later the same day|baad me koi|bad me koi|बाद में कोई|nantar konti|नंतर कोणती
 next: after|comes after|ke baad|के बाद|next|nxt|nekst|upcoming|after this|then what|agla|agli|agle|aage|aagey|iske baad|uske baad|pudhe|pudh*|pudch*|yanantar|nantar|अगला|अगली|अगले|आगे|इसके बाद|उसके बाद|पुढे|पुढच*|पुढील|यानंतर|नंतर|whats next|upcomin|then|after that|afterwards|uske bad|iske bad|agala|agali|pudhe kay|pudhch|pudhchya|pudhil|पुढच्या|तदनंतर|त्यानंतर
 if: if|तर|tar|what if|agar|jar|in case|suppose|अगर|यदि|जर
@@ -29,10 +29,10 @@ no: no|not|don't|dont|nahi|nahin|nai|nako|without|never|isn't|isnt|नहीं|
 ride: ride|journey|cab|jeep|sumo|taxi|ferry|boat|transport|gadi|gaadi|gaddi|savari|गाड़ी|गाडी|सवारी|प्रवास|टैक्सी|टॅक्सी|जीप|gaari|gaddy|gadya|vehicle|conveyance|vahan|वाहन|ट्रिप|rides|journeys|riding|kaunsi se|konsi se|kaunse se|konti ne|kontya ne|कौन सी से|कौनसी से|कोणत्या गाडीने|raat ki gadi|raat ki gaadi|रात की गाड़ी|रात की गाडी|रात्रीच्या गाडी*|ratrichi gadi|रात्रीची गाडी|गाडीत|gadit|gaadit|गाड़ी में|गाडी में|gadi me|gaadi me|gadi mein|dusri gadi*|dusri gaadi*|doosri gadi*|doosri gaadi*|koi aur gadi|koi aur gaadi|aur koi gadi|दूसरी गाड़ी*|दूसरी गाडी*|कोई और गाड़ी|दुसरी गाडी*|जाणारी|जाणारं|janari|jaanari|jaane wali|jane wali|जाने वाली|जानेवाली|kuthli gadi*|konti gadi*|कुठली गाडी*|कोणती गाडी*
 local: auto|autos|rickshaw|riksha|rickshaws|ola|uber|rapido|tuktuk|tuk tuk|metro|ऑटो|रिक्शा|रिक्षा|ओला|मेट्रो|toto|e-rickshaw
 train: train*|tren|trian|traain|rail|railway|express|rajdhani|ट्रेन*|रेल*|रेल्वे*|एक्सप्रेस|आगगाडी|trn|trein|tarin|ट्रेने|train no|local train|agin gadi|aag gadi|aagin gadi|railgadi|relgadi|रेलगाड़ी|रेलगाडी|vande bharat|shatabdi|duronto|superfast|sf exp|trains|raat ki train|रात की ट्रेन|ratrichi train|रात्रीची ट्रेन|dusri train*|doosri train*|another train*|other train*|koi aur train|aur koi train|दूसरी ट्रेन*|कोई और ट्रेन|दुसरी ट्रेन*|kuthli train*|konti train*|कुठली ट्रेन*|कोणती ट्रेन*
-bus: bus|buses|buss|volvo|st bus|बस|बसेस|एसटी|bas|sleeper bus|redbus|roadways|parivahan|बसची|बसने|raat ki bus|रात की बस|ratrichi bus|रात्रीची बस|dusri bus*|doosri bus*|another bus*|other bus*|koi aur bus|दूसरी बस*|दुसरी बस*|kuthli bus*|konti bus*|कुठली बस*
+bus: बसचे|बसचा|बसच्या|बसचं|bus|buses|buss|volvo|st bus|बस|बसेस|एसटी|bas|sleeper bus|redbus|roadways|parivahan|बसची|बसने|raat ki bus|रात की बस|ratrichi bus|रात्रीची बस|dusri bus*|doosri bus*|another bus*|other bus*|koi aur bus|दूसरी बस*|दुसरी बस*|kuthli bus*|konti bus*|कुठली बस*
 flight: flight*|plane|aeroplane|airplane|fly|flying|viman*|hawai jahaj|hawai jahaz|फ्लाइट|फ्लाईट|विमान*|हवाई जहाज|flght|fligt|indigo|air india|akasa|udaan|udan|उड़ान|उड्डाण|flights
 airport: airport|aerodrome|एयरपोर्ट|विमानतळ|airpot|hawai adda|हवाई अड्डा|एअरपोर्ट
-platform: platform*|platfrom*|plateform|platfarm|pltform|pf no|pf number|pf|falat|phalat|प्लेटफॉर्म*|प्लॅटफॉर्म*|प्लेटफार्म*|फलाट*|pltfrm|platfrm|platform no|plat form|platfom|plaftorm|falatavar|फलाटावर|track number|track no|which track
+platform: where do i board|where to board|where should i board|boarding point|boarding place|where do i catch the|where do i get on|kaha se chadhna|kahan se chadhna|kaha se pakadna|kuthun chadhaych*|कहाँ से चढ़ना|कुठून चढायच*|platform*|platfrom*|plateform|platfarm|pltform|pf no|pf number|pf|falat|phalat|प्लेटफॉर्म*|प्लॅटफॉर्म*|प्लेटफार्म*|फलाट*|pltfrm|platfrm|platform no|plat form|platfom|plaftorm|falatavar|फलाटावर|track number|track no|which track
 leave: time to go|time to leave|pack my*|pack up|leave*|leaving|depart*|departure|set off|start from here|nikal*|nikl*|nigh*|nigel*|sutte|sutel|sutnar*|sutat*|chhootti|chhutti hai|chhutegi|chhootegi|chalegi|chalti|jaati|jati|jati hai|निकल*|निघ*|निघेल|सुटते|सुटेल|सुटणार|सुटत*|छूटती|छूटेगी|चलेगी|रवाना|start off|head out|head off|heading out|take off|set out|get going|move out|niklu|niklna|nikalna|nikalne|niklaych*|nighaych*|nighu|nighave|nighava|chutti|chutne|chhutne|chhootne|chootegi|chalna|chalu hogi|ravana|rawana|nikalu|nikalun|निकलना|निकलूं|निघू|निघायच*|निघावं|छूटने|चलती|सुटायच*|दिन निकल*|leav|leavin|departs|dept time|departing|nikalna padega|nikalna padta|nikalna hoga|निकलना पड़ेगा|निकलना होगा|निघावे लागेल|निघावं लागेल|dep time|dep|departure time|deptime|out of the door|out the door|be out of the house
 miss: miss|missed|misd|missing my|left without me|chhut ga*|chut ga*|chhoot ga*|choot ga*|chhut ja*|chhoot ja*|chut ja*|nikal gay*|nikal gai|chukl*|chukal*|chukel|chukli|sutli|sutun geli|सुटली|छूट ग*|छूट जा*|छुट ग*|निकल गई|निकल गयी|चुकल*|चुकली|चुकेल|मिस*|mised|mis|mis ho*|miss ho*|miss zal*|miss jhal*|miss kar*|chukvli|chukwali|चुकवली|छूटी|छूट गई|छुट गई|निकल चुकी|nikal chuki|ja chuki|जा चुकी|nighun gel*|निघून गे*|left already|already left|just left|drove off|without me|mere bina|mazya shivay|मेरे बिना|माझ्याशिवाय
 catch: hurry|rush|rushing|jaldi karn*|jaldi hai|ghai|जल्दी कर*|घाई|have time|enough time|time for|time hai|vel ahe|वेळ आहे|टाइम है|catch|make it|in time|reach on time|pakad*|pakdu|pakaru|mil jayegi|mil jaegi|mil payegi|milel ka|gathu|gaathu|pohochen ka|पकड़*|पकड*|मिल जाएगी|मिल पाएगी|मिलेल का|गाठ*|वेळेत|still get|able to get|able to make|get the train on time|pahunch paunga|pahunch pau*|mil paye*|mil sakti|mil sakegi|pakad pau*|milel na|gathta yeil|पकड़ पाऊ*|पहुँच पाऊ*|मिलेगी ना|गाठता येईल|late to ni*|vel purel|वेळ पुरेल|enough tym|how much time do i have
@@ -128,9 +128,9 @@ shiver: shiver*|hypotherm*|soaked|freezing|drenched|bheeg*|kaanp*|भीग*|क
 tired: tired*|exhaust*|worn out|thak*|damlo|damle|damlela|damloy|burnt out|थक*|दमल*|tierd|tird|sleepy|no energy|knackered|drained|burnout|thaka*|thakva|thakwa|thaklo|thakle|thakli|थकलो|थकले|थकवा|थका*|थकान*|दमलो|दमले|neend aa*|झोप येत*
 hurt: ankle|slipped|fisal gay*|ghasar*|pain|pains|painful|paining|hurt|hurts|swelling|swollen|hurting|dard|dukh*|cut my*|cut myself|can't move|cant move|twisted|sprain*|injur*|chot|chot lag*|zakhm*|jakhm*|lagla mala|दर्द|दुख*|चोट*|ज़ख्म*|जखम*|can't walk|cant walk|murgal*|मुरगळ*|moch|मोच|twisted*|sujan|सूजन|सूज|lachak*|लचक*|fallen near|i have fallen
 ill: dizzy|spinning|head hurts|chakkar*|चक्कर*|weak|kamzor*|ashakt*|sick|ill|unwell|not well|not feeling well|not feeling good|bimar*|beemar*|tabiyat*|tabyet*|tabyat*|aajari*|ajari*|headache*|sar dard|sir dard|doke dukh*|first aid|बीमार*|तबीयत*|तबियत*|तब्येत*|आजारी*|सिर दर्द|सर दर्द|डोकं दुख*|injur*|sprain*|sik|feeling low|feeling off|feel sick|under the weather|cold and cough|cough*|khansi|khokla|sardi zukam|zukam|jukam|sneez*|sore throat|body ache*|badan dard|ang dukh*|tabiet|tabiyat kharab|खांसी|खोकला|जुकाम|ज़ुकाम|सर्दी जुकाम|अंग दुख*|बदन दर्द|तबियत खराब|बरं नाही|bara nahi|bar nahi|bar vatat nahi|बरं वाटत नाही|अशक्त*|कमज़ोर*|कमजोर*
-noroom: no room|no rooms|hotel full|hotels full|rooms full|no hotel*|room nahi mil*|hotel nahi mil*|kamra nahi*|kuthe room nahi*|nowhere to sleep|no place to sleep|कमरा नहीं*|होटल नहीं मिल*|रूम नहीं मिल*|हॉटेल मिळत नाही|खोली मिळत नाही
+noroom: room nahi hai|room nahi h|room nahi ahe|room khali nahi*|hotel me room nahi|rooms nahi*|रूम नहीं है|रूम खाली नहीं*|कमरा खाली नहीं*|खोली नाही*|हॉटेल फुल|होटल फुल|hotel bhara*|hotel bhar gay*|no room|no rooms|hotel full|hotels full|rooms full|no hotel*|room nahi mil*|hotel nahi mil*|kamra nahi*|kuthe room nahi*|nowhere to sleep|no place to sleep|कमरा नहीं*|होटल नहीं मिल*|रूम नहीं मिल*|हॉटेल मिळत नाही|खोली मिळत नाही
 deadphone: nearly empty|almost empty|phone is empty|phone empty|phone band ho*|phone dying|phone is dying|battery*|phone dead|phone died|phone is dead|बैटरी*|बॅटरी*|battry|batri|betri|low battery|phone off|phone switch off|switched off|battery khatam|charge nahi|charge khatam|no charge|चार्ज नाही|चार्जिंग संप*|बैटरी खत्म
-blocked: road block*|road is block*|road closed|landslide*|rasta band|raasta band|jam|traffic|stuck on the road|रास्ता बंद|रस्ता बंद|दरड*|भूस्खलन|लैंडस्लाइड*|road bandh|road band|block road|road is closed|roads closed|jaam|traffic jam|tree fell|pahad gir*|rasta jam|रास्ता जाम|रस्ता जाम|रोड बंद|घाट बंद|snowed in
+blocked: chakka jam*|chakkajam|chaka jam|rasta roko|raasta roko|चक्का जाम*|चक्काजाम|रास्ता रोको|रस्ता रोको|road block*|road is block*|road closed|landslide*|rasta band|raasta band|jam|traffic|stuck on the road|रास्ता बंद|रस्ता बंद|दरड*|भूस्खलन|लैंडस्लाइड*|road bandh|road band|block road|road is closed|roads closed|jaam|traffic jam|tree fell|pahad gir*|rasta jam|रास्ता जाम|रस्ता जाम|रोड बंद|घाट बंद|snowed in
 bandh: bandh|curfew|strike*|hartal*|hadtal|riot*|protest*|हड़ताल*|कर्फ्यू|संप|दंगा*|bharat band|city band|shahar band|sheher band|sab band hai|sagla band|भारत बंद|सब बंद|सगळं बंद
 cancelled: cancelled|canceled|cancled|got cancel*|is cancel*|was cancel*|been cancel*|cancel ho*|cancel zal*|cancel jhal*|radd ho*|radd zal*|radd jhal*|कैंसिल हो*|कैंसल हो*|रद्द हो*|रद्द झाल*|कॅन्सल झाल*|not running|canceld|cancl|cancel hui|cancel ki|cancel hogayi|cancel ho gai|cancel jhali|cancel zali|called off|कैंसल हुई|रद्द कर दी*|रद्द केल*|कॅन्सल*|scrapped|scraped|called off|been pulled|withdrawn|axed|not running|nahi chalegi|nahi chal rahi|नहीं चलेगी|नहीं चल रही|धावणार नाही|cancel hai|cancel h|cancel he|cancel hai kya|cancel to nahi|cancel toh nahi|cancel aahe|cancel ahe|radd ahe|radd aahe|radd hai|कैंसल है|कैंसिल है|रद्द है|रद्द आहे|radd kar di*|radd kr di*|radd kardi*|cancel kar di*|cancel kr di*|cancel kardi*|रद्द कर दी*|रद्द कर दिय*|कैंसिल कर दी*|कैंसिल कर दिय*|radd keli*|cancel keli*|रद्द केली*|रद्द केल*
 cancel: cancel|cancell*|cancle|cancelling|canceling|cancel kar*|radd|रद्द*|कैंसिल*|कैंसल*|कॅन्सल*|cancal|cancel karna|cancel karaych*|cancel karu|रद्द कर*|रद्द करायच*
@@ -582,6 +582,8 @@ export interface Heard {
   /** How many words, and how many of them nobody here understands. */
   words: number
   odd: string[]
+  /** Word by word, or phrase by phrase: what each of them stands for. */
+  units: { ideas: Idea[]; word: string }[]
   /** Ideas that were only heard with a slip of the thumb. Each is worth half a word. */
   faint: ReadonlySet<Idea>
   /** He has told how late his ride is, in minutes. He did not ask for it. */
@@ -590,6 +592,9 @@ export interface Heard {
 }
 /** Names that this plan uses, each with its point on the map. */
 export type Names = { key: string; place: Place }[]
+/** The words an idea is heard by. */
+export const wordsOf = (idea: Idea): string[] => [...WHOLE].filter(([, all]) => all.includes(idea)).map(([k]) => k)
+export const ordinaryLittle = (w: string) => LITTLE.has(w)
 export const nameKey = (s: string) => parts(s).join(' ')
 
 // ---------- "two and a half hours late" ----------
@@ -942,6 +947,8 @@ function joined(s: string, names: Names): string {
       const some = words.slice(i, i + n).map((w) => w.toLowerCase().replace(/[,?.]+$/, ''))
       if (some.length < n || some.some((w) => !/^[a-z]+$/.test(w)) || some.some((w) => names.some((x) => x.key === w))) continue
       const all = some.join('')
+      // "Tok" is a lookout in the hills: "Ganesh Tok" is a place of its own, and no town misheard.
+      if (some.at(-1) === 'tok' && !towns.some((x) => x.key === all)) continue
       const b = bones(all)
       if (b.length < 3) continue
       const cue =
@@ -964,6 +971,8 @@ function joined(s: string, names: Names): string {
 /** "Somvari" is "on Monday" in Marathi, and "ill be late" is no illness. */
 export const plainly = (s: string) => {
   const t = numbersSaid(s)
+    // "Does my ticket permit me to" is the verb, and no paper.
+    .replace(/\bpermit(?:s|ted)? (?=(?:me|us|you|to)\b)/gi, 'allow ')
     .replace(/\bill (?=(?:be|go|take|need|reach|get|come|have|call|miss|just|pay|stay|arrive|leave|not|never|try|ask)\b)/gi, "i'll ")
     .replace(/\b(som|mangal|budh|guru|shukra|shani|ravi)[vw]ari\b/gi, '$1var')
     .replace(/\bsm1\b/gi, 'someone')
@@ -983,6 +992,7 @@ export function hear(said: string, now: number, names: Names): Heard {
   const words = parts(text)
   const ideas = new Set<Idea>()
   const odd: string[] = []
+  const units: { ideas: Idea[]; word: string }[] = []
   const sharp = new Set<Idea>()
   const faint = new Set<Idea>()
   const risky = new Map<Idea, number[]>()
@@ -1049,6 +1059,7 @@ export function hear(said: string, now: number, names: Names): Heard {
       const sure = meaning(some)
       const got = sure ?? (n === 1 ? slip(some[0] as string) : undefined)
       if (!got) continue
+      if (got.length) units.push({ ideas: got, word: some.join(' ') })
       for (const x of got) {
         ideas.add(x)
         ;(sure ? sharp : faint).add(x)
@@ -1180,6 +1191,7 @@ export function hear(said: string, now: number, names: Names): Heard {
     sums: inWords ? [inWords, ...sums] : sums,
     ...(inWords ? { spelt: inWords } : {}),
     words: words.length,
+    units,
     odd,
     faint: new Set([...faint].filter((x) => !sharp.has(x))),
     text,

@@ -261,25 +261,29 @@ export function dueList(pack: TripPack, plan: Plan, at: number, have: Have): Due
     // A window that opens within the hour, or shuts today, does not wait for anything.
     /** Everything that is left is waitlisted: bought, and nobody can buy it again. All he can do is look. */
     const waits = !past && parts.some((p) => !p.done) && parts.every((p) => p.done || p.waits)
+    /** Without it he is not let in, and somebody has to read it first. Within four days of the border nothing on paper comes before it. */
+    const gate = Boolean(permit?.needed && entry) && late && istToMs(entry as string) - at < 4 * 24 * HOUR
     const rank = past
       ? Number.MAX_SAFE_INTEGER
-      : waits && !(last > at && last - at < 12 * HOUR)
-        ? at + 12 * HOUR
-        : today
-          ? at - 3
-          : shut
-            ? opens
-            : due !== null && fixed && (late ? until !== null && until - at < 12 * HOUR : due - at < HOUR)
-              ? at - 2
-              : due === null
-                ? Number.MAX_SAFE_INTEGER - 1
-                : !late
-                  ? due
-                  : until === null && at - due > 14 * HOUR
-                    ? at + 12 * HOUR
-                    : until === null || at - due < 24 * HOUR || (until - at < 36 * HOUR && at - due < 7 * 24 * HOUR)
-                      ? at - 1
-                      : at + 3 * HOUR
+      : gate && !shut
+        ? at - 1
+        : waits && !(last > at && last - at < 12 * HOUR)
+          ? at + 12 * HOUR
+          : today
+            ? at - 3
+            : shut
+              ? opens
+              : due !== null && fixed && (late ? until !== null && until - at < 12 * HOUR : due - at < HOUR)
+                ? at - 2
+                : due === null
+                  ? Number.MAX_SAFE_INTEGER - 1
+                  : !late
+                    ? due
+                    : until === null && at - due > 14 * HOUR
+                      ? at + 12 * HOUR
+                      : until === null || at - due < 24 * HOUR || (until - at < 36 * HOUR && at - due < 7 * 24 * HOUR)
+                        ? at - 1
+                        : at + 3 * HOUR
     out.push({
       id: x.id,
       key,

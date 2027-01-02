@@ -1,6 +1,6 @@
 import type { BookingView } from '../core/bookings'
 import { daysBetween } from '../core/clock'
-import type { Leg, TripDay } from '../core/types'
+import type { Leg, TripDay, TripPack } from '../core/types'
 import type { Change } from '../journey/route'
 import type { Picture } from './types'
 
@@ -54,6 +54,19 @@ export function fits(list: BookingView[], k: Ticket, now: number): Fit[] {
     .filter((f) => f.score > 0 && Math.abs(f.off) < 15 && f.b.departs + Math.max(0, f.off) * 86_400_000 > now - 86_400_000)
     .sort((a, b) => b.score - a.score || Math.abs(a.off) - Math.abs(b.off))
     .map(({ score: _, ...f }) => f)
+}
+/** From the last town of a journey of his own to where he set off: his way home, also when he planned none. */
+export function homeward(pack: TripPack, k: Ticket): boolean {
+  const last = pack.days.at(-1)?.base
+  return Boolean(
+    pack.own &&
+      pack.from &&
+      last &&
+      !pack.legs.some((l) => l.primary.rough?.home) &&
+      alike(last, k.from?.value) &&
+      alike(pack.from, k.to?.value) &&
+      (!k.date || k.date.value >= pack.startDate),
+  )
 }
 /** What has to happen with the plan so that he can use this ticket. */
 export function moveFor(f: Fit): Change[] {

@@ -37,7 +37,7 @@ Read this first, then `LESSONS.md`, then `DECISIONS.md`. The dated plan is only 
 4. [x] Pictures, `src/ask/`: `read.ts` and `journey/files.ts` (words with their places), `see.ts` (what it is), `blot.ts` (what must be black), `fit.ts` (which ride), `Look.tsx` (the screen), `ready.ts` and `sw.js` (there without signal).
 5. [x] Ask Musafir, `src/ask/`: `answer.ts`, `know.ts`, `hear.ts`, `ride.ts` (offline), `online.ts` and `api/ask.js` (off until a key is set), `AskView.tsx`. Switch on: `node scripts/ask-on.mjs`. Never run against the real model or a real store yet.
    Parts 4 and 5 are not on the site yet. They follow after the full run and the upgrade test.
-6. [ ] Ten full trips lived by agents on phone size. Four are done. Marks of the worst corner, trust: 3, 3, 4, 4. Their faults are being fixed now.
+6. [ ] Ten full trips lived by agents on phone size. Eight are done. Marks for trust: 3, 3, 4, 4, 3, 6, 5, 6. The eighth lived an update in the middle of a day, twice forward and once back: no record was lost, doubled or changed. Their faults are being fixed now.
 7. [ ] Two critic rounds in a row with 9 or more.
 
 ## Rebuild

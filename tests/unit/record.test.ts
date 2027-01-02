@@ -196,3 +196,14 @@ it('says no to what is no picture, and gives the file back when the phone is ful
   expect((e as NotOnShelf).message).toContain('full')
   expect(await shelf.proof.count()).toBe(0)
 })
+
+it('a picture of a state his plan does not count any more is in the box and in the log, and not in the count', async () => {
+  const rows = [proof('GA', 'photo', 1000), proof('GA', 'video', 2000), proof('SK', 'photo', 3000)]
+  const lines = nameAll(rows, ['GA', 'KL'])
+  expect(lines.map((l) => l.file)).toEqual(['01-GA-photo-1.jpg', '01-GA-reel-1.mp4', '03-SK-photo-1.jpg'])
+  const page = html(lines, ['GA', 'KL'])
+  expect(page).toContain('1 of 2 states')
+  expect(page).toContain('Kept, but not counted in this journey.')
+  expect(page).toContain('03-SK-photo-1.jpg')
+  expect(csv(lines, ['GA', 'KL'])).toContain('3,Sikkim')
+})

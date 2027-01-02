@@ -151,6 +151,36 @@ const WHOLE = /\b(?:total|whole|overall|altogether|all in all|kul)\b|\b(?:trip|j
 /** The town where a state begins, but not one he does not want. */
 export const gateBut = (c: StateCode, no: Set<string>): Town => townsIn(c, 6).find((t) => !no.has(t.name)) ?? gateOf(c)
 
+/**
+ * The rides of a dated list. The first one leaves his home, the last one may bring him back. A town that stands only in rides, next door
+ * to a place he stays in, is its station and no stop. Null if the list is not of that kind.
+ */
+function ridden(t: string, found: Hit[], dates: { from: number }[]): { from: Town; stops: Hit[]; back: boolean } | null {
+  if (dates.length < 2) return null
+  const line = (at: number) => t.slice(t.lastIndexOf('\n', at - 1) + 1, (t.indexOf('\n', at) + 1 || t.length + 1) - 1)
+  const rides = found.flatMap((a, i) => {
+    const b = found[i + 1]
+    return a.town && b?.town && /^\s*(?:to|-+|–|—|->|→|>|se)\s*$/i.test(t.slice(a.to, b.from)) && RIDES.test(line(a.from)) ? [{ a, b }] : []
+  })
+  const [first] = rides
+  const last = rides.at(-1)
+  if (!first || !last || first.a !== found[0]) return null
+  const home = first.a.town as Town
+  const back = last !== first && last.b.town === home && last.b === found.findLast((h) => h.town)
+  const on = new Set(rides.flatMap((r) => [r.a, r.b]))
+  const only = (h: Hit) =>
+    on.has(h) || /\b(?:reach|arrive(?: at| in)?|get down at|station|stand)\s*$/i.test(t.slice(Math.max(0, h.from - 14), h.from))
+  const stays = found.filter((h) => h.town && h.town !== home && !only(h)).map((h) => h.town as Town)
+  const stops = found.filter((h) => {
+    if (h.town === home) return !back && h !== first.a
+    const { town } = h
+    if (!town || stays.includes(town)) return true
+    return !stays.some((s) => km(s, town) < 40)
+  })
+  return stops.length ? { from: home, stops, back } : null
+}
+const RIDES = /\b(?:bus|train|flight|fly|cab|taxi|jeep|ferry|overnight|express|sleeper|volvo|\d{5})\b|\d{1,2}[:.]\d\d/i
+
 /** Reads a whole plan. `today` is only used for dates without a year. */
 export function readPlan(text: string, today = istDate(now())): Reading {
   const notes: string[] = []
@@ -168,19 +198,26 @@ export function readPlan(text: string, today = istDate(now())): Reading {
     from = role.from ? (role.from.town ?? gateOf(role.from.state as StateCode)) : null
     found = role.stops
   }
-  const startAt = role
-    ? -1
-    : found.findIndex(
-        (h) =>
-          /(?:\b(?:from|starting(?: (?:from|at|in))?|starts?(?: (?:from|at|in))?|departure|leaving|leave|(?:i|we)(?: am|'?m| are)?(?: now| currently)?(?: (?:live|stay|living|staying))? in|based in|home(?: is)?(?: in)?)\s*(?:point|city|town)?\s*[:\-–]?\s*|से शुरू\s*)$/i.test(
-            t.slice(Math.max(0, h.from - 28), h.from),
-          ) || /^ (?:se|से|पासून)(?![\p{L}\p{M}])/u.test(t.slice(h.to, h.to + 7)),
-      )
+  // A list with dates and rides in it: "21:00 bus Pune to Hospet" ... "20:00 bus Hospet to Pune".
+  const way = role ? null : ridden(t, found, dates)
+  if (way) {
+    from = way.from
+    found = way.stops
+  }
+  const startAt =
+    role || way
+      ? -1
+      : found.findIndex(
+          (h) =>
+            /(?:\b(?:from|starting(?: (?:from|at|in))?|starts?(?: (?:from|at|in))?|departure|leaving|leave|(?:i|we)(?: am|'?m| are)?(?: now| currently)?(?: (?:live|stay|living|staying))? in|based in|home(?: is)?(?: in)?)\s*(?:point|city|town)?\s*[:\-–]?\s*|से शुरू\s*)$/i.test(
+              t.slice(Math.max(0, h.from - 28), h.from),
+            ) || /^ (?:se|से|पासून)(?![\p{L}\p{M}])/u.test(t.slice(h.to, h.to + 7)),
+        )
   if (startAt >= 0) {
     const h = found[startAt] as Hit
     from = h.town ?? gateOf(h.state as StateCode)
     found.splice(startAt, 1)
-  } else if (!role && found.length === 2) {
+  } else if (!role && !way && found.length === 2) {
     // "Pune to Goa": the first one is where he stands. With a number in between it is a stop like the others.
     const [a, b] = found as [Hit, Hit]
     if (a.town && /^\s*(?:to|se|->|→)\s*$/i.test(t.slice(a.to, b.from)) && !/\bday\s*[-:]?\s*\d/i.test(t)) {
@@ -322,6 +359,12 @@ export function readPlan(text: string, today = istDate(now())): Reading {
       })
     }
   }
+  // One place and a list of dates: the dates say how long all of it takes.
+  if (way && days === null) {
+    const all = dates.map((d) => d.date).sort()
+    const n = daysBetween(all[0] as string, all.at(-1) as string) + 1
+    if (n <= 366) [start, days] = [all[0] as string, n]
+  }
   if (days === null) {
     // What stands in the box but is no stop takes no days: "Raipur se, char din" are the days of the journey.
     const of = (h: Hit) => stops.find((q) => q.town === h.town || (q.onlyState && q.town.code === h.state))
@@ -397,8 +440,10 @@ export function readPlan(text: string, today = istDate(now())): Reading {
     notes,
     end,
     not,
-    back: role?.back ?? Boolean(from && again.length === 0 && home),
-    budget: typed ? budgetIn(t) : null,
+    back: role?.back ?? (way?.back || Boolean(from && again.length === 0 && home)),
+    // On a printed page many numbers are prices. Only one that is called so is the budget.
+    budget:
+      typed || /\bbudget\b|बजट|बजेट/iu.test(t) ? budgetIn(typed ? t : (t.match(/[^\n]*(?:\bbudget\b|बजट|बजेट)[^\n]*/iu)?.[0] ?? '')) : null,
     thrift: typed && THRIFT.test(t),
     by: typed ? rideIn(t) : null,
     ...(typed && noFlight(t) ? { ground: true } : {}),

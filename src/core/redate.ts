@@ -1,4 +1,4 @@
-import { addDays, DOW, daysBetween, dowOf, prettyDate } from './clock'
+import { addDays, DOW, daysBetween, dowOf, istDate, prettyDate } from './clock'
 import type { LegOption, TripDay } from './types'
 
 /**
@@ -37,6 +37,10 @@ export function dateOf(d: string, mon: string, near: string): string {
 }
 const sentences = (s: string) => s.split(/(?<=[.?!])\s+(?=['"A-Z0-9])/)
 
+/** Every date a text names, for a text written about a day near this one. */
+export const datesIn = (text: string, near: string): string[] =>
+  [...text.matchAll(DATE)].flatMap((m) => [...(m[3] ? [m[3]] : []), m[5] as string].map((d) => dateOf(d, m[6] as string, near)))
+
 /** Every day a sentence names, later by as many days as the ride is. */
 function later(s: string, from: string, by: number): string {
   const rule = RULE.test(s)
@@ -71,6 +75,18 @@ export const unseen = (text: string) =>
   sentences(text)
     .filter((s) => !STALE.test(s))
     .join(' ')
+
+/** Without the sentences about a window that has shut: "its Tatkal opens on Saturday" is no help on Sunday. */
+export const upToDate = (text: string, at: number): string => {
+  const today = istDate(at)
+  return sentences(text)
+    .filter((s) => {
+      if (!/\b(opens?|book|apply)\b/i.test(s)) return true
+      const days = datesIn(s, today)
+      return !days.length || days.some((d) => d >= today)
+    })
+    .join(' ')
+}
 
 /** What to do, for the day he really travels. Nothing that was seen for the old day is passed on as if it were seen for this one. */
 export function retell(text: string, from: string, to: string): string {

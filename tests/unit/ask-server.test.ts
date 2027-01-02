@@ -1006,6 +1006,42 @@ describe('what changes needs a page', () => {
   })
 })
 
+describe('his train, on his day', () => {
+  const head = { type: 'text', text: 'KNOWN: yes\nFROM: web\nSAY: ' }
+  const mine = (say: string, passage: string, o: { q?: string; title?: string; page_age?: string; url?: string } = {}) => {
+    const page = { url: o.url ?? 'https://enquiry.example.org/status', title: o.title ?? 'Running status' }
+    const result = { type: 'web_search_tool_result', content: [{ type: 'web_search_result', ...page, page_age: o.page_age ?? null }] }
+    return of([result, head, cite(say, passage, page)], { q: o.q ?? 'is my train late' }).known
+  }
+  it('takes an answer about the train in his plan', () => {
+    expect(mine('90007 is 40 minutes late.', '90007 late by 40 min, 6 Feb 2027')).toBe(true)
+    expect(mine('90007 is on time.', '90007 Test Express: on time')).toBe(true)
+    expect(mine('90007 is on time.', '90007 is not cancelled, right time', { page_age: 'February 6, 2027' })).toBe(true)
+  })
+  it.each(['is my train late', 'meri train late hai kya', 'मेरी ट्रेन लेट है?', 'is the train late'])('refuses another number: %s', (q) => {
+    expect(mine('Train 12345 is 40 minutes late.', '12345 late by 40 min', { q })).toBe(false)
+    expect(mine('It is 40 minutes late.', '12345 late by 40 min', { q })).toBe(false)
+  })
+  it('but speaks of the number he names himself', () => {
+    expect(mine('12345 is 40 minutes late.', '12345 late by 40 min', { q: 'Is 12345 late?' })).toBe(true)
+  })
+  it.each([
+    ['cancelled', '90007 Test Express: CANCELLED'],
+    ['late', '90007 running late by 40 min'],
+    ['says nothing of it', '90007 Test Express runs daily'],
+  ])('a page is no proof of "on time": %s', (_, passage) => expect(mine('90007 is on time.', passage)).toBe(false))
+  it('does not call a cancelled train late', () => expect(mine('90007 is late.', '90007 late, now cancelled')).toBe(false))
+  it('does not take another day for today', () => {
+    expect(mine('90007 is 40 minutes late.', '90007 late by 40 min, 6 Feb 2025')).toBe(false)
+    expect(mine('90007 is 40 minutes late.', '90007 late by 40 min on 3 Jan')).toBe(false)
+    expect(mine('90007 is 40 minutes late.', '90007 late by 40 min', { title: 'Status 2025' })).toBe(false)
+    expect(mine('90007 is 40 minutes late.', '90007 late by 40 min', { page_age: 'April 30, 2025' })).toBe(false)
+  })
+  it('lets an http page through as a source', () => {
+    expect(mine('The fort is open today.', 'Open today', { q: 'is the fort open today', url: 'http://example.org/fort' })).toBe(true)
+  })
+})
+
 describe('what it says and what it may do', () => {
   const act = (q: string, say: string, ...d: string[]) => of(text('KNOWN: yes', 'FROM: none', `SAY: ${say}`, ...d), { q })
   it('proposes one thing', () => {

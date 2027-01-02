@@ -501,6 +501,8 @@ export interface RestoreResult {
   /** The trip file in the backup does not open here. Everything of his own came in. */
   noPlan?: boolean
   tickets: number
+  /** Things in the backup that he has taken away on this phone. They stay away. */
+  away?: number
   /** Journeys of his own that were in the backup and are on this phone now. */
   own?: number
 }
@@ -546,10 +548,40 @@ const wholeRows = (rows: Partial<Rows>) => ({
   }[],
   kv: list(rows.kv).filter((r) => r && typeof (r as KV).k === 'string') as KV[],
 })
-/** Two records of one paper: the later number, and the pictures of both. */
-const mergePapers = (a: PaperRow, b: PaperRow): PaperRow => {
+const bare = (s: string) => s.replace(/[\s-]/g, '').toUpperCase()
+/** Two records of one paper: the later number in front, the other one kept beside it, and the pictures of both. */
+export const mergePapers = (a: PaperRow, b: PaperRow): PaperRow => {
   const [late, early] = a.updatedAt >= b.updatedAt ? [a, b] : [b, a]
-  return { ...late, id: a.id, number: late.number || early.number, fileIds: [...new Set([...late.fileIds, ...early.fileIds])] }
+  const number = late.number || early.number
+  const was = new Map<string, NonNullable<PaperRow['was']>[number]>()
+  for (const x of [{ number: early.number, at: early.updatedAt }, ...(early.was ?? []), ...(late.was ?? [])]) {
+    const k = bare(x.number)
+    // What he has sent away once stays away, on whichever side he said so.
+    if (k && k !== bare(number)) was.set(k, was.get(k)?.off ? (was.get(k) as typeof x) : x)
+  }
+  const { was: _old, ...rest } = late
+  return {
+    ...rest,
+    id: a.id,
+    number,
+    fileIds: [...new Set([...late.fileIds, ...early.fileIds])],
+    ...(was.size ? { was: [...was.values()] } : {}),
+  }
+}
+type Rooms = Record<string, { name: string; phone: string; date?: string; ref?: string } | undefined>
+export type OtherRooms = Record<string, { name: string; phone: string; ref?: string }[]>
+/** The hotel on this phone stays. Another one for the same night is written down beside it, by its date: he may have paid for it. */
+export function otherRooms(mine: Rooms, theirs: Rooms, known: OtherRooms = {}): OtherRooms {
+  const out: OtherRooms = { ...known }
+  for (const [n, b] of Object.entries(mine)) {
+    const o = theirs[n]
+    if (!b || !o?.name || bare(o.name) === bare(b.name)) continue
+    const night = b.date ?? o.date ?? `#${n}`
+    const list = out[night] ?? []
+    if (!list.some((x) => bare(x.name) === bare(o.name)))
+      out[night] = [...list, { name: o.name, phone: o.phone ?? '', ...(o.ref ? { ref: o.ref } : {}) }]
+  }
+  return out
 }
 
 /**
@@ -572,6 +604,8 @@ export async function restore(o: Opened, d: AawaraDB = big): Promise<RestoreResu
       sum.pages += s.pages
       sum.tickets += s.tickets
       sum.keptNewer += s.keptNewer
+      sum.fresh += s.fresh
+      sum.away += s.away
       here.push(b)
     } catch (e) {
       // The next one may still fit.
@@ -603,13 +637,16 @@ export async function restore(o: Opened, d: AawaraDB = big): Promise<RestoreResu
   }
   await bringFiles(o.files, d)
   for (const b of here) if (b.files.length) await within(b.id, (x) => bringFiles(b.files, x))
+  const { fresh, away, ...in1 } = sum
   const done: RestoreResult = {
-    ...sum,
+    ...in1,
     files,
+    ...(away ? { away } : {}),
     ...(left ? { left } : {}),
     ...(noPlan ? { noPlan } : {}),
     ...(here.length ? { own: here.length } : {}),
   }
+  if (!fresh && !files && !left && !noPlan && !out.length) still.add(done)
   // Whoever called must not take this for the whole backup: the sync would put a poorer copy in place of the one on the server.
   if (out.length)
     throw Object.assign(new NoRoom(), {
@@ -618,6 +655,9 @@ export async function restore(o: Opened, d: AawaraDB = big): Promise<RestoreResu
     })
   return done
 }
+const still = new WeakSet<RestoreResult>()
+/** All of it was on this phone already. Nothing was changed. */
+export const wasHere = (r: RestoreResult) => still.has(r)
 /** What came in all the same, when a journey found no room. */
 export const gotOf = (e: unknown) => (e as { got?: RestoreResult } | null)?.got
 
@@ -665,10 +705,11 @@ async function bringJourney(b: OwnBox) {
   // A new journey is seen before its tickets come in. One that is here already changes its plan last: if the phone dies in between,
   // the second try still knows from which day the nights were counted.
   if (!mine) await putPlan()
-  const sum = box
+  const sum: Omit<RestoreResult, 'files'> & { fresh: number; away: number } = box
     ? await within(b.id, (d) => mergeWords(rows, d, b.id, moved ? () => myNights(d) : undefined))
-    : { ...nothing, keptNewer: 0 }
+    : { ...nothing, keptNewer: 0, fresh: 0, away: 0 }
   if (mine) await putPlan()
+  if (newer) sum.fresh++
   return sum
 }
 const startOf = (j: JourneyRow) => j.days[0]?.date as string
@@ -696,10 +737,20 @@ function withSeen(days: JourneyDay[], mine: JourneyDay[]): JourneyDay[] {
 async function mergeWords(rows: ReturnType<typeof wholeRows>, d: AawaraDB, bag: string, first?: () => Promise<void>) {
   let pages = 0
   let keptNewer = 0
+  let fresh = 0
+  let away = 0
+  /** Counts it if it is not what stood there before. */
+  const put = async <T>(t: { put: (x: T) => PromiseLike<unknown> }, was: T | undefined, is: T) => {
+    if (was !== undefined && JSON.stringify(was) === JSON.stringify(is)) return
+    fresh++
+    await t.put(is)
+  }
   const words = async () => {
     // The step can be tried a second time on a full phone, so it counts from the start.
     pages = 0
     keptNewer = 0
+    fresh = 0
+    away = 0
     await first?.()
     for (const e of rows.journal) {
       const row = await d.journal.get(e.id)
@@ -709,12 +760,19 @@ async function mergeWords(rows: ReturnType<typeof wholeRows>, d: AawaraDB, bag: 
       if (!mine || (same && !row)) {
         await d.journal.put(e)
         pages++
+        fresh++
         continue
       }
       if (same) continue
       const newer = e.updatedAt > mine.updatedAt ? e : mine
       const older = newer === e ? mine : e
-      const aside = (x: JournalRow) => d.journalRevs.add({ entryId: e.id, rev: x.rev, at: x.updatedAt, text: x.text, title: x.title })
+      const aside = async (x: JournalRow) => {
+        // The same backup can come back three times. Its words are kept once.
+        const kept = await d.journalRevs.where('entryId').equals(e.id).toArray()
+        if (kept.some((r) => r.text === x.text)) return
+        fresh++
+        await d.journalRevs.add({ entryId: e.id, rev: x.rev, at: x.updatedAt, text: x.text, title: x.title })
+      }
       if (older.text !== newer.text && older.text.trim()) await aside(older)
       if (row && row !== mine && row.text.trim() && row.text !== newer.text && row.text !== older.text) await aside(row)
       // A photo he took off the page stays off, and stays findable.
@@ -728,24 +786,31 @@ async function mergeWords(rows: ReturnType<typeof wholeRows>, d: AawaraDB, bag: 
       const shown = new Set([...photos, ...voice].map((p) => p.fileId))
       const gone = [...(newer.gone ?? []), ...(older.gone ?? []).filter((g) => !off.has(g.fileId) && !shown.has(g.fileId))]
       await d.journal.put({ ...newer, photos, voice, ...(gone.length ? { gone } : {}), rev: Math.max(e.rev, mine.rev) + 1 })
+      if (newer === e) fresh++
       if (newer === e) pages++
       else keptNewer++
     }
     for (const r of rows.tickets) {
       const mine = await d.tickets.get(r.id)
-      await d.tickets.put(mine ? mergeTickets(mine, r) : r)
+      await put(d.tickets, mine, mine ? mergeTickets(mine, r) : r)
     }
     const papers = new Map((await d.papers.toArray()).map((p) => [p.label, p]))
     for (const r of rows.papers) {
       const mine = papers.get(r.label)
       const p = mine ? mergePapers(mine, r) : r
       papers.set(r.label, p)
-      await d.papers.put(p)
+      await put(d.papers, mine, p)
     }
     for (const t of ['body', 'money'] as const) {
-      const have = new Set([...(await d.table(t).toArray()).map(rowSign), ...(((await d.kv.get('thrown'))?.v as string[]) ?? [])])
+      const thrown = new Set(((await d.kv.get('thrown'))?.v as string[]) ?? [])
+      const have = new Set((await d.table(t).toArray()).map(rowSign))
       for (const r of rows[t]) {
         if (have.has(rowSign(r))) continue
+        if (thrown.has(rowSign(r))) {
+          away++
+          continue
+        }
+        fresh++
         const { key: _drop, ...rest } = r
         await d.table(t).add(rest)
       }
@@ -753,7 +818,10 @@ async function mergeWords(rows: ReturnType<typeof wholeRows>, d: AawaraDB, bag: 
     // A tick he took back later than it was made stays taken back, on whichever side that happened.
     const off = ((await d.kv.get('unticked'))?.v ?? {}) as Record<string, number>
     const theirOff = (rows.kv.find((r) => r.k === 'unticked')?.v ?? {}) as Record<string, number>
-    for (const c of rows.checks) if (!((off[c.id] ?? -1) >= c.at)) await d.checks.put(c)
+    for (const c of rows.checks) {
+      if ((off[c.id] ?? -1) >= c.at) continue
+      await put(d.checks, await d.checks.get(c.id), c)
+    }
     for (const [id, at] of Object.entries(theirOff)) if (((await d.checks.get(id))?.at ?? at) < at) await d.checks.delete(id)
     for (const r of rows.revs) {
       const dupe = await d.journalRevs.where('[entryId+rev]').equals([r.entryId, r.rev]).toArray()
@@ -765,9 +833,14 @@ async function mergeWords(rows: ReturnType<typeof wholeRows>, d: AawaraDB, bag: 
     const ours = Number((await d.kv.get('opsAt'))?.v ?? 0)
     for (const r of rows.kv) {
       const mine = await d.kv.get(r.k)
-      if (!mine || (theirs > ours && (r.k === 'ops' || r.k === 'opsAt' || r.k === 'opsPast'))) await d.kv.put(r)
+      if (!mine || (theirs > ours && (r.k === 'ops' || r.k === 'opsAt' || r.k === 'opsPast'))) await put(d.kv, mine, r)
       // Hotels night by night, and everything either side has thrown away.
-      else if (r.k === 'beds') await d.kv.put({ k: r.k, v: { ...(r.v as object), ...(mine.v as object) } })
+      else if (r.k === 'beds') {
+        const old = (await d.kv.get('otherBeds'))?.v as OtherRooms | undefined
+        const other = otherRooms(mine.v as Rooms, r.v as Rooms, old)
+        if (Object.keys(other).length) await put(d.kv, old && { k: 'otherBeds', v: old }, { k: 'otherBeds', v: other })
+        await put(d.kv, mine, { k: r.k, v: { ...(r.v as object), ...(mine.v as object) } })
+      } else if (r.k === 'otherBeds') await put(d.kv, mine, { k: r.k, v: { ...(r.v as object), ...(mine.v as object) } })
       else if (r.k === 'thrown') await d.kv.put({ k: r.k, v: [...new Set([...list(mine.v), ...list(r.v)])] })
       else if (r.k === 'unticked') await d.kv.put({ k: r.k, v: { ...(r.v as object), ...(mine.v as object) } })
     }
@@ -782,7 +855,7 @@ async function mergeWords(rows: ReturnType<typeof wholeRows>, d: AawaraDB, bag: 
     d,
     30_000,
   )
-  return { pages, keptNewer, tickets: rows.tickets.length }
+  return { pages, keptNewer, tickets: rows.tickets.length, fresh, away }
 }
 
 /**

@@ -1,16 +1,18 @@
-import { addDays, daysBetween, dowOf, duration, istDate, istTime, prettyDate } from '../core/clock'
+import { addDays, daysBetween, dowOf, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { dayNumber } from '../core/days'
 import { dueSay } from '../core/glance'
 import { goodFor } from '../core/held'
 import { inr, readMoney } from '../core/money'
-import { goalOf, landing, lostTrack, type Night, nightAt, nightDate, permitNow, plainName, stateAt } from '../core/planner'
+import { buildPlan, goalOf, landing, lostTrack, type Night, nightAt, nightDate, permitNow, plainName, stateAt } from '../core/planner'
 import { type Due, dueList } from '../core/todo'
 import type { Permit, StateCode, TimelineItem, TripDay } from '../core/types'
-import { dishOf, hop, hopWords, PERMIT, sightsNear } from '../journey/atlas'
+import { CODES, dishOf, gateOf, hop, hopWords, PERMIT, type Sight, sightsNear } from '../journey/atlas'
 import { hits } from '../journey/names'
 import type { Change } from '../journey/route'
 import { type Tag, talk } from '../journey/talk'
-import { hear, type Idea, maybe, nameKey, ordinary, type Place, plainly } from './hear'
+import { chainOf, threadOfTrip } from '../journey/trip'
+import { knotsOf, previewTrip } from '../journey/tripdesk'
+import { hear, type Idea, maybe, nameKey, ordinary, ordinaryLittle, type Place, plainly, wordsOf } from './hear'
 import {
   type Ask,
   type AskTrip,
@@ -61,12 +63,18 @@ export interface More {
   here?: { lat: number; lng: number }
   /** The ticks of his lists (`useChecks()`). Without them, a thing he has done may still stand in the answer, and the answer says so. */
   checks?: ReadonlySet<string>
+  /** Labels of the papers that hold something, as on the page of his papers: "Permits", "Aadhaar". Only used to say that one is there. */
+  papers?: ReadonlySet<string>
 }
 /**
  * Answers from what is saved on this phone, and from nothing else. A change of the plan comes back as a change, and the map shows it.
  * What nobody has looked up, or what only the railway knows at this minute, is said in one sentence, with the way to find out.
  */
 export function answer(q: string, t: AskTrip, more: More = {}): { change: Change[] } | { answer: Answer } {
+  const seen: Seen = {}
+  return gate(first(q, t, more, seen), seen)
+}
+function first(q: string, t: AskTrip, more: More, seen: Seen): { change: Change[] } | { answer: Answer } {
   const h = hear(q, t.now, namesOf(t.pack))
   const own = t.pack.days.every((d) => d.timeline.every((x) => !x.at))
   const nth = h.day && h.day <= t.plan.days.length ? t.plan.days[h.day - 1]?.date : undefined
@@ -77,18 +85,28 @@ export function answer(q: string, t: AskTrip, more: More = {}): { change: Change
       ? t.pack.days.filter((d) => d.date.slice(8) === day)
       : []
   const date = nth ?? (ours.length === 1 ? ours[0]?.date : h.date)
-  const a: Ask = { t, h, own, here: more.here, checks: more.checks, date }
+  const a: Ask = { t, h, own, here: more.here, checks: more.checks, papers: more.papers, date }
   // "Is 10001 late": a number that is a train, in the plan or not, speaks of a train. With money beside it, it is a sum.
   const kind = ['money', 'spend', 'price', 'paid', 'log', 'perday', 'trivia'].some((i) => h.ideas.has(i)) ? undefined : ride.kindOf(a)
   if (kind) (h.ideas as Set<Idea>).add(kind)
   const has = (...x: Idea[]) => x.some((i) => h.ideas.has(i))
 
+  seen.a = a
+  seen.free = true
   // Life first. "I am vomiting blood" is no wish for one more day in this town.
   if (has('grave')) return { answer: danger(a) }
   if (has('low')) return { answer: trouble(a, 'alone-and-low') }
   if (has('threat')) return { answer: trouble(a, 'feel-unsafe') }
   // He tells how late it is. That is news for the plan, and no question.
   if (h.late && !has('refund', 'cancel')) return { answer: ride.toldLate(a, h.late) }
+  if (STRANDED.some((all) => all.every((x) => x.test(h.text)))) return { answer: stranded(a) }
+  if (PANIC.test(h.text)) return { answer: calm() }
+  seen.free = false
+  const woe = woes(a, has)
+  if (woe) {
+    if ('answer' in woe) seen.about = woe.about
+    return woe
+  }
   const { towns, from } = townsOf(t.pack)
   const spot = spotAt(a, t.now)
   const said = talk(plainly(q), {
@@ -157,6 +175,10 @@ export function answer(q: string, t: AskTrip, more: More = {}): { change: Change
         (has('which', 'when') || /\b(?:any|koi|ek\S*adi)\b|कोई|एखादी/.test(h.text))) ||
       // "Tikit kadhla ka" is Marathi for "did I get a ticket", and the same verb takes a town out.
       (c.do === 'remove' && has('ticket', 'seat', 'pnr') && !has('cancel')) ||
+      // "Gaya" is "went" far more often than the town.
+      (c.do === 'add' &&
+        /^gaya$/i.test(c.place) &&
+        !/\b(?:to|via|in|add|visit) gaya\b|\bgaya (?:ko|me|mein|bhi|jana|jaana|add|jod\w*|chal\w*)\b/i.test(h.text)) ||
       // "Checkout time tomorrow"
       (c.do === 'leave' && question) ||
       (c.do === 'ride' && !wish && (asks || has('doit', 'see', 'eat', 'sleep', 'weather', 'near', 'before') || told(h))) ||
@@ -170,6 +192,7 @@ export function answer(q: string, t: AskTrip, more: More = {}): { change: Change
     const page =
       ill && !has('rest', 'sleep', 'plan') && !/\b(days?|din|divas)\b|दिन|दिवस/i.test(h.text) ? (health(has) ?? 'ill') : undefined
     if (!page) return { change: said.change }
+    seen.id = 'page'
     return { answer: trouble(a, page, { label: 'Stay here one more day', act: { do: 'change', change: said.change } }) }
   }
   // "No, leave it." With a permit or a life in the same sentence, "no" is not the whole of it.
@@ -177,10 +200,537 @@ export function answer(q: string, t: AskTrip, more: More = {}): { change: Change
   if (!said.ask && !ghost && only)
     return { answer: reply('Good. Then nothing changes.', { more: ['The plan stays as it is.'], acts: [open('See today', '/go')] }) }
   const pick = topic(a, has, said.ask ?? { kind: 'other' })
+  seen.pick = pick
+  seen.id = pick?.id
+  seen.about = pick?.about
   // A wrong answer said with confidence is worse than a question back.
   return { answer: pick && clear(a, pick.id) ? pick.say() : notSure(a, pick?.id) }
 }
 
+// ---------- the gate: is it beyond doubt? ----------
+/**
+ * Rules cannot foresee every sentence. So no answer leaves here before it is held against the question: each word that
+ * carries something has to be touched by the answer. And where something has gone wrong, half an answer is worse than none.
+ */
+interface Seen {
+  a?: Ask
+  id?: Id
+  /** What an answer outside of the weighing speaks about, in the words of a topic. */
+  about?: Id
+  /** Danger, a sum to note, a delay he has told: these are never held back. */
+  free?: boolean
+  /** The best topic, also when it was not clear enough to answer. */
+  pick?: Pick | undefined
+}
+const WRONG =
+  /\b(?:not|no|never|nothing|none|no ?one|nobody|nowhere|without|can'?t|cannot|won'?t|don'?t|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t|hasn'?t|haven'?t|couldn'?t|refus\w*|reject\w*|denied|closed|locked|shut|stuck|lost|losing|broke\w*|broken|burst|crash\w*|leak\w*|full|overbooked|miss|missed|missing|gone|cancel+ed|late|delay\w*|wrong|sick|ill|scared|afraid|stolen|robbed|cheat\w*|fraud|scam\w*|overcharg\w*|dirty|strike|blocked|landslide|flood\w*|strand\w*|trapped|problem|trouble|issue|fail\w*|dead|empty|expired|torn|help|emergency|moved|changed|shifted|resched\w*|force\w*|threw|kicked|unpaid|what now|now what)\b|\b(?:nahi+n?|nhi|nai|naahi|nako|bina|band|bandh?|kho|khoya|gum|harav\w*|chori|chh?(?:u|oo)t (?:ga|gy|ja|chu)\w*|chh?(?:u|oo)ti|sutl\w*|chukl\w*|phas\w*|fas gay\w*|adak\w*|atak\w*|toot\w*|tut\w*|kharab|ghabra\w*|dar lag\w*|bhiti|bimar|aajari|ab kya|aata kay|ata kay|kya kar[uo]\w*|kay kar[uo]\w*|radd|cancel|mana kar\w*|nakar\w*|jam|hadtal|hartal|gadbad|galat|chuk\w*|dikkat|pareshan\w*|samasya|musibat|lat+ak\w*|khatam|sampl\w*|thag\w*|loot\w*|thamb(?:nar|li|la|lay))\b|नहीं|नही|नाही|नको|बिना|बंद|खो |खोया|हरव|चोरी|छूट (?:ग|ज|च)|छूटी|सुटल|चुक|फंस|फँस|अडक|अटक|टूट|तुट|खराब|ख़राब|घबर|डर |भीती|बीमार|आजारी|रद्द|मना कर|नाकार|जाम|हड़ताल|संप(?= |$)|गड़बड़|गलत|ग़लत|चूक|दिक्कत|परेशान|समस्या|अब क्या|आता काय|क्या कर|काय कर|संपल|खत्म|ख़त्म|लूट|ठग|थांब(?:ल|णार)|रिजेक्ट|नामंजूर/
+/** Answers that were written for something that has gone wrong, or for the very word that sounds like it. */
+const AWARE = new Set<Id>(
+  'sure page cancelled refund missed catch late blocked bandh noroom robbed lostPhone lostPapers lostTicket deadPhone permit offline net toBook others states open rules body news cannotBook'.split(
+    ' ',
+  ) as Id[],
+)
+/** Things people have trouble with. They belong to no topic, so the answer has to name the thing itself. */
+const THINGS_SAID: [RegExp, RegExp][] = [
+  [/\b(?:status|granted|sanction\w*)\b|स्टेटस|मंजूर|मंज़ूर/, /status|ticked|cannot see|booked|waitlist|waiting|confirm/],
+  [/\bvisa\b|वीज़ा|वीजा|व्हिसा/, /visa/],
+  [/\b(?:blankets?|pillow\w*|bedsheets?|bedroll|kambal|chadar|ghongdi|usha|takiya)\b|कंबल|चादर|तकिया|उशी/, /blanket|pillow|bedroll/],
+  [/\b(?:gate|darwa[zj]a|darva[zj]a|door|main gate)\b|दरवाज|गेट/, /gate|door/],
+  [/\b(?:keys?|chabi|chaabi|killi|lock|tala|kulup)\b|चाबी|चावी|किल्ली|ताला|कुलूप/, /key|lock/],
+  [
+    /\b(?:lights?|fan|ac|a\/c|geyser|heater|hot water|garam pani|tv|charging point|socket|bijli|veej|light nahi)\b|लाइट|बिजली|वीज|पंखा|गीज़र|गीझर|गरम पानी/,
+    /light|fan|heater|hot water|power/,
+  ],
+  [
+    /\b(?:bill|receipt|invoice|gst|deposit|advance|commission|bribe|tip|ghoos)\b|बिल|रसीद|पावती|डिपॉजिट|एडवांस|रिश्वत|लाच/,
+    /bill|receipt|deposit|advance|bribe|tip/,
+  ],
+  [/\b(?:photocop\w*|xerox|print ?outs?|printed|photo|scan|form)\b|फोटोकॉपी|झेरॉक्स|प्रिंट|फॉर्म|फ़ॉर्म/, /photo|copy|print|form|paper/],
+  [/\b(?:wedding|shaadi|lagna|party|function|festival|election|vip)\b|शादी|लग्न|चुनाव|निवडणूक/, /wedding|party|festival|election/],
+  [
+    /\b(?:driver|conductor|tte|tc|guard|agent|owner|manager|malik|boss|staff)\b|ड्राइवर|कंडक्टर|टीटी|गार्ड|एजेंट|मालिक|मैनेजर/,
+    /driver|examiner|conductor|guard|agent|owner|manager|desk|staff|counter/,
+  ],
+  [
+    /\b(?:tyres?|tires?|puncture|engine|brakes?|tracks?|signal fail\w*|derail\w*|rul|patri)\b|टायर|पंक्चर|पंचर|इंजन|पटरी|रूळ/,
+    /tyre|engine|track/,
+  ],
+  [
+    /\b(?:storage|memory|recharge|data pack|sim|otp|password|app|screen|camera|drone|gps|location|bluetooth|update)\b|रिचार्ज|रीचार्ज|सिम|ओटीपी|पासवर्ड|कैमरा|कॅमेरा/,
+    /storage|recharge|data|otp|password|app|screen|camera|drone|gps|location/,
+  ],
+  [
+    /\b(?:dog|dogs|kutta|kutte|kutra|monkey\w*|bandar|maakad|elephant|mosquito\w*|machhar|machchar|daas|leech\w*|bedbugs?|khatmal|dhekun|rats?|chuha|cockroach\w*)\b|कुत्त|कुत्रा|बंदर|माकड|मच्छर|डास|खटमल|ढेकूण|चूहा/,
+    /dog|monkey|elephant|mosquito|leech|bug|rat/,
+  ],
+  [
+    /\b(?:shoes?|joote?|chappal\w*|clothes|kapd\w*|laundry|glasses|chashma|watch|towel)\b|जूते|चप्पल|कपड|लॉन्ड्री|चश्मा|तौलिया|टॉवेल/,
+    /shoe|cloth|laundry|glasses|towel|warm/,
+  ],
+  [
+    /\b(?:bike|scooter|scooty|cycle|rent|rental|parking|petrol|diesel|toll)\b|बाइक|स्कूटर|किराये पर|भाड्याने|पेट्रोल|डिझेल/,
+    /bike|scooter|rent|parking|petrol|toll/,
+  ],
+  [/\b(?:bridge|pul|tunnel|boat|ferry|ropeway|lift)\b|पुल|पूल|सुरंग|नाव|रोपवे/, /bridge|tunnel|boat|ferry|ropeway/],
+  [
+    /\b(?:friend|dost|mitra|wife|husband|mother|father|maa|papa|aai|baba|brother|sister|bhau|behen|cousin|kid|child|baby)\b|दोस्त|मित्र|पत्नी|बायको|माँ|मां|आई |पापा|भाऊ|बहन|बहीण|बच्च|मुल/,
+    /friend|somebody|home|family|child/,
+  ],
+  [/\b(?:smell|noise|noisy|snor\w*|badbu|shor|loud|music)\b|बदबू|शोर|आवाज|वास /, /smell|noise|loud/],
+  [/\b(?:name|naam|nav|spelling|age|gender|surname)\b|नाम|नाव |स्पेलिंग/, /name|spelling/],
+]
+/** They say how he speaks. An answer need not touch them. "No" and its like only open the gate. */
+const MANNER = new Set<Idea>('no still need comes me done open2 help rescue call fine2 noise past rest2 say2'.split(' '))
+/** Words that only hold a sentence together. */
+const GLUE =
+  /^(?:whens|wheres|whos|hows|takes?|taking|called|gets?|getting|liya|liye|lena|kiya|kadhla|kadhle|kadhli|ghetla|ghetle|ghetli|bana|bani|bane|cha|chi|che|chya|same|smth|something|wala|wale|wali|jaane|jane|sirf|only|just|hope|dear|please|aapka|apka|aapke|mujhe|humko|waise|matlab|says?|said|told|bol|bola|bole|bolte|bolat|kisko|kisse|konala|vatta|vatat|watte|जाने|लिया|लिए|किया|बना|बनी|बने|काढला|काढले|काढलं|घेतला|घेतले|घेतलं|सिर्फ|सिर्फ़|आपका|आपके|मुझे|वैसे|मतलब|बोल|बोला|बोले|बोलते|कहते|किसको|किसे|किससे|कोणाला|वाटतं|वाटते|फक्त|मला|जाण्यासाठी)$/
+const ROMAN = /^[a-z]{3,}$/
+const VOICE = new Map<Idea, string[]>()
+/** Does the answer speak of this? The words of an idea are known in English too, and every answer is in English. */
+function speaksOf(idea: Idea, said: string[]): boolean {
+  let words = VOICE.get(idea)
+  if (!words) {
+    words = wordsOf(idea)
+      .flatMap((w) => w.split(' '))
+      .filter((w) => ROMAN.test(w) && !ordinaryLittle(w))
+    VOICE.set(idea, words)
+  }
+  return words.some((w) => said.some((s) => s === w || (w.length > 4 && s.startsWith(w.slice(0, Math.max(4, w.length - 2))))))
+}
+/** What of his question the answer leaves out: things and towns and topics on one side, words nobody knows on the other. */
+const aware = (id?: Id) => !id || AWARE.has(id)
+function leftOut(a: Ask, id: Id | undefined, x: Answer): { hard: number; odd: string[]; things: string[] } {
+  const things: string[] = []
+  const { h } = a
+  const dials = x.acts.some((b) => b.act.do === 'call')
+  const text = [x.say, ...(x.more ?? []), ...x.acts.map((b) => b.label), dials ? 'phone call number' : ''].join(' ').toLowerCase()
+  const said = nameKey(text).split(' ')
+  // A button to the page of a ride speaks of both its towns, and one to a day of the town of that day.
+  const rides = x.acts.flatMap((b) =>
+    b.act.do === 'open' ? a.t.pack.legs.filter((l) => b.act.do === 'open' && b.act.to === `/tickets/${l.id}`) : [],
+  )
+  const days = x.acts.flatMap((b) =>
+    b.act.do === 'open' ? a.t.pack.days.filter((d) => b.act.do === 'open' && b.act.to === `/plan/${d.day}`) : [],
+  )
+  const towns = [...rides.flatMap((l) => [l.from, l.to]), ...days.map((d) => d.base), ...rides.map((l) => l.primary.mode)]
+    .join(' ')
+    .toLowerCase()
+  // What the rule itself was looking for, it has understood.
+  // And "kya karu" asks for nothing but help.
+  const known = new Set(
+    [...(id ? (heardBy()[id] ?? []) : []).map((re) => h.text.match(re)?.[0] ?? ''), ...(h.text.match(NOW_WHAT) ?? [])].flatMap((x) =>
+      nameKey(x).split(' '),
+    ),
+  )
+  const topic = id && id !== 'sure' ? TOPICS[id] : undefined
+  let hard = 0
+  for (const u of h.units) {
+    if (u.ideas.every((i) => LIGHT.has(i) || MANNER.has(i))) continue
+    if (u.ideas.some((i) => topic?.key.has(i) || topic?.also.has(i) || speaksOf(i, said) || towns.includes(i))) continue
+    hard += u.ideas.some((i) => !WEAK.has(i) && !LIGHT.has(i) && !MANNER.has(i)) ? 1 : 0.5
+  }
+  // A thing that is the very subject of the topic has been understood: "what do I show the driver".
+  const own = new Set(topic ? [...topic.key].flatMap(wordsOf).flatMap((w) => w.split(' ')) : [])
+  for (const [asked, told] of THINGS_SAID) {
+    const at = h.text.match(asked)
+    // "Light" stands inside of "flight" in Hindi, where no word border is known.
+    const thing = at && !LETTER.test(h.text[(at.index ?? 0) - 1] ?? '') ? at[0].trim() : undefined
+    if (thing && !own.has(thing) && !told.test(text)) {
+      hard++
+      things.push(thing)
+    }
+  }
+  // He asked about one day, and the answer speaks of another.
+  const day = h.dated && a.date && a.t.phase === 'during' ? onDay(a.date, a.t.today).toLowerCase().replace(/^on /, '') : undefined
+  if (
+    day &&
+    DAY_SAID.test(h.text) &&
+    !text.includes(day) &&
+    !text.includes(prettyDate(a.date as string).toLowerCase()) &&
+    /\b(?:today|tomorrow|tonight|(?:mon|tue|wed|thu|fri|sat|sun) \d)/.test(text) &&
+    !(day === 'today' && /tonight|\bnow\b/.test(text))
+  )
+    hard++
+  // "It left" is no answer for somebody who still wants to go.
+  if (
+    /\bit left at\b/.test(text) &&
+    id !== 'missed' &&
+    id !== 'late' &&
+    (h.ideas.has('tonight') || h.ideas.has('other') || h.ideas.has('next'))
+  )
+    hard++
+  const at = here(a)?.name
+  for (const p of h.places) {
+    // Goa is touched by Panaji, where the plan sleeps in Goa.
+    const names = [p.name, p.code && stateName(p.code), placeName(p), ...daysIn(a.t, p).map((d) => d.src.base)]
+      .filter((n): n is string => Boolean(n))
+      .map((n) => n.toLowerCase())
+    if (!names.some((n) => text.includes(n) || towns.includes(n)) && p.name !== at) {
+      hard++
+      things.push(placeName(p))
+    }
+  }
+  return {
+    things,
+    hard,
+    odd: h.odd.filter((w) => w.length > 2 && !GLUE.test(w) && !known.has(w) && !said.includes(w) && !nameKey(text).includes(w)),
+  }
+}
+/** What is true at this minute, and the four doors. It claims nothing about what has happened, so it cannot be wrong. */
+function offPlan(a: Ask): Answer {
+  const { t } = a
+  const next = t.phase === 'after' ? undefined : ride.nextRide(a)
+  const on = t.phase === 'during' ? (inside(a) ?? undefined) : undefined
+  const now = t.phase === 'during' ? whereOn({ ...a, h: { ...a.h, ideas: new Set() } }, t.today, false).say : undefined
+  const src = srcOn(t, nightDate(t.now))
+  const bed = bedOf(a)
+  const r = on ?? next
+  return {
+    say: 'Something is not going to plan. I am not sure what, so I do not guess.',
+    more: list2([
+      now && `By the plan: ${now}`,
+      next && `Next ride: ${ride.line(a, next)}`,
+      src?.stay && `Tonight: ${bed?.name ? `${bed.name}, ` : ''}${src.base}.`,
+    ]),
+    from: [sub(a)],
+    acts: [
+      r ? { ...ride.choose(a, r), label: 'My ride' } : open('My ride', '/tickets'),
+      src ? open('My bed tonight', `/plan/${src.day}`) : open('My bed tonight', '/plan'),
+      open('Change my plan', '/map'),
+      call('Help, 112', '112'),
+      online,
+    ],
+    sure: false,
+  }
+}
+/** One thing he names, no question word, and a word nobody knows: then that word is the question. "Kochi ticket", and then what? */
+const bare = (h: Ask['h']) =>
+  !(['when', 'where', 'which', 'many'] as const).some((x) => h.ideas.has(x)) &&
+  h.places.length < 2 &&
+  h.units.filter((u) => u.ideas.some((i) => !LIGHT.has(i) && !MANNER.has(i))).length < 2
+// What he says around his question: to whom he speaks, how he feels, and why he wants to know. It is no content.
+const CHAT =
+  /\b(?:yaar|yar|bro|bhai|bhaiya|bhau|dude|man|mate|beta|dear|arre|are|sun na|suno|um+|uh+|hmm+|ok(?:ay)?|so|hey|hello|hi|namaste|good (?:morning|evening|night)|please|pls|plz|kindly|n|lol|haha+|gimme|batao na|bata(?:o|iye)?(?: na)?|sach bata|ab ye bata|sang na|(?:could|can|would) you (?:please )?tell me|(?:please )?tell me(?: straight)?|just|really|honestly|actually|basically|long story short|wtf|damn|ugh|omg|what a (?:joke|mess|day|shame)|why the hell|the hell|had h(?:ai|a)?|kamin\w*|sala|sale|seriously|idiots?|stupid|kripya|zara|jara|thoda|finally)\b|यार|भाई|भाऊ|अरे|सुनो|कृपया|प्लीज|बताओ ना|बताइए|सांग ना|हद है|ज़रा|जरा/g
+/** "Dost ko bolna h", "need to tell my mother": why he asks. */
+const WHY =
+  /\b(?:dost|mummy|mumm?a|mom|maa|aai|papa|dad|baba|bhai|wife|husband|family|friends?|gharwal\w*|boss|unko|unhe|tyanna|auto (?:guy|wala)|cab guy)\s*(?:ko|la|ne)?\s*(?:bol\w*|bata\w*|kalav\w*|sang\w*|vichar\w*|puch\w*|pooch\w*|ask\w*)(?: (?:hai|h|ahe|aahe|ahet|rah\w* (?:hai|h)|na|padega|dena))*\b|\b(?:so (?:that )?)?(?:i |we )?(?:need|have|want) to (?:tell|inform|let|plan|finish|show)\b[^,.?]*|\bto (?:tell|show) (?:my|the|him|her|them)\b[^,.?]*|\b(?:for|to show) the (?:auto|cab|taxi) (?:guy|driver|wala)\b|\b(?:because|coz|cuz|bcoz|kyu?nki|karan)\b[^,.?]*|\btaki\b[^,.?]*|(?:दोस्त|मम्मी|माँ|आई|पापा|बाबा|घर)\S* (?:को|ला)? ?(?:बता|बोल|सांग|कळव|पूछ|विचार)\S*(?: (?:है|आहे|रही|रहे|ना))*|(?:क्योंकि|कारण|ताकि)[^,.?]*/g
+/** "Im running behind", "dimag kharab h": how he is. What is dangerous in it has been heard before this. */
+const MOOD =
+  /\b(?:i ?a?'?m|we'?re|feeling|so|very|bahut|khup)? ?(?:so |very |really |just |bahut )?(?:tired|exhausted|scared|worried|nervous|bored|fed up|angry|confused|stressed|sleepy|frustrated|running (?:late|behind))\b|\bdima(?:g|agh?) (?:kharab|kaam nahi kar\w*|khar?ab ho\w*)(?: (?:hai|h|rah\w*))*|\b(?:neend|nind|zop)\b (?:nahi )?(?:aa rah\w*|yet\w*|ye\w*)(?: (?:hai|h|ahe))?|\bbor(?:e|ing) ho rah\w*(?: (?:hai|hu+|h))?|\bsubah se bhaag rah\w* h\w*|नींद (?:नहीं )?आ रही(?: है)?|थक गय\S*|कंटाळा आला/g
+/** His question without what stands around it. If nothing of the topic is left, that was the question, and all of it stays. */
+function pared(a: Ask, id?: Id): Ask {
+  const text = [WHY, MOOD, CHAT]
+    .reduce((s, re) => s.replace(re, ' '), ` ${a.h.text} `)
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (text === a.h.text || text.length < 3) return a
+  const h = hear(text, a.t.now, namesOf(a.t.pack))
+  const key = id && TOPICS[id]?.key
+  return key && ![...h.ideas].some((i) => key.has(i)) ? a : { ...a, h }
+}
+/** Stuck where no help comes by itself. Then 112 is no guess. */
+const STRANDED: RegExp[][] = [
+  [
+    /\b(?:broke down|broken down|break ?down|kharab ho\w*|band pad\w*|bighad\w*|puncture\w*|accident)\b|ख़?राब हो|बंद पड|बिघड/,
+    /\b(?:nowhere|jungle|forest|deserted|no ?one (?:around|here)|nobody (?:around|here)|sunsaan?|veeran\w*|beech raste|beech me|highway|ghat road|dark)\b|जंगल|सुनसान|बीच रास्ते|घाटात|निर्जन/,
+  ],
+  [
+    /\b(?:snow\w*|barf\w*|blizzard|landslide|flood\w*|avalanche)\b|बर्फ|भूस्खलन|दरड|बाढ़|पूर/,
+    /\b(?:stuck|trapped|stranded|phas\w*|fas\w*|adak\w*|cut off)\b|फंस|फँस|अडक/,
+  ],
+  [/\bstranded\b/],
+]
+const PANIC = /\b(?:panic attack|panicking|i panic|ghabra?rahat|ghabrahat|ghabrahat|anxiety attack|can'?t calm)\b|घबराहट|घाबरल्यासारख/
+function stranded(a: Ask): Answer {
+  const { steps } = troubleOf('road-blocked')
+  return reply('Call 112 now and say where you are.', {
+    more: [
+      'Say a kilometre stone, a village or a shop name.',
+      ...steps.filter((s) => /^Keep warm|hours, or dark/.test(s)),
+      'Stay with the other people.',
+    ],
+    from: phone('the help pages'),
+    acts: [call('Call 112', '112'), call('Road help, 1033', '1033'), open('The road is blocked', '/help/road-blocked')],
+    sure: a.t.phase === 'during',
+  })
+}
+function calm(): Answer {
+  return reply('Sit down where there are people, and breathe out slowly. Chest pain, or no air? Call 112 now.', {
+    more: [
+      'To talk to somebody, dial 14416. Free, any hour, in your language.',
+      'Call one person at home, and stay on the phone.',
+      'Drink water. Decide nothing now.',
+    ],
+    from: phone('the help pages'),
+    acts: [call('Call 112', '112'), call('Talk to somebody, 14416', '14416'), open('Alone and low', '/help/alone-and-low')],
+  })
+}
+/** Each of these has more than one question behind it, and the answer tells which one it was. */
+function standsFor(a: Ask, id: Id | undefined, x: Answer): string | undefined {
+  const { h } = a
+  const has: Has = (...i) => i.some((k) => h.ideas.has(k))
+  const page = x.acts.map((b) => (b.act.do === 'open' ? /^\/help\/([a-z-]+)$/.exec(b.act.to)?.[1] : undefined)).find(Boolean)
+  if (id === 'page') return page ? `${troubleOf(page).title}. What now?` : 'I feel ill. What now?'
+  if (
+    !id ||
+    id === 'sure' ||
+    id === 'news' ||
+    id === 'log' ||
+    id === 'life' ||
+    /^I have no rule about that|^I do not know that price/.test(x.say)
+  )
+    return undefined
+  if (id === 'permit') {
+    const p = h.places.find((y) => y.code && PERMIT[y.code] !== undefined)
+    const to = p?.code ? ` for ${stateName(p.code)}` : ''
+    if (/late or refused/.test(x.say)) return `My permit${to} is late or refused. What now?`
+    if (/before it is there/.test(x.say)) return `My permit${to} has not come yet. What now?`
+    if (/without a permit/.test(x.say)) return `My permit${to} was refused. What now?`
+    if (/without it/.test(x.say)) return `What if I go without a permit${to}?`
+    if (/^You apply/.test(x.say)) return `How do I get the permit${to}?`
+    if (/^I cannot see/.test(x.say)) return `Is my permit${to} there?`
+  }
+  if (id === 'refund') {
+    if (has('miss')) return 'Do I get money back for a train I missed?'
+    if (has('flight', 'bus')) return `What do I get back for my ${has('flight') ? 'flight' : 'bus'}?`
+    if (has('cancelled')) return 'They cancelled my train. Do I get the money back?'
+    if (has('late')) return 'Do I get money back if the train is late?'
+  }
+  // The label follows the answer: what it speaks of is what the question was taken for.
+  const none = /^There is no ride to ([^.]+?) in your plan/.exec(x.say)
+  if (none) return `Is there a ride to ${none[1]}?`
+  if (id === 'cancelled' && /\bairline\b/.test(x.say)) return 'My flight is cancelled. What now?'
+  if (id === 'loss')
+    return LONGER.test(h.text) && !LEAVEOUT.test(h.text)
+      ? 'What do I lose with one more day?'
+      : `What do I lose if I leave out ${/^Without (.+?) you lose/.exec(x.say)?.[1] ?? 'that'}?`
+  if (id === 'noshow') {
+    if (PICKUP.test(h.text)) return 'Nobody has picked me up. What now?'
+    return /number is saved|number of the hotel/.test(x.say) ? 'Nobody opens at my hotel. What now?' : 'My ride has not come. What now?'
+  }
+  if (id === 'states' && LOST_ONES.test(h.text)) return 'Which states did I lose?'
+  if (id === 'bandh' && OVER.test(h.text)) return 'Is the strike over?'
+  if (id === 'rules' && /\b139\b/.test(x.say) && has('emergency')) return 'What is the number of the railway helpline?'
+  if (id === 'rules') return [...MORE_LAWS, ...LAWS].find(([i]) => h.ideas.has(i))?.[1]
+  return plain(a, id)
+}
+const MORE_LAWS: [Idea, string][] = [
+  ['complaint', 'Where do I complain on the train?'],
+  ['flame', 'What may I not take on the train?'],
+  ['retiring', 'Can I get a room at the station?'],
+  ['powerbank', 'Can I take my power bank?'],
+  ['chart', 'When is the chart made?'],
+  ['rac', 'What does RAC mean?'],
+  ['waitlist', 'Can I board with a waiting list ticket?'],
+]
+/** Yes, no, "you need none" and a sum of money are not said on a guess. What is left of the sentence is a plain fact, or nothing. */
+function fact(s: string): string | undefined {
+  const rest = s.replace(/^(?:Yes, there is time\.|(?:Yes|No|None|Not yet|Not today|Good)[,.:])\s*/, '').trim()
+  if (rest.length < 4 || /₹|\bRs\b/.test(rest) || /\b(?:do|does|did) not need|\bneeds? no\b|\basks? for none\b|\bno permit\b/i.test(rest))
+    return undefined
+  return rest[0]?.toUpperCase() + rest.slice(1)
+}
+interface Guess {
+  label: string
+  say: string
+  more: string[]
+  x: Answer
+}
+/** An answer under the question it belongs to. A wrong guess is then seen at once. */
+function guess(a: Ask, id: Id | undefined, x: Answer): Guess | undefined {
+  const label = standsFor(a, id, x)
+  const say = fact(x.say)
+  return label && say ? { label, say, more: (x.more ?? []).flatMap((m) => fact(m) ?? []), x } : undefined
+}
+const meant = (g: Guess) => `If you mean "${g.label}": ${g.say}`
+/** A second question in the same breath: a part that is clear by itself, and about something else. */
+function second(a: Ask, main: Guess | undefined, id?: Id): Guess | undefined {
+  const parts = a.h.text
+    .split(/[,;?]|\b(?:and|aur|ani|aani|also|but|or)\b|(?:^| )(?:और|आणि|लेकिन|पण)(?= )/)
+    .filter((s) => s.trim().split(' ').length > 1)
+  if (parts.length < 2) return undefined
+  const more: More = { ...(a.here && { here: a.here }), ...(a.checks && { checks: a.checks }), ...(a.papers && { papers: a.papers }) }
+  for (const s of parts) {
+    const seen: Seen = {}
+    const out = first(s.trim(), a.t, more, seen)
+    const b = seen.a
+    if (!b || seen.free || 'change' in out || BACKS.test(out.answer.say)) continue
+    const on = seen.id === 'page' ? 'page' : (seen.about ?? seen.id)
+    if (on === id || (LATENESS.has(on as Id) && LATENESS.has(id as Id))) continue
+    const { hard, odd } = leftOut(pared(b, seen.id), on, out.answer)
+    const g = hard + odd.length <= 1 ? guess(b, on, out.answer) : undefined
+    if (g && g.label !== main?.label && g.say !== main?.say) return g
+  }
+  return undefined
+}
+/**
+ * It was not clear enough for a plain answer. Is it enough for a label? Only if this topic weighs more than all the rest
+ * he said, and no other topic fits better. A joke that has the word "sleep" in it is no question about his bed.
+ */
+function holds(a: Ask, pick: Pick): boolean {
+  const { h } = a
+  const has: Has = (...i) => i.some((k) => h.ideas.has(k))
+  if (has('art', 'trivia', 'safe') || (h.words < 4 && h.odd.length > 0)) return false
+  if (pick.id === 'sure' || pick.id === 'page') return true
+  const { key, also } = TOPICS[pick.id]
+  let n = h.words > 9 ? -0.75 : 0
+  for (const i of h.ideas) n += key.has(i) || also.has(i) ? weight(a, i) : weight(a, i) < 2 ? -weight(a, i) / 2 : -2
+  n -= h.odd.filter((w) => !GLUE.test(w)).length / 2
+  // He asks where, and this topic knows no place.
+  if (has('where', 'which') && !also.has('whereis') && !also.has('where') && !key.has('where') && !also.has('which')) n--
+  const near = likely(a)
+  return n >= 1.5 && (near.find((x) => x.id === pick.id)?.n ?? 0) >= (near[0]?.n ?? 0) - 0.7
+}
+/** Something is wrong, and two or three things fit. He chooses, and the ways out stand beside them. */
+function whichTrouble(a: Ask, id?: Id): Answer {
+  const near = likely(a, id).filter((n) => n.n >= 1.3)
+  if (!near.length) return offPlan(a)
+  const card = offPlan(a)
+  return {
+    say: 'I am not sure what you mean. Is it one of these?',
+    more: card.more ?? [],
+    from: card.from,
+    acts: [...near.slice(0, 3).map((n) => question(a, n.id)), ...card.acts.filter((b) => /^(?:My ride|Help)/.test(b.label)), online].filter(
+      (b, i, all) => all.findIndex((x) => x.label === b.label) === i,
+    ),
+    sure: false,
+  }
+}
+/** The answer stays, under the question it belongs to, and beside it the ways out. Without a question to stand under, there is the card. */
+function labelled(a: Ask, seen: Seen, x: Answer, trouble: boolean, things: string[]): Answer | undefined {
+  const id = seen.id === 'page' ? 'page' : (seen.about ?? seen.id)
+  const main = guess(a, id, x)
+  const beside = second(a, main, id)
+  const one = main ?? beside
+  if (!one) return undefined
+  const pair = main && beside
+  const own = (g?: Guess) => (g?.x.acts ?? []).filter((b) => b.act.do !== 'online' && b.act.do !== 'change')
+  const others = likely(a, seen.id)
+    .filter((n) => n.id !== seen.id && n.id !== seen.about && n.n >= 2)
+    .slice(0, pair || trouble ? 1 : 2)
+    .map((n) => question(a, n.id))
+    .filter((b) => b.label !== one.label && b.label !== pair?.label)
+  const card = trouble ? offPlan(a).acts : []
+  const ways = card.filter((b) =>
+    id === 'loss' || id === 'states'
+      ? /plan|112/.test(b.label)
+      : id === 'noroom' || seen.id === 'bedPhone'
+        ? /bed|112/.test(b.label)
+        : /ride|112/.test(b.label),
+  )
+  const all = [...own(one).slice(0, pair ? 2 : 3), ...own(pair).slice(0, 1), ...others, ...ways]
+  const goal = (b: Button) => JSON.stringify(b.act)
+  const acts = all.filter((b, i) => all.findIndex((c) => goal(c) === goal(b)) === i)
+  // 112 never falls off the end.
+  const help = trouble ? acts.find((b) => b.act.do === 'call' && b.act.number === '112') : undefined
+  const shown = help && acts.indexOf(help) > 4 ? [...acts.slice(0, 4), help] : acts.slice(0, 5)
+  return {
+    say: meant(one),
+    more: [
+      ...(pair ? [...one.more.slice(0, 1), meant(pair), ...pair.more.slice(0, 1)] : one.more.slice(0, things.length ? 3 : 4)),
+      ...(things.length && !pair
+        ? [
+            `I do not know about ${things
+              .slice(0, 2)
+              .map((w) => (/^[A-Z]/.test(w) ? w : `"${w}"`))
+              .join(' and ')}.`,
+          ]
+        : []),
+    ],
+    from: one.x.from,
+    acts: [...shown, online],
+    sure: false,
+  }
+}
+/** Says an answer plainly if nothing in the question speaks against it. Else it stands under the question it belongs to. */
+function gate(out: { change: Change[] } | { answer: Answer }, seen: Seen): typeof out {
+  const { a, id, about, free, pick } = seen
+  if (!a || free || id === 'log' || id === 'life') return out
+  const { h } = a
+  // A change is laid on the map first, and he says yes or no there: that is asking back already. But it speaks of towns,
+  // days and rides only. "If I skip Kohima, is the state lost" wants to know something.
+  if ('change' in out) {
+    const asks = h.ideas.has('what') || h.ideas.has('if') || h.ideas.has('many')
+    const beside = BESIDES.some((i) => h.ideas.has(i)) || (asks && (h.ideas.has('money') || h.ideas.has('price')))
+    return beside ? { answer: notSure(a) } : out
+  }
+  const core = pared(a, id)
+  // "Or not" at the end of a question, and "platform no", say nothing bad.
+  const said = core.h.text
+    .replace(
+      /\b(?:ya|ki|ke|kinva|or)\s+(?:nahi\w*|nhi|nahin|naahi|not|no)\b|\b(?:yes or no|no problem|number no|why not)\b|\bto nahi\b|(?:या|कि|की|किंवा) (?:नहीं|नही|नाही)/g,
+      ' ',
+    )
+    .replace(
+      /\b(platform|pnr|seat|hotel|booking|train|phone|mobile|coach|ticket|contact|gate|room|flight|pf|helpline|whats?(?: (?:their|the|my))?) no\b/g,
+      '$1 number',
+    )
+  // "How broke am I" is the very word for the money, and no trouble.
+  const topics =
+    id && id !== 'sure' && !AWARE.has(id) ? new Set([...TOPICS[id].key].flatMap(wordsOf).flatMap((w) => w.split(' '))) : undefined
+  const words = topics
+    ? said
+        .split(' ')
+        .filter((w) => !topics.has(w) || new RegExp(NO, '').test(w))
+        .join(' ')
+    : said
+  const wrong = WRONG.test(words)
+  // A plea for help shows the number, whatever else is said.
+  const plea = h.ideas.has('help') || h.ideas.has('rescue') || h.ideas.has('emergency')
+  const card = { answer: wrong || plea ? whichTrouble(a, id) : notSure(a, id) }
+  if (BACKS.test(out.answer.say)) {
+    // "No" alone is not yet a trouble.
+    const bad = plea || WRONG.test(words.replace(NO, ' ')) || (wrong && likely(a, id).some((n) => n.n >= 1.3))
+    if (!pick || !holds(core, pick)) return bad && !h.ideas.has('art') ? { answer: whichTrouble(a, id) } : out
+    const x = pick.say()
+    const g = labelled(a, seen, x, wrong || plea, leftOut(core, about ?? id, x).things)
+    return g ? { answer: g } : wrong || plea ? card : out
+  }
+  const x = out.answer
+  const { hard, odd, things } = leftOut(core, about ?? id, x)
+  const open = (() => {
+    if (id === 'page' && hard <= 1 && odd.length < 3) return false
+    // To say that a thing is not on the phone is true, also when he asked for a little more.
+    if (!wrong) return hard > (UNKNOWN.test(x.say) ? 1 : 0.5) || odd.length > 1 || (odd.length > 0 && id !== 'sure' && bare(core.h))
+    const near = id && id !== 'sure' ? likely(a, id) : []
+    const mine = near.find((n) => n.id === id)?.n ?? 0
+    const rival = near.some((n) => n.id !== id && n.n > mine + 1 && !(LATENESS.has(n.id) && LATENESS.has(id as Id)))
+    // "Can I still catch it" and "is it late" are answers to being late, and to no other trouble.
+    const fits = aware(id) && ((id !== 'catch' && id !== 'late') || h.ideas.has('late') || h.ideas.has('miss'))
+    return !fits || rival || hard + odd.length >= 1
+  })()
+  if (open) {
+    const g = labelled(a, seen, x, wrong || plea, things)
+    return g ? { answer: g } : card
+  }
+  let ans = x
+  if (plea && !ans.acts.some((b) => b.act.do === 'call' && b.act.number === '112'))
+    ans = { ...ans, acts: [...ans.acts.slice(0, 2), call('Help, 112', '112')] }
+  // One word is left over. He may see that it was not understood.
+  if (odd.length)
+    ans = { ...ans, more: [...(ans.more ?? []).slice(0, 3), `I do not know the word "${odd[0]}". Ask again if it matters.`], sure: false }
+  return { answer: ans }
+}
+const NO =
+  /\b(?:not|no|never|nothing|none|can'?t|cannot|won'?t|don'?t|doesn'?t|didn'?t|isn'?t|nahi+n?|nhi|nai|naahi|nako)\b|नहीं|नही|नाही|नको/g
+const UNKNOWN = /^I do not know|not on the phone/
+const DAY_SAID =
+  /\b(?:today|todays|tomorrow|tmrw?|tmr|tomo|yesterday|aaj|aj|kal|udya|parso\w*|parva|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2}(?:st|nd|rd|th))\b|आज|कल(?= |$)|उद्या|परसों|परवा/
+/** The patterns of a rule that was chosen by more than single words. */
+const heardBy = (): Partial<Record<Id, RegExp[]>> => ({
+  loss: [COSTS, LONGER, LEAVEOUT],
+  permit: [REFUSED, LATE, WITHOUT, HAVE, HOW, UNTIL, WHICH, NEEDS],
+  bandh: [OVER],
+  toBook: [SPLIT],
+  states: [LOST_ONES],
+  noshow: [NOT_COME, NOBODY, VEHICLE],
+})
+const BESIDES: Idea[] = ['state', 'refund', 'permit', 'papers']
+const NOW_WHAT = /\b(?:what now|now what|ab kya|aata kay|ata kay|kya kar[uo]\w*|kay kar[uo]\w*)\b|अब क्या|आता काय|क्या कर\S*|काय कर\S*/g
+const LETTER = /[\p{L}\p{M}]/u
+/** Three names for one trouble. */
+const LATENESS = new Set<Id>(['late', 'catch', 'missed'])
+const BACKS = /^I (?:am not sure what you mean|did not understand)/
 type Has = (...x: Idea[]) => boolean
 interface Topic {
   /** The ideas that point to it. */
@@ -196,6 +746,12 @@ interface Topic {
  */
 const WEIGHED = {
   sure: 'can help',
+  log: 'log',
+  life: 'help',
+  page: 'ill',
+  noshow:
+    'ride train bus flight late comes no | @ station here there stranger other leave when sleep phone call mine lurk night arrive desk open',
+  loss: 'leave drop spend price money if rest sleep day days lost miss state plan left all ticket | @ ride train bus flight home way next after2 mine book',
   next: 'next do | where before plan todo eat leave comes',
   plan: 'plan | next do see start',
   leave: 'leave ride train bus flight | + @ confirm night before gone next comes catch start pack clock day still need',
@@ -379,8 +935,9 @@ function plain(a: Ask, id: Id): string {
 interface Pick {
   id: Id
   say: () => Answer
+  about?: Id | undefined
 }
-const is = (id: Id, say: () => Answer): Pick => ({ id, say })
+const is = (id: Id, say: () => Answer, about?: Id): Pick => ({ id, say, about: about ?? (id === 'sure' ? undefined : id) })
 const ASKED: Idea[] = ['when', 'where', 'which', 'many', 'long', 'do', 'next', 'what']
 const NEWS: Idea[] = ['cancelled', 'miss', 'blocked', 'lost']
 /** Question words, days and manners. They say how he asks, and not what about. */
@@ -403,7 +960,7 @@ const weight = (a: Ask, i: Idea) => (LIGHT.has(i) ? 0 : WEAK.has(i) ? 1 : 2) * (
  * and more than what speaks for another topic. A question that hangs on one weak word hangs on nothing.
  */
 function clear(a: Ask, id: Id): boolean {
-  if (id === 'sure') return true
+  if (id === 'sure' || id === 'log' || id === 'life' || id === 'page') return true
   const { key, also, place } = TOPICS[id]
   let yes = 0
   let other = 0
@@ -479,41 +1036,42 @@ function topic(a: Ask, has: Has, said: Asked): Pick | undefined {
   const { h, t } = a
   const rides = has('ride', 'train', 'bus', 'flight', 'airport')
   const paid = ride.kindOf(a) && !has('money', 'spend', 'paid', 'log') ? undefined : log(a, has, said)
-  if (paid) return is('sure', () => paid)
+  if (paid) return is('log', () => paid)
   // "Day 9" alone is the page of that day.
-  if (h.day && a.date && h.words < 4 && h.places.length === 0) return is('sure', () => planOf(a, a.date as string))
+  if (h.day && a.date && h.words < 4 && h.places.length === 0) return is('sure', () => planOf(a, a.date as string), 'plan')
 
   // ---------- trouble ----------
   // "Scared that I sleep through my stop" is a question about the stop.
   if (has('unsafe') && !rides && !has('tame') && !has('catch', 'miss', 'late', 'off', 'alarm'))
-    return is('sure', () => trouble(a, 'feel-unsafe'))
+    return is('life', () => trouble(a, 'feel-unsafe'))
   if (has('emergency') && has('rail', 'train', 'complaint') && /help ?line|हेल्प ?ला/.test(h.text) && !has('police', 'hospital', 'rescue'))
-    return is('sure', () => rule(['helpline-139', 'rail-madad']))
+    return is('sure', () => rule(['helpline-139', 'rail-madad']), 'rules')
   if (
     has('emergency') ||
     (has('rescue') && !rides && !has('ticket', 'sleep', 'money', 'plan', 'permit', 'phone')) ||
     (has('police') && !has('near', 'where', 'station'))
   )
-    return is('sure', () => (has('rescue') && has('need', 'call', 'help') ? danger(a) : numbers(a, has)))
+    return is('life', () => (has('rescue') && has('need', 'call', 'help') ? danger(a) : numbers(a, has)))
   // A doctor on the train: the railway sends one to the next station.
   if (has('hospital') && (rides || ride.aboard(a)?.option?.mode === 'train') && !has('near', 'lost'))
-    return is('sure', () => numbers(a, has))
-  if (has('hospital') && !has('near', 'where') && has('need', 'call', 'help')) return is('sure', () => danger(a))
-  if (has('astray')) return is('sure', () => wayBack(a))
-  if (has('noroom') || (has('full') && has('sleep'))) return is('noroom', () => trouble(a, 'no-room-midnight'))
+    return is('life', () => numbers(a, has))
+  if (has('hospital') && !has('near', 'where') && has('need', 'call', 'help')) return is('life', () => danger(a))
+  if (has('astray')) return is('life', () => wayBack(a))
+  if (has('noroom') || (has('full') && has('sleep')))
+    return is(has('full') && /\b(?:hotel|room)|होटल|हॉटेल|रूम/.test(h.text) ? 'sure' : 'noroom', () => noRoom(a), 'noroom')
   const ill = health(has)
   // "I am sleepy, when must I get up": that is no illness, and he wants to know something else.
   const only =
     ill !== 'exhausted' || !has('miss', 'catch', 'when', 'which', 'many', 'alarm', 'plan', 'todo', 'see', 'eat', 'way', 'station')
   // "Sleepy, when must I wake up for my station": that is where he gets out.
-  if (ill === 'exhausted' && has('alarm') && has('station') && ride.aboard(a)) return is('sure', () => ride.off(a))
-  if (ill && only && !has('near') && !(has('sleep') && has('phone', 'call'))) return is('sure', () => trouble(a, ill))
+  if (ill === 'exhausted' && has('alarm') && has('station') && ride.aboard(a)) return is('sure', () => ride.off(a), 'off')
+  if (ill && only && !has('near') && !(has('sleep') && has('phone', 'call'))) return is('page', () => trouble(a, ill))
   // "My card is at home, will a photo do": the rule, and not the page about lost papers.
   if (has('papers') && has('may', 'rules') && !has('flight') && /photo|copy|xerox|digital|scan|फोटो|झेरॉक्स/.test(h.text))
-    return is('sure', () => rule(['valid-id']))
+    return is('sure', () => rule(['valid-id']), 'rules')
   // Both ends are said, and the plan has no such ride.
   if (rides && h.ends.from && h.ends.to && !ride.rideFor(a) && !has('refund', 'cancel', 'miss', 'cancelled'))
-    return is('sure', () => ride.noRide(a))
+    return is('sure', () => ride.noRide(a), 'which')
   // "Does any of my trains pass through Hampi"
   if (
     rides &&
@@ -521,17 +1079,18 @@ function topic(a: Ask, has: Has, said: Asked): Pick | undefined {
     /\b(?:pass(?:es|ing)? (?:through|by)|go(?:es)? through|via|hote hue|hokar|stops? (?:at|in))\b|होते हुए|होकर/.test(h.text) &&
     !ride.rideFor(a)
   )
-    return is('sure', () => ride.noRide(a))
+    return is('sure', () => ride.noRide(a), 'which')
   if (has('lost') || (has('nofind', 'gone') && has('phone', 'money', 'cash', 'wallet', 'papers', 'permit', 'ticket') && !has('sleep'))) {
-    if (has('ticket') && !has('train')) return is('sure', () => lostTicket(a))
-    if (has('papers', 'permit')) return is('sure', () => trouble(a, 'lost-papers'))
-    if (has('phone')) return is('sure', () => trouble(a, 'lost-phone'))
-    if (has('wallet', 'money', 'cash', 'luggage')) return is('sure', () => trouble(a, 'robbed-or-lost-wallet'))
+    if (has('ticket') && !has('train')) return is('sure', () => lostTicket(a), 'lostTicket')
+    if (has('papers', 'permit')) return is('page', () => trouble(a, 'lost-papers'))
+    if (has('phone')) return is('page', () => trouble(a, 'lost-phone'))
+    if (has('wallet', 'money', 'cash', 'luggage')) return is('page', () => trouble(a, 'robbed-or-lost-wallet'))
     if (!has('day')) return is('robbed', () => trouble(a, 'robbed-or-lost-wallet'))
   }
   if (has('deadphone')) return is('deadPhone', () => trouble(a, 'dead-phone'))
-  if (has('blocked') && !has('miss') && !(has('leave', 'when') && !told(h))) return is('blocked', () => trouble(a, 'road-blocked'))
-  if (has('bandh')) return is('bandh', () => trouble(a, 'bandh-curfew'))
+  if ((has('blocked') || ROAD_SHUT.test(h.text)) && !has('miss') && !(has('leave', 'when') && !told(h)))
+    return is(ROAD_SHUT.test(h.text) ? 'sure' : 'blocked', () => shut(a, 'road-blocked'), 'blocked')
+  if (has('bandh')) return is(rides ? 'sure' : 'bandh', () => shut(a, 'bandh-curfew'), 'bandh')
 
   // ---------- rules and papers ----------
   // "Is the water safe", "who built this fort": nothing about it is saved, and a guess could hurt.
@@ -540,8 +1099,26 @@ function topic(a: Ask, has: Has, said: Asked): Pick | undefined {
   if (has('say')) return is('words', () => noWords(a))
   if (has('doit') && (rides || has('sleep', 'eat', 'ticket'))) return is('cannotBook', () => cannotBook(has))
   // At the gate of such a state "my papers" are the permit.
+  // "The pass for Mizoram", "they said no to my Nagaland form": the state says which paper that is.
+  if (
+    !has('permit') &&
+    h.places.some((p) => p.code && PERMIT[p.code] !== undefined) &&
+    (PASS.test(h.text) || (FORM.test(h.text) && (REFUSED.test(h.text) || LATE.test(h.text))))
+  )
+    return is('sure', () => permit(a, has), 'permit')
+  // He had it, and it is not with him any more.
+  if (has('permit') && GONE.test(h.text)) return is('page', () => trouble(a, 'lost-papers'))
+  // A town that asks for no permit beside the word "permit": then the sentence is about more than that.
+  const plainState = !h.places.length || h.places.some((p) => p.code && PERMIT[p.code] !== undefined) || NEEDS.test(h.text)
   if (has('permit') || (has('papers', 'need', 'gate') && h.places.some((p) => p.code && PERMIT[p.code] !== undefined)))
-    return is('permit', () => permit(a, has))
+    // Few words are as plain as this one. With a ride in the same sentence it may still be about the ride.
+    return is(
+      has('permit') && ((!rides && !has('ticket') && plainState) || REFUSED.test(h.text) || LATE.test(h.text) || WITHOUT.test(h.text))
+        ? 'sure'
+        : 'permit',
+      () => permit(a, has),
+      'permit',
+    )
   if (
     has('refund') ||
     (has('cancel') &&
@@ -549,26 +1126,26 @@ function topic(a: Ask, has: Has, said: Asked): Pick | undefined {
       !has('cancelled') &&
       !(ride.kindOf(a) && h.words < 4))
   )
-    return is('refund', () => refund(a, has))
+    return is(has('refund') && has('bus', 'flight') ? 'sure' : 'refund', () => refund(a, has), 'refund')
   // "90007 cancel", and not a word more, is what the board says.
-  if (has('cancelled') || (has('cancel') && ride.kindOf(a) && h.words < 4)) return is('cancelled', () => cancelled(a))
+  if (has('cancelled') || (has('cancel') && ride.kindOf(a) && h.words < 4)) return is('cancelled', () => cancelled(a, has))
   // Somebody sits in his seat: the railway has a number for that.
   if (
     has('complaint') &&
     (/seat|berth|सीट|बर्थ/.test(h.text) ||
       (ride.aboard(a)?.option?.mode === 'train' && /complain|shikayat|takrar|शिकायत|तक्रार|gand[aei]|गंद|घाण|ghaan|dirty/.test(h.text)))
   )
-    return is('sure', () => rule(['rail-madad', 'helpline-139']))
+    return is('sure', () => rule(['rail-madad', 'helpline-139']), 'rules')
   const law = has('perday') ? undefined : lawOf(has, rides)
   // "Can I take an earlier train" asks for a train, and for no rule.
   if (has('earlier', 'after2') && rides && !has('ticket', 'refund')) return is('others', () => ride.others(a))
   // "The Goa train says waiting: Tatkal now, or wait for the chart?" His ticket first, and it names the hour of the chart.
-  if (has('waitlist') && has('chart') && (rides || h.places.length || a.date)) return is('sure', () => ride.isBooked(a))
+  if (has('waitlist') && has('chart') && (rides || h.places.length || a.date)) return is('sure', () => ride.isBooked(a), 'booked')
   if (law) return is('rules', () => (law.length ? rule(law) : noRule(a, has)))
 
   // ---------- what the phone can work out ----------
   if (has('sunrise', 'sunset') || (has('sun') && has('when'))) return is('sun', () => sun(a, has))
-  if (has('weather')) return is('weather', () => weather(a))
+  if (has('weather')) return is(!rides && WEATHER.test(h.text) ? 'sure' : 'weather', () => weather(a), 'weather')
   const near = nearKind(has)
   if (near) return is(near[0] as Id, () => nearest(a, near))
 
@@ -578,7 +1155,7 @@ function topic(a: Ask, has: Has, said: Asked): Pick | undefined {
     return is('count', () => count(a))
   if (has('tatkal')) return is('tatkal', () => ride.tatkal(a))
   if (has('ref', 'pnr') && (has('desk') || /\b(?:desk|reception)\b|रिसेप्शन/.test(h.text)) && !rides)
-    return is('sure', () => sleep(a, (...x) => x.includes('ref') || has(...x)))
+    return is('sure', () => sleep(a, (...x) => x.includes('ref') || has(...x)), 'bedRef')
   if (has('pnr') || (has('seat') && !has('waitlist', 'confirm')) || (has('ref') && rides && !has('sleep')))
     return is('pnr', () => (has('left') || (has('seat') && has('catch')) ? seats(a) : ride.pnr(a)))
   if (has('book') && has('left', 'still', 'what', 'next', 'todo', 'many', 'which') && !has('sleep', 'night', 'tonight'))
@@ -667,6 +1244,7 @@ function topic(a: Ask, has: Has, said: Asked): Pick | undefined {
     return is(has('sleep') && !rides && !has('spend', 'refund') ? 'sure' : 'fare', () =>
       rides || ride.kindOf(a) ? ride.fare(a) : priceless(a, has('mine', 'local', 'eat', 'sleep')),
     )
+  if (has('open', 'see', 'may') && !rides && namesSight(a)) return is('sure', () => (has('open') ? isOpen(a) : see(a)), 'see')
   // "After lunch" is an hour, and no wish to eat.
   if (has('eat') && !(has('next') && has('do'))) return is('eat', () => (rides ? noKitchen() : eat(a)))
   if (has('open')) return is('open', () => isOpen(a))
@@ -736,6 +1314,12 @@ const list2 = (xs: (string | undefined | false | null)[]) => xs.filter((x): x is
 const sub = (a: Ask) => phone(a.own ? 'your journey' : 'your plan')
 const today = (a: Ask) => a.date ?? a.t.today
 const here = (a: Ask) => spotAt(a, a.t.now)
+/** He sits in a ride of his own journey: then he is in no town of the plan, whatever the day says. */
+const inside = (a: Ask) => (a.own ? ride.seat(a) : undefined)
+/** The ride of his own journey that leaves on a day. Before it has left he is still where it starts. */
+const leaving = (a: Ask, date: string) =>
+  a.own ? ride.ridesOf(a).find((r) => ride.dayOf(r) === date && (date !== a.t.today || r.b.departs > a.t.now)) : undefined
+const townOn = (a: Ask, src: TripDay, date: string) => leaving(a, date)?.b.leg.from ?? src.base
 const codeNow = ({ t }: Ask): StateCode | undefined =>
   (t.phase === 'during' ? stateAt(t.line, t.now, t.done) : undefined) ?? (t.day?.type === 'trip' ? t.day.src.states.at(-1) : undefined)
 /** The page of a day that he can open. */
@@ -917,7 +1501,8 @@ function noRule(a: Ask, has: Has): Answer {
         .map((c) => `${c.what}. ${c.effect ?? ''}`),
     ].flatMap((s) => s.match(/[^.!?]+[.!?]?/g)?.filter((x) => about.test(x)) ?? [])
     const where = code ? stateName(code) : 'this state'
-    if (said[0]) return reply(said[0], { more: said.slice(1, 3), acts: [online], sure: false })
+    if (said[0])
+      return reply(said[0], { more: [...said.slice(1, 3), ...(code ? [`That is for ${where}.`] : [])], acts: [online], sure: false })
     return reply(`Nothing about alcohol in ${where} is saved here.`, {
       more: ['Each state has its own rule, and some forbid it. Ask your hotel before you buy or carry any.'],
       from: { kind: 'none' },
@@ -939,11 +1524,34 @@ function refund(a: Ask, has: Has): Answer {
       acts: [...bedCall(a), online],
       sure: false,
     })
+  const air = has('flight', 'airport')
+  const it = ride.named(a) ? ride.rideFor(a) : ride.ofMode(a)
+  const mode = air ? 'flight' : has('bus') ? 'bus' : has('train', 'tatkal', 'waitlist') || ride.kindOf(a) ? 'train' : it?.b.option.mode
+  // A bus and a flight are no train, and the railway gives nothing back for them.
+  if (mode && mode !== 'train') {
+    // A flight that the airline has put on another day is not one he gives back, and there is no rule here for it.
+    if (mode === 'flight' && MOVED.test(a.h.text))
+      return reply('Ask the airline. I have no rule here about a flight that they moved.', {
+        from: { kind: 'none' },
+        acts: [it && open('Open the ticket', `/tickets/${it.b.leg.id}`), online],
+        sure: false,
+      })
+    return otherRefund(mode === 'flight', has('cancelled'), it)
+  }
   if (has('tatkal')) return rule(['tatkal-refund'])
   if (has('late')) return rule(['late-3h'])
   if (has('cancelled')) return rule(['train-cancelled'])
-  if (has('flight', 'airport')) return rule(['free-cancel-48h', 'no-show-taxes'])
-  if (has('miss')) return rule(['missed-connection', 'late-3h'])
+  // Missed by himself: nothing saved here says that money comes back, and the rule for two trains is no yes.
+  if (has('miss')) {
+    const x = rule(['missed-connection', 'late-3h'])
+    return {
+      ...x,
+      say: 'I have no rule here that gives money back for a train you missed yourself. Two cases are different.',
+      more: [x.say, ...(x.more ?? [])].slice(0, 4),
+      acts: [call('Call 139', '139'), ...x.acts].slice(0, 3),
+      sure: false,
+    }
+  }
   const r = ride.rideFor(a)
   const held = r && /booked|waitlisted/.test(r.b.status) ? r : undefined
   const x = held?.b.status === 'waitlisted' ? 'waitlist-board' : 'refund-confirmed'
@@ -956,16 +1564,18 @@ function refund(a: Ask, has: Has): Answer {
 }
 /** Asked or told: what to do is the same. The refund comes by itself, and something else goes. */
 /** A ride that does not go. Named by its number, its towns or its day, it is that one and no other, and what comes before it stays. */
-function cancelled(a: Ask): Answer {
-  const r = ride.rideFor(a, 'on board')
-  const said = ride.named(a)
+function cancelled(a: Ask, has: Has): Answer {
+  const one = ride.rideFor(a, 'on board')
+  const other = ride.ofMode(a)
+  const r = one && other && one.b.option.mode !== other.b.option.mode ? other : one
+  const said = ride.named(a) || (r !== undefined && r !== one)
   const back = rules.find((x) => x.id === 'train-cancelled')
   const asks = /^(is|has|was|kya|क्या)\b|\b(kya|ka)\s*\??$|क्या|का\s*\??$/.test(a.h.text)
   if (said && !r) {
     const no = ride.noRide(a)
     return asks ? no : { ...no, say: `${no.say} So nothing changes for you.` }
   }
-  const train = !r || r.b.option.mode === 'train'
+  const train = r ? r.b.option.mode === 'train' : !has('flight', 'bus')
   const next = ride.nextRide(a)
   const before = said && r?.m && next?.m && next.m.n < r.m.n ? next : undefined
   const which = said && r ? `${plainName(r.b.option)}, ${r.b.leg.from} to ${ride.goal(r)}, ${onDay(ride.dayOf(r), a.t.today)}. ` : ''
@@ -974,7 +1584,7 @@ function cancelled(a: Ask): Answer {
       ? `I cannot see that without a network.${r ? ` In your plan is ${ride.line(a, r)}` : ''}`
       : train
         ? `${which}The whole fare comes back by itself. Now choose what else goes.`
-        : `${which}Ask them for the money or for the next one. Then choose what else goes.`,
+        : `${which}${r?.b.option.mode === 'flight' || has('flight') ? 'Ring the airline, not the railway.' : 'Ring the bus company.'} Ask for another one or for the money.`,
     {
       more: [
         before && !asks && `The rides before it are not touched. Next is still: ${ride.line(a, before)}`,
@@ -983,62 +1593,106 @@ function cancelled(a: Ask): Answer {
       ],
       from: [sub(a), ...(train && back ? [ruleTrust(back).from] : [])],
       acts: asks
-        ? [...ride.live(r?.b.option).slice(0, 2), open('If it is cancelled', '/help/train-cancelled')]
-        : [r && !a.own ? ride.choose(a, r) : undefined, open('What to do now', '/help/train-cancelled'), call('Call 139, press 2', '139')],
+        ? [...ride.live(r?.b.option).slice(0, 2), train && open('If it is cancelled', '/help/train-cancelled')]
+        : train
+          ? [r && !a.own ? ride.choose(a, r) : undefined, open('What to do now', '/help/train-cancelled'), call('Call 139, press 2', '139')]
+          : [r && !a.own ? ride.choose(a, r) : undefined, r && open('Open the ticket', `/tickets/${r.b.leg.id}`), online],
       sure: !asks,
     },
   )
 }
-/** Which of the permits, from when, and what he needs for it. */
+// ---------- permits ----------
+const NEEDS =
+  /\b(?:need\w*|require\w*|mandatory|chah?iye|chaiye|lagta|lagega|lagti|lagto|lagel|zaruri|jaruri|garaj|hava|havi)\b|चाहिए|चाहिये|लगता|लगेगा|लगती|लागतो|लागेल|लागतं|ज़रूरी|जरूरी|गरज|हवा|हवी/
+const HAVE =
+  /\b(?:go|gone|went) through\b|\bstatus\b|\bgranted\b|(?:मंजूर|मंज़ूर|स्टेटस)|\b(?:do|did|have) i (?:already |even )?(?:have|got|get|hold|apply|applied)\b|\bhave i\b|\bgot my\b|\bis my\b|\b(?:mila|mil gay\w*|bana|ban gay\w*|hai|h|ahe|aahe|aala|ala|milal\w*|kadhl\w*|aaya|aa gay\w*|ready|approved|saved|done)\b(?: \S+){0,2} ?\b(?:kya|ka|na)\b|\bmere pa+s\b|\bma[zj]h?ya ?kade\b|\b(?:where|kaha\w*|kuthe)\b.*\b(?:my|mera|maza|majha)\b|\bpermit (?:kaha|kahan|kuthe) (?:hai|h|ahe|aahe|rakh\w*|thev\w*)\b|\b(?:check|show|dikha\w*|dakhav\w*)\b|\b(?:mila|bana|aaya|aala|ala|hai|ready|ahe) (?:ki|ke|ya) (?:nahi|nhi|nahin|naahi)\b|(?:बना|मिला|आया|है|आहे|आला|मिळाला) (?:कि|की|या) (?:नहीं|नाही)|(?:आला|आली|आलं|मिळाला|मिळालं|मिळाले|झाला|तयार) का|मेरे पास|मिला क्या|मिल गया|बन गया|माझ्याकडे|मिळाल|आहे का|है क्या|है या/
+const LATE =
+  /\b(?:pending|delay\w*|(?:comes?|came|arrives?|is) (?:too )?late|ushira\w*|ushir|der se|not (?:yet |been )?(?:approved|come|arrived|issued|ready|received|cleared)|un ?approved|in process|under process|still waiting|no reply|stuck|atka\w*|adakl\w*)\b|\b(?:has ?n'?t|have ?n'?t|did ?n'?t|not|still|yet)\b.*\b(?:approv\w*|come|came|arriv\w*|issued|received)\b|\b(?:nahi|nahin|nhi|nai) (?:aa\w*|ay[ai]|mil\w*|ban\w*|hu[ai]|[zj]h?al\w*)\b|\b(?:aa?y[ai]|mil\w*|aal[aie]|al[aie]|ban\w*|hu[ai]|[zj]h?al\w*) (?:nahi|nahin|nhi|naahi|nai)\b|नहीं (?:आया|मिला|बना|हुआ)|(?:आला|आलं|मिळाला|मिळालं|मिळाले|झाला|झालं) नाही|पेंडिंग|अटक|अडक|उशीर|उशिर|देर से/
+const REFUSED =
+  /\b(?:said no|says? no|no to my|refus\w*|reject\w*|denied|deny|declin\w*|disapproved|turned (?:me )?(?:back|down|away)|nakar\w*|namanjur|na ?manzoor|radd|cancel\w*)\b|रिजेक्ट|नामंजूर|नामंज़ूर|नाकार|मना कर|रद्द|अस्वीकार/
+const WITHOUT =
+  /\b(?:without|w\/o|bina|binaa|bagair|shivay|vina)\b|\b(?:do ?n'?t|dont|do not) (?:have|get|hold)\b|\bno permit\b|\bpermit (?:\S+ )?(?:nahi|nhi|nahin|naahi)(?: (?:h|hai|ahe|aahe|he))?(?: |$)(?!aa|ay|mil|ban|hu|[zj]h?al|cha|lag)|बिना|बग़ैर|बगैर|शिवाय|विना|(?:परमिट|परवाना|परवानगी) (?:नहीं है|नाही(?:ये)?)/
+const PASS =
+  /\b(?:entry |line )?pass\b(?! (?:through|by|over|from|se|hi|me|mein|wala))|(?<!(?:के|मेरे|उसके|आस|इसके) )पास(?= (?:चाहिए|लगत|लागत|मंजूर|मंज़ूर|मिल|बन|उतर|आला|है क्या|आहे))|बिना पास/
+const FORM = /\b(?:forms?|appl\w*|kagaz|kagad)\b|फॉर्म|फ़ॉर्म|अर्ज|आवेदन/
+const GONE =
+  /\b(?:lost|misplaced|left (?:\S+ ){0,2}permit|permit \S* ?(?:left|stolen|missing|torn|wet)|forgot(?:ten)? (?:\S+ ){0,2}permit|kho ga\w*|kho di\w*|harav\w*|bhool (?:ga\w*|aa\w*)|bhul (?:ga\w*|aa\w*)|visar\w*|chori)\b|खो ग|खो दि|हरव|भूल (?:ग|आ)|विसर|चोरी/
+const UNTIL =
+  /\b(?:valid\w*|expir\w*|until|till|kab tak|kitne din|how long|how many days|kiti divas|paryant|mudat)\b|कब तक|कितने दिन|किती दिवस|मुदत|वैध|पर्यंत/
+const HOW =
+  /\b(?:where|how|kaha|kahan|kidhar|kaise|kaisa|kuthe|kuthun|kasa|kas|kashi|apply|website|online|portal|banwa\w*|form)\b|कहाँ|कहां|कैसे|कुठे|कुठून|कसा|कसं|कशी|बनवा|काढाय/
+const WHICH =
+  /\b(?:which|all|how many|list|konse|kaunse|kaunsi|konsi|kaun|kin|kitne|kiti|kontya|konte|kuthe kuthe|kuthlya|kaha kaha|kahan kahan)\b.*\b(?:states?|rajy\w*|places?|permits?|jagah|thikan\w*)\b|\bpermits?\b.*\b(?:which|konse|kaunse|kin|kontya|kaha kaha)\b|किन|कौन|कोणत्या|कुठल्या|कितने राज्य|किती राज्य/
+
+/**
+ * Which of the permits, from when, and what he needs for it. Whether he HAS one is another question, and a "Yes" to the
+ * first would be read as a yes to the second. So only "do I need one" is ever answered with yes or no.
+ */
 function permit(a: Ask, has: Has): Answer {
-  const { t } = a
-  const all = t.pack.permits.filter((p) => p.needed && !t.plan.lost.includes(p.state))
-  const inn = (p: Permit) => permitNow(t.pack, t.plan, p)
+  const { t, h } = a
+  const q = h.text
   const pages = open('Open my permits', '/permits')
-  const p0 = a.h.places.find((p) => p.code)
-  const code = p0?.code
-  if (code) {
-    const p = t.pack.permits.find((x) => x.state === code)
+  const papers = open('My papers', '/papers')
+  const mine = t.pack.permits.filter((p) => p.needed && !t.plan.lost.includes(p.state))
+  const entry = (p: Permit) => permitNow(t.pack, t.plan, p).entry
+  const next = mine.filter((p) => (entry(p) ?? '') >= t.today).sort((x, y) => (entry(x) ?? '').localeCompare(entry(y) ?? ''))
+  // "The Nagaland permit in Guwahati": of all the places he names, the one that asks for a permit.
+  const codes = h.places.flatMap((p) => p.code ?? [])
+  const code = codes.find((c) => PERMIT[c] !== undefined || mine.some((p) => p.state === c)) ?? codes[0]
+  const needs = NEEDS.test(q)
+  // "What papers do I show at the gate" asks what it takes, not where the paper lies.
+  const what = has('papers') && has('what', 'which', 'need')
+  const asks = needs ? undefined : REFUSED.test(q) ? 'refused' : LATE.test(q) ? 'late' : undefined
+  const without = WITHOUT.test(q)
+  const inside = mine.find((p) => srcOn(t, t.today)?.states.includes(p.state))
+  const p = code ? t.pack.permits.find((x) => x.state === code) : (next[0] ?? inside ?? mine[0])
+
+  if (!code && WHICH.test(q) && !asks && !without) return allPermits(a, mine)
+  if (code && !p) {
     const name = stateName(code)
-    if (!p)
-      return PERMIT[code] === undefined
-        ? reply(`No, ${name} asks for none, as far as I know.`, { from: phone('the list of states on this phone'), acts: [online, pages] })
-        : reply(`Yes, ${name} asks visitors for an Inner Line Permit.`, {
-            more: ['It is not in your plan, so nothing is prepared for it.'],
-            from: phone('the list of states on this phone'),
-            acts: [PERMIT[code] ? web('Official page', PERMIT[code]) : null, online],
-          })
-    const { from, sure, note } = trust(p, t.pack.sources, 'your plan')
-    if (!p.needed)
-      return reply(`No, you do not need one for ${name}.`, {
-        more: [brief(p.validity ?? p.gotchas?.[0] ?? ''), note],
-        from,
-        acts: [pages],
-        sure,
+    const there = t.plan.states.includes(code)
+    const site = PERMIT[code] ? web('Official page', PERMIT[code]) : null
+    const from = phone('the list of states on this phone')
+    const note = there ? 'Your plan goes there, and nothing is prepared for it.' : 'It is not in your plan, so nothing is prepared for it.'
+    if (PERMIT[code] === undefined) return reply(`No, ${name} asks for none, as far as I know.`, { from, acts: [online, pages] })
+    if (asks || without)
+      return reply(
+        without
+          ? `Do not go in without it. ${name} asks visitors for an Inner Line Permit.`
+          : `I have nothing saved about a late or refused permit for ${name}.`,
+        {
+          more: [note],
+          from,
+          acts: [open('Trouble with a permit', '/help/permit-problem'), site, online],
+          sure: without,
+        },
+      )
+    if (!needs && HAVE.test(q))
+      return reply(`I cannot see your permit for ${name}.`, {
+        more: [note],
+        from: { kind: 'none' },
+        acts: [papers, site, pages],
+        sure: false,
       })
-    return one(a, p, has)
+    return reply(`${needs ? 'Yes, ' : ''}${name} asks visitors for an Inner Line Permit.`, {
+      more: [HOW.test(q) && counter(name), note],
+      from,
+      acts: [site, open('Trouble with a permit', '/help/permit-problem'), online],
+    })
   }
-  if (!all.length) return reply('No permit is needed on this journey, as far as I know.', { acts: [pages, online] })
-  const next = all.filter((p) => (inn(p).entry ?? '') >= t.today).sort((x, y) => (inn(x).entry ?? '').localeCompare(inn(y).entry ?? ''))
-  const inside = all.find((p) => srcOn(t, t.today)?.states.includes(p.state))
-  if (has('need') || all.length === 1) return one(a, next[0] ?? inside ?? (all[0] as Permit), has)
-  return reply(
-    next.length
-      ? `The next one is for ${stateName((next[0] as Permit).state)}, from ${prettyDate(inn(next[0] as Permit).entry ?? t.today)}.`
-      : 'No more permits ahead. You have been through all of those states.',
-    {
-      more: all.map(
-        (p) => `${stateName(p.state)}: ${inn(p).entry ? `from ${prettyDate(inn(p).entry as string)}` : 'not in the plan now'}.`,
-      ),
-      acts: [pages, open('My papers', '/papers')],
-    },
-  )
-}
-function one(a: Ask, p: Permit, has: Has): Answer {
-  const { t } = a
-  const now = permitNow(t.pack, t.plan, p)
+  if (!p) return reply('No permit is needed on this journey, as far as I know.', { acts: [pages, online] })
+  const name = stateName(p.state)
   const { from, sure, note } = trust(p, t.pack.sources, 'your plan')
-  const docs = p.documents?.length ? `You need: ${list(p.documents.map((d) => d.replace(/\.$/, '')))}.` : undefined
+  if (!p.needed)
+    return reply(`No, you do not need one for ${name}.`, {
+      more: [brief(p.validity ?? p.gotchas?.[0] ?? ''), note],
+      from,
+      acts: [pages],
+      sure,
+    })
+  const site = p.portal ? web('Official page', p.portal) : null
+  const now = permitNow(t.pack, t.plan, p)
+  const span = now.entry ? `from ${prettyDate(now.entry)}${now.leave ? ` to ${prettyDate(now.leave)}` : ''}` : undefined
   const by =
     p.applyBy &&
     (!/^\d{4}-\d\d-\d\d$/.test(p.applyBy)
@@ -1046,25 +1700,616 @@ function one(a: Ask, p: Permit, has: Has): Answer {
       : p.applyBy < t.today
         ? `The day to apply was ${prettyDate(p.applyBy)}. If you have not, do it now.`
         : `Apply by ${prettyDate(p.applyBy)}.`)
-  const late = t.pack.days.length && now.entry && now.entry < t.today
-  return reply(
-    `Yes, ${stateName(p.state)} asks for a permit${now.entry ? `, from ${prettyDate(now.entry)}` : ''}${now.leave && now.entry ? ` to ${prettyDate(now.leave)}` : ''}.`,
-    {
-      more: list2([
-        docs && brief(docs, 200),
-        now.moved && !now.stillGood && p.entryOn && now.entry
-          ? `Your plan has moved. Look if the dates on the permit still fit.`
-          : undefined,
-        has('when') || !docs ? by : !late && by,
-        p.feeInr != null && has('many', 'price') ? `It costs ${typeof p.feeInr === 'number' ? inr(p.feeInr) : p.feeInr}.` : undefined,
-        p.processing && brief(p.processing, 120),
-        note,
-      ]),
+  const moved =
+    now.moved && !now.stillGood && p.entryOn && now.entry ? 'Your plan has moved. Look if the dates on the permit still fit.' : undefined
+  const docs = p.documents?.length ? brief(`You need: ${list(p.documents.map((d) => d.replace(/\.$/, '')))}.`, 200) : undefined
+
+  if (asks || without) {
+    const way = p.ifRefusedOrLate ? brief(p.ifRefusedOrLate, 320) : undefined
+    // What was saved names the days of the first plan. On another day it is only half true.
+    const old =
+      way && p.entryOn && now.entry && now.entry !== p.entryOn
+        ? `This was written for ${prettyDate(p.entryOn)}. Your plan comes there on ${prettyDate(now.entry)}.`
+        : undefined
+    return reply(
+      without
+        ? `Do not go in without it. ${name} asks for a permit, and you can be sent back.`
+        : asks === 'refused'
+          ? `Do not go into ${name} without a permit.${way ? ' Here is what I saved for a refusal.' : ''}`
+          : `Do not go into ${name} before it is there.${way ? ' Here is what I saved for a late one.' : ''}`,
+      {
+        more: [
+          way ?? 'I have no steps saved for that. Ask the office that gives the permit.',
+          old,
+          span && `You need it ${span}.`,
+          p.processing && brief(p.processing, 120),
+          note,
+        ],
+        from,
+        acts: [open('Trouble with a permit', '/help/permit-problem'), pages, site],
+        sure: Boolean(way) && !old && sure,
+      },
+    )
+  }
+  if (!needs && !what && HAVE.test(q)) {
+    const some = code ? [p] : next.length ? next : [p]
+    const ticked = (x: Permit) => a.checks?.has(`permit.${x.state}`)
+    const all = some.every(ticked)
+    const one = some.length === 1
+    return reply(
+      all
+        ? `You ticked ${one ? `the permit for ${name}` : 'all of them'} as done. The paper itself I cannot see.`
+        : `I cannot see your ${one ? `permit for ${name}` : 'permits'}.`,
+      {
+        more: [
+          ...(one
+            ? [a.checks && !all ? 'It is not ticked on your list.' : undefined]
+            : some.map(
+                (x) =>
+                  `${stateName(x.state)}: ${ticked(x) ? 'ticked as done' : 'not ticked'}${entry(x) ? `, needed from ${prettyDate(entry(x) as string)}` : ''}.`,
+              )),
+          a.papers?.has('Permits') ? 'Something is saved under "Permits" in your papers. Look which state it is for.' : undefined,
+          one && span ? `You need it ${span}.` : undefined,
+          all ? moved : by,
+        ],
+        from: a.checks || a.papers ? phone('your lists') : { kind: 'none' },
+        acts: [papers, pages, site],
+        sure: false,
+      },
+    )
+  }
+  if (DEADLINE.test(q))
+    return reply(by ? `For ${name}: ${by}` : `The last day to apply for ${name} is not on the phone. Do it as early as you can.`, {
+      more: [span && `You need it ${span}.`, p.processing && brief(p.processing, 120), note],
       from,
-      acts: [open('Open my permits', '/permits'), p.portal ? web('Official page', p.portal) : null, open('My papers', '/papers')],
+      acts: [site, pages, papers],
+      sure: Boolean(by) && sure,
+    })
+  if (!needs && UNTIL.test(q))
+    return reply(span ? `By the plan you need it ${span}. That is for ${name}.` : `Your plan does not go to ${name} now.`, {
+      more: [
+        p.validity && brief(p.validity, 160),
+        p.coversDays ? `It is good for ${p.coversDays} days from the entry day you write.` : undefined,
+        moved,
+        note,
+      ],
+      from,
+      acts: [pages, site, papers],
       sure,
+    })
+  if (!needs && !what && HOW.test(q))
+    return reply(
+      p.portal
+        ? `You apply for the ${name} permit on the official page.`
+        : `How to get the ${name} permit stands on the page of your permits.`,
+      {
+        more: [
+          docs,
+          by,
+          p.entryPointsOnArrival && `On arrival: ${brief(p.entryPointsOnArrival, 160)}`,
+          p.processing && brief(p.processing, 120),
+        ],
+        from,
+        acts: [site, pages, papers],
+        sure,
+      },
+    )
+  const late = t.pack.days.length && now.entry && now.entry < t.today
+  const fee = p.feeInr != null && (typeof p.feeInr === 'number' ? inr(p.feeInr) : p.feeInr)
+  if (!needs && has('price') && fee)
+    return reply(`It costs ${fee}, for ${name}.`, { more: [docs, by, note], from, acts: [pages, site, papers], sure })
+  return reply(`${needs ? 'Yes, ' : ''}${name} asks for a permit${span ? `, ${span}` : ''}.`, {
+    more: list2([
+      docs,
+      moved,
+      has('when') || !docs ? by : !late && by,
+      fee && has('many', 'price') ? `It costs ${fee}.` : undefined,
+      p.processing && brief(p.processing, 120),
+      note,
+    ]),
+    from,
+    acts: [pages, site, papers],
+    sure,
+  })
+}
+/** When a permit has to be asked for, and not how long it is good. */
+const DEADLINE =
+  /\b(?:last date|dead ?line|by when|apply by|before when)\b|\b(?:kab tak|kadhi paryant|kadhiparyant|till when|until when)\b.*\b(?:ban\w*|appl\w*|kar\w*|le\w*|nikal\w*|kadh\w*)\b|आखिरी तारीख|शेवटची तारीख|कब तक.*(?:बन|कर|ले|निकाल)|(?:कधीपर्यंत|कधी पर्यंत).*(?:काढ|कर|घ्या)/
+/** What the page for trouble with a permit says about one state. */
+const counter = (name: string) => troubleOf('permit-problem').steps.find((x) => x.startsWith(`${name}:`))
+/** All of them, also a state that asks for one and for which nobody has prepared anything. */
+function allPermits(a: Ask, mine: Permit[]): Answer {
+  const { t } = a
+  const bare = (Object.keys(PERMIT) as StateCode[]).filter((c) => t.plan.states.includes(c) && !t.pack.permits.some((p) => p.state === c))
+  const when = (c: StateCode) => pages(t).find((d) => d.src.states.includes(c))?.date
+  const all = [
+    ...mine.map((p) => ({
+      code: p.state,
+      date: permitNow(t.pack, t.plan, p).entry ?? when(p.state),
+      note: a.checks?.has(`permit.${p.state}`) ? ', ticked as done' : '',
+    })),
+    ...bare.map((code) => ({ code, date: when(code), note: ', nothing is prepared' })),
+  ].sort((x, y) => (x.date ?? '9').localeCompare(y.date ?? '9'))
+  const pagesBtn = open('Open my permits', '/permits')
+  if (!all.length) return reply('No permit is needed on this journey, as far as I know.', { acts: [pagesBtn, online] })
+  return reply(
+    `${all.length === 1 ? 'One state asks' : `${all.length} states ask`} for a permit: ${list(all.map((x) => stateName(x.code)))}.`,
+    {
+      more: all
+        .slice(0, 4)
+        .map(
+          (x) =>
+            `${stateName(x.code)}: ${x.date ? `${x.date < t.today ? 'was ' : ''}from ${prettyDate(x.date)}` : 'not in the plan now'}${x.note}.`,
+        ),
+      acts: [pagesBtn, open('My papers', '/papers'), online],
     },
   )
+}
+
+// ---------- it broke, and what it costs ----------
+const COSTS =
+  /\b(?:costs? me|cost (?:of|if)|(?:do|will|would|shall|could|can) i (?:lose|miss)|lose if|damage|do i still|will i still|still get|sav(?:e|es|ing)|bach\w*|vach(?:el|til|til)\w*|bekar\w*|what happens to|is (?:that|it) possible|chh?od\w* (?:diya|du|dun|doon|dete|di) to|gaya na|loss if|loss (?:of|from)|what happens if|what if|nuksan\w*|nuksaan\w*|gamav\w*|bigd\w*|affect\w*|kya (?:jayega|jaega|hoga|jata)|kay (?:hoil|hoeel|hoel|jail|jaail)|kitna (?:bhari|mehnga) padega)\b|नुकसान|नुक़सान|बेकार|बचेग|बचेंग|वाचेल|वाचतील|छोड़ (?:दूँ|दूं|दिया|दी) (?:और|तो)|क्या होगा|क्या जाएगा|क्या छूट|काय होईल|काय जाईल|काय सुट|गमाव|बिगड़/
+const LONGER =
+  /\b(?:stay\w*|extend|(?:one|1|two|2|a|an) (?:more|extra|another) (?:day|night)s?|another (?:day|night)|extra (?:day|night)s?|days? (?:longer|more|extra)|ek din|ek divas|do din|don divas|ruk\w*|thamb\w*)\b|रुक|थांब|एक दिन|एक दिवस|दो दिन|दोन दिवस/
+const LEAVEOUT =
+  /\b(?:without|nikal (?:du|dun|doon|diya|de)|gaal\w*|leave (?:\S+ ){0,3}out|leaving (?:\S+ ){0,3}out|skip\w*|drop\w*|remove|cut out|give up|chh?od\w*|sodl\w*|sodun|sodla|vagal\w*|(?:do ?n'?t|dont|not) go(?:ing)? to|nahi (?:gaya|gayi|jau\w*|jata|gelo|gele)|na jau\w*|hata\w*)\b|छोड़|छोड|सोडल|सोडून|वगळ|हटा|गाळ|निकाल (?:दूँ|दूं|दिया)|नहीं (?:गया|गई|जाऊँ|जाऊं)|नाही गेलो/
+const LET_GO =
+  /\b(?:chh?od ?(?:do|de|dena|dijiye|dete|dena hai)|chh?odo|hata ?(?:do|de)|nikal ?do|sod(?:un)? ?(?:de|dya|taka|deu)|vagal(?:a|un taka)|skip|drop|leave out|remove|cut)\b|छोड़ (?:दो|दें|दे)|छोड़ो|हटा (?:दो|दें)|सोडून? (?:दे|द्या|टाक)|सोड(?:ा)?(?: |$)|वगळा/
+const BOTH = /\b(?:both|dono|donon|donhi|donhee)\b|दोनों|दोन्ही/
+const MONEY_SAID = /\b(?:money|rupees|rs|paisa|paise|sav\w*)\b|पैसे|पैसा|रुपये|वाच|बच/
+const SPLIT =
+  /\bbooked\b.*\b(?:not|isn'?t|unbooked|left|missing|remaining|pending)\b|\bnot booked\b.*\bbooked\b|\b(?:kya kya|kaunsa|konsa|kya|kay kay|kay|konte|kiti|kitni|kitne)\b.*\bbook\w*\b.*\b(?:nahi|nhi|nahin|naahi|baki|baaki|bacha\w*)\b|\bkitn[aie]\b.*\b(?:pakk[aie]|confirm\w*|book\w*)\b.*\bkitn[aie]\b.*\b(?:len[aie]|baki|baaki|bach\w*|karn[aie])\b|कितन.*(?:पक्क|बुक|कन्फर्म).*कितन|किती.*(?:बुक|कन्फर्म|पक्क).*किती|क्या.*बुक.*(?:नहीं|बाकी|बचा)|काय.*बुक.*(?:नाही|बाकी|राहि)/
+const LOST_ONES =
+  /\b(?:lose|lost|losing|missed|missing|dropped|skipped|gone|chh?ut\w*|chh?oot\w*|sutl\w*|gamav\w*|kho (?:diy\w*|gay\w*))\b|छूट|छुट|सुटल|गमाव|खो/
+const OVER =
+  /\b(?:over|ended|ends|finished|khatam|khatm|khtm|lifted|called off|open again|reopened|khul ga\w*|khulla|khulli|ugh[a]?dl\w*|sampl\w*|suru [zj]h?al\w*|clear now|cleared)\b|खत्म|ख़त्म|संपल|खुल ग|उघडल|सुरू झाल/
+const MOVED = /\b(?:moved|shifted|re-?scheduled?|postponed|preponed|changed|pudhe dhakal\w*)\b|बदल|पुढे ढकल/
+const VEHICLE = /\b(?:jeep|sumo|cab|taxi|auto|driver|shuttle|gaa?di|van)\b|जीप|टैक्सी|टॅक्सी|गाड़ी|गाडी|ड्राइवर/
+const NOT_COME =
+  /\b(?:did ?n'?t|did not|never|not|has ?n'?t|have ?n'?t|is ?n'?t|wont|won'?t)(?: \S+){0,2} (?:come|came|coming|show\w*|turn\w* up|arriv\w*)\b|\bno sign of\b|\bno ?show\b|\b(?:nahi|nahin|nhi|nai) (?:aa\w*|ay[aie]+|al[aie]|aal[aie])\b|\b(?:aa?yi|aa?ya|aa?ye|aa?yee|aal[aie]|al[aie]|aalich|aalach|aa rah[aie]|yet) (?:hi |ch )?(?:nahi\w*|nahin|nhi|nai|naahi)\b|नहीं (?:आई|आयी|आया|आए|आ रह)|(?:आई|आयी|आया|आ रही|आ रहा) (?:ही )?नहीं|(?:आली|आला|आलीच|आलाच|येत) ?(?:नाही|नाहीये)/
+const NOBODY =
+  /\b(?:nobody|no ?one|not a (?:soul|single person)|no driver|no staff)\b(?: \S+){0,2} (?:here|come\w*|came|around|there|show\w*|at)\b|\bnobody comes\b|\bkoi (?:bhi )?(?:nahi|nhi|nahin)\b|\b(?:koni|kon|kuni)(?:ch)? (?:nahi|naahi)\w*|कोई (?:भी )?नहीं|कोणी(?:च|ही)? ?(?:नाही|नाहीये)/
+const PICKUP = /\b(?:pick(?:ing|ed)?(?: \S+)? up|pickup|pick me|lene|ghyayla|ghyala|nyayla)\b|लेने|घ्यायला|न्यायला/
+
+/** Of several towns the one that stands behind "drop" is the one that goes. */
+const outPlace = (a: Ask): Place | undefined => {
+  const { places, text } = a.h
+  const tail = text.match(/\b(?:drop(?:ping)?|skip(?:ping)?|leav(?:e|ing)(?: out)?|remov(?:e|ing)|without)\s+(.*)$/i)?.[1]
+  return (tail && places.find((p) => nameKey(tail).startsWith(nameKey(placeName(p))))) || places[0]
+}
+/** The towns of the plan that go when he leaves this out. A day that only brushes past a place does not hang on it. */
+const stopsIn = (a: Ask, p: Place): string[] => [
+  ...new Set(
+    daysIn(a.t, p)
+      .filter(
+        (d) =>
+          d.date >= a.t.today &&
+          (p.whole ? d.src.states.at(-1) === p.code : same(p, { name: d.src.base, lat: d.src.stay?.lat, lng: d.src.stay?.lng })),
+      )
+      .map((d) => d.src.base),
+  ),
+]
+const ROAD_SHUT =
+  /\b(?:road|rasta|raasta|highway|ghat|nh ?-? ?\d+)\b(?: \S+){0,4} (?:closed|blocked|shut|bandh?|block|jam)\b|(?:रास्ता|रस्ता|रोड|सड़क|घाट) (?:\S+ )?(?:बंद|जाम|ब्लॉक)/
+/** With one of these words in it, a strange name beside it changes nothing. */
+const WEATHER = /\b(?:weather|forecast|temperature|mausam|havaman|hawaman)\b|मौसम|हवामान|तापमान/
+const STRIKE = /\b(?:strike|hartal|hadtal|curfew|bharat bandh?|riots?)\b|हड़ताल|हरताल|कर्फ्यू|संप(?= |$)|भारत बंद/
+/** A question if there is one, or if it is over. "There is a strike, what now" has one already. */
+function strikeAsked(said: string, rides: boolean): boolean {
+  const q = said.trim().replace(/[?.! ]+$/, '')
+  if (/\bwhat (?:now|do|should|can)\b|\bkya kar\w*|\bkay kar\w*|क्या कर|काय कर/.test(q)) return false
+  const asks = /^(?:is|has|are|did|will|any|kya)\b|^क्या |\b(?:kya|ka)$|(?: क्या| का)$|\b(?:is|are|will) there\b/.test(q)
+  // "Bandh" alone is also "closed". It is a strike only where nothing else is named that could be closed.
+  const bare =
+    /^(?:(?:is|there|a|any|will|be|kya|aaj|kal|parso|parva|udya|today|tomorrow|city|sheher|the|hai|h|ahe|aahe|ka|bandh?|over|khatam|khula|sampla|hoga|asel|असेल|क्या|आज|कल|परसों|उद्या|परवा|है|आहे|होगा|का|बंद) ?)+$/.test(
+      q,
+    ) && /\bbandh?\b|बंद/.test(q)
+  if (!asks || !(STRIKE.test(q) || bare)) return false
+  return !rides || /\b(?:is|are|will) there\b|^any\b/.test(q)
+}
+/** Trouble that has to be heard before a wish is: "what do I lose if I stay" is no wish to stay. */
+function woes(a: Ask, has: Has): { change: Change[] } | { answer: Answer; about?: Id } | undefined {
+  const { h } = a
+  const q = h.text
+  const rides = has('ride', 'train', 'bus', 'flight') || VEHICLE.test(q)
+  const permits = has('permit')
+  // "Is the strike over?", "is there a strike tomorrow?" Nobody on this phone knows.
+  if (strikeAsked(q, rides))
+    return {
+      about: 'bandh',
+      answer: reply('I cannot know that here. Ask at the desk of the hotel, or a driver.', {
+        more: ['Trains and flights often run all the same. 139 knows the trains.'],
+        from: { kind: 'none' },
+        acts: [online, call('Call 139', '139'), open('Bandh or curfew', '/help/bandh-curfew')],
+        sure: false,
+      }),
+    }
+  // "The strike is over" is no strike.
+  if (
+    has('bandh', 'blocked', 'open') &&
+    /\b(?:bandh|strike|hartal|hadtal|curfew|road|rasta|raasta)\b|बंद|हड़ताल|संप|रास्ता|रस्ता/.test(q) &&
+    OVER.test(q) &&
+    !/\b(?:when|kab|kadhi|until|till|not)\b|कब|कधी/.test(q.split(OVER)[0] ?? '')
+  ) {
+    for (const x of ['bandh', 'blocked', 'end', 'open', 'over']) (h.ideas as Set<Idea>).delete(x)
+    if (!has('when', 'where', 'which', 'what', 'late', 'if', 'see', 'many'))
+      return {
+        about: 'leave',
+        answer: { ...ride.leave(a), more: ['Good. Then your plan goes on.', ...(ride.leave(a).more ?? [])].slice(0, 4) },
+      }
+    return undefined
+  }
+  const out = LEAVEOUT.test(q)
+  const longer = LONGER.test(q)
+  const p = outPlace(a)
+  if (!permits && !has('ticket', 'refund', 'miss', 'sleep', 'waitlist', 'confirm') && COSTS.test(q) && (out || longer) && !(out && !p))
+    return { about: 'loss', answer: loss(a, longer && !out) }
+  if (!permits && has('sleep') && !has('waitlist', 'ticket', 'confirm') && longer && COSTS.test(q) && !/hotel|room|होटल|हॉटेल/.test(q))
+    return { about: 'loss', answer: loss(a, true) }
+  // "Mizoram chhod do" is as plain a wish as the same with the name of a town.
+  if (
+    p &&
+    h.places.length === 1 &&
+    LET_GO.test(q) &&
+    !/\b(?:what|kya|kay|if|agar|can|should|when|kab)\b|क्या|काय|अगर|जर|कब/.test(q) &&
+    !permits &&
+    !rides
+  ) {
+    const towns = stopsIn(a, p)
+    // Without this a town that is not in the plan would be put in.
+    if (!towns.length) {
+      const x = notIn(a, p)
+      return { answer: { ...x, acts: x.acts.filter((b) => b.act.do !== 'change') } }
+    }
+    if (!p.whole) return undefined
+    const place = towns.length === 1 ? towns[0] : undefined
+    if (place) return { change: [{ do: 'remove', place }] }
+    return {
+      answer: towns.length
+        ? reply(`Which one do you want to leave out? In ${placeName(p)} your plan has ${list(towns)}.`, {
+            acts: towns.slice(0, 3).map((x) => ({ label: `Leave out ${x}`, act: { do: 'change', change: [{ do: 'remove', place: x }] } })),
+            sure: false,
+          })
+        : notIn(a, p),
+    }
+  }
+  if (SPLIT.test(q) && !permits && !has('refund') && !p) return { about: 'toBook', answer: bothLists(a) }
+  if (has('state') && !permits && !p && LOST_ONES.test(q) && !has('left', 'if')) return { about: 'states', answer: lostStates(a) }
+  if (permits || has('network', 'refund', 'money', 'water', 'papers', 'luggage', 'confirm', 'weather')) return undefined
+  // "Bandh hai, no jeep goes": the same word is "closed", but a closed shop stops no jeep.
+  if (
+    /\b(?:bandh|band|strike|hartal)\b|बंद|हड़ताल|संप/.test(q) &&
+    (rides || VEHICLE.test(q)) &&
+    /\b(?:nahi|nhi|no|not|nahin|naahi)\b|नहीं|नाही/.test(q) &&
+    !has('blocked', 'money', 'phone')
+  )
+    return { about: 'bandh', answer: shut(a, 'bandh-curfew') }
+  const none = NOBODY.test(q)
+  const absent = NOT_COME.test(q)
+  if (/\b(?:hotel|lodge|hostel|guest ?house)\b|होटल|हॉटेल/.test(q) && /\b(?:locked|lock|tala|taala|kulup)\b|ताला|कुलूप/.test(q))
+    return { about: 'noshow', answer: lockedOut(a) }
+  // "The conductor says it goes no further."
+  if (
+    rides &&
+    /\b(?:bola|bole|says?|said|mhan\w*)\b|बोल|म्हण/.test(q) &&
+    /\b(?:nahi ja\w*|aage nahi|not go\w*|no further|(?:jaa?nar|jaat?) nahi)\b|नहीं जा|आगे नहीं|जाणार नाही/.test(q)
+  )
+    return { about: 'noshow', answer: ride.noShow(a) }
+  if (!none && !absent) return undefined
+  if (PICKUP.test(q)) return { about: 'noshow', answer: noPickup(a) }
+  if (none && /\b(?:hotel|reception|desk|lodge|hostel|homestay|guest ?house|darvaja|darwaza|gate|door)\b|होटल|हॉटेल|रिसेप्शन|दरवाज/.test(q))
+    return { about: 'noshow', answer: lockedOut(a) }
+  if (has('sleep')) return { about: 'noroom', answer: noRoom(a) }
+  if ((absent && rides) || (none && (rides || has('station') || h.words < 6))) return { about: 'noshow', answer: ride.noShow(a) }
+  return undefined
+}
+/** The page for the night, and the rooms around him: the map knows more of them than this phone. */
+function noRoom(a: Ask): Answer {
+  const town = here(a)?.name ?? srcOn(a.t, nightDate(a.t.now))?.base
+  const bed = bedOf(a)
+  const x = trouble(a, 'no-room-midnight', town ? way({ name: `hotels near ${town}` }, `Rooms near ${town}`) : undefined)
+  return bed?.name
+    ? {
+        ...x,
+        more: [`A bed is saved for tonight: ${bed.name}${bed.ref ? `, ${bed.ref}` : ''}. Show them that first.`, ...(x.more ?? [])].slice(
+          0,
+          4,
+        ),
+      }
+    : x
+}
+/** He stands before the door of his hotel. The first thing is its own number. */
+function lockedOut(a: Ask): Answer {
+  const bed = bedOf(a)
+  const x = noRoom(a)
+  return reply(
+    bed?.phone ? `Ring ${bed.name}. The number is saved.` : 'I have no number of the hotel. Look on your booking, and ring them.',
+    {
+      more: [
+        bed?.ref && `Your booking: ${bed.ref}.`,
+        'Wait where there are people and light.',
+        'Nobody answers? Take another room near here.',
+      ],
+      from: sub(a),
+      acts: [...bedCall(a), ...x.acts],
+      sure: false,
+    },
+  )
+}
+function noPickup(a: Ask): Answer {
+  const src = srcOn(a.t, nightDate(a.t.now))
+  const bed = bedOf(a)
+  const stay = src?.stay
+  return reply(
+    bed?.phone
+      ? `Ring ${bed.name} and ask. Wait inside, where there are people and light.`
+      : 'Wait inside, where there are people and light. I know of nobody who was to pick you up.',
+    {
+      more: [
+        stay && `Your bed tonight is in ${stay.area}.`,
+        src?.showDriver && `Show a driver: ${src.showDriver.local}`,
+        'Take a prepaid cab or one you booked, and no stranger.',
+      ],
+      from: sub(a),
+      acts: [
+        ...bedCall(a),
+        stay && way({ name: bed?.name || stay.area, lat: stay.lat, lng: stay.lng }),
+        call('Tourist helpline 1363', '1363'),
+      ],
+      sure: false,
+    },
+  )
+}
+/** The page for it, and what else still goes today. */
+function shut(a: Ask, id: 'road-blocked' | 'bandh-curfew'): Answer {
+  const { more, act } = ride.wayOut(a)
+  const x = trouble(a, id, act)
+  return { ...x, more: [...more.filter((s): s is string => Boolean(s)), ...(x.more ?? [])].slice(0, 4) }
+}
+/** What one more day, or a place less, does to the rest. The change is worked out to the end, and nothing of it is written. */
+function loss(a: Ask, stay: boolean): Answer {
+  const { t, h } = a
+  const p = outPlace(a)
+  const all = BOTH.test(h.text) && !stay ? h.places : p ? [p] : []
+  const towns = [...new Set(all.flatMap((x) => stopsIn(a, x)))]
+  if (p && !towns.length) return notIn(a, p)
+  const by = /\b(?:two|2|(?:do|don) (?:din|divas|raat|ratri))\b|दो (?:दिन|रात)|दोन/.test(h.text) ? 2 : 1
+  const change: Change[] = stay
+    ? [{ do: 'stay', by, ...(towns.length ? { place: towns.at(-1) as string } : {}) }]
+    : towns.map((place) => ({ do: 'remove' as const, place }))
+  const look: Button = { label: 'Look at it on the map', act: { do: 'change', change } }
+  const unknown = reply('I cannot work that out here. The map shows it, and nothing is saved before you say so.', {
+    acts: [look, open('Open the plan', '/plan')],
+    sure: false,
+  })
+  if (a.own || t.phase !== 'during') return unknown
+  try {
+    const c = chainOf(t)
+    const { knots, booked } = knotsOf(c, t.pack, t.bookings, t.beds)
+    const th = threadOfTrip(t, c, knots)
+    const run = (released: ReadonlySet<string>) => previewTrip(t, c, th, change, booked, released, t.tickets, '')
+    let x = run(new Set())
+    const torn = x.laid.broken.map((b) => b.knot)
+    if (torn.length) x = run(new Set(torn.map((k) => k.id)))
+    if (x.laid.cannot || !x.sewn) return { ...unknown, say: x.laid.cannot ?? unknown.say }
+    const plan = buildPlan(x.sewn.pack, x.sewn.ops)
+    const gone = t.plan.states.filter((s) => !plan.states.includes(s))
+    const end = x.moves.end
+    const what = stay
+      ? `${by === 1 ? 'One more day' : 'Two more days'}${p ? ` in ${placeName(p)}` : ''}`
+      : `Without ${list(all.map(placeName))}`
+    return reply(
+      gone.length
+        ? `${what}${stay ? (by === 1 ? ' costs you' : ' cost you') : ' you lose'} ${gone.length === 1 ? 'one state' : `${gone.length} states`}: ${list(gone.map(stateName))}.`
+        : `${what}${stay ? (by === 1 ? ' costs' : ' cost') : ''}${stay ? ' you no state.' : ' you lose no state.'}`,
+      {
+        more: [
+          torn.length
+            ? `${torn.length === 1 ? 'One booking does' : `${torn.length} bookings do`} not fit any more: ${list(torn.slice(0, 3).map((k) => k.say))}.`
+            : 'No booking is touched.',
+          end.was !== end.now ? `You are home on ${prettyDate(end.now)}, not on ${prettyDate(end.was)}.` : undefined,
+          MONEY_SAID.test(h.text) ? 'How much money that is, I do not know.' : undefined,
+          ...x.told.slice(0, 2),
+        ],
+        from: sub(a),
+        acts: [look, open('Open the plan', '/plan')],
+      },
+    )
+  } catch {
+    return unknown
+  }
+}
+function bothLists(a: Ask): Answer {
+  const { t } = a
+  const ahead = t.bookings.filter((b) => b.date >= t.today && (!b.departs || b.departs > t.now || b.date > t.today))
+  const say = (b: (typeof ahead)[number]) => `${b.leg.to}, ${prettyDate(b.date)}`
+  const some = (bs: typeof ahead) => bs.slice(0, 3).map(say).join('; ') + (bs.length > 3 ? `; and ${bs.length - 3} more` : '')
+  const yes = ahead.filter((b) => b.status === 'booked' && !b.wrongDay)
+  const wait = ahead.filter((b) => b.status === 'waitlisted' && !b.wrongDay)
+  const no = ride
+    .openSeats(a)
+    .map((r) => r.b)
+    .filter((b) => !yes.includes(b) && !wait.includes(b))
+  const beds = pages(t).filter((d) => {
+    const bed = t.beds.get(d.src.day)
+    return d.date >= t.today && bed?.name && (!bed.date || bed.date === d.date)
+  })
+  return reply(`${yes.length} ${yes.length === 1 ? 'ride is' : 'rides are'} booked, ${no.length} ${no.length === 1 ? 'is' : 'are'} not.`, {
+    more: [
+      yes.length ? `Booked: to ${some(yes)}.` : undefined,
+      wait.length ? `On the waiting list: to ${some(wait)}.` : undefined,
+      no.length ? `No ticket yet: to ${some(no)}.` : undefined,
+      beds.length
+        ? `Beds saved: ${beds
+            .slice(0, 3)
+            .map((d) => `${d.src.base}, ${prettyDate(d.date)}`)
+            .join('; ')}.`
+        : 'No bed is saved.',
+    ],
+    acts: [open('See all tickets', '/tickets'), no[0] && open('Open the next one to book', `/tickets/${no[0].leg.id}`)],
+  })
+}
+function lostStates(a: Ask): Answer {
+  const { plan } = a.t
+  const acts = [open('See the map', '/map'), open('Open the plan', '/plan')]
+  const gone = plan.lost
+  const short = plan.short.filter((s) => !gone.includes(s))
+  const more = [
+    short.length ? `Too short there to count: ${list(short.map(stateName))}.` : undefined,
+    `${plan.states.length} states are still in the plan or done.`,
+  ]
+  return reply(
+    gone.length
+      ? `${gone.length === 1 ? 'One state is' : `${gone.length} states are`} out of the plan: ${list(gone.map(stateName))}.`
+      : short.length
+        ? `You only pass through ${list(short.map(stateName))}, so ${short.length === 1 ? 'it does' : 'they do'} not count.`
+        : 'None. Your plan still goes to every one of them.',
+    {
+      more: gone.length ? more : more.slice(1),
+      acts,
+    },
+  )
+}
+/** A bus company and an airline have their own rules. What the railway does is no answer here. */
+function otherRefund(air: boolean, cancelled: boolean, r: ReturnType<typeof ride.rideFor>): Answer {
+  const page = r && open('Open the ticket', `/tickets/${r.b.leg.id}`)
+  if (!air)
+    return reply('The bus company decides that, not the railway. Ask where you bought the ticket.', {
+      more: ['Did the bus not go? Ask for the whole fare. Keep the ticket, and write down the hour.', 'I have no rule about buses saved.'],
+      from: { kind: 'none' },
+      acts: [page, online],
+      sure: false,
+    })
+  const x = rule(cancelled ? ['cancel-compensation', 'delay-care'] : ['free-cancel-48h', 'no-show-taxes'])
+  return {
+    ...x,
+    say: cancelled
+      ? 'The airline owes you the money or another flight. Ask the airline, not the railway.'
+      : `The airline decides that, not the railway. ${x.say}`,
+    more: cancelled ? [x.say, ...(x.more ?? [])].slice(0, 4) : (x.more ?? []),
+    acts: [page, ...x.acts].filter((b): b is Button => Boolean(b)).slice(0, 3),
+  }
+}
+// ---------- one sight, by its name ----------
+/** Words of the sentence that mean nothing here: they may be the name of something. */
+const nameWords = (a: Ask) => {
+  const towns = a.h.places.flatMap((p) => `${nameKey(p.name)} ${nameKey(placeName(p))}`.split(' '))
+  return nameKey(a.h.text)
+    .split(' ')
+    .filter((w) => w.length > 2 && !/\d/.test(w) && !ordinary(w) && !towns.includes(w) && !COMMON.test(w))
+}
+/** "Fort" and "temple" are in the name of half of all sights, and tell nothing about which one he means. */
+const COMMON =
+  /^(?:instead|possible|time|timings?|visit|sights?|places?|things?|dekh\w*|sak\w*|shak\w*|bagh\w*|khul\w*|ughad\w*|forts?|temples?|lake|museum|memorial|park|palace|falls|waterfall|beach|mandir|masjid|church|kila|qila|killa|point|garden|caves?|view|junction|station|market|bazaa?r|old|new|road|city)$/
+let sights: Sight[] | undefined
+/** Every sight around the gate of a state. Worked out once. */
+const allSights = () => {
+  sights ??= CODES.flatMap((c) => sightsNear(gateOf(c), 30))
+  return sights
+}
+/** All that is left of his words is the name of one sight: then there is nothing to ask back. */
+const namesSight = (a: Ask) => sightIn(a) !== undefined
+const sightIn = (a: Ask): string | undefined => {
+  const text = ` ${nameKey(a.h.text)} `
+  const words = nameWords(a)
+  const all = [
+    ...allSights().map((s) => s.name),
+    ...a.t.pack.days.flatMap((d) => d.timeline.flatMap((x) => (x.kind === 'see' && x.place ? [x.place] : []))),
+  ]
+  return all.find((name) => {
+    const key = nameKey(name)
+    const own = key.split(' ').filter((w) => w.length > 3 && !COMMON.test(w) && !ordinary(w))
+    return (
+      (key.includes(' ') && text.includes(` ${key} `) && !COMMON.test(key.split(' ')[0] ?? '')) ||
+      (own.length > 0 && own.every((w) => words.includes(w)))
+    )
+  })
+}
+/** He asks for one sight by its name. Another one is no answer, and "there" has to be where he is on that day. */
+function theSight(a: Ask): Answer | undefined {
+  const { t, h } = a
+  const sight = sightIn(a)
+  const words = sight ? nameKey(sight).split(' ') : nameWords(a)
+  if (!words.length) return undefined
+  const score = (name: string) => {
+    const has = nameKey(name).split(' ')
+    return words.filter((w) => has.includes(w)).length
+  }
+  const date = today(a)
+  const items = pages(t).flatMap((d) => d.src.timeline.filter((x) => x.kind === 'see').map((x) => ({ x, d })))
+  const inPlan = items
+    .map((i) => ({ ...i, n: score(i.x.place ?? '') }))
+    .filter((i) => i.n > 0)
+    .sort((x, y) => y.n - x.n || Number(y.d.date === date) - Number(x.d.date === date))[0]
+  const other = allSights()
+    .map((s) => ({ s, n: score(s.name) }))
+    .filter((s) => s.n > 0)
+    .sort((x, y) => y.n - x.n)[0]
+  const strict = h.ideas.has('open') || h.ideas.has('may')
+  if (!inPlan && !other)
+    return strict && words.some((w) => w.length > 3) && !h.places.length
+      ? reply('I do not know that place, so I cannot say.', {
+          from: { kind: 'none' },
+          acts: [online, open('Open the plan', '/plan')],
+          sure: false,
+        })
+      : undefined
+  const use = inPlan && inPlan.n >= (other?.n ?? 0) ? inPlan : undefined
+  const name = use ? (use.x.place as string) : (other?.s.name as string)
+  const town = use ? use.d.src.base : (other?.s.town as string)
+  const spot = use ? { lat: use.x.lat, lng: use.x.lng } : hits(town)[0]?.town
+  const acts = [way({ name: use ? name : `${name}, ${town}`, lat: use?.x.lat, lng: use?.x.lng }), online]
+  const closed = use?.x.shut?.map((d) => d.slice(0, 3)).includes(dowOf(date))
+  const day = onDay(date, t.today)
+  if (closed)
+    return reply(`No. ${name} is closed on ${list((use?.x.shut ?? []).map((d) => d.slice(0, 3)))}, and that is ${prettyDate(date)}.`, {
+      acts,
+    })
+  const at = date === t.today ? here(a) : undefined
+  const src = srcOn(t, date)
+  const before = pages(t)
+    .filter((d) => d.date < date)
+    .at(-1)?.src
+  const near = [at, ...(src ? [src, before] : [])].some((d) => {
+    if (!d || !spot) return false
+    const s = 'base' in d ? { name: d.base, lat: d.stay?.lat, lng: d.stay?.lng } : d
+    return same({ name: town, lat: spot.lat, lng: spot.lng }, s)
+  })
+  const then =
+    near || h.dated
+      ? undefined
+      : pages(t).find(
+          (d) =>
+            d.date >= date &&
+            same({ name: town, lat: spot?.lat, lng: spot?.lng }, { name: d.src.base, lat: d.src.stay?.lat, lng: d.src.stay?.lng }),
+        )
+  // No day in the question: then he means the day he is there.
+  if (then)
+    return reply(`${name} is in ${town}. Your plan is there on ${prettyDate(then.date)}.`, {
+      more: [use ? undefined : 'It is not in your plan.', 'Its opening hours I do not know.'],
+      acts: [open('Open that day', `/plan/${then.src.day}`), acts[0], online],
+      sure: false,
+    })
+  if (!near)
+    return reply(`Not ${day}. ${name} is in ${town}, and you are in ${src?.base ?? 'another town'} then.`, {
+      more: [use ? `In your plan it stands on ${prettyDate(use.d.date)}.` : 'It is not in your plan.'],
+      acts: [open('Open the plan', '/plan'), online],
+    })
+  if (use && use.d.date === date && !h.ideas.has('open'))
+    return reply(`Yes, ${name} is in your plan ${day}.`, {
+      more: [
+        brief(use.x.text),
+        use.x.shut?.length ? `It is closed only on ${list(use.x.shut.map((d) => d.slice(0, 3)))}.` : 'I do not know its hours.',
+      ],
+      acts,
+    })
+  if (use) return undefined
+  return reply(`${name} is in ${town}, where you are ${day}. Its opening hours I do not know.`, {
+    more: [other?.s.why, 'It is not in your plan. Ask before you go.'],
+    from: phone('the saved list of sights'),
+    acts,
+    sure: false,
+  })
 }
 
 // ---------- sun, weather, streets ----------
@@ -1240,7 +2485,9 @@ function sleep(a: Ask, has: Has): Answer {
   const date = there.length ? ((there.find((d) => d.date >= nightDate(t.now)) ?? there.at(-1))?.date ?? t.today) : tonightOf(a)
   const src = srcOn(t, date)
   const tonight = date === nightDate(t.now)
-  const night: Night | null | undefined = a.own ? undefined : nightAt(t.pack, t.plan, t.line, tonight ? t.now : nightOf(date), t.done)
+  const night: Night | null | undefined = a.own
+    ? undefined
+    : nightAt(t.pack, t.plan, t.line, tonight ? t.now : nightOf(date), t.done, t.now)
   const day = a.own ? src : night?.kind === 'bed' ? night.day : undefined
   const bed: Bed | undefined = day && t.beds.get(day.day)
   const booked = bed && goodFor(bed, date, t.pack.days.find((d) => d.day === day?.day)?.date ?? date) ? bed : undefined
@@ -1253,6 +2500,15 @@ function sleep(a: Ask, has: Has): Answer {
         ? way({ name: `${bed.name}, ${day?.base}` })
         : undefined
   const room = open(bed ? 'Open that day' : 'Write down my hotel', day ? `/plan/${day.day}` : '/plan')
+  // At three in the night he sits in the bus. A bed he has saved all the same is his to know better.
+  const deep = istToMs(addDays(date, 1), '03:00')
+  const rolls = a.own && !booked ? ride.ridesOf(a).find((r) => ride.timed(r) && r.b.departs <= deep && r.b.arrives > deep) : undefined
+  if (rolls)
+    return reply(`On the way to ${ride.goal(rolls)}, ${when}.`, {
+      more: [ride.line(a, rolls), ride.there(a, rolls)?.line, 'No hotel is needed for that night.'],
+      from: phone(rolls.b.ticket ? 'your ticket' : 'your journey'),
+      acts: [open('Open the ticket', `/tickets/${rolls.b.leg.id}`)],
+    })
   const loose =
     bed && !booked && bed.date ? `Careful: ${bed.name} is saved for ${prettyDate(bed.date)}, not for this night. Ring them.` : undefined
   const warn = tonight ? undefined : shaky(a, date)
@@ -1577,6 +2833,15 @@ function home(a: Ask): Answer {
     .filter((m) => m.leg)
     .sort((x, y) => x.n - y.n)
     .at(-1)
+  const back = a.own ? ride.ridesOf(a).findLast((r) => r.b.option.rough?.home) : undefined
+  const there = back && ride.there(a, back)
+  if (back && there)
+    return reply(`${cap(there.say)}, in ${ride.goal(back)}.`, {
+      more: [there.line, ride.line(a, back)],
+      from: phone(there.at ? 'your ticket' : 'the map'),
+      acts: [open('Open the ticket', `/tickets/${back.b.leg.id}`), open('Open the plan', '/plan')],
+      sure: Boolean(there.at),
+    })
   if (a.own || !last?.leg)
     return reply(`Your plan ends on ${prettyDate(t.plan.finish)}.`, {
       more: [days, 'I do not know the hour. Nobody has looked up that ride.'],
@@ -1603,6 +2868,8 @@ function whenIn(a: Ask): Answer {
   const { t } = a
   const p = (a.h.ends.to ?? a.h.places.at(-1)) as Place
   const name = placeName(p)
+  const on = inside(a) ?? leaving(a, t.today)
+  if (on && (same(p, on.b.option.to) || same(p, { name: on.b.leg.to }))) return ride.arrive(a)
   const all = daysIn(t, p)
   const from = townsOf(t.pack).from
   if (!all.length) return p.name === from || (t.pack.legs[0] && same(p, t.pack.legs[0].primary.from)) ? home(a) : notIn(a, p)
@@ -1708,7 +2975,19 @@ function whereOn(a: Ask, date: string, asked: boolean): Answer {
   if (!asked || (now && !a.h.ideas.has('tonight'))) {
     if (t.phase === 'after') return reply('At home, by the plan. The trip is over.', { acts: [open('Open my journal', '/journal')] })
     if (!a.own && lostTrack(t.focus, t.now) && t.focus.stuck) return ride.broken(a, t.focus.stuck)
-    const s = here(a)
+    const on = inside(a)
+    if (on)
+      return reply(`On the way to ${ride.goal(on)}, by ${on.b.ticket ? 'your ticket' : 'the plan'}.`, {
+        more: [
+          ride.there(a, on)?.line,
+          a.here && `The phone says: near ${townNear(a.here, 60)?.name ?? 'no town I know'}.`,
+          ride.ticketSay(on),
+        ],
+        from: sub(a),
+        acts: [open('Open the ticket', `/tickets/${on.b.leg.id}`), open('See today', '/go')],
+      })
+    const off = leaving(a, t.today)
+    const s = off ? { name: off.b.leg.from, riding: undefined } : here(a)
     const near = a.here && townNear(a.here, 60)
     const code = codeNow(a)
     if (s?.riding)
@@ -1725,7 +3004,7 @@ function whereOn(a: Ask, date: string, asked: boolean): Answer {
       near
         ? `Near ${near.name}.`
         : s
-          ? `In ${s.name}${code ? `, ${stateName(code)}` : ''}, by the plan.`
+          ? `In ${s.name}${code && !off ? `, ${stateName(code)}` : ''}, by the plan.`
           : 'I do not know. The plan has nothing for this hour.',
       {
         more: [near && s && `The plan has you in ${s.name}.`, `Day ${Math.min(t.dayNo, t.plan.days.length)} of ${t.plan.days.length}.`],
@@ -1749,8 +3028,11 @@ function whereOn(a: Ask, date: string, asked: boolean): Answer {
   const from = morning?.riding ? undefined : morning?.name
   const to = a.own ? (rides.at(-1) ? ride.goal(rides.at(-1) as ride.Ride) : undefined) : night?.riding ? undefined : night?.name
   const day = cap(onDay(date, t.today))
+  const on = now ? inside(a) : undefined
   const say = a.own
-    ? `${day} you are in ${src.base}.`
+    ? on
+      ? `${day} you are on the way to ${ride.goal(on)}.`
+      : `${day} you are in ${townOn(a, src, date)}.`
     : morning?.riding
       ? `${day} you wake up on the way to ${morning.name}${to && to !== morning.name ? `, and at night you are in ${to}` : ''}.`
       : to && to !== from
@@ -1798,9 +3080,11 @@ function planOf(a: Ask, date: string): Answer {
   if (d?.type !== 'trip') return whereOn(a, date, true)
   const day = cap(onDay(date, t.today))
   const rides = ride.soundOn(a, date)
+  const on = date === t.today ? inside(a) : undefined
   if (a.own)
-    return reply(`${day} you are in ${d.src.base}.`, {
+    return reply(on ? `${day} you are on the way to ${ride.goal(on)}.` : `${day} you are in ${townOn(a, d.src, date)}.`, {
       more: [
+        on && ride.there(a, on)?.line,
         ...rides.map((r) => ride.line(a, r)),
         d.src.timeline.length ? `To see: ${list(d.src.timeline.slice(0, 3).map((x) => x.text))}.` : undefined,
       ],
@@ -1827,13 +3111,20 @@ function next(a: Ask): Answer {
   const go = open('See today', '/go')
   if (t.phase === 'after') return reply('Nothing more. The trip is over.', { acts: [open('Open my journal', '/journal')] })
   if (a.own) {
+    const on = inside(a)
+    if (on)
+      return reply(`You are on the way to ${ride.goal(on)}.`, {
+        more: [ride.there(a, on)?.line, ride.ticketSay(on)],
+        from: sub(a),
+        acts: [open('Open the ticket', `/tickets/${on.b.leg.id}`), open('Open the plan', '/plan')],
+      })
     const r = ride.nextRide(a)
     const now = srcOn(t, t.today)
     return reply(
       t.phase === 'before'
         ? `The trip starts ${onDay(t.pack.startDate, t.today)}.`
         : now
-          ? `Today you are in ${now.base}.`
+          ? `Today you are in ${townOn(a, now, t.today)}.`
           : 'Nothing is planned for today.',
       {
         more: [r && `Next ride: ${ride.line(a, r)}`, r && !ride.timed(r) && 'Nobody has looked up which one.'],
@@ -1942,6 +3233,8 @@ const noKitchen = (): Answer =>
     sure: false,
   })
 function see(a: Ask): Answer {
+  const one = theSight(a)
+  if (one) return one
   const [p] = a.h.places
   const days = aboutDays(a)
   const soon = a.t.line.filter((m) => m.item.kind === 'see' && !m.cannot && days.includes(m.day) && (p || a.date ? true : m.end > a.t.now))
@@ -1978,23 +3271,57 @@ function see(a: Ask): Answer {
   })
 }
 /** Is it open: only what the plan wrote down about the days it is shut. */
+/** The kinds of places people ask for without a name. A museum is no answer about a fort. */
+const SORTS = [
+  /\b(?:forts?|kila|qila|killa|quila|gad)\b|क़िला|किला|किल्ला/i,
+  /\b(?:museums?|sangrahalay\w*)\b|संग्रहालय|म्यूज़ियम|म्यूजियम/i,
+  /\b(?:temples?|mandir|devalay|devasthan)\b|मंदिर|देऊळ|देवळ/i,
+  /\b(?:mosque|masjid|dargah)\b|मस्जिद|मशीद|दरगाह/i,
+  /\b(?:church|cathedral|basilica|girja\w*)\b|चर्च|गिरजा/i,
+  /\b(?:gurudwara|gurdwara|sahib)\b|गुरुद्वारा|गुरुद्वारे/i,
+  /\b(?:monastery|gompa|math|stupa)\b|मठ|स्तूप/i,
+  /\b(?:palace|mahal|rajwada)\b|महल|राजवाडा/i,
+  /\b(?:lake|jheel|talav|talao|talab)\b|झील|तालाब|तलाव/i,
+  /\b(?:zoo|parks?|gardens?|bagh|udyan|sanctuary)\b|चिड़ियाघर|पार्क|बाग|उद्यान/i,
+  /\b(?:caves?|gufa)\b|गुफा|लेणी|लेण्या/i,
+  /\b(?:markets?|bazaa?r)\b|बाज़ार|बाजार/i,
+  /\b(?:beach|samudra kinara)\b|बीच(?= |$)|समुद्रकिना/i,
+]
 function isOpen(a: Ask): Answer {
   const date = today(a)
   const days = a.h.places.length ? aboutDays(a) : [srcOn(a.t, date)].filter((x): x is TripDay => Boolean(x))
   const words = nameKey(a.h.text)
     .split(' ')
     .filter((w) => w.length > 3)
-  const items = days.flatMap((d) => d.timeline.filter((x) => x.kind === 'see'))
+  const planned = days.flatMap((d) => d.timeline.filter((x) => x.kind === 'see'))
+  const sort = SORTS.filter((x) => x.test(a.h.text))
+  // What he calls it has to be in its name. Only where no name says it, the line in the plan may.
+  const called = planned.filter((x) => sort.some((r) => r.test(x.place ?? x.text)))
+  const items = !sort.length ? planned : called.length ? called : planned.filter((x) => sort.some((r) => r.test(x.text)))
   const fits = (x: TimelineItem) =>
-    words.filter((w) =>
+    (nameWords(a).length ? nameWords(a) : words).filter((w) =>
       nameKey(`${x.text} ${x.place ?? ''}`)
         .split(' ')
         .includes(w),
     ).length
-  const best = items.filter((x) => fits(x) > 0).sort((x, y) => fits(y) - fits(x))[0] ?? (a.h.odd.length ? undefined : items[0])
+  const other = theSight(a)
+  if (other) return other
+  const names = [...new Set(items.map((x) => x.place ?? ''))].filter(Boolean)
+  if (sort.length && names.length > 1 && !nameWords(a).length)
+    return reply('Which one do you mean?', {
+      from: { kind: 'none' },
+      acts: [
+        ...names
+          .slice(0, 2)
+          .map((n) => open(n, `/ask?q=${encodeURIComponent(`Is ${n} open ${date === a.t.today ? 'today' : onDay(date, a.t.today)}?`)}`)),
+        online,
+      ],
+      sure: false,
+    })
+  const best = items.filter((x) => fits(x) > 0).sort((x, y) => fits(y) - fits(x))[0] ?? (nameWords(a).length ? undefined : items[0])
   if (!best)
     return reply('I do not know its opening hours.', {
-      more: [items.length ? `In your plan that day: ${list(items.slice(0, 3).map((x) => x.place ?? brief(x.text, 60)))}.` : undefined],
+      more: [planned.length ? `In your plan that day: ${list(planned.slice(0, 3).map((x) => x.place ?? brief(x.text, 60)))}.` : undefined],
       from: { kind: 'none' },
       acts: [online],
       sure: false,
@@ -2180,7 +3507,7 @@ function moment(a: Ask): Id[] {
   const { t } = a
   if (t.phase === 'after') return ['spent', 'states', 'day']
   if (t.phase === 'before') return ['leave', 'todo', 'toBook']
-  if (a.own) return ['next', 'sleep', 'toBook']
+  if (a.own) return inside(a) ? ['arrive', 'next', 'sleep'] : ['next', 'sleep', 'toBook']
   if (ride.aboard(a)) return ['off', 'arrive', 'sleep']
   if (t.focus.stuck) return ['next', 'others', 'sleep']
   const r = ride.nextRide(a)
@@ -2195,7 +3522,7 @@ function likely(a: Ask, first?: Id): { id: Id; n: number }[] {
   const sum = (on: ReadonlySet<Idea>) => [...on].reduce((n, i) => n + (ideas.get(i) ?? 0), 0)
   return (
     (Object.keys(TOPICS) as Id[])
-      .filter((id) => !/^(?:sure|words|news|people|cannotBook)$/.test(id))
+      .filter((id) => !/^(?:sure|log|life|page|loss|noshow|words|news|people|cannotBook)$/.test(id))
       // "Train" alone is the next train. Another one, or which one, has to be asked for.
       .filter(
         (id) =>
@@ -2219,6 +3546,9 @@ function notSure(a: Ask, first?: Id): Answer {
   const near = likely(a, first)
   const some = near.slice(0, 3).map((x) => question(a, x.id))
   const rest = moment(a).map((id) => question(a, id))
+  // Two questions as buttons, and the third place is for looking online. What is left over is still said in words.
+  const offer = [...some, ...rest].filter((b, i, all) => all.findIndex((x) => x.label === b.label) === i).slice(0, 3)
+  const also = (n: number) => offer.slice(n).map((b) => `Or ask: "${b.label}"`)
   const from: From = { kind: 'none' }
   // A joke or a song is no cry for help.
   // A person, a pain or a fear in a sentence nobody understood: then the number costs one line, and may be all that counts.
@@ -2227,9 +3557,9 @@ function notSure(a: Ask, first?: Id): Answer {
     return reply(
       `${(near[0]?.n ?? 0) < 2 ? 'I did not understand that.' : 'I am not sure what you mean.'} If you are hurt or in danger, call 112.`,
       {
-        more: ['You can ask me, for example, one of these.'],
+        more: ['You can ask me, for example, one of these.', ...also(1)],
         from,
-        acts: [call('Call 112', '112'), ...some, ...rest],
+        acts: [call('Call 112', '112'), ...offer.slice(0, 1), online],
         sure: false,
       },
     )
@@ -2241,7 +3571,12 @@ function notSure(a: Ask, first?: Id): Answer {
       acts: [online, ...some, ...rest],
       sure: false,
     })
-  return reply('I am not sure what you mean. Is it one of these?', { from, acts: [...some, ...rest], sure: false })
+  return reply('I am not sure what you mean. Is it one of these?', {
+    more: also(2),
+    from,
+    acts: [...offer.slice(0, 2), online],
+    sure: false,
+  })
 }
 /** The rule he most likely asks about, as a plain question. */
 const LAWS: [Idea, string][] = [

@@ -57,7 +57,7 @@ describe('a change to a journey that has begun', () => {
     const p = run([{ do: 'stay', by: 1 }], t)
     expect(p.laid.broken).toEqual([])
     expect(read(p.row.days)).toEqual(['Panaji 3-5', 'Hampi 6-8', 'Mysuru 9-10', 'Kochi 11-12', 'Madurai 13', 'home Pune 14'])
-    expect(p.told).toEqual(['Kochi has 1 day less.'])
+    expect(p.told).toEqual(['Kochi has 1 day less, so that this booking stays good: Train to Madurai.'])
   })
   it('a ticket that cannot hold is named, and only he lets it go', () => {
     const t = [{ id: 't', title: 'Train to Mysuru', from: 'Hampi', to: 'Mysuru', date: '2027-02-07' }]
@@ -79,7 +79,7 @@ describe('a change to a journey that has begun', () => {
     const p = run([{ do: 'remove', place: 'Kochi' }], home)
     expect(read(p.row.days)).toEqual(['Panaji 3-5', 'Hampi 6-7', 'Mysuru 8-9', 'Madurai 10-13', 'home Pune 14'])
     expect(p.moves.lost).toEqual(['KL'])
-    expect(p.told).toEqual(['Madurai gets 3 days more.'])
+    expect(p.told).toEqual(['Madurai gets 3 days more, so that this booking stays good: Flight home.'])
     expect(p.check.some((c) => c.startsWith('Mysuru to Madurai'))).toBe(true)
   })
   it('a new place goes where the road is shortest, or where he says', () => {

@@ -593,3 +593,10 @@
     animation: none;
   }
 }
+/* He tapped far down the page. The reason comes to him there. */
+.c-why {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+}

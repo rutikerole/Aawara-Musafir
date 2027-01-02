@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { saved, setOps, type Trip, useChecks, useOnline, useTrip } from '../companion/store'
-import { duration, now, rehearsalOffset } from '../core/clock'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { saved, setOps, type Trip, useChecks, useLive, useOnline, useTrip } from '../companion/store'
+import { big } from '../core/backup'
+import { duration, now, prettyDate, rehearsalOffset } from '../core/clock'
 import { db } from '../core/db'
 import { inr, TAGS } from '../core/money'
 import { setDelay } from '../core/planner'
@@ -11,7 +12,7 @@ import { Walker } from '../ui/Walker'
 import { AskLine } from './AskLine'
 import { answer } from './answer'
 import { Look } from './Look'
-import { allow, answerOf, clockOf, isNo, isOn, mayAsk, noSay, questionOf, send } from './online'
+import { allow, answerOf, clockOf, isNo, isOn, LEFT, mayAsk, noSay, questionOf, send } from './online'
 import { openEyes } from './ready'
 import type { Act, Answer, OnlineQuestion } from './types'
 
@@ -20,13 +21,19 @@ interface Turn {
   id: number
   q: string
   a: Answer
+  /** What came from outside. It stands under `a` and never in its place. */
+  on?: Answer
+  /** Why nothing came. */
+  no?: string
   /** It was looked up online, or could not be. */
   net?: 'busy' | 'done'
 }
 const KEEP = 'aw.asked'
 const read = (): Turn[] => {
   try {
-    return (JSON.parse(sessionStorage.getItem(KEEP) ?? '[]') as Turn[]).map((t) => (t.net === 'busy' ? { ...t, net: undefined } : t))
+    return (JSON.parse(sessionStorage.getItem(KEEP) ?? '[]') as Turn[]).map((t) =>
+      t.net === 'busy' ? { ...t, net: undefined, no: LEFT } : t,
+    )
   } catch {
     return []
   }
@@ -66,16 +73,32 @@ export function doer(t: Trip, pay: (a: Extract<Act, { do: 'money' }>) => void, o
 const wayTo = (a: Extract<Act, { do: 'way' }>) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.lat != null && a.lng != null ? `${a.lat},${a.lng}` : a.words)}`
 
+/** "If you mean …:" stands small above, so that a guess is seen as one. Of a long answer only the first step is large. */
+function Told({ text, head }: { text: string; head?: boolean }) {
+  const [, label = '', said = text] = text.match(/^(If you mean ".+?":) ([\s\S]+)$/) ?? []
+  const [, first = said, rest = ''] = (head && said.length > 90 && said.match(/^(.{12,}?[.?!]) ([\s\S]+)$/)) || []
+  return (
+    <>
+      {label && <span className="a-if">{label} </span>}
+      {first}
+      {rest && <span className="a-rest"> {rest}</span>}
+    </>
+  )
+}
 export function Said({ a, onAct, small, canAsk }: { a: Answer; onAct: (a: Act) => void; small?: boolean; canAsk?: boolean }) {
   const nobody = a.from.some((f) => f.kind === 'none')
   const acts = a.acts.filter((x) => x.act.do !== 'online' || canAsk)
   return (
     <>
-      <p className={small ? 'a-say small' : 'a-say'}>{a.say}</p>
+      <p className={small ? 'a-say small' : 'a-say'}>
+        <Told text={a.say} head />
+      </p>
       {a.more && (
         <ul className="a-more">
           {a.more.map((m) => (
-            <li key={m}>{m}</li>
+            <li key={m}>
+              <Told text={m} />
+            </li>
           ))}
         </ul>
       )}
@@ -104,9 +127,9 @@ export function Said({ a, onAct, small, canAsk }: { a: Answer; onAct: (a: Act) =
         </div>
       )}
       <p className="a-from" data-sure={a.sure && !nobody}>
-        {!a.sure && !nobody && <b>Not sure. Check it. </b>}
+        {!a.sure && !nobody && a.from.length > 0 && <b>Not sure. Check it. </b>}
         {a.from.map((f, i) => (
-          <span key={f.kind === 'web' ? f.url : f.kind === 'phone' ? f.what : 'none'}>
+          <span key={f.kind === 'web' ? f.url : f.kind === 'phone' ? f.what : f.kind}>
             {i > 0 && ', '}
             {f.kind === 'phone' ? (
               `${i ? '' : 'From '}${f.what}`
@@ -114,6 +137,8 @@ export function Said({ a, onAct, small, canAsk }: { a: Answer; onAct: (a: Act) =
               <a href={f.url} target="_blank" rel="noreferrer">
                 {f.what}, looked up at {clockOf(f.at)}
               </a>
+            ) : f.kind === 'net' ? (
+              `Made online at ${clockOf(f.at)} from the lines you sent. No page says it.`
             ) : (
               'Nobody has checked this, so I do not guess.'
             )}
@@ -124,8 +149,20 @@ export function Said({ a, onAct, small, canAsk }: { a: Answer; onAct: (a: Act) =
   )
 }
 
+/** What came from outside, under the answer of the phone. */
+function Outside({ a, no, onAct, small }: { a?: Answer; no?: string; onAct: (a: Act) => void; small?: boolean }) {
+  if (!a) return no ? <p className="a-no">{no}</p> : null
+  const nobody = a.from.some((f) => f.kind === 'none')
+  return (
+    <div className="a-online">
+      <p className="kicker">Looked up online</p>
+      <Said a={nobody ? { ...a, from: [] } : a} onAct={onAct} small={small} />
+    </div>
+  )
+}
+
 /** What he paid, filled in from his words or from a bill. It is written down when he says so. */
-export function Pay({ it, onClose }: { it: Extract<Act, { do: 'money' }>; onClose: () => void }) {
+export function Pay({ it, onClose, onKept }: { it: Extract<Act, { do: 'money' }>; onClose: () => void; onKept?: () => void }) {
   const [amount, setAmount] = useState(it.amount ? String(it.amount) : '')
   const [tag, setTag] = useState<string>(it.tag)
   const [note, setNote] = useState(it.note)
@@ -144,6 +181,7 @@ export function Pay({ it, onClose }: { it: Extract<Act, { do: 'money' }>; onClos
           })
           if (!ok) return
           onClose()
+          onKept?.()
           toast(`${inr(n)} on ${tag.toLowerCase()}`, () => {
             if (key !== undefined) saved(() => db.money.delete(key as number))
           })
@@ -178,6 +216,8 @@ export function Pay({ it, onClose }: { it: Extract<Act, { do: 'money' }>; onClos
   )
 }
 
+/** "Mon 4 Jan, 11:20" */
+export const stamp = (now: string) => `${prettyDate(now.slice(0, 10))}, ${now.slice(11, 16)}`
 /** He reads what would leave the phone before it leaves. */
 function MaySend({ x, onYes, onClose }: { x: OnlineQuestion; onYes: () => void; onClose: () => void }) {
   return (
@@ -190,10 +230,13 @@ function MaySend({ x, onYes, onClose }: { x: OnlineQuestion; onYes: () => void; 
         {x.facts.map((f) => (
           <li key={f}>{f}</li>
         ))}
+        <li>The date and time on this phone: {stamp(x.now)}</li>
+        <li>A mark of your trip, so that the server knows you may ask</li>
       </ul>
       <p className="dim">
-        It goes to the server of this app and from there to Anthropic, who makes the answer and can keep the question for 30 days. Your
-        name, ticket numbers, hotels, phone numbers and photos stay here.
+        What you type goes as it is, also a name or a hotel. I cover only numbers, codes and mail addresses that I recognise. From your plan
+        I add no name, ticket number, hotel or phone number, and no photo. It goes to the server of this app and from there to Anthropic,
+        who makes the answer and can keep the question for 30 days.
       </p>
       <button
         type="button"
@@ -205,6 +248,7 @@ function MaySend({ x, onYes, onClose }: { x: OnlineQuestion; onYes: () => void; 
       >
         Yes, and do not ask me again for questions
       </button>
+      <p className="dim">Then you do not see this page any more before a question goes. You can take that back on the Ask page.</p>
       <button type="button" className="btn wide" onClick={onYes}>
         Only this once
       </button>
@@ -231,12 +275,17 @@ function ideas(t: Trip): string[] {
 export default function AskView() {
   const t = useTrip()
   const checks = useChecks()
+  // His papers belong to him, so there is one store for all journeys.
+  const held = useLive(() => big.papers.toArray())
+  const papers = useMemo(() => new Set(held?.flatMap((p) => (p.number.trim() || p.fileIds.length ? p.label : []))), [held])
   const online = useOnline()
   const [turns, set] = useState<Turn[]>(read)
   const [shot, show] = useState<File | null>(null)
   const [pay, setPay] = useState<Extract<Act, { do: 'money' }> | null>(null)
   const [asking, setAsking] = useState<Turn | null>(null)
   const [net, setNet] = useState(false)
+  /** He has said: do not ask me again. */
+  const [free, setFree] = useState(mayAsk)
   const here = useRef<{ lat: number; lng: number } | undefined>(undefined)
   const id = useRef(Math.max(0, ...turns.map((x) => x.id)))
   const flight = useRef<AbortController | null>(null)
@@ -263,13 +312,14 @@ export default function AskView() {
     return () => {
       clearTimeout(id)
       stop.abort()
-      flight.current?.abort()
     }
   }, [online])
+  // Only when he leaves. A signal that goes is told by `send`.
+  useEffect(() => () => flight.current?.abort(), [])
 
   const put = (x: Turn) => set((l) => [x, ...l.filter((y) => y.id !== x.id)].sort((a, b) => b.id - a.id))
   const ask = (q: string) => {
-    const r = answer(q, t, { here: here.current, checks })
+    const r = answer(q, t, { here: here.current, checks, papers })
     if ('change' in r) {
       hand(r.change)
       return go('/change')
@@ -283,16 +333,20 @@ export default function AskView() {
     flight.current?.abort()
     const stop = new AbortController()
     flight.current = stop
-    put({ ...turn, net: 'busy' })
+    const still = { ...turn, no: undefined, net: undefined }
+    put({ ...still, net: 'busy' })
+    const not = (no: string) => {
+      put({ ...still, no })
+      toast(no)
+    }
     try {
       const b = await send(questionOf(turn.q, t), stop.signal)
-      if (isNo(b)) {
-        put({ ...turn, net: undefined })
-        return toast(noSay(b))
-      }
-      put({ ...turn, a: answerOf(b, t), net: 'done' })
+      if (isNo(b)) return not(noSay(b))
+      put({ ...still, on: answerOf(b, t), net: 'done' })
     } catch {
-      put({ ...turn, net: undefined })
+      // He stopped it himself, or something is broken. Only the second needs a word.
+      if (stop.signal.aborted) put(still)
+      else not(noSay({ error: 'busy' }))
     }
   }
   const acts = (turn: Turn) => (a: Act) => {
@@ -333,6 +387,7 @@ export default function AskView() {
         <section className="a-card" key={now1.id} aria-live="polite" data-net={now1.net}>
           <p className="a-q">{now1.q}</p>
           <Said a={now1.a} onAct={acts(now1)} canAsk={net && !now1.net} />
+          <Outside a={now1.on} no={now1.no} onAct={acts(now1)} />
           {now1.net === 'busy' && (
             <p className="a-busy" role="status">
               <Walker walking size={54} />
@@ -347,6 +402,22 @@ export default function AskView() {
         <section className="a-first">
           <p className="lead">Ask in your own words: English, हिन्दी, मराठी. Or show me a ticket, a menu or a sign.</p>
         </section>
+      )}
+      {!shot && free && (
+        <div className="a-free">
+          <p>Online questions go out without asking you first, just as you type them.</p>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              allow(false)
+              setFree(false)
+              toast('From now on you see every question before it goes.')
+            }}
+          >
+            Ask me first again
+          </button>
+        </div>
       )}
       {!shot && (
         <div className="a-ideas">
@@ -367,6 +438,7 @@ export default function AskView() {
             <article key={x.id}>
               <p className="a-q">{x.q}</p>
               <Said a={x.a} onAct={acts(x)} small />
+              <Outside a={x.on} no={x.no} onAct={acts(x)} small />
             </article>
           ))}
           <button type="button" className="quiet" onClick={() => set([])}>
@@ -379,13 +451,23 @@ export default function AskView() {
           {!online
             ? 'No signal. I answer from what is saved on this phone.'
             : net
-              ? 'I answer from what is saved on this phone. Only if you say so, I look something up online.'
+              ? `I answer from what is saved on this phone. ${free ? 'Only if you tap "Look it up online", a question goes out.' : 'Only if you say so, I look something up online.'}`
               : 'I answer from what is saved on this phone. Looking things up online is not switched on.'}{' '}
           <a {...link('/help')}>In danger? Help is here.</a>
         </p>
       )}
-      {pay && <Pay it={pay} onClose={() => setPay(null)} />}
-      {asking && <MaySend x={questionOf(asking.q, t)} onYes={() => look(asking)} onClose={() => setAsking(null)} />}
+      {/* A bill that is written down goes away. Lying there with its button, it would be written down twice. */}
+      {pay && <Pay it={pay} onClose={() => setPay(null)} onKept={() => shot && show(null)} />}
+      {asking && (
+        <MaySend
+          x={questionOf(asking.q, t)}
+          onYes={() => {
+            setFree(mayAsk())
+            look(asking)
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
     </main>
   )
 }

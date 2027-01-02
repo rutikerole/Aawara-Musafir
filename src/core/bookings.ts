@@ -4,9 +4,11 @@ import {
   arrival,
   departure,
   goalOf,
+  isOver,
   leaves,
   legOf,
   legsOn,
+  type Moment,
   moments,
   notThatDay,
   originOffset,
@@ -15,7 +17,7 @@ import {
   sits as sitsOn,
   wrote,
 } from './planner'
-import { thereOn } from './rough'
+import { landsAt, sitsIn, thereOn, unseen } from './rough'
 import { forDay, ticketOf } from './tickets'
 import type { Leg, LegOption, TripPack } from './types'
 
@@ -50,6 +52,8 @@ export interface BookingView {
   chart: number
   departs: number
   arrives: number
+  /** The hour he arrives, on a ride of his own journey whose ticket says it. */
+  lands?: number
   urgency: Urgency
   say: string
 }
@@ -92,8 +96,9 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       const late = plan.delays[leg.id]
       const { rough } = option
       // Nobody has looked up a ride of his own journey. The hour that stands on his ticket is the only one there is.
-      const onTicket = rough && ticket && ticket.status !== 'cancelled' && (!ticket.date || ticket.date === date) ? ticket.boardAt : ''
-      const typed = plan.times[leg.id]?.dep ?? (/^\d\d:\d\d$/.test(onTicket ?? '') ? onTicket : undefined)
+      const good = rough && ticket && ticket.status !== 'cancelled' && (!ticket.date || ticket.date === date) ? ticket : undefined
+      const onTicket = good?.boardAt || (option.onTicket && good ? option.dep : '')
+      const typed = plan.times[leg.id]?.dep ?? (/^\d\d:\d\d$/.test(onTicket ?? '') ? (onTicket as string) : undefined)
       /** Only the day is known. It is still to come until that day is over. */
       const dayOnly = Boolean(rough) && !typed && !option.dep
       // A flight nobody gave me a time for may go until late. Until then it is still one to buy.
@@ -102,13 +107,16 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
         : (departure(option, sits) ?? istToMs(date, rough ? '23:59' : option.mode === 'flight' ? '21:00' : '09:00'))
       const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
       const there = thereOn({ option, date })
-      const ridden = departs + (rough?.hours[1] ?? 0) * 3600_000
+      const way = (late?.from === 'start' ? 0 : (late?.mins ?? 0)) * 60_000
+      const ridden = departs + (rough?.hours[1] ?? 0) * 3600_000 + way
+      const onPaper = good && landsAt(good.arrives, own)
+      const lands = onPaper && onPaper + (late?.mins ?? 0) * 60_000
+      // With an hour he sits in it as long as the guess from the map goes. Without one only the days of the plan are left.
+      const guess = rough?.home ? Math.max(istToMs(there, '23:59'), ridden) : there > date && !typed ? istToMs(there) : ridden
       const arrives = rough
-        ? rough.home
-          ? Math.max(istToMs(there, '23:59'), ridden)
-          : there > date
-            ? istToMs(there)
-            : ridden
+        ? rough.came && departs <= at
+          ? Math.min(lands ?? guess, at)
+          : (lands ?? guess)
         : (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
       const chart = option.mode === 'train' && !dayOnly ? chartFor(option, date, planned, departs) : Number.POSITIVE_INFINITY
@@ -152,10 +160,15 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
           departs - at < 4 * DAY || opens !== null ? 'now' : 'soon',
           opens !== null ? 'Tatkal is open now' : 'You can book this now',
         ]
+      if (status === 'to-book' && departs > at && unseen(option))
+        [urgency, say] = ['now', 'No ride known yet. Look up what goes, and when.']
       // "You can book this now", for a train that does not run that day, is the worst advice of all.
       const not = status === 'to-book' && departs > at ? notThatDay(option, date) : ''
       if (not) [urgency, say] = ['now', not]
       if (ticket?.status === 'cancelled' && departs > at) say = `This ticket is cancelled. Other ways are on its page. ${say}`
+      // He kept it although he did not know if the seat is sure.
+      if (good && leg.id.startsWith('own-') && status === 'to-book')
+        [urgency, say] = ['now', 'Your ticket is saved. Is the seat sure? Say it on its page']
       if (wrongDay && departs > at) say = `Your ticket is for ${prettyDate(wrongDay)}. ${say}`
       out.push({
         wrongDay,
@@ -172,12 +185,29 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
         chart,
         departs,
         arrives,
+        ...(lands ? { lands } : {}),
         urgency,
         say,
       })
     }
   }
   return out
+}
+
+/** Before, during or after the trip. On the night bus home it is not over, whatever the last day of the plan was. */
+export function phaseOf(
+  pack: TripPack,
+  plan: Plan,
+  line: Moment[],
+  list: BookingView[],
+  at: number,
+  done: ReadonlySet<string>,
+): 'before' | 'during' | 'after' {
+  if (pack.home) return 'after'
+  if (istDate(at) < pack.startDate) return 'before'
+  if (!isOver(plan, line, at, done)) return 'during'
+  const out = sitsIn(list, at) || list.some((b) => b.option.rough && b.departs > at && /booked|waitlisted/.test(b.status))
+  return out ? 'during' : 'after'
 }
 
 // ---------- calendar file: real alarms, even with no signal ----------

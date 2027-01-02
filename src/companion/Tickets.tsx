@@ -156,7 +156,9 @@ export function Tickets() {
   const t = useTrip()
   const extra = useStrays()
   const kept = keptFromOld(t.tickets, extra)
-  const added = t.tickets.filter((x) => x.legId?.startsWith('own-') && x.date >= addDays(t.today, -1))
+  const added = t.tickets.filter(
+    (x) => x.legId?.startsWith('own-') && x.date >= addDays(t.today, -1) && !t.bookings.some((b) => b.leg.id === x.legId),
+  )
   // A late train is still his train, so a ticket stays in front for half a day after it should have arrived.
   const live = t.bookings.filter((b) => !t.pack.home && b.arrives + AFTER > t.now)
   const old = t.bookings.filter((b) => t.pack.home || b.arrives + AFTER <= t.now)
@@ -359,7 +361,7 @@ export function Ticket({ legId }: { legId: string }) {
   if (!b && held.length)
     return (
       <main className="page">
-        <Top title="Not in your plan any more" up="/tickets" />
+        <Top title={legId.startsWith('own-') ? 'Your ticket' : 'Not in your plan any more'} up="/tickets" />
         {held.map((x) => (
           <Stray key={x.id} x={x} />
         ))}
@@ -400,6 +402,9 @@ export function Ticket({ legId }: { legId: string }) {
   const open = b.status === 'to-book' && !b.ticket?.files.length && b.departs > t.now
   /** Typed, but the phone had no room for it yet. He sees what he typed, not what the database still says. */
   const shown = (field: 'pnr' | 'note' | 'board' | 'boardAt') => waiting({ kind: 'ticket', of: me, field }) ?? b.ticket?.[field] ?? ''
+  /** The hour as it stands in its box right now. It may not be saved yet. */
+  const leftAt = (e: { currentTarget: HTMLElement }) =>
+    `${b.date}T${e.currentTarget.closest('.board')?.querySelector<HTMLInputElement>('input[type=time]')?.value || '00:00'}`
   /** One truth: the train he booked is the train the whole plan uses, and the paper goes with it. */
   const booked = async (i: number) => {
     const typedHere =
@@ -421,7 +426,11 @@ export function Ticket({ legId }: { legId: string }) {
         {prettyDate(b.date)}
         {(b.option.dep || b.timed) && ` · ${hourOf(b)}`} · {plainName(b.option)}
       </p>
-      {b.option.rough && <p>{daysSay(b)}.</p>}
+      {b.option.rough && (
+        <p>
+          {daysSay(b)}.{b.lands && ` By your ticket you arrive at ${istTime(b.lands)}.`}
+        </p>
+      )}
       {(t.plan.delays[legId]?.mins ?? 0) > 0 && b.arrives > t.now && (
         <p className="warn">
           {duration((t.plan.delays[legId]?.mins ?? 0) * 60_000)} late, as you told me. {b.departs > t.now ? 'It leaves' : 'You are there'}{' '}
@@ -564,7 +573,26 @@ export function Ticket({ legId }: { legId: string }) {
         <div className="board">
           <Typed key={`b${me.option}`} label="Where do you get on?" calm value={shown('board')} onSave={(v) => type('board', v)} />
           <Typed key={`h${me.option}`} label="At what time?" time calm value={shown('boardAt')} onSave={(v) => type('boardAt', v)} />
-          <p className="dim">Both stand on the ticket. The whole app then goes by them.</p>
+          {b.option.rough && (
+            <label className="field">
+              When is it there?
+              <input
+                key={`a${me.option}`}
+                type="datetime-local"
+                defaultValue={b.ticket?.arrives ?? ''}
+                min={`${b.date}T00:00`}
+                // Kept at once. He may put the phone away with the field still open.
+                onChange={(e) => {
+                  const v = e.target.value.slice(0, 16)
+                  if (!v || v >= leftAt(e)) saveTicket(me, (r) => ({ ...r, arrives: v })).catch(sayWhy)
+                }}
+                onBlur={(e) => e.target.value && e.target.value < leftAt(e) && toast('That is before it leaves. Look at the ticket again.')}
+              />
+            </label>
+          )}
+          <p className="dim">
+            {b.option.rough ? 'They stand on the ticket.' : 'Both stand on the ticket.'} The whole app then goes by them.
+          </p>
         </div>
       )}
       {b.ticket?.more?.map((x) => (
@@ -618,33 +646,36 @@ export function Ticket({ legId }: { legId: string }) {
           <Ways m={ride} after={t.now + 30 * 60_000} not={{ option: b.optionIndex, later: 0 }} />
         </section>
       )}
-      <section className="block">
-        <h3>Which one did you take?</h3>
-        {all.map((o, i) => {
-          // What has left can only be told about by somebody who holds a ticket for it.
-          const off = departure(o, b.date)
-          if (i !== b.optionIndex && off !== null && off < t.now - 6 * 3600_000 && b.departs > t.now) return null
-          return (
-            <div key={optionName(o) + (o.dep ?? '')} className={i === b.optionIndex ? 'pick on' : 'pick'}>
-              <OptionCard o={o} leg={b.leg} date={b.sits} first={i === b.optionIndex} />
-              <div className="row">
-                {i !== b.optionIndex && (
-                  <button type="button" className="btn" onClick={() => booked(i)}>
-                    I booked this
-                  </button>
-                )}
-                {o.book.url && !notThatDay(o, leaves(o, b.sits)) && (
-                  <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
-                    {/^[A-Z]\S*[A-Z.]\S*|^(ixigo|redBus|goindigo)/.test(o.book.where)
-                      ? `Book on ${o.book.where.split(/[ ,/(]/)[0]}`
-                      : 'Open the booking site'}
-                  </a>
-                )}
+      {/* A ticket he kept himself is the ride. There is no other one to choose. */}
+      {!legId.startsWith('own-') && (
+        <section className="block">
+          <h3>Which one did you take?</h3>
+          {all.map((o, i) => {
+            // What has left can only be told about by somebody who holds a ticket for it.
+            const off = departure(o, b.date)
+            if (i !== b.optionIndex && off !== null && off < t.now - 6 * 3600_000 && b.departs > t.now) return null
+            return (
+              <div key={optionName(o) + (o.dep ?? '')} className={i === b.optionIndex ? 'pick on' : 'pick'}>
+                <OptionCard o={o} leg={b.leg} date={b.sits} first={i === b.optionIndex} />
+                <div className="row">
+                  {i !== b.optionIndex && (
+                    <button type="button" className="btn" onClick={() => booked(i)}>
+                      I booked this
+                    </button>
+                  )}
+                  {o.book.url && !notThatDay(o, leaves(o, b.sits)) && (
+                    <a className="btn" href={o.book.url} target="_blank" rel="noreferrer">
+                      {/^[A-Z]\S*[A-Z.]\S*|^(ixigo|redBus|goindigo)/.test(o.book.where)
+                        ? `Book on ${o.book.where.split(/[ ,/(]/)[0]}`
+                        : 'Open the booking site'}
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          )
-        })}
-      </section>
+            )
+          })}
+        </section>
+      )}
       {b.optionIndex === 0 && (b.leg.firstMile || b.leg.lastMile) && (
         <section className="block">
           <h3>Getting to it, and away from it</h3>

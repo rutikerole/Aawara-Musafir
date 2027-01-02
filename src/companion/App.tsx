@@ -1,4 +1,16 @@
-import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  Component,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
 import { BAG, inside } from '../core/bag'
@@ -17,7 +29,7 @@ import {
 } from '../core/db'
 import { allPages, copyPages, rescueAll } from '../core/journal'
 import { fetchPack, packLink } from '../core/pack'
-import { stateAt } from '../core/planner'
+import { shortSay, stateAt, townAt } from '../core/planner'
 import { type JourneyRow, shelf } from '../core/shelf'
 import { placesOf } from '../core/towns'
 import { replayTyped } from '../core/typed'
@@ -216,9 +228,19 @@ const TABS: [string, string, string][] = [
   ['/more', 'Box', 'M3 8h18v11H3zM3 8l3-4h12l3 4M12 12v3'],
 ]
 /** A journey of his own has the same tools. Its record hangs under its own name. */
-const OWN_TABS: typeof TABS = TABS.map(([to, name, d]) =>
-  to === '/go' ? [to, 'Today', d] : to === '/map' ? ['/change', 'Plan', d] : to === '/record' ? [`/record/${BAG}`, name, d] : [to, name, d],
-)
+const ownTabs = (id: string): typeof TABS =>
+  TABS.map(([to, name, d]) =>
+    to === '/go'
+      ? [`/j/${id}`, 'Today', d]
+      : to === '/map'
+        ? [`/j/${id}/change`, 'Plan', d]
+        : to === '/record'
+          ? [`/record/${id}`, name, d]
+          : [`/j/${id}${to}`, name, d],
+  )
+/** His papers are the same from everywhere. Opened from a journey of his own, the bar below stays the one of that journey. */
+const cameFrom = (a: string) =>
+  BAG || (a === 'papers' ? (new URLSearchParams(location.search).get('j')?.match(/^[\w-]{6,}$/)?.[0] ?? '') : '')
 /** The shelf of pictures and the journeys he makes himself. Fetched when they are wanted, kept for the road like everything else. */
 const Record = lazy(() => import('../record/Record'))
 const NewJourney = lazy(() => import('../journey/NewJourney'))
@@ -240,7 +262,7 @@ function Own({ path, trip }: { path: string; trip: Trip | null }) {
   const codes = codesOf(mine)
   const { towns, days, today } = whereIn(mine)
   const here = codes.find((x) => x === c) ?? today
-  return <Record key={mine.id} journey={mine.id} codes={codes} towns={towns} days={days} {...(here ? { here } : {})} />
+  return <Record key={mine.id} journey={mine.id} codes={codes} towns={towns} days={days} whose={mine.title} {...(here ? { here } : {})} />
 }
 /** The journey he is on, else the next one, else the last one he touched. */
 const roadOf = (all?: JourneyRow[]) => {
@@ -268,9 +290,22 @@ function whereIn(j: JourneyRow) {
 const ALL = Object.keys(STATES) as StateCode[]
 function TripRecord({ trip }: { trip: Trip }) {
   const { towns, days } = placesOf(trip.pack)
-  const codes = useMemo(() => Object.keys(days) as StateCode[], [days])
+  // The same count as on every other page. A photo of a state that does not count stays, below the others.
+  const codes = (Object.keys(days) as StateCode[]).filter((s) => trip.plan.states.includes(s))
   const here = trip.phase === 'during' ? stateAt(trip.line, trip.now, trip.done) : undefined
-  return <Record journey="trip" codes={codes} towns={towns} days={days} {...(here ? { here } : {})} />
+  const town = here && townAt(trip.line, trip.now, here)
+  const named = here && town ? { ...towns, [here]: town } : towns
+  return (
+    <Record
+      journey="trip"
+      whose="the big trip"
+      codes={codes}
+      towns={named}
+      less={shortSay(trip.plan, trip.line)}
+      days={days}
+      {...(here ? { here } : {})}
+    />
+  )
 }
 
 function Screen({ path }: { path: string }) {
@@ -545,7 +580,7 @@ function Everything({ path }: { path: string }) {
   }, [])
 
   const tab = ([to, name, d]: (typeof TABS)[number]) => (
-    <a key={to} {...link(to)} aria-current={`/${a}` === to || (to === '/go' && a === 'j') ? 'page' : undefined}>
+    <a key={to} {...link(to)} aria-current={`/${a}` === to || to === path || (to === '/go' && a === 'j') ? 'page' : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={d} fill="none" stroke="currentColor" strokeWidth="2.6" />
       </svg>
@@ -553,6 +588,7 @@ function Everything({ path }: { path: string }) {
     </a>
   )
   const unkept = useRefused()
+  const whose = cameFrom(a)
   const open = a === 'help' || a === 'papers' || a === 'rules'
   // Without a trip these addresses show the first screen, and that one has the whole land.
   const doors = trip === null && !BAG && !open && !OWN.has(a) && PAGES.has(a)
@@ -564,8 +600,20 @@ function Everything({ path }: { path: string }) {
   }, [to, at1])
   const view = doors ? 'full' : (VIEW[a] ?? 'plain')
   useTitle(TITLES[a])
+  const app = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = app.current
+    if (!el) return
+    const fit = () => {
+      const last = [...el.children].findLast((x) => x.matches('.offline, .rehearsal')) as HTMLElement | undefined
+      el.style.setProperty('--note', `${Math.min(last ? last.offsetTop + last.offsetHeight : 0, innerHeight * 0.25)}px`)
+    }
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  })
   return (
-    <div className={`app on-${view}`}>
+    <div ref={app} className={`app on-${view}`}>
       {/* On the map the land would only cost memory. */}
       {view !== 'none' && (
         <Stage
@@ -610,7 +658,7 @@ function Everything({ path }: { path: string }) {
           // Help never waits for anything.
           <TripContext.Provider value={trip ?? null}>
             {a === 'papers' ? (
-              <Papers />
+              <Papers {...(whose ? { up: `/j/${whose}/more` } : {})} />
             ) : a === 'rules' ? (
               <Rules />
             ) : at1.split('/')[2] ? (
@@ -643,10 +691,10 @@ function Everything({ path }: { path: string }) {
           </TripContext.Provider>
         )}
       </Net>
-      {trip && (
+      {(trip || whose) && (
         <nav className="tabs" aria-label="Main">
-          {(BAG ? OWN_TABS : TABS).map(tab)}
-          <a {...link('/help')} className="sos" aria-current={a === 'help' ? 'page' : undefined}>
+          {(whose ? ownTabs(whose) : TABS).map(tab)}
+          <a {...link(whose ? `/j/${whose}/help` : '/help')} className="sos" aria-current={a === 'help' ? 'page' : undefined}>
             <b aria-hidden="true">!</b>
             Help
           </a>

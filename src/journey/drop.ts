@@ -15,7 +15,9 @@ import { forget, type PastRow, past, remember, unpack, usePast } from './past'
  */
 const DROPPED = 'dropped'
 export const DAYS = 30
-const LONG = DAYS * 864e5
+/** Until this minute it can come back. */
+export const keptTill = (at: number) => at + DAYS * 864e5
+const isOver = (at: number, now: number) => now > keptTill(at)
 
 export interface Dropped {
   /** Its number in the history. */
@@ -54,7 +56,7 @@ export const bringBack = (id: number): Promise<JourneyRow | null> =>
 export async function canComeBack(rows: PastRow[], all: JourneyRow[], now = Date.now()): Promise<Dropped[]> {
   const out: Dropped[] = []
   for (const r of [...rows].sort((a, b) => b.at - a.at)) {
-    if (!r.id || now - r.at > LONG) continue
+    if (!r.id || isOver(r.at, now)) continue
     const row = await unpack<{ row: JourneyRow }>(r).then(
       (x) => x.row,
       () => null,
@@ -87,10 +89,10 @@ export function useDropped(all: JourneyRow[] | undefined): Dropped[] {
 export const tidy = (now = Date.now()): Promise<void> =>
   ifAlone(async () => {
     const all = await past.rows.where('journey').equals(DROPPED).toArray()
-    const old = all.filter((r) => now - r.at > LONG)
+    const old = all.filter((r) => isOver(r.at, now))
     if (!old.length) return
     // Deleted once more since then, so its 30 days are not over. If one of these cannot be read, nobody knows whose box it needs.
-    const young = all.filter((r) => now - r.at <= LONG)
+    const young = all.filter((r) => !isOver(r.at, now))
     const waiting = new Set((await Promise.all(young.map((r) => unpack<{ row: JourneyRow }>(r)))).map((x) => x.row.id))
     for (const r of old)
       try {

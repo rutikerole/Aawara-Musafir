@@ -44,11 +44,13 @@ const moreOf = (front: TicketRow, back: TicketRow) => {
   return more.length ? { more } : {}
 }
 
-/** Where he gets on: from the first ticket that knows it. */
+/** Where he gets on, and when he is there: from the first ticket that knows it. */
 const at = (a: TicketRow, b: TicketRow) => {
   const board = a.board || b.board
   const boardAt = a.boardAt || b.boardAt
-  return { ...(board ? { board } : {}), ...(boardAt ? { boardAt } : {}) }
+  const arrives = a.arrives || b.arrives
+  const way = a.way ?? b.way
+  return { ...(board ? { board } : {}), ...(boardAt ? { boardAt } : {}), ...(arrives ? { arrives } : {}), ...(way ? { way } : {}) }
 }
 /**
  * The plan with the corner and the hour his ticket names. The list of the bus company says when it leaves its first stop,

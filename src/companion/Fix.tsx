@@ -269,7 +269,9 @@ export function Ways({
             <span>
               {w.leaves === null
                 ? w.later > Math.max(0, daysBetween(m.date, istDate(after)))
-                  ? 'Tomorrow, after sunrise'
+                  ? addDays(m.date, w.later) === addDays(t.today, 1)
+                    ? 'Tomorrow, after sunrise'
+                    : 'After sunrise'
                   : w.o.till
                     ? `The next one of many, the last at ${w.o.till}`
                     : blind
@@ -765,8 +767,9 @@ export function Fix() {
       )}
       {list.slice(0, more ? list.length : 3).map((r, i) => (
         <article key={r.id} className={i === 0 ? 'block repair best' : 'block repair'}>
-          {i === 0 && !r.soon && <p className="kicker">What I would do</p>}
+          {i === 0 && !r.soon && !r.late && <p className="kicker">What I would do</p>}
           <h2>{r.title}</h2>
+          {r.late && <p className="warn">{r.late}</p>}
           <p>{r.say}</p>
           {r.soon?.option && (
             <p className="warn">

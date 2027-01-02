@@ -70,14 +70,16 @@
 }
 /* Above a list only a strip of the land is left, and he is in it. */
 .stage[data-view="strip"] {
-  transform: translateY(-25svh);
+  transform: translateY(calc(-25svh + var(--note)));
 }
 .stage[data-view="slim"] {
   /* So far that he is in the picture, not only his boots. */
-  transform: translateY(-27svh);
+  transform: translateY(calc(-27svh + var(--note)));
 }
 .app {
   --strip: 23svh;
+  /* How high the notes above the page are: no signal, a wrong clock. The land and the title make room. */
+  --note: 0px;
 }
 .app.on-slim {
   --strip: 14svh;
@@ -332,7 +334,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(var(--strip) - 14px + env(safe-area-inset-top)) 0 0;
+  inset: calc(var(--strip) - 14px + var(--note) + env(safe-area-inset-top)) 0 0;
   background: var(--bg);
   -webkit-mask:
     var(--teeth),
@@ -346,7 +348,7 @@
   /* A long title grows upwards, into the land. */
   align-items: flex-end;
   height: 130px;
-  top: calc(var(--strip) - 142px + env(safe-area-inset-top));
+  top: calc(var(--strip) - 142px + var(--note) + env(safe-area-inset-top));
   left: 20px;
   right: 20px;
   justify-content: space-between;
@@ -881,10 +883,10 @@ body:has(.title-card) .toast {
     padding-top: calc(84px + env(safe-area-inset-top));
   }
   .app:is(.on-strip, .on-slim) > .page::before {
-    inset: 70px 0 0;
+    inset: calc(70px + var(--note)) 0 0;
   }
   .app:is(.on-strip, .on-slim) > .page > .top:first-child {
-    top: 12px;
+    top: calc(12px + var(--note));
   }
 }
 @media (prefers-reduced-motion: reduce) {

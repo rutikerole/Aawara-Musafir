@@ -1,5 +1,5 @@
 import type { BookingView } from '../core/bookings'
-import { daysBetween, istTime, prettyDate } from '../core/clock'
+import { daysBetween, istDate, istTime, prettyDate } from '../core/clock'
 import { daysSay, thereOn } from '../core/rough'
 import type { By, JourneyDay, JourneyRow, JourneyStop } from '../core/shelf'
 import { townOf } from './atlas'
@@ -45,14 +45,19 @@ export interface DayRides {
   /** The next one from where he is, on a later day. */
   next?: BookingView
 }
-export function ridesOn(j: J, list: BookingView[], at: number, today: string): DayRides {
+export function ridesOn(j: J, list: BookingView[], at: number, today: string, inside?: BookingView): DayRides {
   const day = j.days[at]
   if (!day) return { today: [] }
   const here = day.stops.findLast((s) => !s.home) ?? day.stops.at(-1)
-  const leaving = list.filter((b) => leavesOn(b, today) === day.date)
-  const riding = here?.on
-    ? list.findLast((b) => b.leg.to === here.town && leavesOn(b, today) < day.date && thereOn(b) >= day.date)
-    : undefined
+  const leaving = list.filter((b) => leavesOn(b, today) === day.date && (b !== inside || day.date === today))
+  // What he sits in now beats the days of the plan. It can take longer than they say.
+  const riding = inside
+    ? leaving.includes(inside) && day.date === today
+      ? undefined
+      : inside
+    : here?.on
+      ? list.findLast((b) => b.leg.to === here.town && leavesOn(b, today) < day.date && thereOn(b) >= day.date)
+      : undefined
   const next = list.find((b) => b.leg.from === here?.town && leavesOn(b, today) > day.date)
   return { today: leaving, ...(riding ? { in: riding } : {}), ...(next ? { next } : {}) }
 }
@@ -73,7 +78,10 @@ export function holdSay(b: BookingView, now: number): string {
   const no = b.ticket?.pnr ? `, ${b.ticket.pnr}` : ''
   if (b.wrongDay) return `Your ticket${no} is for ${prettyDate(b.wrongDay)}. The plan says ${prettyDate(b.date)}.`
   if (b.status !== 'booked' && b.status !== 'waitlisted') return ''
-  const hour = b.timed ? `, ${b.departs <= now ? 'left at' : 'leaves at'} ${istTime(b.departs)}` : ''
+  const end = b.lands
+    ? `. ${b.lands <= now ? 'It was to arrive' : 'It arrives'} at ${istTime(b.lands)}, ${prettyDate(istDate(b.lands))}`
+    : ''
+  const hour = `${b.timed ? `, ${b.departs <= now ? 'left at' : 'leaves at'} ${istTime(b.departs)}` : ''}${end}`
   return b.status === 'booked' ? `Booked${no}${hour}.` : `Waiting list${no}${hour}. The seat is not sure.`
 }
 export const spanSay = (b: BookingView, today: string) => daysSay({ ...b, date: leavesOn(b, today) })

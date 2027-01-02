@@ -27,6 +27,11 @@ class Past extends Dexie {
 }
 export const past = new Past()
 const MOST = 60
+/**
+ * Small steps, another ride or a day of rest, have a name of their own in the box. They hold no copy of the trip file, only which one they
+ * belong to, and an older app that looks for whole plans does not meet them.
+ */
+export const small = (journey: string) => `${journey}.small`
 
 export async function remember(journey: string, say: string, before: unknown): Promise<number> {
   const id = await past.rows.add({ journey, at: Date.now(), say, before: await gzip(utf8(JSON.stringify(before))) })
@@ -42,7 +47,7 @@ export const takenBack = (id: number) => past.rows.update(id, { undone: Date.now
 export function usePast(journey: string): PastRow[] {
   const [rows, set] = useState<PastRow[]>([])
   useEffect(() => {
-    const s = liveQuery(() => past.rows.where('journey').equals(journey).reverse().sortBy('id')).subscribe({
+    const s = liveQuery(() => past.rows.where('journey').anyOf(journey, small(journey)).reverse().sortBy('id')).subscribe({
       next: set,
       error: () => set([]),
     })

@@ -60,6 +60,10 @@ export interface TicketRow {
   /** Where he gets on, as his ticket says, and at what hour. A private bus stops at ten corners of one town. */
   board?: string
   boardAt?: string
+  /** When it arrives, as his ticket says: "2027-01-09T22:00". */
+  arrives?: string
+  /** From where to where, on a ticket he kept although the plan had no such ride. */
+  way?: { from: string; to: string; mode?: 'train' | 'bus' | 'flight' }
   costInr: number | null
   /** Which option of the leg was booked: 0 = first choice, 1.. = plan B. */
   option: number
@@ -94,6 +98,8 @@ export interface PaperRow {
   label: string
   number: string
   fileIds: string[]
+  /** Another number for the same thing that came with a backup. Only he knows which one is right. `off`: he has sent it away. */
+  was?: { number: string; at: number; off?: true }[]
   updatedAt: number
 }
 export interface KV {

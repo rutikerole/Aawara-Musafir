@@ -1054,11 +1054,13 @@ function when(p: Page, t: Ticket) {
   }
   if (dep) t.dep = dep
   if (arr) t.arr = arr
+  if (arr && day && end && end >= day.v && end <= addDays(day.v, 4)) t.arrDate = { value: end, sure: arr.sure && Boolean(t.date?.sure) }
   // A ticket without a seat is good for any train of the next hours. The hour on it is when it was bought.
   if (/\buts\b|\bunreserved\b|journey ticket/i.test(p.all) || (t.mode === 'train' && !t.pnr && !t.number))
     for (const f of [t.date, t.dep]) if (f) f.sure = false
   if (/\buts\b|\bunreserved\b|journey ticket/i.test(p.all) && !clock.some((h) => h.role === 'dep')) {
     delete t.dep
     delete t.arr
+    delete t.arrDate
   }
 }

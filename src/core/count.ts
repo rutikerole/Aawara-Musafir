@@ -1,5 +1,5 @@
 import { STATES } from '../atlas/states'
-import { istDate, istToMs } from './clock'
+import { addDays, istDate, istToMs } from './clock'
 import type { Moment } from './planner'
 import type { StateCode } from './types'
 
@@ -18,6 +18,8 @@ const DAWN = '06:00'
 const LATE = '22:30'
 /** The sun is down by then everywhere on this road, and up by the first one. */
 const LIGHT = ['06:00', '18:00'] as const
+/** In town from here to here, he has the whole day. */
+const FREE = ['09:00', '17:00'] as const
 
 const wakingIn = (a: number, b: number) => {
   let sum = 0
@@ -29,7 +31,7 @@ const wakingIn = (a: number, b: number) => {
 }
 
 /** Hours and sights of every state, from where the road really has him and not from the name of the page. */
-export function stoodIn(line: Moment[]): Map<StateCode, Stood> {
+export function stoodIn(line: Moment[], bed: readonly string[] = []): Map<StateCode, Stood> {
   const out = new Map<StateCode, Stood>()
   const of = (s: StateCode) => {
     const x = out.get(s) ?? { awake: 0, seen: 0 }
@@ -68,6 +70,16 @@ export function stoodIn(line: Moment[]): Map<StateCode, Stood> {
       if (m.item.kind === 'sleep') of(here).awake -= wakingIn(Math.max(t, m.start), Math.min(m.end, end))
     }
     if (here) {
+      // A day with nothing on it, from morning to evening: whatever he looks at, he sees it by daylight. Ill in bed he does not.
+      const stay = here
+      for (let d = istDate(t); last && next && d <= istDate(end); d = addDays(d, 1))
+        if (
+          !bed.includes(d) &&
+          t <= istToMs(d, FREE[0]) &&
+          end >= istToMs(d, FREE[1]) &&
+          !mine.some((m) => istDate(m.start) === d && m.item.kind === 'see')
+        )
+          of(stay).seen++
       of(here).awake += wakingIn(t, Math.max(t, end))
       if (open) of(here).open = true
     }
@@ -80,16 +92,16 @@ export function stoodIn(line: Moment[]): Map<StateCode, Stood> {
 }
 
 /** States the road still goes through, but without the hours or without the one place that makes them count. */
-export function thinIn(line: Moment[], states: StateCode[]): StateCode[] {
-  const stood = stoodIn(line)
+export function thinIn(line: Moment[], states: StateCode[], bed: readonly string[] = []): StateCode[] {
+  const stood = stoodIn(line, bed)
   return states.filter((s) => {
     const x = stood.get(s)
     return x ? !x.open && (x.awake < ENOUGH || x.seen < 1) : false
   })
 }
 /** Why it does not count, in words for a list. */
-export function thinSay(line: Moment[], s: StateCode): string {
-  const x = stoodIn(line).get(s)
+export function thinSay(line: Moment[], s: StateCode, bed: readonly string[] = []): string {
+  const x = stoodIn(line, bed).get(s)
   const hours = Math.floor(Math.max(0, x?.awake ?? 0) / HOUR)
   const few = (x?.awake ?? 0) < ENOUGH
   return `${STATES[s].name} will not count like this: ${[

@@ -1,11 +1,32 @@
 import { describe, expect, it } from 'vitest'
+import { bookings } from '../../src/core/bookings'
 import { addDays, istDate, istToMs } from '../../src/core/clock'
-import { lossSay } from '../../src/core/count'
-import { dayAtLink, dayLink, dayNumber, faceOf, onDate, stillNews } from '../../src/core/days'
-import { buildPlan, choices, moments, notThatDay, type PlanOp, plainName, problemsIn, repairs, settle } from '../../src/core/planner'
-import { plainTitle, retell, retold, retoldStep } from '../../src/core/redate'
+import { lossSay, thinIn } from '../../src/core/count'
+import { dayAtLink, dayLink, dayNumber, faceOf, onDate, ridesOn, stillNews } from '../../src/core/days'
+import type { TicketRow } from '../../src/core/db'
+import { glance } from '../../src/core/glance'
+import {
+  buildPlan,
+  choices,
+  elsewhere,
+  focusAt,
+  moments,
+  nightAt,
+  notesOn,
+  notThatDay,
+  type PlanOp,
+  plainName,
+  problemsIn,
+  repairs,
+  settle,
+  shortSay,
+  sleepsIn,
+  townAt,
+} from '../../src/core/planner'
+import { plainTitle, retell, retold, retoldStep, upToDate } from '../../src/core/redate'
+import { NOBODY, unseen } from '../../src/core/rough'
 import { dueList } from '../../src/core/todo'
-import type { Leg, LegOption, StateCode, TimelineItem, TripDay, TripPack } from '../../src/core/types'
+import type { Cut, Leg, LegOption, Permit, StateCode, TimelineItem, TripDay, TripPack } from '../../src/core/types'
 import { chainOf, threadOfTrip } from '../../src/journey/trip'
 import { previewTrip } from '../../src/journey/tripdesk'
 import { fixture, town } from '../fixture'
@@ -362,5 +383,332 @@ describe('one more day in this town, on the map of the trip', () => {
   })
   it('if they are ill, what is still open waits for the new last day', () => {
     expect(dayOf(longer('11:30', 'ill'), 'Museum of 2')).toBe(on(3))
+  })
+})
+
+// ---------- a second week, lived by another tester ----------
+const first = (raw: TripPack, ops: PlanOp[], now: number, tickets: TicketRow[] = []) => {
+  const { pack, plan, line } = open(ops, raw)
+  const list = bookings(pack, plan, tickets, now)
+  const done = new Set<string>()
+  const focus = focusAt(line, now, done)
+  const night = nightAt(pack, plan, line, now)
+  return glance({ pack, ops, line, now, done, focus, night, bookings: list, beds: new Map(), dues: [] })
+}
+const change = (raw: TripPack, now: number, pick: (town: string) => boolean, ops: PlanOp[] = []) => {
+  const { pack, plan, line } = open(ops, raw)
+  const t = { pack, ops, plan, line, now, today: istDate(now), done: new Set<string>() }
+  const c = chainOf(t)
+  const key = c.parts.find((p) => pick(p.halt.town))?.halt.key
+  const p = previewTrip(t, c, threadOfTrip(t, c), [{ do: 'remove', place: `#${key}` }], [], new Set(), [], STAMP)
+  if (!p.sewn) throw new Error('nothing to save')
+  return p.sewn
+}
+
+describe('a ride ends where he gets down', () => {
+  /** One train through Town 3 to Town 4, written for somebody who stays in his berth. */
+  const through = () => {
+    const raw = week()
+    const [, a, b] = raw.legs as [Leg, Leg, Leg, Leg]
+    Object.assign(a, { to: 'Town 3 (ticket to Town 4)', lastMile: 'Do not get down at Town 3. Stay in the same berth.' })
+    a.primary.warnings = ['Your ticket goes through to Town 4. Keep your bag locked.']
+    Object.assign(b.primary, { number: a.primary.number, dep: '06:10', arr: '11:00', arrDayOffset: 0, runs: 'daily' })
+    for (const x of raw.days[2]?.timeline ?? []) if (x.legId) x.at = '06:10'
+    raw.without = [
+      {
+        state: 'AS',
+        items: [],
+        legs: [{ leg: 'W2', to: 'Town 3', warnings: ['Without Assam you get down at Town 3.'], note: 'A ticket to Town 3 is enough.' }],
+      },
+    ]
+    return raw
+  }
+  const two = (pack: TripPack) => pack.legs.find((l) => l.id === 'W2') as Leg
+  it('the plan as written keeps its words', () => {
+    const raw = through()
+    expect(settle(raw, [])).toBe(raw)
+  })
+  it('a state left out changes name, warning, note and last mile', () => {
+    const raw = through()
+    raw.cuts = [
+      { id: 'as', label: 'Drop Assam', removesDays: [3], losesStates: ['AS'], decideByDay: 2, reconnect: '', risk: 1 } as unknown as Cut,
+    ]
+    const l = two(settle(raw, [{ kind: 'cut', id: 'c', cutId: 'as' }]))
+    expect(l.to).toBe('Town 3')
+    expect(l.lastMile).toBeUndefined()
+    expect(l.primary.warnings).toEqual(['Without Assam you get down at Town 3.'])
+    expect(l.primary.book.note).toBe('A ticket to Town 3 is enough.')
+  })
+  it('a night in the town where he was to stay on board changes them too, and the state is not called lost', () => {
+    const ops: PlanOp[] = [{ kind: 'lost', id: 'l', beforeDay: 3, reason: 'rest' }]
+    const pack = settle(through(), ops)
+    expect(two(pack).to).toBe('Town 3')
+    expect(JSON.stringify(two(pack))).not.toMatch(/same berth|ticket goes through|Without Assam/)
+    expect(settle(pack, ops)).toBe(pack)
+  })
+})
+
+describe('a ride nobody has looked up', () => {
+  it('has no hour, no chart and no name of a train', () => {
+    const s = change(week(), at(1, '12:00'), (x) => x === 'Town 3')
+    const { plan, line, pack } = open(s.ops, s.pack)
+    const m = line.find((x) => unseen(x.option))
+    if (!m?.leg) throw new Error('no such ride')
+    expect(m.guess).toBe(true)
+    expect(m.option?.mode).toBe('local')
+    expect(plainName(m.option as LegOption)).toBe('No ride known yet')
+    expect(m.option?.warnings).toContain(NOBODY)
+    const b = bookings(pack, plan, [], at(1, '12:00')).find((x) => x.leg.id === m.leg?.id)
+    expect(b?.chart).toBe(Number.POSITIVE_INFINITY)
+    expect(b?.say).toContain('No ride known yet')
+    const g = first(s.pack, s.ops, m.start - 3600_000)
+    expect(g.ride.big).not.toMatch(/\d\d:\d\d|train|bus|flight/i)
+    expect(g.ride.small).toBe('No ride known yet. Look up what goes, and when.')
+  })
+  it('a way the plan knows is offered, also after another change', () => {
+    const raw = week()
+    const known = { ...leg(2, way(2, 4, { name: 'Green Mail', number: '30001' })), id: 'K', to: 'Town 4', cutId: 'x' } as Leg
+    raw.legs.push(known)
+    const one = change(raw, at(1, '12:00'), (x) => x === 'Town 5')
+    expect(one.pack.legs.some((l) => l.id === 'K')).toBe(true)
+    const two = change(one.pack, at(1, '12:00'), (x) => x === 'Town 3', one.ops)
+    const { line } = open(two.ops, two.pack)
+    expect(line.some((m) => m.option?.number === '30001')).toBe(true)
+    expect(line.some((m) => unseen(m.option))).toBe(false)
+  })
+})
+
+describe('a way out he can still take', () => {
+  /** The night mail is missed, and the slow train of the next day comes in too late for a day ride from Town 2. */
+  const raw = () => {
+    const p = week()
+    const b = p.legs[1] as Leg
+    Object.assign(b.primary, { dep: '17:00', arr: '22:00', arrDayOffset: 0 })
+    for (const x of p.days[1]?.timeline ?? []) if (x.legId) x.at = '17:00'
+    return p
+  }
+  const late = (p: TripPack) => repairs(p, [take('W1', 1)], { lostDays: 1, reason: 'late', at: at(1, '22:30') })
+  it('he takes the ride he can get, sleeps where it ends and goes on a day later', () => {
+    const list = late(raw())
+    const r = list.find((x) => x.id === 'sleep')
+    if (!r) throw new Error('not offered')
+    expect(r.title).toBe('Sleep in Town 2, go on a day later')
+    const line = moments(raw(), r.plan)
+    expect(istDate(line.find((m) => m.leg?.id === 'W1')?.start ?? 0)).toBe(on(2))
+    expect(istDate(line.find((m) => m.leg?.id === 'W2')?.start ?? 0)).toBe(on(3))
+    expect(line.find((m) => m.leg?.id === 'W2')?.cannot).toBeUndefined()
+    // Everything a day later would bring him in too late once more.
+    expect(list.some((x) => x.id === 'slide')).toBe(false)
+  })
+  it('one whose first ride has left stands last, and says why first', () => {
+    const p = raw()
+    const gone = {
+      ...leg(2, way(2, 4, { name: 'Noon Mail', number: '30002', dep: '12:00', arr: '20:00', arrDayOffset: 0 })),
+      id: 'K',
+      to: 'Town 4',
+      cutId: 'as',
+    }
+    p.legs.push(gone as Leg)
+    const page = p.days[1] as TripDay
+    const swap = { ...page, timeline: [step(2, '12:00', 'move', 'Take the noon mail.', { legId: 'K' })] }
+    p.cuts = [
+      {
+        id: 'as',
+        label: 'Drop Assam',
+        removesDays: [3],
+        losesStates: ['AS'],
+        decideByDay: 2,
+        reconnect: 'Take the noon mail.',
+        swap: [swap],
+        risk: 1,
+      } as unknown as Cut,
+    ]
+    // No day is lost: the slow train comes in at half past six, and the noon mail of that day has left.
+    const list = repairs(p, [take('W1', 1)], { lostDays: 0, reason: 'late', at: at(1, '22:30') })
+    expect(list.at(-1)?.id).toBe('as')
+    expect(list.at(-1)?.late).toMatch(/^You cannot catch its first ride: .*Noon Mail leaves Town 2 at 12:00/)
+    for (const x of list.slice(0, -1)) expect(x.late).toBeUndefined()
+  })
+  it('a booking day that is over is no advice', () => {
+    const say = 'Take the noon mail. Its Tatkal opens on Sunday 2 August, before you know. Town 4 stays as planned.'
+    expect(upToDate(say, at(1, '09:00'))).toBe('Take the noon mail. Town 4 stays as planned.')
+    expect(upToDate(say, at(1, '09:00') - 86_400_000)).toBe(say)
+  })
+})
+
+describe('the card on paper', () => {
+  it('has each ride under the day it leaves, and nothing twice', () => {
+    const { line, plan } = open([take('W1', 0, 1), take('W2', 0, 1)])
+    expect(ridesOn(line, on(1))).toEqual([])
+    expect(ridesOn(line, on(2)).map((m) => m.leg?.id)).toEqual(['W1'])
+    expect(ridesOn(line, on(3)).map((m) => m.leg?.id)).toContain('W2')
+    const all = plan.days.flatMap((d) => ridesOn(line, d.date).map((m) => m.leg?.id))
+    expect(new Set(all).size).toBe(all.length)
+  })
+})
+
+describe('a whole free day in a state', () => {
+  /** He comes in on the evening of day 2 and leaves on the evening of day 3. No sight is written for the hours between. */
+  const line = () => {
+    const all = open([take('W1', 1), take('W2', 0, 1)]).line
+    return all.filter((m) => m.item.kind !== 'see' || m.item.state !== 'PB')
+  }
+  it('counts, although no sight is written for it', () => {
+    expect(thinIn(line(), ['PB'])).toEqual([])
+  })
+  it('a day in bed does not', () => {
+    expect(thinIn(line(), ['PB'], [on(3)])).toEqual(['PB'])
+  })
+})
+
+describe('old words on new days', () => {
+  it('a feast that is over is no sight, and a count speaks of what is left', () => {
+    const raw = week()
+    raw.days[2]?.timeline.splice(1, 0, step(3, '11:00', 'see', 'See the Lantern Day crowd at the market'))
+    raw.days[1]?.timeline.push(
+      step(2, '18:00', 'admin', 'Check in for both flights. Read the news from all three states', { anywhere: true }),
+    )
+    raw.cuts = [{ id: 'pb', label: 'x', removesDays: [4], losesStates: ['GJ'], decideByDay: 2, reconnect: '', risk: 1 } as unknown as Cut]
+    const has = (ops: PlanOp[], s: string) => open(ops, raw).line.some((m) => m.item.text.includes(s))
+    expect(has([], 'Lantern Day crowd')).toBe(true)
+    expect(has([{ kind: 'lost', id: 'l', beforeDay: 3, reason: 'rest' }], 'Lantern Day crowd')).toBe(false)
+    const cut: PlanOp[] = [{ kind: 'cut', id: 'c', cutId: 'pb' }]
+    expect(has(cut, 'all three states')).toBe(false)
+    expect(has(cut, 'both flights')).toBe(false)
+    expect(has(cut, 'Read the news from the states ahead')).toBe(true)
+  })
+  it('"only if you give up the day" goes once that day is behind him', () => {
+    const l = week().legs[0] as Leg
+    const w = ['Only if you give up the day in Town 1. Then Kerala does not count.', 'Bring water.']
+    expect(notesOn(l.primary, l, on(1), w)).toEqual(w)
+    expect(notesOn(l.primary, l, on(2), w)).toEqual(['Bring water.'])
+  })
+  it('a photo carries the town he is in, also when the state has two', () => {
+    const { line } = open([])
+    expect(townAt(line, at(2, '12:00'), 'PB')).toBe('Town 2')
+    expect(townAt(line, at(2, '12:00'), 'AS')).toBeUndefined()
+  })
+  it('a way out for a late permit says when its days are not his any more', () => {
+    const raw = week()
+    const p = { state: 'GJ', name: 'Gate pass', needed: true, entryOn: on(4) } as Permit
+    const text = 'Ask at the office in Town 3 on 5 Aug.'
+    const say = (ops: PlanOp[], s = text) => elsewhere(raw, buildPlan(raw, ops), p, s)
+    expect(say([])).toBe(false)
+    expect(say([{ kind: 'lost', id: 'l', beforeDay: 3, reason: 'rest' }])).toBe(true)
+    expect(say([take('W2', 0, 1)])).toBe(true)
+    expect(say([take('W2', 0, 1)], 'Ring the office.')).toBe(false)
+  })
+  it('a permit for the day after tomorrow comes before copies of a card', () => {
+    const raw = week()
+    raw.permits = [{ state: 'GJ', name: 'Gate pass', needed: true, entryOn: on(4) } as Permit]
+    const by = { by: `${addDays(START, -2)}T10:00`, until: `${on(4)}T12:00`, why: '' }
+    raw.todo = [
+      { id: 'copy', title: 'Print two copies', ...by, by: `${addDays(START, -3)}T10:00` },
+      { id: 'gate', title: 'Apply for the Gate permit', ...by },
+    ] as unknown as TripPack['todo']
+    const list = dueList(raw, buildPlan(raw, []), at(1, '09:00'), { checks: new Set(), tickets: [], beds: new Set() })
+    expect(list[0]?.id).toBe('gate')
+  })
+})
+
+describe('a flight that was cancelled', () => {
+  const ticket = { legId: 'W3', option: 1, status: 'cancelled', title: '', date: on(4) } as unknown as TicketRow
+  it('nobody tells him to book the same one again', () => {
+    const ops = [take('W3', 1)]
+    const raw = week()
+    for (const l of raw.legs) if (l.id !== 'W3') l.primary.book.rule = 'on-the-spot'
+    const g = first(raw, ops, at(3, '08:00'), [ticket])
+    expect(g.book.small).toMatch(/ticket is cancelled/)
+    expect(g.book.small).not.toContain('Book it now')
+  })
+  it('the hour of his own ticket is not the hour of the next day', () => {
+    const raw = week()
+    const l = raw.legs[2] as Leg
+    Object.assign(l.planB[0] as LegOption, { dep: '14:05', arr: '13:30', depDayOffset: 0, onTicket: true })
+    const m = moments(raw, buildPlan(raw, [])).find((x) => x.leg?.id === 'W3')
+    if (!m) throw new Error('no ride')
+    const fly = choices(raw, [], m, at(3, '21:30'), { option: 0, later: 0 }).filter((c) => c.option === 1 && c.later > 0)
+    expect(fly.length).toBeGreaterThan(0)
+    for (const c of fly) expect([c.leaves, c.arrives, c.o.dep]).toEqual([null, null, null])
+  })
+})
+
+// ---------- an update under the hands of somebody on a train ----------
+describe('a delay he tells', () => {
+  /** He comes in a quarter to ten, goes on a quarter past eleven, and the only sight of the page lies in between. */
+  const raw = () => {
+    const p = week()
+    Object.assign((p.legs[0] as Leg).primary, { arr: '09:45' })
+    Object.assign((p.legs[1] as Leg).primary, { dep: '11:15', arr: '20:00', arrDayOffset: 0, durationMin: 525 })
+    const d = p.days[1] as TripDay
+    for (const x of d.timeline) if (x.legId) Object.assign(x, { at: '11:15', mins: 525 })
+    for (const x of p.days[0]?.timeline ?? []) if (x.legId) x.mins = 765
+    d.timeline = d.timeline.filter((x) => !x.text.startsWith('Museum'))
+    return p
+  }
+  const page = (ops: PlanOp[]) => {
+    const { pack, plan, line } = open(ops, raw())
+    const d = plan.days.find((x) => x.date === on(2))
+    if (d?.type !== 'trip') throw new Error('no page')
+    return { face: faceOf(pack, plan, line, d), own: d.src, on: onDate(line, on(2)).map((m) => m.item.text) }
+  }
+  const late = (mins: number): PlanOp => ({ kind: 'delay', id: 'd', legId: 'W1', mins, from: 'way' })
+  // He had chosen a way for another day long before, or a later day for it. Neither is today.
+  for (const ops of [[], [take('W4', 0)], [take('W4', 0, 1)]])
+    it(`leaves the page of the day alone, after ${JSON.stringify(ops)}`, () => {
+      const before = page(ops)
+      expect(before.face).toEqual({ title: 'Town 2', states: ['PB'] })
+      for (const mins of [30, 60]) {
+        const after = page([...ops, late(mins)])
+        expect(after.face).toEqual(before.face)
+        expect(after.own).toEqual(before.own)
+        // Only what there is no time for has gone.
+        expect(before.on.filter((x) => !after.on.includes(x))).toEqual(['Fort of 2'])
+      }
+    })
+})
+
+describe('one open ride', () => {
+  /** The train from Town 3 goes on Wednesdays only, and the plan is a day later now. */
+  const beds = () => {
+    const p = week()
+    for (const d of p.days) {
+      const s = town(d.day)
+      // The rides go by day here, so that every night has its bed.
+      for (const x of d.timeline) if (x.legId) x.at = '18:00'
+      d.stay = { area: `Bed of ${d.day}`, lat: s.lat, lng: 78 } as unknown as TripDay['stay']
+    }
+    for (const l of p.legs) Object.assign(l.primary, { dep: '18:00', arr: '21:00', arrDayOffset: 0, durationMin: 180 })
+    return p
+  }
+  const nights = (ops: PlanOp[], now: number) => {
+    const { pack, plan, line } = open(ops, beds())
+    return { plan, line, in: (n: number) => nightAt(pack, plan, line, at(n, '20:00'), new Set(), now) }
+  }
+  it('leaves the nights after it in the towns of the plan, and only that ride is marked', () => {
+    const x = nights([{ kind: 'lost', id: 'l', beforeDay: 3, reason: 'rest' }], at(1, '09:00'))
+    expect(x.line.filter((m) => m.cannot).map((m) => m.leg?.id)).toEqual(['W3'])
+    const area = (n: number) => sleepsIn(x.in(n))
+    // Day 3 is the day of rest. The open ride brings him in on the evening of day 4.
+    expect([1, 2, 3, 4, 5].map(area)).toEqual(['Bed of 2', 'Bed of 3', 'Bed of 3', 'Bed of 4', 'Home'])
+  })
+  it('tonight he is where he stands, as long as he has no other ride', () => {
+    const x = nights([{ kind: 'lost', id: 'l', beforeDay: 3, reason: 'rest' }], at(4, '20:00'))
+    expect(sleepsIn(x.in(4))).toBe('Bed of 3')
+    expect(sleepsIn(x.in(5))).toBe('Home')
+  })
+})
+
+describe('a count that has changed', () => {
+  it('says why, and by which ride', () => {
+    const { plan, line } = open([take('W1', 1)])
+    expect(plan.short).toEqual(['PB'])
+    expect(shortSay(plan, line)).toMatch(/^Punjab will not count like this: .*You come in by 20001 Slow day train\.$/)
+    // The state he leaves by that ride names it, too.
+    const from = line.find((m) => m.leg?.id === 'W1')?.leg?.states[0]
+    expect(from).not.toBe('PB')
+    expect(shortSay({ ...plan, short: from ? [from] : [] }, line)).toMatch(/ You leave by 20001 Slow day train\.$/)
+    const was = open([])
+    expect(shortSay(was.plan, was.line)).toBe('')
   })
 })

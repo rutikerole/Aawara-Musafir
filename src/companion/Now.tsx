@@ -1,9 +1,10 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
+import type { OtherRooms } from '../core/backup'
 import { chartBy } from '../core/bookings'
 import { duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
 import { dayLink } from '../core/days'
-import { db } from '../core/db'
+import { db, kvGet } from '../core/db'
 import {
   alarmFor,
   BARE_SLEEP,
@@ -51,6 +52,7 @@ import {
   sooner,
   stateAt,
   throughTo,
+  townAt,
   waysOn,
   whereAt,
 } from '../core/planner'
@@ -93,12 +95,13 @@ export function ShowDriver({ day, onClose }: { day: TripDay; onClose: () => void
 }
 
 /** Where he really sleeps: the plan only knows the area. Saved once, then the hotel is one tap away. */
-function MyBed({ day, night }: { day: number; night?: string | undefined }) {
+export function MyBed({ day, night }: { day: number; night?: string | undefined }) {
   const { pack, beds, plan, today } = useTrip()
   const bed = beds.get(day)
   const loose = looseRooms(pack, plan, beds, today).find((r) => r.day === day)
   const date = plan.days.find((d) => d.type === 'trip' && d.src.day === day)?.date
   const [open, set] = useState(false)
+  const others = useLive(() => kvGet<OtherRooms>('otherBeds'))
   // He stays on in the same town, and the room is only for the night before.
   const first = bed && (bed.date ?? date)
   const on = bed && night && first && night > first && !goodFor(bed, night, first) ? night : undefined
@@ -117,6 +120,16 @@ function MyBed({ day, night }: { day: number; night?: string | undefined }) {
         )}
         {bed?.phone && <Call number={bed.phone}>Call the hotel</Call>}
         {bed?.file && <FileCard id={bed.file} />}
+        {bed &&
+          (others?.[first ?? ''] ?? others?.[`#${day}`])?.map((x) => (
+            <div key={x.name} className="option">
+              <p>
+                Another hotel for this night came with a backup: <b>{x.name}</b>
+                {x.ref && `, booking number ${x.ref}`}
+              </p>
+              {x.phone && <Call number={x.phone}>Call them</Call>}
+            </div>
+          ))}
         {bed && on && (
           <button
             type="button"
@@ -1170,6 +1183,7 @@ export function Now() {
   /** A bus or a flight within a day, not bought yet: he is not free, he has one thing to do. */
   const buy =
     ticketed?.status === 'to-book' &&
+    ticketed.ticket?.status !== 'cancelled' &&
     /^(bus|flight)$/.test(ticketed.option.mode) &&
     ticketed.option.book.rule !== 'on-the-spot' &&
     ticketed.departs - t.now < 20 * 3600_000 &&
@@ -1469,7 +1483,7 @@ export function Now() {
       </div>
       {code && (
         <div>
-          <ProofStrip journey="trip" code={code} town={placesOf(t.pack).towns[code]} />
+          <ProofStrip journey="trip" code={code} town={townAt(t.line, t.now, code) ?? placesOf(t.pack).towns[code]} />
         </div>
       )}
       <p className="row handy">
@@ -1567,7 +1581,7 @@ export function Now() {
       )}
       {nextLeg && !soon && <Departure m={nextLeg} />}
       {stuck && !near && !lost && (
-        <a {...link('/plan')} className="nudge">
+        <a {...link(`/tickets/${stuck.leg?.id}`)} className="nudge">
           <b>
             {stuck.leg?.from} to {stuck.leg?.to}, {prettyDate(stuck.date)}, does not work any more
           </b>{' '}

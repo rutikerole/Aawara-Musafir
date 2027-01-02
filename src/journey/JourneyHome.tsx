@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { STATES } from '../atlas/states'
+import { MyBed } from '../companion/Now'
 import { Sky } from '../companion/Sky'
 import { useScene } from '../companion/stage'
-import type { Trip } from '../companion/store'
+import { type Trip, TripContext } from '../companion/store'
 import { bookings } from '../core/bookings'
-import { addDays, daysBetween, istDate, now, prettyDate } from '../core/clock'
+import { daysBetween, istDate, istTime, now, prettyDate } from '../core/clock'
 import { whyNot } from '../core/db'
+import { goodFor } from '../core/held'
 import { buildPlan } from '../core/planner'
+import { sitsIn } from '../core/rough'
 import { type By, type JourneyDay, type JourneyRow, shelf } from '../core/shelf'
 import { ANY, tally, useBook } from '../record/book'
 import { burnLink } from '../ui/burn'
@@ -14,14 +17,14 @@ import { Sheet, shareOrSave, toast, useTitle } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
 import { dishOf, hop, sightsNear, townOf } from './atlas'
-import { DAYS, dropJourney, sayLater, tidy, undo, useDropped } from './drop'
+import { DAYS, dropJourney, keptTill, sayLater, tidy, undo, useDropped } from './drop'
 import { hand } from './handoff'
 import { codesOf, putDown, useJourneys } from './journeys'
 import { packOf } from './pack'
 import { Before, BY, Real, RouteMap, Trains, Way } from './parts'
 import { asCalendar, asText, dayIndex, legsOf, nextStay, rideOf, type Stop } from './plan'
 import { Ended, Ride } from './Ride'
-import { atHome, daysDone, isHome, isRunning, leftOver, ridesOn, rivals, seeNow, staySay } from './rides'
+import { atHome, daysDone, isHome, isRunning, leavesOn, leftOver, ridesOn, rivals, seeNow, staySay } from './rides'
 import type { Change } from './route'
 import './journey.css'
 import './change.css'
@@ -145,7 +148,7 @@ function Many({ all, lost, date }: { all: JourneyRow[]; lost: boolean; date: str
                   <span>
                     <b>{d.row.title}</b>
                     <small>
-                      Deleted {prettyDate(istDate(d.at))}, kept until {prettyDate(addDays(istDate(d.at), DAYS))}
+                      Deleted {prettyDate(istDate(d.at))}, kept until {prettyDate(istDate(keptTill(d.at)))}, {istTime(keptTill(d.at))}
                     </small>
                   </span>
                   <button type="button" className="btn" aria-label={`Bring it back: ${d.row.title}`} onClick={() => undo(d.id, true)}>
@@ -206,7 +209,12 @@ function One({
     const pack = packOf(j)
     return bookings(pack, buildPlan(pack, []), [], now())
   }, [trip, j])
-  const rides = ridesOn(j, list, at, date)
+  /** He sits in it now. The plan can be over by then, and he is not home yet. */
+  const inside = closed || atHome(j, date) ? undefined : sitsIn(list, at1)
+  /** Nothing of the plan is left, but a ticket can still be for today. */
+  const end1 = over && !closed && look === null
+  const rides = ridesOn(j, list, at, date, at === n || (over && look === null) ? inside : undefined)
+  const leaving = end1 ? list.filter((b) => b !== inside && leavesOn(b, date) === date) : rides.today
   const st = STATES[here.code]
   const all = j.days.flatMap((d) => d.stops.flatMap((s) => s.see))
   const seen = all.filter((x) => x.done).length
@@ -241,7 +249,7 @@ function One({
       ? say({ home: date < last ? date : last }, 'Welcome home. Nothing more to do here.', { home: undefined })
       : say({ home: undefined }, 'Good. The journey goes on.')
   }
-  const canEnd = !closed && isToday && (Boolean(here.home) || at === j.days.length - 1 || over) && !waits
+  const canEnd = (isToday ? !closed : end1) && (Boolean(here.home) || at === j.days.length - 1 || over) && !waits
   const seeOpen = (stop: number, town: string, k: number) => {
     const o = leftOver(j.days, at, town, n)[k]
     if (o) say({ days: seeNow(j.days, at, stop, o), ...(waits ? { out: 'there' as const } : {}) })
@@ -281,15 +289,18 @@ function One({
     )
   /** Held for today, and the plan knows nothing of it any more. */
   const stray =
-    isToday && trip && !over
+    (isToday || end1) && trip && !closed
       ? trip.tickets.filter(
           (x) =>
             x.date === date && (x.status === 'booked' || x.status === 'waitlisted') && !trip.bookings.some((b) => b.leg.id === x.legId),
         )
       : []
+  /** The hotel he has saved for the night of this day. */
+  const slot = over && look === null ? undefined : trip?.beds.get(at + 1)
+  const bed = slot && goodFor(slot, day.date) ? slot : undefined
   const wait = daysBetween(date, j.days[0]?.date as string)
   /** Today, in a state whose photo or reel is still missing: that is what this day is for. */
-  const shoot = isToday && !over && !waits && !here.ut && !road && kept < 2
+  const shoot = isToday && !over && !waits && !rides.in && !here.ut && !road && kept < 2
   const late = (
     <button type="button" className="btn wide" onClick={() => setOpen('late')}>
       I am late, or want to skip
@@ -299,13 +310,18 @@ function One({
     <main className="page journey">
       <Sky>
         <p className="kicker">
-          <span>{isToday ? 'Today' : prettyDate(day.date)}</span>
+          <span>{isToday || end1 ? 'Today' : prettyDate(day.date)}</span>
           <span className="own" lang={st.lang}>
             {here.ut ?? st.own}
           </span>
         </p>
         <div className="say">
-          {over && !closed && look === null ? (
+          {end1 && inside ? (
+            <>
+              <h1 className="huge">On the way to {inside.leg.to}</h1>
+              <p className="lead">{inside.option.rough?.home ? 'Say it when you are home.' : 'The last day of your plan is over.'}</p>
+            </>
+          ) : end1 ? (
             <>
               <h1 className="huge">Are you home?</h1>
               <p className="lead">Your plan ended {prettyDate(j.days.at(-1)?.date as string)}. Still on the way? Your tickets stay here.</p>
@@ -320,7 +336,15 @@ function One({
             </>
           ) : (
             <>
-              <h1 className="huge">{here.home ? `Home to ${here.town}` : road ? `On the way to ${here.town}` : here.town}</h1>
+              <h1 className="huge">
+                {rides.in && !here.home
+                  ? `On the way to ${rides.in.leg.to}`
+                  : here.home
+                    ? `Home to ${here.town}`
+                    : road
+                      ? `On the way to ${here.town}`
+                      : here.town}
+              </h1>
               <p className="when">
                 {n < 0 && look === null
                   ? wait === 1
@@ -351,10 +375,15 @@ function One({
         )}
         {n < 0 && look === null && <Before codes={codes} />}
         {!over && here.home && at === j.days.length - 1 && <p className="lead">You should be home today. Say it when you are.</p>}
-        {!over && rides.in && <Ride j={j} b={rides.in} day={day.date} now={at1} />}
-        {!over &&
-          rides.today.map((b, i) => (
-            <Ride key={b.leg.id} j={j} b={b} day={day.date} now={at1}>
+        {(!over || inside) && rides.in && <Ride j={j} b={rides.in} day={over ? date : day.date} now={at1} />}
+        {end1 && !inside && (
+          <a {...link('/tickets')} className="btn wide">
+            Open the tickets
+          </a>
+        )}
+        {(!over || end1) &&
+          leaving.map((b, i) => (
+            <Ride key={b.leg.id} j={j} b={b} day={end1 ? date : day.date} now={at1}>
               {waits && i === 0 && (
                 <div className="j-choices">
                   <button type="button" onClick={() => say({ out: 'left' }, 'Have a good road.', { out: j.out })}>
@@ -378,6 +407,14 @@ function One({
               )}
             </Ride>
           ))}
+        {bed && trip && (
+          <section className="j-next" id="bed">
+            <h2>{isToday ? 'You sleep here tonight' : 'You sleep here'}</h2>
+            <TripContext.Provider value={trip}>
+              <MyBed day={at + 1} />
+            </TripContext.Provider>
+          </section>
+        )}
         {/* The ride of today stands before everything. */}
         {also.map((x) => (
           <a key={x.id} {...link(`/j/${x.id}`)} className="door go-on">
@@ -390,7 +427,7 @@ function One({
             <h2>You hold a ticket for today</h2>
             <p>
               {x.title}
-              {x.pnr && `, ${x.pnr}`}. It is not in your plan any more.
+              {x.pnr && `, ${x.pnr}`}. It is not in your plan{x.legId?.startsWith('own-') ? '' : ' any more'}.
             </p>
             <a {...link('/tickets')} className="btn wide">
               Open the tickets
@@ -443,7 +480,7 @@ function One({
           </section>
         )}
         {shoot && late}
-        {canEnd && !here.home && (
+        {canEnd && !here.home && !over && (
           <button type="button" className="btn wide" onClick={() => end(true)}>
             I am home
           </button>

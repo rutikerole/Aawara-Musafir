@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AskLine } from '../ask/AskLine'
 import { STATES } from '../atlas/states'
+import { MyBed } from '../companion/Now'
+import { useTrip } from '../companion/store'
 import { BAG } from '../core/bag'
-import { daysBetween, prettyDate } from '../core/clock'
+import { addDays, daysBetween, prettyDate } from '../core/clock'
 import { whyNot } from '../core/db'
 import { inr } from '../core/money'
 import { type By, type JourneyRow, shelf } from '../core/shelf'
@@ -17,7 +19,7 @@ import { putDown, useJourneys } from './journeys'
 import { TownSheet } from './parts'
 import type { PastRow } from './past'
 import { rideOf } from './plan'
-import { type Change, type Halt, spanOf, type Thread, wayKey } from './route'
+import { type Change, type Halt, type Knot, spanOf, type Thread, wayKey } from './route'
 import { talk } from './talk'
 import { useTripDesk } from './tripdesk'
 import './journey.css'
@@ -60,12 +62,28 @@ const BYS: [By, string][] = [
 ]
 const WAY: Record<By, string> = { train: 'by train', bus: 'by bus', flight: 'by air', car: 'by car', bike: 'by motorbike' }
 
-/** A day longer than before: where a day can be given back, and what it is worth. The first place that has one to spare. */
-export function spare(look: Look): Halt | undefined {
+/** A day longer than before: where a day can be given back. The first place that has one to spare, and where it really helps. */
+export function spare(look: Look, without: (h: Halt) => Look): Halt | undefined {
   if (daysBetween(look.moves.end.was, look.moves.end.now) <= 0) return undefined
-  const more = new Set(look.laid.gave.map((g) => g.town))
-  return look.laid.halts.find((h) => h.when === 'next' && !h.home && spanOf(h) > h.min && !more.has(h.town))
+  // Where he has just asked for more, he wants to stay.
+  const longer = look.moves.places.filter((p) => p.now && (!p.was || daysBetween(...p.now) > daysBetween(...p.was)))
+  const more = new Set([...look.laid.gave, ...longer].map((g) => g.town))
+  return look.laid.halts
+    .filter((h) => h.when === 'next' && !h.home && spanOf(h) > h.min && !more.has(h.town))
+    .slice(0, 6)
+    .find((h) => {
+      const l = without(h)
+      return !l.laid.cannot && l.moves.end.now < look.moves.end.now && l.laid.broken.length <= look.laid.broken.length
+    })
 }
+/** All that a change does to the plan, as one word. Two that read the same are the same plan. */
+const sign = (halts: Halt[], rides: Record<string, By>, look?: Look | null) =>
+  JSON.stringify([
+    halts.map((h) => [h.key, h.arr, h.dep]),
+    Object.entries(rides).sort(),
+    look?.laid.broken.map((b) => b.knot.id) ?? [],
+    Object.entries(look?.other ?? {}).sort(),
+  ])
 /** The way he had planned to this place, in words, as long as it is still that way. */
 function planned(t: Thread, all: Halt[], rides: Record<string, By>, h: Halt): string | undefined {
   const prev = all[all.indexOf(h) - 1]
@@ -74,6 +92,34 @@ function planned(t: Thread, all: Halt[], rides: Record<string, By>, h: Halt): st
   const k = wayKey(t, h)
   return i >= 0 && (prev?.also?.at(-1) ?? prev?.key) === was && rides[k] === t.rides[k] ? t.says?.[h.key]?.words : undefined
 }
+/** One hotel and its nights: what Today shows, on its days in the plan. */
+interface Stays {
+  /** The day of the trip its first night belongs to. */
+  day: number
+  name: string
+  nights: string[]
+}
+/** A hotel that holds its nights in the big trip, in words. */
+const bedSay = (k: Knot) => `${k.say}: ${spanSay(k.date, k.until ?? k.date)}`
+/** What he has saved for the nights in this place. On the day he goes on he sleeps in the next one. */
+function staysAt(h: Halt, all: Halt[], beds: ReadonlyMap<number, { name: string }>, start: string): Stays[] {
+  const out: Stays[] = []
+  for (const [day, bed] of [...beds].sort((a, b) => a[0] - b[0])) {
+    const date = addDays(start, day - 1)
+    if (haltOn(all, date)?.key !== h.key) continue
+    const last = out.at(-1)
+    if (last?.name === bed.name) last.nights.push(date)
+    else out.push({ day, name: bed.name, nights: [date] })
+  }
+  return out
+}
+const haltOn = (all: Halt[], date: string) => all.findLast((h) => h.arr <= date && date <= h.dep)
+const nightsSay = (s: Stays) => s.nights.map(prettyDate).join(', ')
+/** He gets there in the small hours. Then the night before that day is slept here too, as the paper card says it. */
+const late = (h: Halt) =>
+  h.came !== undefined && h.came <= 180
+    ? `You get there at ${String(Math.floor(h.came / 60)).padStart(2, '0')}:${String(h.came % 60).padStart(2, '0')}, in the night after ${prettyDate(addDays(h.arr, -1))}`
+    : ''
 /** So many places are on the screen at first. The rest comes with a tap. */
 const FEW = 8
 
@@ -153,9 +199,11 @@ export function Table({ desk }: { desk: Desk }) {
   const tied = useMemo(() => {
     const out = new Set<string>()
     const broken = new Set(look?.laid.broken.map((b) => b.knot.id))
-    for (const k of t.knots) if (!released.has(k.id) && !broken.has(k.id)) out.add(k.to ?? k.from)
+    for (const k of t.knots) if (k.to && !released.has(k.id) && !broken.has(k.id)) out.add(k.to)
     return out
   }, [t.knots, released, look])
+  /** Hotels in this place. A room is no ticket, so the ride there is not called booked because of it. */
+  const rooms = (h: Halt) => (BAG ? [] : t.knots.filter((k) => !k.to && !released.has(k.id) && [h.key, ...(h.also ?? [])].includes(k.from)))
 
   const queue = useMemo(() => {
     const wait = new Set(desk.booked.filter((b) => b.wait).map((b) => b.id))
@@ -185,6 +233,11 @@ export function Table({ desk }: { desk: Desk }) {
       return sayNo(
         'You leave today already, so nothing would change. For an earlier ride, tap "It broke" on the first page, then "The next one".',
       )
+    const mine = sign(l.laid.halts, l.laid.rides, l)
+    // Back at the plan he has: then there is nothing to save either.
+    if (draft.length && mine === sign(t.halts, t.rides)) return setDraft([])
+    if (mine === (look && !look.laid.cannot ? sign(look.laid.halts, look.laid.rides, look) : sign(t.halts, t.rides)))
+      return sayNo(`${l.laid.say}: that changes nothing in your plan. ${l.told[0] ?? ''}`.trim())
     navigator.vibrate?.(9)
     setDraft(next)
   }
@@ -194,6 +247,14 @@ export function Table({ desk }: { desk: Desk }) {
     const c = take()
     if (c.length) first.current(c)
   }, [])
+  const { beds } = useTrip()
+  const stays = (h: Halt) => (BAG ? staysAt(h, t.halts, beds, t.start) : [])
+  // "Open that day", said on another page: the place he is in on that day, and its bed.
+  const [asked, setAsked] = useState(() => (BAG ? Number(new URLSearchParams(location.search).get('day')) : 0))
+  useEffect(() => {
+    const h = asked ? haltOn(now.current.thread.halts, addDays(now.current.thread.start, asked - 1)) : undefined
+    if (h && !h.home) tap(h.key)
+  }, [asked])
 
   const undo = async () => {
     const last = now.current.past.find((r) => !r.undone)
@@ -258,6 +319,10 @@ export function Table({ desk }: { desk: Desk }) {
   /** On a long road he looks at the next stretch first. */
   const near = open.length > 9 ? open.slice(0, 5).map((h) => h.key) : undefined
   const breaks = look?.laid.broken.length ?? 0
+  const back = useMemo(
+    () => (asking && look ? spare(look, (h) => desk.look([...draft, { do: 'stay', by: -1, place: `#${h.key}` }], released)) : undefined),
+    [asking, look, desk, draft, released],
+  )
   return (
     <main className="page change">
       <Top
@@ -300,8 +365,11 @@ export function Table({ desk }: { desk: Desk }) {
         </section>
       )}
       {no && (
-        <p className="block warn" role="status">
-          {no}
+        <p className="block warn c-why" role="status">
+          {no}{' '}
+          <button type="button" className="quiet" onClick={() => sayNo('')}>
+            Close
+          </button>
         </p>
       )}
       {again && (
@@ -346,6 +414,7 @@ export function Table({ desk }: { desk: Desk }) {
         tied={tied}
         queue={queue}
         first={past.length}
+        stays={(h) => [...stays(h).map((s) => `${s.name}: ${nightsSay(s)}`), ...rooms(h).map(bedSay)]}
         onTap={(h) => tap(h.key)}
         onStep={(h, by) => apply({ do: 'stay', by, place: `#${h.key}` })}
         onMove={(h, before) =>
@@ -396,8 +465,14 @@ export function Table({ desk }: { desk: Desk }) {
           list={open.filter((h) => !h.home)}
           prev={halts[halts.indexOf(card) - 1]}
           ride={rides[wayKey(t, card)] ?? t.says?.[card.key]?.by ?? t.by}
-          tied={t.knots.filter((k) => (k.to ?? k.from) === card.key && !released.has(k.id)).map((k) => k.say)}
-          onClose={() => tap(null)}
+          tied={t.knots.filter((k) => k.to === card.key && !released.has(k.id)).map((k) => k.say)}
+          rooms={rooms(card).map(bedSay)}
+          stays={stays(card)}
+          day={asked}
+          onClose={() => {
+            tap(null)
+            setAsked(0)
+          }}
           onChange={apply}
           onSwap={() => {
             tap(null)
@@ -438,6 +513,7 @@ export function Table({ desk }: { desk: Desk }) {
       {asking && look && (
         <Before
           look={look}
+          back={back}
           booked={desk.booked}
           released={released}
           busy={busy}
@@ -534,6 +610,7 @@ function Slips({
   tied,
   queue,
   first,
+  stays,
   onTap,
   onStep,
   onMove,
@@ -546,6 +623,7 @@ function Slips({
   tied: ReadonlySet<string>
   queue: ReadonlySet<string>
   first: number
+  stays: (h: Halt) => string[]
   onTap: (h: Halt) => void
   onStep: (h: Halt, by: number) => void
   onMove: (h: Halt, before: Halt | null) => void
@@ -639,6 +717,10 @@ function Slips({
               {tied.has(h.key) && (
                 <em>{queue.has(h.key) ? 'Waiting list. It stays, but the seat is not sure' : 'Booked, stays as it is'}</em>
               )}
+              {h.when === 'next' && late(h) && <small>{late(h)}</small>}
+              {stays(h).map((s) => (
+                <em key={s}>{s}</em>
+              ))}
               {!old && <em className="fresh">New</em>}
             </button>
             <Step
@@ -660,6 +742,9 @@ function Card({
   prev,
   ride,
   tied,
+  rooms,
+  stays,
+  day,
   onClose,
   onChange,
   onSwap,
@@ -670,12 +755,32 @@ function Card({
   prev: Halt | undefined
   ride: By | undefined
   tied: string[]
+  rooms: string[]
+  stays: Stays[]
+  /** The day he came here for. */
+  day: number
   onClose: () => void
   onChange: (c: Change) => void
   onSwap: () => void
   onAdd: () => void
 }) {
   const place = `#${h.key}`
+  const beds = (
+    <>
+      {stays.map((s) => (
+        <section key={s.day} className="block">
+          <h3>You sleep here on {nightsSay(s)}</h3>
+          <MyBed day={s.day} />
+        </section>
+      ))}
+      {day > 0 && !h.home && !stays.some((s) => day >= s.day && day < s.day + s.nights.length) && (
+        <section className="block">
+          <h3>Your bed on day {day}</h3>
+          <MyBed day={day} />
+        </section>
+      )}
+    </>
+  )
   const i = list.indexOf(h)
   const [before, after] = [list[i - 1], list[i + 1]]
   const act = (c: Change) => {
@@ -686,6 +791,7 @@ function Card({
     return (
       <Sheet title={h.town} onClose={onClose}>
         <p className="lead">You were here {spanSay(h.arr, h.dep)}. That stays as it was.</p>
+        {beds}
       </Sheet>
     )
   return (
@@ -699,6 +805,12 @@ function Card({
           Booked: {s}
         </p>
       ))}
+      {rooms.map((s) => (
+        <p key={s} className="c-tied">
+          Your hotel: {s}
+        </p>
+      ))}
+      {beds}
       <div className="j-choices">
         {h.home ? (
           <>
@@ -773,6 +885,7 @@ function Card({
 /** Everything the change does, before it is done. */
 export function Before({
   look,
+  back,
   booked,
   released,
   busy,
@@ -782,6 +895,8 @@ export function Before({
   onRelease,
 }: {
   look: Look
+  /** Where a day can be won back. */
+  back: Halt | undefined
   booked: Desk['booked']
   released: ReadonlySet<string>
   busy: boolean
@@ -792,13 +907,12 @@ export function Before({
 }) {
   const { laid, moves, check, told, rides = [] } = look
   const [all, showAll] = useState(false)
-  const places = moves.places.filter((p) => p.was && p.now)
+  const places = moves.places.filter((p) => p.now)
   const shown = all ? places : places.slice(0, 5)
   const [more, showMore] = useState(false)
   const looks = more ? check : check.slice(0, 6)
   const later = daysBetween(moves.end.was, moves.end.now)
   const mine = booked.filter((b) => released.has(b.id))
-  const back = spare(look)
   return (
     <Sheet title="Before you save" onClose={onClose}>
       <p className="lead">{laid.say}.</p>
@@ -843,7 +957,7 @@ export function Before({
             <li key={`${p.town}${p.was?.[0]}`}>
               <b>{p.town}</b>
               <span>
-                <s>{p.was && spanSay(...p.was)}</s> {p.now && spanSay(...p.now)}
+                {p.was ? <s>{spanSay(...p.was)}</s> : 'New,'} {p.now && spanSay(...p.now)}
               </span>
             </li>
           ))}
@@ -873,7 +987,7 @@ export function Before({
           <details className="c-rides">
             <summary>
               {rides.length === 1 ? 'One other ride' : `${rides.length} other rides`}, because yours {rides.length === 1 ? 'does' : 'do'}{' '}
-              not go that day
+              not fit that day
             </summary>
             <ul className="c-check">
               {rides.map((x) => (

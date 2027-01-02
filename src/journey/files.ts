@@ -1,4 +1,5 @@
 import type { Page as Seen, Worker } from 'tesseract.js'
+import { tiltOf } from '../ask/tilt'
 import type { Line } from '../ask/types'
 import { istDate } from '../core/clock'
 
@@ -173,7 +174,7 @@ export async function linesIn(
   const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46
   const page = isPdf ? await firstPage(file, tell, signal) : null
   if (page && page.lines.reduce((n, l) => n + l.text.length, 0) > 40) return { ...page, sharp: true }
-  const canvas = page?.canvas ?? (await draw(file))
+  const canvas = straight(page?.canvas ?? (await draw(file)))
   stop(signal)
   const grey = prepare(canvas, canvas.width, canvas.height)
   const k = grey.width / canvas.width
@@ -196,11 +197,38 @@ export async function linesIn(
   }
 }
 
+/** Held crooked, it is put straight before it is read. What he sees afterwards is the straight one, so every bar lies where it should. */
+function straight(c: HTMLCanvasElement): HTMLCanvasElement {
+  const k = Math.min(1, 800 / Math.max(c.width, c.height))
+  const small = prepare(c, c.width, c.height, false, k)
+  const d = (small.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, small.width, small.height).data
+  const grey = new Uint8Array(small.width * small.height)
+  for (let i = 0; i < grey.length; i++) grey[i] = d[i * 4] as number
+  const deg = tiltOf(grey, small.width, small.height)
+  small.width = 0
+  if (!deg) return c
+  const a = (Math.abs(deg) * Math.PI) / 180
+  const [w, h] = [c.width * Math.cos(a) + c.height * Math.sin(a), c.width * Math.sin(a) + c.height * Math.cos(a)]
+  const fit = Math.min(1, 1600 / Math.max(w, h))
+  const out = document.createElement('canvas')
+  out.width = Math.round(w * fit)
+  out.height = Math.round(h * fit)
+  const g = out.getContext('2d') as CanvasRenderingContext2D
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, out.width, out.height)
+  g.imageSmoothingQuality = 'high'
+  g.translate(out.width / 2, out.height / 2)
+  g.rotate((-deg * Math.PI) / 180)
+  g.scale(fit, fit)
+  g.drawImage(c, -c.width / 2, -c.height / 2)
+  return out
+}
+
 /** Grey, as large as reading needs, and with the full range from black to white. */
-function prepare(src: CanvasImageSource, w: number, h: number, flip = false): HTMLCanvasElement {
+function prepare(src: CanvasImageSource, w: number, h: number, flip = false, size?: number): HTMLCanvasElement {
   const long = Math.max(w, h)
   // Twice as large reads best, measured on lists, maps, screenshots and crooked photos.
-  const k = Math.min(long < 900 ? 3 : 2, 2600 / long)
+  const k = size ?? Math.min(long < 900 ? 3 : 2, 2600 / long)
   const c = document.createElement('canvas')
   c.width = Math.max(1, Math.round(w * k))
   c.height = Math.max(1, Math.round(h * k))

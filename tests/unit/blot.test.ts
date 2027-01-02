@@ -38,6 +38,37 @@ describe('blotText', () => {
     expect(blotText(text)).not.toContain(gone)
     expect(blotText(text)).toContain('•')
   })
+  it.each([
+    ['booking ABC123', 'ABC123'],
+    ['my booking is abc123x', 'abc123x'],
+    ['write to ravi at gmail dot com', 'ravi'],
+    ['ravi dot k at example dot co dot in', 'example'],
+    ['call nine eight two three four five six seven eight nine', 'seven'],
+    ['ninety eight twenty three forty five sixty seven eighty nine', 'sixty'],
+    ['नौ आठ दो तीन चार पांच छह सात आठ नौ पर', 'पांच'],
+    ['my otp is four eight two one', 'eight'],
+    ['I am at 13.58291, 79.31702', '58291'],
+    ['PAN abcde1234f', 'abcde'],
+    ['45123 45678', '45678'],
+  ])('written out, on the phone and on the server alike: %s', async (text, gone) => {
+    const file = '../../api/_ask.js'
+    const server = (await import(file)) as { blot: (s: string) => string }
+    for (const s of [blotText(text), server.blot(text)]) {
+      expect(s).not.toContain(gone)
+      expect(s).toContain('•')
+    }
+  })
+  it.each([
+    'one or two days in Hampi',
+    'from nine to five',
+    'booking for 3 people on 12 Jan',
+    'trains 90007, 90012 and 90015',
+    'ticket status',
+  ])('leaves alone on both sides: %s', async (text) => {
+    const file = '../../api/_ask.js'
+    const server = (await import(file)) as { blot: (s: string) => string }
+    expect([blotText(text), server.blot(text)]).toEqual([text, text])
+  })
   it('keeps the last four of a PNR and no more', () => {
     expect(blotText('PNR No: 4512367890')).toBe('PNR No: ••••••7890')
   })

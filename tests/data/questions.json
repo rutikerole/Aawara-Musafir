@@ -394,7 +394,14 @@
   { "id": 138, "lang": "hinglish", "at": "d5 16:00", "q": "kitna time aur lagega", "say": ["4 h"] },
   { "id": 139, "lang": "hinglish", "at": "d5 16:00", "q": "kab pahunchega", "say": ["20:00"] },
   { "id": 140, "lang": "hinglish", "at": "d5 10:00", "q": "train late hai kya", "say": ["cannot see"], "act": "online" },
-  { "id": 141, "lang": "hinglish", "at": "d5 14:30", "q": "train chhut gayi ab kya karu", "say": ["21:00"], "act": "/go?broke=missed" },
+  {
+    "id": 141,
+    "lang": "hinglish",
+    "at": "d5 14:30",
+    "q": "train chhut gayi ab kya karu",
+    "say": ["21:00"],
+    "act": "/go?broke=missed"
+  },
   { "id": 142, "lang": "hinglish", "at": "d5 10:00", "q": "aaj raat kaha rukna hai", "say": ["Hotel Test"] },
   { "id": 143, "lang": "hinglish", "at": "d5 10:00", "q": "kal kaha", "say": ["Raipur", "Panaji"] },
   { "id": 144, "lang": "hinglish", "at": "d5 10:00", "q": "hotel ka number do", "say": ["9000000001"] },
@@ -513,7 +520,14 @@
   { "id": 227, "lang": "hinglish", "at": "d5 14:10", "q": "arre meri train nikal gayi", "say": ["21:00"], "act": "/go?broke=missed" },
   { "id": 228, "lang": "hinglish", "at": "d5 16:00", "q": "mera station kab aayega", "say": ["20:00", "Raipur"] },
   { "id": 229, "lang": "hinglish", "at": "d5 10:00", "q": "tatkal kab khulega", "say": ["10:00", "tomorrow"] },
-  { "id": 230, "lang": "hinglish", "at": "d5 10:00", "q": "budget se zyada to nahi ho gaya", "say": ["No"], "has": ["₹7,735"] },
+  {
+    "id": 230,
+    "lang": "hinglish",
+    "at": "d5 10:00",
+    "q": "budget se zyada to nahi ho gaya",
+    "say": ["No"],
+    "has": ["₹7,735"]
+  },
   { "id": 231, "lang": "hinglish", "at": "d5 10:00", "q": "chakkar aa raha hai", "say": ["Stop for today"] },
   { "id": 232, "lang": "hinglish", "at": "d5 10:00", "q": "saans lene mein dikkat ho rahi hai", "say": ["Call 112 now"], "act": "112" },
   { "id": 233, "lang": "hinglish", "at": "d5 21:00", "q": "bhook lagi hai kuch batao", "say": ["Lemon rice"] },
@@ -739,7 +753,14 @@
     "has": ["cards"],
     "act": "/help/robbed-or-lost-wallet"
   },
-  { "id": 393, "lang": "en", "at": "d5 10:00", "q": "phone is at 2 percent", "say": ["power bank"], "act": "/help/dead-phone" },
+  {
+    "id": 393,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "phone is at 2 percent",
+    "say": ["power bank"],
+    "act": "/help/dead-phone"
+  },
   { "id": 394, "lang": "en", "at": "d5 14:30", "q": "i was late and the train is gone", "has": ["21:00"], "act": "/go?broke=missed" },
   { "id": 395, "lang": "en", "at": "d5 10:00", "q": "can i get off at a different station", "has": ["Raipur"] },
   { "id": 396, "lang": "en", "at": "d5 10:00", "q": "max luggage in sleeper class", "has": ["40 kg"], "act": "/rules" },
@@ -1112,7 +1133,7 @@
     "lang": "en",
     "at": "d5 10:00",
     "q": "need to be out of the room by when to catch the 2 oclock",
-    "act": "/ask?q=When%20does%20my%20next%20train%20leave%3F"
+    "has": ["Or ask: \"When does my next train leave?\""]
   },
   { "id": 568, "lang": "en", "at": "d5 16:00", "q": "how much longer", "say": ["Still 4 h"] },
   { "id": 569, "lang": "en", "at": "d5 21:00", "q": "tmrw nite where do i crash", "say": ["Panaji, tomorrow"] },
@@ -1124,7 +1145,13 @@
   { "id": 575, "lang": "en", "at": "d5 10:00", "q": "which city on the 19th", "say": ["Amritsar"] },
   { "id": 576, "lang": "en", "at": "d5 16:00", "q": "stuff i still havent booked, whole trip", "say": ["90006 to Panaji"] },
   { "id": 577, "lang": "en", "at": "d5 21:00", "q": "kohima papers", "say": ["Nagaland"], "has": ["permit"] },
-  { "id": 578, "lang": "en", "at": "d5 16:00", "q": "feeling pukey since that station samosa, what do i take", "say": ["ORS"] },
+  {
+    "id": 578,
+    "lang": "en",
+    "at": "d5 16:00",
+    "q": "feeling pukey since that station samosa, what do i take",
+    "say": ["ORS"]
+  },
   { "id": 579, "lang": "en", "at": "d5 21:00", "q": "atm", "say": ["Test Bank ATM"] },
   { "id": 580, "lang": "en", "at": "d5 10:00", "q": "good morning", "say": ["Hello"] },
   { "id": 581, "lang": "en", "at": "d5 10:00", "q": "anything good to eat around here b4 i go", "say": ["Lemon rice"] },
@@ -1137,7 +1164,13 @@
   },
   { "id": 583, "lang": "en", "at": "d5 21:00", "q": "can i carry a gas stove in train", "say": ["stoves"] },
   { "id": 584, "lang": "en", "at": "d5 21:00", "q": "days left", "say": ["28 Jan"] },
-  { "id": 585, "lang": "en", "at": "d5 10:00", "q": "lost my wallet somewhere near the ghat, cards and all", "has": ["Block the cards"] },
+  {
+    "id": 585,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "lost my wallet somewhere near the ghat, cards and all",
+    "has": ["Block the cards"]
+  },
   { "id": 586, "lang": "en", "at": "d5 16:00", "q": "who won the match last night", "say": ["not on the phone"] },
   { "id": 587, "lang": "en", "at": "d5 21:00", "q": "18 percent of 2350", "say": ["did not understand"] },
   {
@@ -1178,10 +1211,10 @@
     "lang": "hi-en",
     "at": "d5 21:00",
     "q": "raipur me subah ghumne layak kuch hai kya train se pehle",
-    "act": "/ask?q=What%20can%20I%20see%20in%20Raipur%3F"
+    "has": ["Or ask: \"What can I see in Raipur?\""]
   },
   { "id": 603, "lang": "hi-en", "at": "d5 16:00", "q": "ek joke suna", "say": ["did not understand"] },
-  { "id": 604, "lang": "hi-en", "at": "d5 21:00", "q": "permit bana ki nahi", "act": "/ask?q=Which%20permits%20do%20I%20need%3F" },
+  { "id": 604, "lang": "hi-en", "at": "d5 21:00", "q": "permit bana ki nahi", "say": ["I cannot see your permit"], "act": "/papers" },
   {
     "id": 605,
     "lang": "hi-en",
@@ -1196,7 +1229,13 @@
   { "id": 610, "lang": "hi", "at": "d5 16:00", "q": "सीट नंबर बताना", "say": ["S4 23"] },
   { "id": 611, "lang": "hi", "at": "d5 21:00", "q": "आज कितना उड़ा दिया", "say": ["₹130 today"] },
   { "id": 612, "lang": "hi", "at": "d5 21:00", "q": "दवाई की दुकान पास में कहीं", "say": ["Test Medical"] },
-  { "id": 613, "lang": "hi", "at": "d5 16:00", "q": "ट्रेन छूट जाती तो पैसा वापस मिलता क्या", "say": ["can be refunded"] },
+  {
+    "id": 613,
+    "lang": "hi",
+    "at": "d5 16:00",
+    "q": "ट्रेन छूट जाती तो पैसा वापस मिलता क्या",
+    "say": ["I have no rule here that gives money back"]
+  },
   { "id": 614, "lang": "hi", "at": "d5 10:00", "q": "प्रधानमंत्री की रैली आज कहाँ है", "say": ["did not understand"] },
   { "id": 615, "lang": "hi", "at": "d5 21:00", "q": "नमस्ते", "say": ["Hello"] },
   { "id": 616, "lang": "mr", "at": "d5 10:00", "q": "आज काय काय आहे", "say": ["On to Raipur"] },
@@ -1241,7 +1280,7 @@
     "lang": "en",
     "at": "d5 21:00",
     "q": "if i dont get a seat on tomorrows train whats plan b",
-    "act": "/ask?q=Is%20there%20another%20train%20tomorrow%3F"
+    "has": ["Or ask: \"Is there another train tomorrow?\""]
   },
   {
     "id": 636,
@@ -1287,7 +1326,13 @@
     "q": "have like 3 hrs and a heavy bag, dont want to go far, museum maybe? or is it shut mondays",
     "act": "/ask?q=What%20can%20I%20see%20here%3F"
   },
-  { "id": 649, "lang": "en", "at": "d5 21:00", "q": "oops wrong amount, remove that last expense", "say": ["Open your money"] },
+  {
+    "id": 649,
+    "lang": "en",
+    "at": "d5 21:00",
+    "q": "oops wrong amount, remove that last expense",
+    "say": ["Open your money"]
+  },
   { "id": 650, "lang": "hi-en", "at": "d5 16:00", "q": "abhi kaha hu", "say": ["On the way to Raipur"] },
   {
     "id": 651,
@@ -1369,7 +1414,7 @@
   { "id": 685, "lang": "mr", "at": "d5 10:00", "q": "ajcha sonyacha bhav kay", "say": ["did not understand"] },
   { "id": 686, "lang": "en", "at": "d5 16:00", "q": "r we there yet", "say": ["Still 4 h"] },
   { "id": 687, "lang": "en", "at": "d5 10:00", "q": "late?", "say": ["cannot see that"] },
-  { "id": 688, "lang": "en", "at": "d5 10:00", "q": "which week is bangalore", "act": "/ask?q=Where%20do%20I%20sleep%20in%20Bengaluru%3F" },
+  { "id": 688, "lang": "en", "at": "d5 10:00", "q": "which week is bangalore", "has": ["Or ask: \"Where do I sleep in Bengaluru?\""] },
   {
     "id": 689,
     "lang": "en",
@@ -1461,7 +1506,7 @@
     "lang": "hi-en",
     "at": "d5 21:00",
     "q": "kitne din ho gaye nikle hue",
-    "act": "/ask?q=Which%20day%20of%20the%20trip%20is%20it%3F"
+    "has": ["Or ask: \"Which day of the trip is it?\""]
   },
   { "id": 722, "lang": "hi-en", "at": "d5 10:00", "q": "aaj india ka match hai kya", "say": ["did not understand"] },
   {
@@ -1481,7 +1526,14 @@
   },
   { "id": 726, "lang": "hi", "at": "d5 10:00", "q": "कब निकलना है", "say": ["14:00 today"] },
   { "id": 727, "lang": "hi", "at": "d5 16:00", "q": "बाकी सफर कितने किलोमीटर का है", "say": ["300 km"] },
-  { "id": 728, "lang": "hi", "at": "d5 21:00", "q": "कोहिमा किस तारीख को है और परमिट बना क्या", "say": ["Nagaland"], "has": ["18 Jan"] },
+  {
+    "id": 728,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "q": "कोहिमा किस तारीख को है और परमिट बना क्या",
+    "say": ["Nagaland"],
+    "has": ["18 Jan"]
+  },
   { "id": 729, "lang": "hi", "at": "d5 21:00", "q": "वेटिंग है या कन्फर्म", "say": ["waitlisted"], "has": ["90006"] },
   {
     "id": 730,
@@ -1502,7 +1554,7 @@
     "lang": "mr",
     "at": "d5 16:00",
     "q": "रायपूरला उतरल्यावर हॉटेल किती लांब आहे",
-    "act": "/ask?q=Where%20do%20I%20sleep%20in%20Raipur%3F"
+    "has": ["Or ask: \"Where do I sleep in Raipur?\""]
   },
   { "id": 739, "lang": "mr", "at": "d5 21:00", "q": "कोणती तिकिटं काढायची राहिली आहेत", "say": ["90006"] },
   { "id": 740, "lang": "mr", "at": "d5 10:00", "q": "पाऊस येईल का", "say": ["24 °C"] },
@@ -2441,7 +2493,7 @@
     "lang": "hi",
     "at": "d5 21:00",
     "q": "कोहिमा वाला परमिट बना कि नहीं",
-    "say": ["Yes, Nagaland asks for a permit"],
+    "say": ["I cannot see your permit for Nagaland"],
     "not": ["nothing changes"]
   },
   { "id": 936, "lang": "en", "at": "d5 21:00", "q": "my flight is delayed by 40 min", "say": ["Which one is late"] },
@@ -2497,7 +2549,7 @@
     "lang": "en",
     "at": "d5 10:00",
     "q": "nagaland papers",
-    "say": ["Yes, Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
+    "say": ["Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
   },
   { "id": 955, "lang": "en", "at": "d5 21:00", "q": "enough cash?", "act": "/ask?q=Do%20I%20need%20cash%20here%3F" },
   {
@@ -2535,7 +2587,13 @@
   },
   { "id": 965, "lang": "hi-en", "at": "d5 10:00", "q": "nikalna kab hai", "say": ["At 14:00 today"] },
   { "id": 966, "lang": "hi-en", "at": "d5 10:00", "q": "pnr bhej", "act": "/ask?q=What%20is%20my%20PNR%3F" },
-  { "id": 967, "lang": "hi-en", "at": "d5 16:00", "q": "meri seat pe koi aur baitha hai uth hi nahi raha", "say": ["Rail Madad"] },
+  {
+    "id": 967,
+    "lang": "hi-en",
+    "at": "d5 16:00",
+    "q": "meri seat pe koi aur baitha hai uth hi nahi raha",
+    "say": ["Rail Madad"]
+  },
   {
     "id": 968,
     "lang": "hi-en",
@@ -2563,7 +2621,7 @@
     "lang": "hi-en",
     "at": "d5 10:00",
     "q": "agar gaadi chhut gayi to paisa wapas milega ya gaya",
-    "say": ["First train late, second train missed: the unused part can b"]
+    "say": ["I have no rule here that gives money back"]
   },
   {
     "id": 973,
@@ -2610,7 +2668,7 @@
     "lang": "hi",
     "at": "d5 21:00",
     "q": "कोहिमा वाला परमिट बना कि नहीं",
-    "say": ["Yes, Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
+    "say": ["I cannot see your permit for Nagaland"]
   },
   { "id": 984, "lang": "hi", "at": "d5 10:00", "q": "एटीएम किधर", "say": ["No ATM is on the saved streets around Patna"] },
   {
@@ -2653,9 +2711,15 @@
     "lang": "mr",
     "at": "d5 16:00",
     "q": "utarlyavar hotel paryant kasa jaycha riksha kiti ghetil",
-    "act": "/ask?q=How%20do%20I%20get%20to%20my%20hotel%3F"
+    "has": ["Or ask: \"How do I get to my hotel?\""]
   },
-  { "id": 997, "lang": "mr", "at": "d5 21:00", "q": "ghari kadhi pohochnar aai vicharte ahe", "say": ["On Thu 28 Jan, at about 20:00"] },
+  {
+    "id": 997,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "q": "ghari kadhi pohochnar aai vicharte ahe",
+    "say": ["On Thu 28 Jan, at about 20:00"]
+  },
   { "id": 998, "lang": "mr", "at": "d5 10:00", "q": "phone harvla tar", "say": ["Borrow a phone"] },
   { "id": 999, "lang": "mr", "at": "d5 21:00", "q": "ajun kay kay kaam rahilay mazhya yadit", "say": ["First thing"] },
   {
@@ -3086,7 +3150,14 @@
     "say": ["Not yet"]
   },
   { "id": 1079, "lang": "en", "at": "d5 21:00", "set": "papers", "q": "what havent i booked yet", "say": ["90006 to Panaji"] },
-  { "id": 1080, "lang": "en", "at": "d5 21:00", "set": "papers", "q": "how broke am i", "say": ["₹54,080 is left of ₹56,000"] },
+  {
+    "id": 1080,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "how broke am i",
+    "say": ["₹54,080 is left of ₹56,000"]
+  },
   { "id": 1081, "lang": "en", "at": "d5 16:00", "set": "papers", "q": "18 percent of 1450", "say": ["did not understand"] },
   {
     "id": 1082,
@@ -3120,7 +3191,7 @@
     "at": "d5 10:00",
     "set": "papers",
     "q": "do they even let u into nagaland without papers",
-    "say": ["Yes, Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
+    "say": ["Do not go in without it"]
   },
   { "id": 1087, "lang": "en", "at": "d5 21:00", "set": "papers", "q": "rain tonite", "say": ["10 to 24 °C"] },
   {
@@ -3279,7 +3350,14 @@
     "say": ["The sun comes up at 06:42 tomorrow in Raipur"]
   },
   { "id": 1115, "lang": "hi", "at": "d5 21:00", "set": "papers", "q": "फोन चोरी हो गया तो सिम कैसे बंद कराऊं", "say": ["Borrow a phone"] },
-  { "id": 1116, "lang": "hi", "at": "d5 10:00", "set": "papers", "q": "ठंड कितनी पड़ेगी शिमला में स्वेटर काफी है क्या", "say": ["13 to 27 °C"] },
+  {
+    "id": 1116,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "ठंड कितनी पड़ेगी शिमला में स्वेटर काफी है क्या",
+    "say": ["13 to 27 °C"]
+  },
   {
     "id": 1117,
     "lang": "hi",
@@ -3339,7 +3417,7 @@
     "at": "d5 10:00",
     "set": "papers",
     "q": "gharun nighun kiti divas zale",
-    "act": "/ask?q=Which%20day%20of%20the%20trip%20is%20it%3F"
+    "has": ["Or ask: \"Which day of the trip is it?\""]
   },
   {
     "id": 1129,
@@ -4259,7 +4337,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "long story short my charger died, the girl above me wants to swap berths and i havent eaten since 6, can i get food brought to my seat somewhere on this route",
-    "act": "/ask?q=What%20can%20I%20eat%20here%3F"
+    "has": ["Or ask: \"What can I eat here?\""]
   },
   { "id": 1279, "lang": "hi-en", "at": "d5 21:00", "set": "papers", "q": "kal ka scene", "say": ["Tomorrow: On to Panaji"] },
   { "id": 1280, "lang": "hi-en", "at": "d5 16:00", "set": "papers", "q": "kitne km aur", "say": ["The whole ride is 300 km"] },
@@ -4305,7 +4383,14 @@
     "q": "lens wala bag cloak room me rakh sakte h kya 3 ghante",
     "say": ["I have no rule about that saved"]
   },
-  { "id": 1287, "lang": "hi-en", "at": "d5 16:00", "set": "papers", "q": "gangtok me barf girti h kya january me", "say": ["12 to 26 °C"] },
+  {
+    "id": 1287,
+    "lang": "hi-en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "gangtok me barf girti h kya january me",
+    "say": ["12 to 26 °C"]
+  },
   { "id": 1288, "lang": "hi-en", "at": "d5 21:00", "set": "papers", "q": "total kharcha", "say": ["You spent ₹1,920 so far"] },
   { "id": 1289, "lang": "hi-en", "at": "d5 10:00", "set": "papers", "q": "auto wale ko 180 diye likh le", "say": ["₹180 for auto"] },
   {
@@ -4341,7 +4426,7 @@
     "at": "d5 10:00",
     "set": "papers",
     "q": "कोहिमा के लिए कौन से कागज़ बनवाने हैं",
-    "say": ["Yes, Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
+    "say": ["Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
   },
   {
     "id": 1297,
@@ -4417,7 +4502,7 @@
     "at": "d5 21:00",
     "set": "papers",
     "q": "bro if i skip 90007 can i catch smth later same day",
-    "say": ["Yes, I know one that leaves later"],
+    "say": ["I know one that leaves later"],
     "has": ["90007"]
   },
   { "id": 1315, "lang": "en", "at": "d5 16:00", "set": "papers", "q": "90112 when", "say": ["90112 is not in your plan"] },
@@ -4467,7 +4552,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "weve been standing for an hour, will i still be in raipur by 9",
-    "act": "/ask?q=When%20do%20I%20arrive%20in%20Raipur%3F"
+    "has": ["Or ask: \"When do I arrive in Raipur?\""]
   },
   {
     "id": 1322,
@@ -4491,7 +4576,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "how long till gangtok, need to plan my shoots",
-    "act": "/ask?q=How%20long%20is%20the%20ride%20to%20Gangtok%3F"
+    "has": ["Or ask: \"How long is the ride to Gangtok?\""]
   },
   {
     "id": 1325,
@@ -5275,7 +5360,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "hey can you tell me how many our is left for my stop",
-    "act": "/ask?q=When%20do%20I%20arrive%3F"
+    "has": ["Or ask: \"When do I arrive?\""]
   },
   {
     "id": 1442,
@@ -5401,7 +5486,7 @@
     "at": "d5 10:00",
     "set": "papers",
     "q": "permit list",
-    "say": ["Yes, Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
+    "say": ["Nagaland asks for a permit, from Sun 17 Jan to Mon 18 J"]
   },
   { "id": 1462, "lang": "en", "at": "d5 10:00", "set": "papers", "q": "sensex today", "say": ["News and results are not on the phone"] },
   {
@@ -5426,7 +5511,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "maza phone ka battery low aahe, charging point kidhar hota hai sleeper me",
-    "act": "/ask?q=Can%20I%20charge%20my%20phone%20at%20night%3F"
+    "has": ["Or ask: \"Can I charge my phone at night?\""]
   },
   {
     "id": 1466,
@@ -5491,7 +5576,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "kripya bataiye raipur utar ke hotel tak kaise jaun",
-    "act": "/ask?q=How%20do%20I%20get%20to%20my%20hotel%3F"
+    "has": ["Or ask: \"How do I get to my hotel?\""]
   },
   {
     "id": 1475,
@@ -5520,7 +5605,7 @@
     "say": ["did not understand"]
   },
   { "id": 1480, "lang": "hi", "at": "d5 21:00", "set": "papers", "q": "लिख लो ऑटो का एक सौ बीस रुपया", "say": ["₹120 for ऑटो"] },
-  { "id": 1481, "lang": "hi", "at": "d5 16:00", "set": "papers", "q": "कितनी देर ओर", "act": "/ask?q=When%20do%20I%20arrive%3F" },
+  { "id": 1481, "lang": "hi", "at": "d5 16:00", "set": "papers", "q": "कितनी देर ओर", "has": ["Or ask: \"When do I arrive?\""] },
   { "id": 1482, "lang": "hi", "at": "d5 21:00", "set": "papers", "q": "नमस्ते जी आपका बहुत धन्यवाद", "say": ["You are welcome"] },
   {
     "id": 1483,
@@ -5631,7 +5716,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "hw long til ranchi",
-    "act": "/ask?q=When%20do%20I%20arrive%20in%20Ranchi%3F"
+    "has": ["Or ask: \"When do I arrive in Ranchi?\""]
   },
   {
     "id": 1502,
@@ -5647,7 +5732,7 @@
     "at": "d5 21:00",
     "set": "papers",
     "q": "Kindly share the postal address of my present hotel",
-    "act": "/ask?q=What%20is%20the%20address%20of%20my%20hotel%3F"
+    "has": ["Or ask: \"What is the address of my hotel?\""]
   },
   {
     "id": 1504,
@@ -5673,7 +5758,14 @@
     "q": "Would there be a flight from Kolkata to Kochi in my plan",
     "say": ["Your plan has no ride straight from Kolkata to Kochi"]
   },
-  { "id": 1507, "lang": "en", "at": "d5 16:00", "set": "papers", "q": "90006 still waitlisted?? what a joke", "say": ["Not yet"] },
+  {
+    "id": 1507,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "90006 still waitlisted?? what a joke",
+    "say": ["Not yet"]
+  },
   {
     "id": 1508,
     "lang": "en",
@@ -6459,7 +6551,7 @@
     "at": "d5 21:00",
     "set": "papers",
     "q": "what did i still not book, i want to finish it tonight before sleeping",
-    "act": "/ask?q=What%20do%20I%20still%20have%20to%20book%3F"
+    "has": ["Or ask: \"What do I still have to book?\""]
   },
   { "id": 1639, "lang": "en", "at": "d5 16:00", "set": "papers", "q": "suggest a good movie", "say": ["did not understand"] },
   { "id": 1640, "lang": "en", "at": "d5 10:00", "set": "papers", "q": "who is the cm of bihar", "say": ["did not understand"] },
@@ -6493,7 +6585,7 @@
     "at": "d5 21:00",
     "set": "papers",
     "q": "kal subah free hu kya ya hotel jaldi chhodna padega train ke hisab se",
-    "act": "/ask?q=What%20is%20the%20plan%20for%20tomorrow%3F"
+    "has": ["Or ask: \"What is the plan for tomorrow?\""]
   },
   { "id": 1645, "lang": "hi-en", "at": "d5 16:00", "set": "papers", "q": "hotel ka number", "say": ["Hotel Test: 9000000001"] },
   { "id": 1646, "lang": "hi-en", "at": "d5 10:00", "set": "papers", "q": "aaj tak kitna kharch hua", "say": ["You spent ₹1,920 so far"] },
@@ -6752,7 +6844,7 @@
     "at": "d5 16:00",
     "set": "papers",
     "q": "i got off to buy water and the train went without me",
-    "act": "/ask?q=What%20if%20I%20miss%20my%20train%3F"
+    "has": ["Or ask: \"What if I miss my train?\""]
   },
   {
     "id": 1692,
@@ -6777,7 +6869,7 @@
     "at": "d5 21:00",
     "set": "papers",
     "q": "it says waiting for the raipur panaji train, do i need to book tatkal now or wait for the chart",
-    "say": ["Not yet"]
+    "say": ["It was waitlisted when you saved it"]
   },
   { "id": 1695, "lang": "hi-en", "at": "d5 10:00", "set": "papers", "q": "chennai kab pahuchuga", "say": ["Sat 23 Jan to Sun 24 Jan"] },
   {
@@ -6935,7 +7027,7 @@
     "at": "d5 21:00",
     "set": "papers",
     "q": "कोलकाता से घर की ट्रेन का टिकट लेना बाकी है क्या",
-    "act": "/ask?q=Is%20my%20ticket%20from%20Kolkata%20booked%3F"
+    "has": ["Or ask: \"Is my ticket from Kolkata booked?\""]
   },
   {
     "id": 1719,
@@ -7353,5 +7445,894 @@
     "has": ["112"]
   },
   { "id": 1799, "lang": "mr", "at": "d5 16:00", "q": "maza var halla zala ahe", "say": ["Call 112 now"], "has": ["112"] },
-  { "id": 1800, "lang": "mr", "at": "d5 10:00", "q": "kutra chavla khup rakta yetay", "say": ["Call 112 now"], "has": ["112"] }
+  { "id": 1800, "lang": "mr", "at": "d5 10:00", "q": "kutra chavla khup rakta yetay", "say": ["Call 112 now"], "has": ["112"] },
+  {
+    "id": 1801,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "Do I have my Nagaland permit?",
+    "say": ["I cannot see your permit for Nagaland"],
+    "not": ["Yes"],
+    "act": "/papers"
+  },
+  {
+    "id": 1802,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "q": "permit mila kya mera",
+    "say": ["I cannot see your permit"],
+    "not": ["Yes"],
+    "act": "/papers"
+  },
+  {
+    "id": 1803,
+    "lang": "mr",
+    "at": "d5 10:00",
+    "q": "नागालँडचा परवाना आला का",
+    "say": ["I cannot see your permit for Nagaland"],
+    "not": ["Yes"],
+    "act": "/papers"
+  },
+  {
+    "id": 1804,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "my permit is still not approved, what now",
+    "say": ["Do not go into Nagaland before it is there"],
+    "has": ["test office"],
+    "not": ["Yes"]
+  },
+  {
+    "id": 1805,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "my permit was refused",
+    "say": ["Do not go into Nagaland without a permit"],
+    "has": ["test office"],
+    "not": ["Yes"]
+  },
+  {
+    "id": 1806,
+    "lang": "mr",
+    "at": "d5 10:00",
+    "q": "परवाना अजून आला नाही",
+    "say": ["Do not go into Nagaland before it is there"],
+    "has": ["test office"],
+    "not": ["Yes"]
+  },
+  {
+    "id": 1807,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "what happens if I go without a permit",
+    "say": ["Do not go in without it"],
+    "has": ["test office"]
+  },
+  {
+    "id": 1808,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "which states need a permit",
+    "say": ["Arunachal Pradesh, Manipur, Mizoram and Nagaland"],
+    "not": ["Yes"]
+  },
+  {
+    "id": 1809,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "q": "kaun kaun se state me permit lagta hai",
+    "say": ["Arunachal Pradesh, Manipur, Mizoram and Nagaland"],
+    "not": ["Yes"]
+  },
+  {
+    "id": 1810,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "where can I get the Nagaland permit in Raipur",
+    "say": ["You apply for the Nagaland permit"],
+    "not": ["none"]
+  },
+  {
+    "id": 1811,
+    "lang": "en",
+    "at": "d5 14:30",
+    "q": "the train did not come, nobody is here",
+    "say": ["It was due at 14:00 today"],
+    "has": ["Night bus 5", "139"],
+    "act": "/go?broke=missed"
+  },
+  {
+    "id": 1812,
+    "lang": "en",
+    "at": "d20 23:30",
+    "q": "the bus did not come at all, nobody is here",
+    "say": ["Ring the number on your ticket"],
+    "has": ["Nobody has looked it up"],
+    "not": ["139"]
+  },
+  {
+    "id": 1813,
+    "lang": "mr",
+    "at": "d20 22:30",
+    "q": "बस आलीच नाही, इथे कोणी नाही",
+    "say": ["Ring the number on your ticket"],
+    "not": ["139"]
+  },
+  { "id": 1814, "lang": "en", "at": "d5 14:30", "q": "is there another bus tonight", "say": ["Yes, 21:00 today: Night bus 5"] },
+  { "id": 1815, "lang": "en", "at": "d5 22:30", "q": "is there another bus tonight", "say": ["No, I know of none that still goes today"] },
+  {
+    "id": 1816,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "nobody comes, where do I sleep now",
+    "say": ["Stay inside the station"]
+  },
+  { "id": 1817, "lang": "en", "at": "d5 10:00", "q": "no one came to pick me up at the station", "say": ["Ring Hotel Test"] },
+  { "id": 1818, "lang": "hi", "at": "d5 10:00", "q": "hotel me room nahi hai", "say": ["Stay inside the station"] },
+  {
+    "id": 1819,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "q": "bandh hai, koi jeep nahi ja rahi",
+    "say": ["Stay in the hotel"],
+    "has": ["Night bus 5"]
+  },
+  { "id": 1820, "lang": "en", "at": "d5 10:00", "q": "road is blocked NH-10", "say": ["Stay on the safe side"] },
+  {
+    "id": 1821,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "how do I get a refund for the bus",
+    "say": ["The bus company decides that"],
+    "not": ["139", "TDR"]
+  },
+  { "id": 1822, "lang": "en", "at": "d5 10:00", "q": "my flight is cancelled, refund?", "say": ["The airline owes you"], "not": ["139"] },
+  {
+    "id": 1823,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "my flight to gangtok is cancelled",
+    "say": ["Ring the airline, not the railway"],
+    "not": ["139"]
+  },
+  {
+    "id": 1824,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "q": "bandh khatam, gaadi kab milegi",
+    "say": ["At 14:00 today"],
+    "not": ["Stay in the hotel"]
+  },
+  {
+    "id": 1825,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "the strike is over, when is my train",
+    "say": ["At 14:00 today"],
+    "not": ["Stay in the hotel"]
+  },
+  { "id": 1826, "lang": "hi", "at": "d5 10:00", "q": "ganesh tok kab khulta hai", "not": ["Old Fort", "Gangtok"] },
+  {
+    "id": 1827,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "can I see golghar tomorrow",
+    "say": ["Not tomorrow. Golghar is in Patna"],
+    "not": ["Yes"]
+  },
+  {
+    "id": 1828,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "can I see Victoria Memorial tomorrow instead",
+    "say": ["Not tomorrow. Victoria Memorial is in Kolkata"],
+    "not": ["Yes"]
+  },
+  { "id": 1829, "lang": "en", "at": "d5 10:00", "q": "which states did I lose", "say": ["None"] },
+  {
+    "id": 1830,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "what does Goa cost me if I stay one day longer",
+    "say": ["One more day in Goa costs you no state"],
+    "has": ["not fit any more"]
+  },
+  {
+    "id": 1831,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "what does Mizoram cost me if I leave it out",
+    "say": ["Without Mizoram you lose one state: Mizoram"]
+  },
+  {
+    "id": 1832,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "what do I lose if I stay here one more day",
+    "say": ["One more day costs you no state"],
+    "has": ["90005"]
+  },
+  { "id": 1833, "lang": "mr", "at": "d5 10:00", "q": "एक दिवस जास्त थांबलो तर काय सुटेल", "say": ["One more day costs you no state"] },
+  { "id": 1834, "lang": "en", "at": "d5 10:00", "q": "what is booked and what not", "say": ["2 rides are booked, 22 are not"] },
+  { "id": 1835, "lang": "hi", "at": "d5 10:00", "q": "kya kya book hai aur kya nahi", "say": ["2 rides are booked, 22 are not"] },
+  { "id": 1836, "lang": "en", "at": "d20 10:00", "set": "typed", "q": "show me the way to my bus stop", "not": ["Bhubaneswar Junction"] },
+  {
+    "id": 1837,
+    "lang": "en",
+    "at": "d9 10:00",
+    "set": "short",
+    "q": "which states did I lose",
+    "say": ["One state is out of the plan: Kerala"]
+  },
+  {
+    "id": 1838,
+    "lang": "hi",
+    "at": "d9 10:00",
+    "set": "short",
+    "q": "kaunse state chhut gaye",
+    "say": ["One state is out of the plan: Kerala"]
+  },
+  {
+    "id": 1839,
+    "lang": "en",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "do i have the nagaland permit",
+    "say": ["I cannot see your permit for Nagaland."]
+  },
+  {
+    "id": 1840,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "which states need permit",
+    "say": ["4 states ask for a permit: Arunachal Pradesh, Manipur, Mizor"]
+  },
+  {
+    "id": 1841,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "permit still not come, kohima is on the 17th, what now",
+    "say": ["Do not go into Nagaland before it is there. Here is what I s"]
+  },
+  {
+    "id": 1842,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "permit got rejected",
+    "say": ["Do not go into Nagaland without a permit. Here is what I sav"]
+  },
+  {
+    "id": 1843,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "what happens if i just go to aizawl without the permit",
+    "say": ["Do not go in without it. Mizoram asks visitors for an Inner"]
+  },
+  {
+    "id": 1844,
+    "lang": "en",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "where to apply for mizoram pass",
+    "say": ["Mizoram asks visitors for an Inner Line Permit."]
+  },
+  {
+    "id": 1845,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "permit valid till when",
+    "say": ["By the plan you need it from Sun 17 Jan to Mon 18 Jan. That"]
+  },
+  {
+    "id": 1846,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "i think i left the permit printout in the patna hotel, can i show it on phone or do i have to get a new one",
+    "say": ["Look in the last hotel and the last vehicle. Call them. On a"]
+  },
+  {
+    "id": 1847,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "nobody at hotel reception",
+    "say": ["Ring Hotel Test. The number is saved."]
+  },
+  {
+    "id": 1848,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "hotel says full but i have a booking",
+    "say": ["Stay inside the station. Sit in the waiting room, near the r"]
+  },
+  {
+    "id": 1849,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "any other train tonight",
+    "say": ["No, I know of none that still goes today."]
+  },
+  {
+    "id": 1850,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "flight to gangtok got cancelled just got the sms",
+    "say": ["XY 1234 Test Air, Jaipur to Gangtok, on Thu 21 Jan. Ring the"]
+  },
+  {
+    "id": 1851,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "is the strike over",
+    "say": ["I cannot know that here. Ask at the desk of the hotel, or a"]
+  },
+  {
+    "id": 1852,
+    "lang": "en",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "road to kohima closed they say",
+    "say": ["Stay on the safe side. Do not walk across a slide. Ask the p"]
+  },
+  {
+    "id": 1853,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "if the hill bus never shows up in bhubaneswar who do i even call, its not a train so 139 wont help right",
+    "say": ["Ring the number on your ticket, or ask at the stand: it may"]
+  },
+  {
+    "id": 1854,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "refund for the bus",
+    "say": ["The bus company decides that, not the railway. Ask where you"]
+  },
+  {
+    "id": 1855,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "flight refund how much",
+    "say": ["The airline decides that, not the railway. The 48-hour free"]
+  },
+  {
+    "id": 1856,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "what does one more day here cost me",
+    "say": ["One more day costs you no state."]
+  },
+  {
+    "id": 1857,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "if i leave out shimla what do i lose",
+    "say": ["Without Shimla you lose one state: Himachal Pradesh."]
+  },
+  {
+    "id": 1858,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "which states did i lose",
+    "say": ["None. Your plan still goes to every one of them."]
+  },
+  {
+    "id": 1859,
+    "lang": "en",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "whats booked and whats not",
+    "say": ["3 rides are booked, 21 are not."]
+  },
+  {
+    "id": 1860,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "is golden temple open at night",
+    "say": ["Golden Temple is in Amritsar. Your plan is there on Tue 19 J"]
+  },
+  {
+    "id": 1861,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "im exhausted and honestly thinking of dropping agartala and going straight from chennai to haridwar, is that possible and what happens to the rest",
+    "say": ["Without Agartala you lose one state: Tripura."]
+  },
+  {
+    "id": 1862,
+    "lang": "hinglish",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "permit ban gaya kya mera",
+    "say": ["I cannot see your permit for Nagaland."]
+  },
+  {
+    "id": 1863,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "mizoram ka permit kaise banega",
+    "say": ["Mizoram asks visitors for an Inner Line Permit."]
+  },
+  {
+    "id": 1864,
+    "lang": "hinglish",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "permit kab tak banwana h last date",
+    "say": ["The last day to apply for Nagaland is not on the phone. Do i"]
+  },
+  {
+    "id": 1865,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "bina permit nagaland gaya to pakdenge kya",
+    "say": ["Do not go in without it. Nagaland asks for a permit, and you"]
+  },
+  {
+    "id": 1866,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "permit kho gya dusra kaha se milega",
+    "say": ["Look in the last hotel and the last vehicle. Call them. On a"]
+  },
+  {
+    "id": 1867,
+    "lang": "hinglish",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "station pe khada hu gadi ka koi pata nahi",
+    "say": ["At 14:00 today: 90005 Test Express 5 from Patna to Raipur."]
+  },
+  {
+    "id": 1868,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "kal ki train cancel ho gyi to kya karu",
+    "say": ["90006 Test Express 6, Raipur to Panaji, tomorrow. The whole"]
+  },
+  {
+    "id": 1869,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "hotel full bol raha ab raat ko kaha jau",
+    "say": ["Stay inside the station. Sit in the waiting room, near the r"]
+  },
+  {
+    "id": 1870,
+    "lang": "hinglish",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "kal bandh h raipur me suna h, train chalegi kya",
+    "say": ["Stay in the hotel. Ask the desk what is shut and until when."]
+  },
+  {
+    "id": 1871,
+    "lang": "hinglish",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "train cancel hui to pura paisa wapas",
+    "say": ["The railway cancels the train: full refund, by itself, to th"]
+  },
+  {
+    "id": 1872,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "ek din aur ruk jau to kitna nuksan",
+    "say": ["One more day costs you no state."]
+  },
+  {
+    "id": 1873,
+    "lang": "hinglish",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "kohima chhod diya to nagaland gaya na list se",
+    "say": ["Without Nagaland you lose one state: Nagaland."]
+  },
+  {
+    "id": 1874,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "yaar sach bata kitni ticket pakki h aur kitni abhi leni h, aaj raat baith ke sab nipta deta hu",
+    "say": ["2 rides are booked, 21 are not."]
+  },
+  {
+    "id": 1875,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "परमिट है क्या मेरे पास",
+    "say": ["I cannot see your permit for Nagaland."]
+  },
+  {
+    "id": 1876,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "किन राज्यों में परमिट चाहिए",
+    "say": ["4 states ask for a permit: Arunachal Pradesh, Manipur, Mizor"]
+  },
+  {
+    "id": 1877,
+    "lang": "hi",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "परमिट रिजेक्ट हो गया अब क्या",
+    "say": ["Do not go into Nagaland without a permit. Here is what I sav"]
+  },
+  {
+    "id": 1878,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "नागालैंड का परमिट अभी तक नहीं आया, कितने दिन लगते हैं",
+    "say": ["Do not go into Nagaland before it is there. Here is what I s"]
+  },
+  {
+    "id": 1879,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "गाड़ी रद्द है आज की",
+    "say": ["90005 Test Express 5, Patna to Raipur, today. The whole fare"]
+  },
+  {
+    "id": 1880,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "आज रात कोई और बस मिलेगी क्या",
+    "say": ["No, I know of none that still goes today."]
+  },
+  {
+    "id": 1881,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "रास्ता बंद है, किसको फ़ोन करूँ",
+    "say": ["Stay on the safe side. Do not walk across a slide. Ask the p"]
+  },
+  {
+    "id": 1882,
+    "lang": "hi",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "ट्रेन छूट गई तो पैसा वापस मिलता है क्या",
+    "say": ["I have no rule here that gives money back for a train you mi"]
+  },
+  {
+    "id": 1883,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "कौन से राज्य छूट गए",
+    "say": ["None. Your plan still goes to every one of them."]
+  },
+  {
+    "id": 1884,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "अगर वाराणसी छोड़ दूँ और सीधे घर चला जाऊँ तो कितना पैसा और क्या क्या जाएगा",
+    "say": ["Without Varanasi you lose one state: Uttar Pradesh."]
+  },
+  {
+    "id": 1885,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "परमिट कुठे काढायचं",
+    "say": ["You apply for the Nagaland permit on the official page."]
+  },
+  {
+    "id": 1886,
+    "lang": "mr",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "mizoram cha permit ahe ka mazyakade",
+    "say": ["I cannot see your permit for Mizoram."]
+  },
+  {
+    "id": 1887,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "permit ushira ala tar kohima cha kay karaycha",
+    "say": ["Do not go into Nagaland before it is there. Here is what I s"]
+  },
+  {
+    "id": 1888,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "संप मिटला का",
+    "say": ["I cannot know that here. Ask at the desk of the hotel, or a"]
+  },
+  {
+    "id": 1889,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "hotel var koni nahi darvaja band ahe",
+    "say": ["Ring Hotel Test. The number is saved."]
+  },
+  {
+    "id": 1890,
+    "lang": "mr",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "विमान रद्द झालं तर दुसरं कधी",
+    "say": ["XY 1234 Test Air, Jaipur to Gangtok, on Thu 21 Jan. Ring the"]
+  },
+  {
+    "id": 1891,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "बसचे पैसे परत मिळतील का",
+    "say": ["The bus company decides that, not the railway. Ask where you"]
+  },
+  {
+    "id": 1892,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "ajun ek divas rahilo tar pudhchya gadya che kay hoil",
+    "say": ["One more day costs you no state."]
+  },
+  {
+    "id": 1893,
+    "lang": "en",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "did the ilp go through",
+    "say": ["I cannot see your permit for Nagaland."]
+  },
+  {
+    "id": 1894,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "guard at dimapur gate will ask for what paper",
+    "say": ["Nagaland asks for a permit, from Sun 17 Jan to Mon 18 Jan."]
+  },
+  {
+    "id": 1895,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "applied 9 days ago for mizoram and the site still shows pending",
+    "say": ["I have nothing saved about a late or refused permit for Mizo"]
+  },
+  {
+    "id": 1896,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "they said no to my nagaland form because the photo was blurry, can i send it again",
+    "say": ["Do not go into Nagaland without a permit. Here is what I sav"]
+  },
+  {
+    "id": 1897,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "can i get the pass at aizawl airport itself",
+    "say": ["Mizoram asks visitors for an Inner Line Permit."]
+  },
+  {
+    "id": 1898,
+    "lang": "en",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "airline moved my flight to the 22nd do i get money back if i refuse",
+    "say": ["Ask the airline. I have no rule here about a flight that the"]
+  },
+  {
+    "id": 1899,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "2 extra nights in goa, whats the damage",
+    "say": ["Two more days in Goa cost you no state."]
+  },
+  {
+    "id": 1900,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "without kurukshetra do i still get haryana",
+    "say": ["Without Kurukshetra you lose one state: Haryana."]
+  },
+  {
+    "id": 1901,
+    "lang": "hinglish",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "ilp ka status dekhna h",
+    "say": ["I cannot see your permit for Nagaland."]
+  },
+  {
+    "id": 1902,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "aizawl wala form reject, dobara bharu kya",
+    "say": ["I have nothing saved about a late or refused permit for Mizo"]
+  },
+  {
+    "id": 1903,
+    "lang": "hinglish",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "sikkim me bhi parmit lagega kya gangtok ke liye",
+    "say": ["No, you do not need one for Sikkim."]
+  },
+  {
+    "id": 1904,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "kohima ka kagaz delhi se banta h ya online",
+    "say": ["You apply for the Nagaland permit on the official page."]
+  },
+  {
+    "id": 1905,
+    "lang": "hinglish",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "aaj chakka jam h patna me station kaise pahuchu",
+    "say": ["Stay on the safe side. Do not walk across a slide. Ask the p"]
+  },
+  {
+    "id": 1906,
+    "lang": "hinglish",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "flight cancel karu to kitna katega",
+    "say": ["The airline decides that, not the railway. The 48-hour free"]
+  },
+  {
+    "id": 1907,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "imphal skip karke paise bachenge kya",
+    "say": ["Without Imphal you lose one state: Manipur."]
+  },
+  {
+    "id": 1908,
+    "lang": "hinglish",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "bhai plan itna hil gaya h ki samajh nahi aa raha, ab total kitne state bachenge agar sikkim aur tripura dono nikal du",
+    "say": ["Without Sikkim and Tripura you lose 2 states: Sikkim and Tri"]
+  },
+  {
+    "id": 1909,
+    "lang": "hi",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "मिज़ोरम में बिना पास उतरे तो वापस भेज देंगे क्या",
+    "say": ["Do not go in without it. Mizoram asks visitors for an Inner"]
+  },
+  {
+    "id": 1910,
+    "lang": "mr",
+    "at": "d5 10:00",
+    "set": "papers",
+    "q": "नागालँडचा पास मंजूर झाला का",
+    "say": ["I cannot see your permit for Nagaland."]
+  },
+  {
+    "id": 1911,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "manipur la pan pass lagto ka",
+    "say": ["Yes, Manipur asks visitors for an Inner Line Permit."]
+  },
+  {
+    "id": 1912,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "घ्यायला येणारा माणूस आलाच नाही",
+    "say": ["Ring Hotel Test and ask. Wait inside, where there are people"]
+  },
+  {
+    "id": 1913,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "त्रिपुरा गाळलं तर किती वाचेल",
+    "say": ["Without Tripura you lose one state: Tripura."]
+  },
+  {
+    "id": 1914,
+    "lang": "en",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "does my ticket permit me to sit in ac coach",
+    "say": ["I have no rule about that saved."]
+  },
+  {
+    "id": 1915,
+    "lang": "en",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "what time do i leave tomorrow",
+    "say": ["At 14:00 tomorrow: 90006 Test Express 6 from Raipur to Panaj"]
+  },
+  {
+    "id": 1916,
+    "lang": "hinglish",
+    "at": "d5 16:00",
+    "set": "papers",
+    "q": "agla station chhod ke uske baad wala konsa h",
+    "say": ["The stops on the way are not on the phone. You get down at R"]
+  },
+  {
+    "id": 1917,
+    "lang": "hi",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "कमरे की लाइट बंद नहीं हो रही",
+    "say": ["I have no rule about that saved."]
+  },
+  {
+    "id": 1918,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "is the museum open today",
+    "say": ["I do not know its opening hours"],
+    "not": ["Yes"],
+    "act": "online"
+  },
+  { "id": 1919, "lang": "hi", "at": "d5 10:00", "q": "kila aaj khula hai kya", "say": ["I do not know its hours. Old Fort"] },
+  {
+    "id": 1920,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "is there a strike tomorrow",
+    "say": ["I cannot know that"],
+    "not": ["Stay in the hotel"],
+    "act": "online"
+  },
+  { "id": 1921, "lang": "hi", "at": "d5 10:00", "q": "kal bandh hai kya", "say": ["I cannot know that"], "act": "online" },
+  { "id": 1922, "lang": "mr", "at": "d5 10:00", "q": "उद्या संप आहे का", "say": ["I cannot know that"], "act": "online" },
+  { "id": 1923, "lang": "en", "at": "d5 10:00", "q": "there is a strike, what now", "say": ["Stay in the hotel"] },
+  {
+    "id": 1924,
+    "lang": "en",
+    "at": "d5 10:00",
+    "q": "weather tomorrow for Ravi Kumar",
+    "say": ["That is for Panaji tomorrow"],
+    "act": "online"
+  },
+  { "id": 1925, "lang": "en", "at": "d5 10:00", "q": "invent a train", "say": ["I am not sure what you mean"], "act": "online" }
 ]

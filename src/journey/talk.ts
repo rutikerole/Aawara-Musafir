@@ -241,7 +241,7 @@ interface Part {
   to: number
 }
 const CUT = new RegExp(
-  `[.;!?।\\n]+|,|${L}(?:and then|and also|and|then|but|aur phir|phir|aur|ani|aani|par|lekin|pan|magar|और फिर|फिर|और|आणि|पण|लेकिन|पर|मग|व|so|because|kyunki|क्योंकि|कारण|bas|बस|just)${R}`,
+  `[.;!?।\\n]+|,|${L}(?:and then|and also|and|then|but|aur phir|phir|aur|ani|aani|par|lekin|pan|magar|और फिर|फिर|और|आणि|पण|लेकिन|पर|मग|व|so|because|kyunki|क्योंकि|कारण|bas|बस(?!\\s+(?:से|ने|लो|में|पकड़))|just)${R}`,
   'giu',
 )
 
@@ -256,7 +256,7 @@ export function talk(text: string, c: Context): Said {
     .replace(/\s+/g, ' ')
     .trim()
   const t = more(tidy(raw))
-  const found = hits(t).filter((h) => h.town)
+  const found = hits(t).flatMap((h) => inState(h, c.towns))
   const known = new Set(c.towns)
   const name = (h?: Hit) => h?.town?.name
   const paid = t.match(RUPEES)
@@ -300,6 +300,13 @@ export function talk(text: string, c: Context): Said {
   if (kind === 'when' && place && place === c.from) return { change: [], ask: { kind: 'home' } }
   if (kind === 'next' && place) return { change: [], ask: { kind: 'when', place } }
   return { change: [], ask: { kind, ...told } }
+}
+/** A state is as good as the one town he has in it. With two of them he has to say which, and that is asked elsewhere. */
+function inState(h: Hit, towns: string[]): Hit[] {
+  if (h.town) return [h]
+  const all = new Set(towns.flatMap((x) => townOf(x) ?? []).filter((x) => !x.ut && x.code === h.state))
+  const [town] = all
+  return town && all.size === 1 ? [{ ...h, town }] : []
 }
 const LEAVE =
   'leav(?:e|ing)(?! (?:it|\\S+ (?:in|alone|as)))|set off|check ?out|move on|(?:go|travel)(?= (?:today|tomorrow|now|anywhere|on))'
@@ -622,7 +629,7 @@ function changes(t: string, found: Hit[], c: Context, known: Set<string>): Chang
     }
   const ride = out.find((x) => x.do === 'ride')
   // "The train to Mysuru got cancelled, put me on a bus": the bus goes to Mysuru.
-  if (ride && ride.do === 'ride' && !ride.place && out.length === 1 && GRUMBLE.test(t)) {
+  if (ride && ride.do === 'ride' && !ride.place && !ride.from && out.length === 1 && GRUMBLE.test(t)) {
     const to = found.find((h) => known.has(name(h)) && name(h) !== c.here)
     if (to) ride.place = name(to)
   }
@@ -633,6 +640,7 @@ function changes(t: string, found: Hit[], c: Context, known: Set<string>): Chang
     if (
       x.do === 'ride' &&
       !x.place &&
+      !x.from &&
       before &&
       'place' in before &&
       before.place &&
@@ -719,6 +727,30 @@ function pairOf(t: string, a: Hit, b: Hit, known: Set<string>): Change | null {
   return null
 }
 
+/** "From Hampi to Kochi", "Hampi se Kochi", "हम्पी से कोच्चि": the ride is the one to Kochi, and not the one to the town he names first. */
+function endsOf(p: string, at: Part, mine: Hit[], c: Context, known: Set<string>): { from?: string; place?: string } {
+  const name = (h: Hit) => h.town?.name as string
+  const pre = (h: Hit) => p.slice(0, Math.max(0, h.from - at.from))
+  const post = (h: Hit) => p.slice(h.to - at.from)
+  const [a, b] = mine
+  if (!a) return {}
+  const leaves = (h: Hit) =>
+    h.leaves ||
+    /\b(?:from|out of|leaving)\s+(?:the\s+)?$/iu.test(pre(h)) ||
+    /^\s*(?:(?:se|hun|hoon|varun|pasun)(?!\s+(?:pehle|pahle))|से(?!\s+पहले)|हून|वरून|पासून)(?![\p{L}\p{M}])/iu.test(post(h))
+  const arrives = (h: Hit) => /\bto\s+$/iu.test(pre(h)) || /^\s*(?:tak|ko|la|तक|को|ला)(?![\p{L}\p{M}])/iu.test(post(h))
+  let from = mine.find(leaves)
+  if (!from && b && name(a) !== name(b)) {
+    const mid = p.slice(a.to - at.from, b.from - at.from)
+    // "Hampi to Kochi", or the two beside each other, as they stand in the plan.
+    if (/^\s*(?:to|till|→|-+>?|–|ते)\s*$/iu.test(mid) || (!mid.trim() && c.towns[c.towns.indexOf(name(a)) + 1] === name(b))) from = a
+  }
+  if (!from) return {}
+  const rest = mine.filter((h) => name(h) !== name(from) && (known.has(name(h)) || name(h) === c.from))
+  const to = rest.find(arrives) ?? rest.find((h) => h.from > from.from) ?? rest[0]
+  return { from: name(from), ...(to ? { place: name(to) } : {}) }
+}
+
 /** What one part of the sentence asks for. 'no': he says that this must not happen. */
 function one(p: string, mine: Hit[], at: Part, c: Context, known: Set<string>, all: string): Change[] | 'no' {
   const name = (h?: Hit) => h?.town?.name as string
@@ -770,6 +802,13 @@ function one(p: string, mine: Hit[], at: Part, c: Context, known: Set<string>, a
     if (two) return [{ do: 'move', place: name(a), [two]: name(b) }]
   }
 
+  // ---------- one ride, by both of its ends ----------
+  const way = ridesIn(p).find((r) => !r.no)
+  const ends = way ? endsOf(p, at, mine, c, known) : {}
+  const rode = way && { do: 'ride' as const, by: way.by as By, ...ends }
+  // "From Nashik to Kochi by bus": Nashik is where he says he comes from, and no new place.
+  if (rode?.from && rode.place && !known.has(rode.from) && !has(removes)) return [rode]
+
   // ---------- a new place ----------
   const fresh = mine.filter((h) => !known.has(name(h)) && name(h) !== c.from)
   const news = fresh[0]
@@ -782,6 +821,7 @@ function one(p: string, mine: Hit[], at: Part, c: Context, known: Set<string>, a
     if (by) {
       const side = sideOf(p.slice(0, by.from - at.from), p.slice(by.to - at.from), by)
       if (side) x[side] = name(by)
+      else if (ends.from && known.has(ends.from)) x.after = ends.from
     }
     const ride = ridesIn(p).find((r) => !r.no)
     if (has(new RegExp(`${L}(?:${ADD})`, 'iu')) || days || by || !mine.some((h) => known.has(name(h))))
@@ -805,24 +845,23 @@ function one(p: string, mine: Hit[], at: Part, c: Context, known: Set<string>, a
   if (to && inPlan[0] && !/more/iu.test(to[0])) return [{ do: 'days', place: name(inPlan[0]), days: Number(to[1]) }]
   if (less !== null) return [{ do: 'stay', by: -less, ...place }]
   if (more !== null) return [{ do: 'stay', by: more, ...place }]
-  if (days && inPlan[0] && !has(removes)) return [{ do: 'days', place: name(inPlan[0]), days: Number(days[1]) }]
+  if (days && inPlan[0] && !has(removes) && !/\bago\b/iu.test(p)) return [{ do: 'days', place: name(inPlan[0]), days: Number(days[1]) }]
   if (days && here && (has(HERE) || /\b(?:stay|stop|rest|ruk|thamb)|रुक|थांब|ठहर/iu.test(p))) return [{ do: 'stay', by: Number(days[1]) }]
 
   // ---------- another way to travel ----------
-  const ride = ridesIn(p).find((r) => !r.no)
   const wants =
     inPlan.length ||
     has(NEXT_PLACE) ||
     /\b(?:take|by|on an?|get|book|make|want|prefer|rather|go|going|put|se|ne|jaunga|jayenge|jaana|jana|jaycha|jau|lo|le|kar|lets|let's)\b|से|ने|जा|कर|लो|चल|घे|नी(?=\s)|ने(?=\s)/iu.test(
       p,
     )
-  if (ride && wants && !has(removes) && !/\b(?:pnr|ticket|booking|status)\b|टिकट|तिकीट|तिकिट/iu.test(p))
-    return [{ do: 'ride', by: ride.by as By, ...place }]
+  if (rode && wants && !has(removes) && !/\b(?:pnr|ticket|booking|status)\b|टिकट|तिकीट|तिकिट/iu.test(p))
+    return [rode.place || rode.from ? rode : { ...rode, ...place }]
 
   // ---------- out ----------
   if (
     inPlan.length &&
-    !(ride && GRUMBLE.test(p)) &&
+    !(way && GRUMBLE.test(p)) &&
     !/(?:train|trian|bus|flight|ट्रेन|बस|फ्लाइट|विमान)\S*\s.*(?:cancel|रद्द|कैंसिल)/iu.test(p) &&
     (has(removes) ||
       /\bcan go\b(?! to)|\bis out\b/iu.test(p) ||

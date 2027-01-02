@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { STATES } from '../atlas/states'
-import { useLive, useTrip } from '../companion/store'
+import { packMark, type Step, setOps, useLive, useTrip } from '../companion/store'
 import type { BookingView } from '../core/bookings'
 import { carry, type Saved } from '../core/carry'
 import { addDays, dowOf, istDate, istTime, prettyDate } from '../core/clock'
@@ -21,13 +21,14 @@ import {
   settle,
   wrote,
 } from '../core/planner'
+import { backSay, backTo, begun } from '../core/steps'
 import type { TripPack } from '../core/types'
 import type { Booked } from './change'
 import type { Desk, Look } from './desk'
 import { putDown } from './journeys'
-import { forget, type PastRow, remember, takenBack, unpack, usePast } from './past'
-import { type Change, compare, type Knot, pull, type Thread } from './route'
-import { type Chain, chainOf, type Sewn, sew, stillGood, type TripNow, threadOfTrip } from './trip'
+import { forget, type PastRow, remember, small, takenBack, unpack, usePast } from './past'
+import { type Change, compare, type Knot, pull, type Thread, toldOf } from './route'
+import { type Chain, chainOf, type Sewn, sew, sleepsAt, stillGood, type TripNow, threadOfTrip } from './trip'
 
 type Beds = Saved['beds']
 /** The big trip in the history. */
@@ -47,7 +48,9 @@ export function knotsOf(
   c: Chain,
   pack: TripPack,
   bookings: BookingView[],
-  beds: ReadonlyMap<number, Beds[string]>,
+  beds: ReadonlyMap<number, Beds[string] & { until?: string }>,
+  /** Nights before this day are slept. */
+  today = '',
 ): { knots: Knot[]; booked: Booked[] } {
   const knots: Knot[] = []
   const booked: Booked[] = []
@@ -74,11 +77,12 @@ export function knotsOf(
   const nights: (Booked & { key: string })[] = []
   for (const [n, b] of [...beds].sort((x, y) => x[0] - y[0])) {
     const date = b.date ?? addDays(pack.startDate, n - 1)
-    const h = c.parts.find((p) => p.halt.when === 'next' && !p.halt.home && p.halt.arr <= date && p.halt.dep >= date)?.halt
-    if (!h || !b.name) continue
+    const h = sleepsAt(c, date)
+    if (!h || h.home || h.when === 'past' || !b.name || date < today) continue
+    const until = b.until && b.until > date ? b.until : date
     const last = nights.at(-1)
-    if (last && last.key === h.key && last.title === b.name && last.until && addDays(last.until, 1) === date) last.until = date
-    else nights.push({ id: `bed-${date}`, title: b.name, from: h.town, date, until: date, key: h.key })
+    if (last && last.key === h.key && last.title === b.name && last.until && addDays(last.until, 1) === date) last.until = until
+    else nights.push({ id: `bed-${date}`, title: b.name, from: h.town, date, until, key: h.key })
   }
   for (const { key, ...b } of nights) {
     booked.push(b)
@@ -169,6 +173,10 @@ export function previewTrip(
         `${prettyDate(x.date)}, ${leg.from} to ${leg.to}: ${plainName(to)}${to.dep ? `, ${to.dep}` : ''}. ${plainName(old)} does not go on ${DAYS[dowOf(x.date)] ?? 'that day'}.`,
       )
     }
+    for (const x of sewn.later) {
+      other[x.key] ??= `${x.now}${x.dep ? `, ${x.dep}` : ''}`
+      rides.push(`${prettyDate(x.date)}, ${x.from} to ${x.to}: ${x.now}${x.dep ? `, ${x.dep}` : ''}. ${x.was} has left when you come.`)
+    }
     rehearse(sewn.pack, { ops: sewn.ops, tickets: [] })
   } catch {
     return no('I cannot work this one out. Your plan stays as it is. Try it in smaller steps.')
@@ -214,13 +222,12 @@ export function previewTrip(
     told: [
       ...(laid.earliest ? [`Sooner is not possible. The first day you can be done is ${prettyDate(laid.earliest)}.`] : []),
       ...laid.dropped.map((h) => `${h.town} had to go, so that the last day fits.`),
-      ...laid.gave.map((g) => (g.by > 0 ? `${g.town} gets ${plural(g.by)} more.` : `${g.town} has ${plural(-g.by)} less.`)),
+      ...toldOf(laid),
       ...(sewn.missed.length ? [`No time any more for ${sewn.missed.join(', ')}.`] : []),
     ],
     sewn,
   }
 }
-const plural = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 const DAYS: Record<string, string> = {
   Mon: 'Mondays',
   Tue: 'Tuesdays',
@@ -308,17 +315,14 @@ export function wentOn(was: { pack: TripPack; ops: PlanOp[] }, now: { pack: Trip
 }
 
 /** Puts the trip back to how it was before a change. What he saved since then comes along. */
-export async function tripBack(k: Kept, now: TripPack, d = db) {
+export async function tripBack(k: Kept, now: TripPack, d = db, done: ReadonlySet<string> = new Set()) {
   const lines = linesIn(now, k.pack)
   await savePack(
     { ...k.pack },
     d,
     (c, mine) => {
-      const after = new Set(k.after.map((x) => JSON.stringify(x)))
       const legs = new Set(k.pack.legs.map((l) => l.id))
-      const since = mine.ops.filter((x) => !after.has(JSON.stringify(x)) && !('legId' in x && !legs.has(x.legId)))
-      const ids = new Set(since.map((x) => x.id))
-      c.ops = [...k.saved.ops.filter((x) => !ids.has(x.id)), ...since]
+      c.ops = backTo(k.saved.ops, mine.ops, done, legs)
       c.opsPast = k.saved.opsPast
       const kept = mine.tickets.filter((t) => t.legId && legs.has(t.legId))
       const other = carry(now, k.pack, {
@@ -363,16 +367,35 @@ export function noWayBack(was: { pack: TripPack; ops: PlanOp[] }, now: { pack: T
   return 'You have travelled on since then. That plan no longer fits the road behind you.'
 }
 
+/** A small step names its trip file instead of holding it: the one of today, or the one the next big change put away. */
+async function keptOf(r: PastRow, past: PastRow[], raw: TripPack): Promise<Kept> {
+  if (r.journey !== small(TRIP)) return unpack<Kept>(r)
+  const { trip, ...k } = await unpack<Step>(r)
+  if (trip === packMark(raw)) return { ...k, pack: raw }
+  for (const x of past.filter((y) => y.journey === TRIP && (y.id ?? 0) > (r.id ?? 0)).sort((a, b) => (a.id ?? 0) - (b.id ?? 0))) {
+    const { pack } = await unpack<Kept>(x)
+    if (packMark(pack) === trip) return { ...k, pack }
+  }
+  throw new Said('The trip file this step belongs to is not on this phone any more. Choose a later one.')
+}
+
 /** Back to the plan before a change. A step back from the latest one is an undo; from an older one it is a change like any other. */
 export async function backOnTrip(r: PastRow, past: PastRow[], t: { raw: TripPack; pack: TripPack; line: Moment[]; now: number }) {
-  const k = await unpack<Kept>(r)
-  const no = noWayBack({ pack: k.pack, ops: k.saved.ops }, { pack: t.pack, line: t.line }, t.now)
-  if (no) throw new Said(no)
-  const last = r.id === past.find((x) => !x.undone)?.id
+  const k = await keptOf(r, past, t.raw)
   const mine = await readSaved(db)
+  const done = begun(t.line, t.now)
+  const ops = backTo(k.saved.ops, mine.ops, done, new Set(k.pack.legs.map((l) => l.id)))
+  const no = noWayBack({ pack: k.pack, ops }, { pack: t.pack, line: t.line }, t.now)
+  if (no) throw new Said(no)
+  // The same trip file: only his choices go back. Tickets, ticks and rooms are not touched at all.
+  if (r.journey === small(TRIP) && packMark(k.pack) === packMark(t.raw)) {
+    if (!(await setOps(ops, backSay(r)))) throw new Said('This phone could not save it. The plan is as it was.')
+    return
+  }
+  const last = r.id === past.find((x) => !x.undone)?.id
   const id = last
     ? 0
-    : await remember(TRIP, `Back to how it was before "${r.say}"`, {
+    : await remember(TRIP, backSay(r), {
         pack: t.raw,
         saved: { ops: mine.ops, opsPast: mine.opsPast, checks: mine.checks, beds: mine.beds },
         after: k.saved.ops,
@@ -380,7 +403,7 @@ export async function backOnTrip(r: PastRow, past: PastRow[], t: { raw: TripPack
       } satisfies Kept)
   try {
     // The small steps of an old plan belong to it only if he really undoes his way there.
-    await tripBack(last ? k : { ...k, saved: { ...k.saved, opsPast: [] } }, t.raw)
+    await tripBack(last ? k : { ...k, saved: { ...k.saved, opsPast: [] } }, t.raw, db, done)
   } catch (e) {
     if (id) await forget(id)
     throw e
@@ -397,7 +420,7 @@ export function useTripDesk(): Desk {
     const pack = settle(raw, t.ops)
     const now: TripNow = { pack, ops: t.ops, plan: buildPlan(pack, t.ops), line: t.line, now: t.now, today: t.today, done: t.done }
     const c = chainOf(now)
-    const { knots, booked } = knotsOf(c, pack, t.bookings, t.beds)
+    const { knots, booked } = knotsOf(c, pack, t.bookings, t.beds, t.today)
     const thread = threadOfTrip(now, c, knots)
     return {
       id: TRIP,

@@ -2,26 +2,15 @@ import { liveQuery } from 'dexie'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { BAG, inBag } from '../core/bag'
 import { type BodyReading, readBody } from '../core/body'
-import { type BookingView, bookings } from '../core/bookings'
+import { type BookingView, bookings, phaseOf } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
 import { type BodyRow, db, keep, kvGet, kvSet, type MoneyRow, NoRoom, type TicketRow, tick, whyNot } from '../core/db'
 import { bothHeld, stillOpen } from '../core/glance'
 import { addFile } from '../core/journal'
 import { type Boat, climbBack, keepPlan, keepRest, readBoat, readRest } from '../core/lifeboat'
-import {
-  buildPlan,
-  dayAt,
-  type Focus,
-  focusAt,
-  isOver,
-  type Moment,
-  moments,
-  type Plan,
-  type PlanDay,
-  type PlanOp,
-  settle,
-} from '../core/planner'
+import { buildPlan, dayAt, type Focus, focusAt, type Moment, moments, type Plan, type PlanDay, type PlanOp, settle } from '../core/planner'
 import { type JourneyRow, shelf } from '../core/shelf'
+import { oneBack, sameButDelay, samePlan, stepSay } from '../core/steps'
 import { boarding } from '../core/tickets'
 import type { TripPack } from '../core/types'
 import { toast } from '../ui/kit'
@@ -144,19 +133,21 @@ function useSecondCopy(pack: TripPack | null | undefined) {
 }
 
 /** Inside a journey of his own, the trip file is made from that journey, anew whenever it changes. */
-function useOwnPack(): { v: TripPack } | null | undefined {
+function useOwnPack(tickets: TicketRow[] | undefined): { v: TripPack } | null | undefined {
   const j = useLive<JourneyRow | null>(async () => (BAG && (await shelf.journeys.get(BAG))) || null)
-  const [make, set] = useState<((j: JourneyRow) => TripPack) | null>(null)
+  const [make, set] = useState<((j: JourneyRow, tickets: TicketRow[]) => TripPack) | null>(null)
   useEffect(() => {
     if (BAG) import('../journey/pack').then((m) => set(() => m.packOf)).catch(() => {})
   }, [])
-  return useMemo(() => (j && make ? { v: make(j) } : j === null ? null : undefined), [j, make])
+  // A ticket the plan does not know is a ride of its day all the same.
+  return useMemo(() => (j && make && tickets ? { v: make(j, tickets) } : j === null ? null : undefined), [j, make, tickets])
 }
 
 export function useTripValue(onBack: () => void): Trip | null | undefined {
   const at = useNow()
   const saved = useLive(async () => (await db.kv.get('pack')) ?? null)
-  const own = useOwnPack()
+  const bought = useLive(() => db.tickets.toArray())
+  const own = useOwnPack(bought)
   const row = BAG ? own : saved
   const [slow, setSlow] = useState(false)
   useEffect(() => {
@@ -168,7 +159,7 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   const spare = (row === null || slow) && boat ? boat : undefined
   const ops = useLive(async () => ((await db.kv.get('ops'))?.v as PlanOp[]) ?? []) ?? spareOps(spare)
   const checks = useLive(async () => (await db.checks.toArray()).map((c) => c.id)) ?? (spare ? [] : undefined)
-  const tickets = useLive(() => db.tickets.toArray()) ?? (spare?.rows.tickets as TicketRow[] | undefined)
+  const tickets = bought ?? (spare?.rows.tickets as TicketRow[] | undefined)
   const bodyRows = useLive(() => db.body.toArray()) ?? (spare?.rows.body as BodyRow[] | undefined)
   const money = useLive(() => db.money.toArray()) ?? (spare?.rows.money as MoneyRow[] | undefined)
   const bedRow = useLive(async () => ((await db.kv.get('beds'))?.v as Record<string, Bed>) ?? {})
@@ -196,6 +187,10 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
     const today = istDate(at)
     // The clock on the screen moves in steps. What he tapped a second ago is not in the future.
     const seen = Math.max(at, ...bodyRows.map((r) => r.at).filter((x) => x < at + 120_000))
+    // He is home: a ride he never booked is no longer one to book.
+    const rides = stillOpen(bookings(pack, plan, tickets, at), line, at, done).filter(
+      (b) => !pack.home || b.departs <= at || b.status !== 'to-book' || Boolean(b.wrongDay),
+    )
     return {
       pack,
       ops,
@@ -208,15 +203,12 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
       focus: focusAt(line, at, done),
       done,
       tickets,
-      // He is home: a ride he never booked is no longer one to book.
-      bookings: stillOpen(bookings(pack, plan, tickets, at), line, at, done).filter(
-        (b) => !pack.home || b.departs <= at || b.status !== 'to-book' || Boolean(b.wrongDay),
-      ),
+      bookings: rides,
       body: readBody(bodyRows, seen),
       bodyRows,
       money,
       beds,
-      phase: pack.home ? 'after' : today < pack.startDate ? 'before' : isOver(plan, line, at, done) ? 'after' : 'during',
+      phase: phaseOf(pack, plan, line, rides, at, done),
     } satisfies Trip
   }, [pack, plan, ops, line, at, done, tickets, bodyRows, money, checks, beds])
 }
@@ -256,29 +248,98 @@ export const saved = (write: () => Promise<unknown>) => {
   return told(() => keep(write).finally(() => clearTimeout(id)))
 }
 /** One decision can be several changes (a lost day and a dropped state), so each decision is remembered whole, or not at all. */
-export const setOps = (ops: PlanOp[]) =>
-  saved(() =>
+export const setOps = async (ops: PlanOp[], say?: string): Promise<boolean> => {
+  let step: { before: PlanOp[]; past: PlanOp[][] } | undefined
+  let back = false
+  const kept = await saved(() =>
     db.transaction('rw', db.kv, async () => {
       const before = (await kvGet<PlanOp[]>('ops')) ?? []
       const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
-      await kvSet('opsPast', [...past, before].slice(-20))
+      // Exactly the plan before his last choice: that is an undo, by whatever button. It is taken off the pile, not put on it.
+      const i = past.findLastIndex((p) => !samePlan(p, before))
+      back = i >= 0 && !samePlan(before, ops) && samePlan(past[i] as PlanOp[], ops)
+      step = samePlan(before, ops) ? undefined : { before, past }
+      await kvSet('opsPast', back ? past.slice(0, i) : [...past, before].slice(-20))
       await kvSet('ops', ops)
       await kvSet('opsAt', Date.now())
     }),
   )
+  if (kept && step) await (back ? stepBack() : note(step.before, step.past, ops, say))
+  return kept
+}
+/** A choice of his in the history of the big trip. If there is no room for it the choice stands all the same, and "Undo last" knows it. */
+async function note(before: PlanOp[], opsPast: PlanOp[][], after: PlanOp[], say?: string) {
+  if (BAG) return
+  try {
+    const { remember, small } = await import('../journey/past')
+    const pack = (await db.kv.get('pack'))?.v as TripPack | undefined
+    const checks = await db.checks.toArray()
+    const beds = (await kvGet<Record<string, Bed>>('beds')) ?? {}
+    const row: Step = { trip: packMark(pack), saved: { ops: before, opsPast, checks, beds }, after, at: Date.now() }
+    await remember(small('trip'), say ?? stepSay(pack, before, after), row)
+  } catch (e) {
+    console.warn('The history has no room for this step.', (e as Error)?.name)
+  }
+}
+/** His last small step stands in the history as taken back. */
+async function stepBack() {
+  if (BAG) return
+  try {
+    const { past, small, takenBack } = await import('../journey/past')
+    const last = (await past.rows.where('journey').equals(small('trip')).sortBy('id')).findLast((r) => !r.undone)
+    if (last?.id) await takenBack(last.id)
+  } catch {
+    // Only the mark is missing. The plan itself is back.
+  }
+}
+/** Which version of the trip file a small step belongs to. */
+export const packMark = (pack?: TripPack | null) => `${pack?.builtAt ?? ''}|${pack?.mine ?? ''}`
+/** A small step in the history: like a big one, without the trip file. */
+export interface Step {
+  trip: string
+  saved: { ops: PlanOp[]; opsPast: PlanOp[][]; checks: { id: string; at: number }[]; beds: Record<string, Bed> }
+  after: PlanOp[]
+  at: number
+}
+/** Takes back his last choice. What he told of the road since, a late train for one, stays as he told it. */
+export const undoPlan = async (begun: ReadonlySet<string>): Promise<boolean> => {
+  let did = false
+  let plan = false
+  const kept = await saved(() =>
+    db.transaction('rw', db.kv, async () => {
+      const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
+      const ops = (await kvGet<PlanOp[]>('ops')) ?? []
+      did = false
+      for (let i = past.length - 1; i >= 0 && !did; i--) {
+        const to = oneBack(past[i] as PlanOp[], ops, begun)
+        if (sameButDelay(to, ops)) continue
+        did = true
+        plan = !samePlan(to, ops)
+        await kvSet('ops', to)
+        await kvSet('opsPast', past.slice(0, i))
+        await kvSet('opsAt', Date.now())
+      }
+    }),
+  )
+  if (kept && plan) await stepBack()
+  return kept && did
+}
 /** One small step back. With no step on record nothing is touched: an empty list would throw away every ride he has chosen. */
 export const undoOps = async () => {
   let did = false
+  let plan = false
   const kept = await saved(() =>
     db.transaction('rw', db.kv, async () => {
       const past = (await kvGet<PlanOp[][]>('opsPast')) ?? []
       did = past.length > 0
       if (!did) return
+      plan = !samePlan(past.at(-1) as PlanOp[], (await kvGet<PlanOp[]>('ops')) ?? [])
       await kvSet('ops', past.at(-1))
       await kvSet('opsPast', past.slice(0, -1))
       await kvSet('opsAt', Date.now())
     }),
   )
+  if (kept && plan) await stepBack()
   return kept && did
 }
 /** Ticks made while rehearsing are play. They live under another name and go when the rehearsal ends. */

@@ -73,8 +73,8 @@ export interface LegOption extends Claim {
   depDayOffset?: number
   /** Running days at the boarding station: "daily" or "Mon,Thu,Sat". Anything else is treated as unknown. */
   runs?: string | null
-  /** A ride nobody has looked up: only its days are known. `hours` is the guess from the map, [0, 0] when there is none. */
-  rough?: { hours: [number, number]; home?: true }
+  /** A ride nobody has looked up: only its days are known. `hours` is the guess from the map, [0, 0] when there is none. `came`: he is there already. */
+  rough?: { hours: [number, number]; home?: true; came?: true }
   /** It goes again and again until this hour. Missing one means waiting for the next, not for another way. */
   till?: string
   /** And it begins at this hour in the morning. */
@@ -343,6 +343,8 @@ export interface TripPack {
   ask?: string
   /** Made on this phone from a journey of his own. */
   own?: true
+  /** The town he set off from, and comes home to, also when no way home is planned. */
+  from?: string
   /** He has said that he is home, on this day. Nothing of this journey is still to do. */
   home?: string
   /** When he changed the plan himself, on this phone. A newer trip file knows nothing of that. */

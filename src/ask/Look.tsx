@@ -6,16 +6,21 @@ import { db, keep, newId, whyNot } from '../core/db'
 import { addFile } from '../core/journal'
 import { inr } from '../core/money'
 import { optionName, setCalled, setOption, setTimes } from '../core/planner'
+import { dayOfArriving } from '../core/rough'
 import { addPaper, attachTicket, saveTicket, ticketOf } from '../core/tickets'
+import { hop } from '../journey/atlas'
 import { CannotRead } from '../journey/files'
 import { hand } from '../journey/handoff'
+import { hits } from '../journey/names'
 import { Sheet, toast } from '../ui/kit'
 import { go } from '../ui/router'
 import { Matchstick } from '../ui/Walker'
-import { doer, late, Said } from './AskView'
+import { doer, late, Said, stamp } from './AskView'
 import { answer } from './answer'
-import { blind, foreign, type Secret, secrets } from './blot'
-import { type Fit, fits, moveFor, nightsOf } from './fit'
+import { foreign, type Secret } from './blot'
+import { type Fit, fits, homeward, moveFor, nightsOf } from './fit'
+import { type Care, careOf } from './guard'
+import { join, type Loose } from './join'
 import { townsOf } from './know'
 import { clockOf, isNo, noSay, pictureOf, questionOf, send } from './online'
 import { cover, jpeg, read, type Shot } from './read'
@@ -53,7 +58,11 @@ export function Look({
   const [shot, setShot] = useState<Shot | null>(null)
   const [at, setAt] = useState<[number, string]>([0, 'Looking at it'])
   const [why, setWhy] = useState('')
-  const [pic, setPic] = useState<Picture | null>(null)
+  /** What this phone read, and what was read online. They are kept apart and put together below. */
+  const [mine, setMine] = useState<Picture | null>(null)
+  const [theirs, setTheirs] = useState<Picture | null>(null)
+  /** What he put right, for each kind. It counts more than both. */
+  const typed = useRef<Partial<Record<Kind, Loose>>>({})
   const [kind, setKind] = useState<Kind | null>(null)
   const [from, setFrom] = useState<{ say: string; at: number } | null>(null)
   const [sending, setSending] = useState(false)
@@ -69,7 +78,7 @@ export function Look({
     read(file, (k, say) => setAt([k, say]), stop.signal)
       .then((s) => {
         setShot(s)
-        if (s.lines.length) setPic(see(s.lines, ctx.current))
+        if (s.lines.length) setMine(see(s.lines, ctx.current))
         else setWhy('I could not find a word on it. Go closer, hold still, and let light fall on it.')
       })
       .catch((e) => {
@@ -84,8 +93,19 @@ export function Look({
 
   const as = (k: Kind) => {
     setKind(k)
-    if (shot?.lines.length && !from) setPic(see(shot.lines, { ...around, kind: k }))
+    if (shot?.lines.length) setMine(see(shot.lines, { ...around, kind: k }))
   }
+  const care = useMemo(
+    (): Care | null => (shot ? careOf(shot.lines, shot.lines.length ? see(shot.lines, ctx.current) : null, kind) : null),
+    [shot, kind],
+  )
+  const joined = useMemo(() => {
+    const first = mine ?? (theirs && { ...theirs, text: [] })
+    if (!first) return null
+    const as = kind ?? first.kind
+    return join(first, theirs, typed.current[as], { said: kind, loud: Boolean(shot && foreign(shot.lines)) })
+  }, [mine, theirs, kind, shot])
+  const pic = joined?.pic ?? null
   const ask = async (x: OnlineQuestion) => {
     setSending(false)
     setBusy(true)
@@ -96,13 +116,12 @@ export function Look({
       if (isNo(b)) return toast(noSay(b))
       const p = pictureOf(b, pic?.text ?? [])
       if (p) {
-        setPic(p)
-        setKind(null)
+        setTheirs(p)
         setWhy('')
       }
       setFrom({ say: b.say, at: b.at })
     } catch {
-      /* he stopped it */
+      if (!stop.signal.aborted) toast(noSay({ error: 'busy' }))
     } finally {
       setBusy(false)
     }
@@ -143,14 +162,22 @@ export function Look({
           {unsure ? null : <h2 className="a-kind">{nameOf(shown)}</h2>}
           {from && (
             <p className="a-from">
-              {from.say} Read online at {clockOf(from.at)}. Compare it with the picture.
+              {from.say} Read online at {clockOf(from.at)}. What this phone read for certain and what you typed stays. Compare it with the
+              picture.
             </p>
+          )}
+          {joined && joined.differ.length > 0 && (
+            <ul className="a-more a-differ">
+              {joined.differ.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
           )}
           {unsure ? (
             <Kinds now={shown} onPick={as} />
           ) : (
             <Understood
-              key={`${shown}${from?.at ?? ''}`}
+              key={shown}
               kind={shown}
               pic={pic}
               t={t}
@@ -158,6 +185,9 @@ export function Look({
               checks={checks}
               onPay={onPay}
               onClose={onClose}
+              onType={(k, v) => {
+                typed.current[shown] = { ...typed.current[shown], [k]: v }
+              }}
             />
           )}
           {!unsure && (
@@ -174,7 +204,12 @@ export function Look({
           )}
         </>
       )}
-      {net && !busy && shot && (
+      {care?.how === 'never' && (
+        <p className="warn">
+          An identity card never leaves this phone, because its number, name and face are all that somebody needs to pretend to be you.
+        </p>
+      )}
+      {net && !busy && shot && care && care.how !== 'never' && (
         <button type="button" className="btn wide" onClick={() => setSending(true)}>
           Look closer online
         </button>
@@ -182,9 +217,10 @@ export function Look({
       <button type="button" className="btn wide" onClick={onClose}>
         Put the picture away
       </button>
-      {sending && shot && (
+      {sending && shot && care && care.how !== 'never' && (
         <Blot
           shot={shot}
+          care={care}
           question={(photo) => questionOf('', t, { want: 'picture', facts: [], ...(photo ? { photo } : {}) })}
           onSend={ask}
           onClose={() => setSending(false)}
@@ -252,11 +288,22 @@ function Fields({
     </div>
   )
 }
-type Loose = Record<string, Field<string | number> | undefined>
-/** Keeps what he typed beside what was read. What he typed is sure. */
-function useFields(first: object | undefined): [Loose, (k: string, v: string) => void] {
+/** Keeps what he typed beside what was read. What he typed is sure. When the other reading comes, `first` already holds what he typed. */
+function useFields(first: object | undefined, onType: Inner['onType']): [Loose, (k: string, v: string) => void] {
   const [f, set] = useState<Loose>(() => ({ ...(first as Loose) }))
-  return [f, (k, v) => set((o) => ({ ...o, [k]: v.trim() ? { value: v, sure: true } : undefined }))]
+  const [seen, setSeen] = useState(first)
+  if (seen !== first) {
+    setSeen(first)
+    set({ ...(first as Loose) })
+  }
+  return [
+    f,
+    (k, v) => {
+      const x = v.trim() ? { value: v, sure: true } : undefined
+      onType(k, x)
+      set((o) => ({ ...o, [k]: x }))
+    },
+  ]
 }
 const text = (f?: Field<string | number>) => (f ? String(f.value).trim() : '')
 const num = (f?: Field<string | number>) => {
@@ -270,6 +317,7 @@ interface Inner {
   file: File
   onClose: () => void
   onPay: (a: Extract<Act, { do: 'money' }>) => void
+  onType: (k: string, v: Loose[string]) => void
 }
 function Understood({ kind, checks, ...p }: Inner & { kind: Kind; checks: ReadonlySet<string> }) {
   if (kind === 'ticket') return <TicketSeen {...p} />
@@ -282,8 +330,8 @@ function Understood({ kind, checks, ...p }: Inner & { kind: Kind; checks: Readon
 }
 
 const plain = (s: string) => s.replace(/[\s-]/g, '').toUpperCase()
-function TicketSeen({ pic, t, file, onClose }: Inner) {
-  const [f, put] = useFields(pic.ticket)
+function TicketSeen({ pic, t, file, onClose, onType }: Inner) {
+  const [f, put] = useFields(pic.ticket, onType)
   const [pick, setPick] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [count, setCount] = useState(true)
@@ -316,6 +364,15 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
       text(f.date) && text(f.date) !== mine.b.date && prettyDate(text(f.date)),
     ].filter(Boolean)
   const price = num(f.price)
+  const { own } = t.pack
+  const back = pick === null && !mine && homeward(t.pack, k)
+  /** When he is there. The day stands on the ticket, or only one day fits. Otherwise nothing is kept of it. */
+  const arrives = (date: string, hours?: [number, number]) => {
+    const arr = text(f.arr)
+    if (!own || gone || !dep || !date || !/^\d\d:\d\d$/.test(arr)) return ''
+    const day = text(f.arrDate) || dayOfArriving(date, dep, arr, hours)
+    return day ? `${day}T${arr}` : ''
+  }
   const paid = async (title: string) => {
     if (!price || !count || gone) return
     await keep(() =>
@@ -348,6 +405,7 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
           ),
           ...(text(f.board) && !gone ? { board: text(f.board) } : {}),
           ...(ownTime && dep && way.dep && !gone ? { boardAt: dep } : {}),
+          ...(own && !gone ? { arrives: arrives(mine.date, way.rough?.hours) } : {}),
         }
       })
       await paid(`${mine.b.leg.from} to ${mine.b.leg.to}`)
@@ -388,6 +446,9 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
       const date = text(f.date) || t.today
       const title = [text(f.number), [text(f.from), text(f.to)].filter(Boolean).join(' to ')].filter(Boolean).join(', ') || 'A ticket'
       const id = `own-${newId()}`
+      const [a, b] = [f.from, f.to].map((x) => hits(text(x))[0]?.town)
+      const h = a && b ? hop(a, b, k.mode || undefined) : undefined
+      const lands = arrives(date, h && [h.from, h.to])
       await addFile(file, file.name, db, undefined, {
         in: [db.tickets],
         do: (paper) =>
@@ -402,13 +463,25 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
             note: [dep && `Leaves ${dep}`, text(f.seat) && `Seat ${text(f.seat)}`].filter(Boolean).join('. '),
             costInr: price || null,
             files: [paper],
+            ...(dep ? { boardAt: dep } : {}),
+            ...(text(f.board) ? { board: text(f.board) } : {}),
+            ...(lands ? { arrives: lands } : {}),
+            ...(text(f.from) && text(f.to) ? { way: { from: text(f.from), to: text(f.to), ...(k.mode ? { mode: k.mode } : {}) } } : {}),
             updatedAt: Date.now(),
           }),
       })
       await paid(title)
       onClose()
-      toast('Kept. It is under Tickets, not in your plan.')
-      go('/tickets')
+      // On a journey of his own it is a ride of its day from now on.
+      const ride = own && !gone && text(f.from) && text(f.to)
+      toast(
+        back
+          ? 'Kept as your way home. It opens without signal.'
+          : ride
+            ? 'Kept. You see it on its day.'
+            : 'Kept. It is under Tickets, not in your plan.',
+      )
+      go(ride ? `/tickets/${id}` : '/tickets')
     } catch (e) {
       toast(whyNot(e), undefined, true)
     } finally {
@@ -427,6 +500,7 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
           ['to', 'To'],
           ['date', 'Date', 'date'],
           ['dep', 'Leaves', 'time'],
+          ...(own ? ([['arr', 'Arrives', 'time'], ...(text(f.arr) ? [['arrDate', 'Arrives on', 'date']] : [])] as Rows) : []),
           ['pnr', 'PNR or booking number'],
           ['seat', 'Coach and seat'],
           ['price', gone ? 'Paid' : 'Price'],
@@ -491,12 +565,25 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
             {mine.off && !gone ? 'Keep the ticket, move the plan' : 'Keep this ticket'}
           </button>
         </div>
+      ) : back ? (
+        <div className="a-fit">
+          <p>
+            For{' '}
+            <b>
+              {t.pack.days.at(-1)?.base} to {t.pack.from}
+            </b>
+            , your way home, {prettyDate(text(f.date) || t.today)}.
+          </p>
+          <button type="button" className={busy ? 'btn wide main busy' : 'btn wide main'} disabled={busy || !state} onClick={keepLoose}>
+            Keep this ticket
+          </button>
+        </div>
       ) : (
         <p className="lead">This ride is not in your plan. For which one is it?</p>
       )}
       {(!mine || found.length !== 1) && coming.length > 0 && (
-        <details open={!mine || undefined}>
-          <summary>{mine ? 'It is for another ride' : 'Your next rides'}</summary>
+        <details open={(!mine && !back) || undefined}>
+          <summary>{mine || back ? 'It is for another ride' : 'Your next rides'}</summary>
           <div className="a-rides">
             {coming.slice(0, 8).map((b, i) => (
               <button type="button" key={b.leg.id} aria-pressed={mine?.b.leg.id === b.leg.id} onClick={() => setPick(i)}>
@@ -511,7 +598,7 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
           </div>
         </details>
       )}
-      {!found.length && (
+      {!found.length && !back && (
         <button type="button" className={busy ? 'btn wide busy' : 'btn wide'} disabled={busy} onClick={keepLoose}>
           None of these. Just keep it
         </button>
@@ -520,8 +607,8 @@ function TicketSeen({ pic, t, file, onClose }: Inner) {
   )
 }
 
-function HotelSeen({ pic, t, file, onClose }: Inner) {
-  const [f, put] = useFields(pic.hotel)
+function HotelSeen({ pic, t, file, onClose, onType }: Inner) {
+  const [f, put] = useFields(pic.hotel, onType)
   const [count, setCount] = useState(false)
   const first = nightsOf({ ...(f as NonNullable<Picture['hotel']>) }, t.plan.days as never)
   const tonight = t.plan.days.find((d) => d.date === t.today && d.type === 'trip')
@@ -589,8 +676,8 @@ function HotelSeen({ pic, t, file, onClose }: Inner) {
   )
 }
 
-function BillSeen({ pic, onPay }: Inner) {
-  const [f, put] = useFields({ total: pic.bill?.total, where: pic.bill?.where })
+function BillSeen({ pic, onPay, onType }: Inner) {
+  const [f, put] = useFields(pic.bill, onType)
   return (
     <>
       <Fields
@@ -792,16 +879,22 @@ function SignSeen({ pic }: Inner) {
 /** He sees the picture exactly as it would be sent, and can rub out more with his finger. */
 function Blot({
   shot,
+  care,
   question,
   onSend,
   onClose,
 }: {
   shot: Shot
+  care: Exclude<Care, { how: 'never' }>
   question: (photo?: { type: 'image/jpeg'; data: string }) => OnlineQuestion
   onSend: (x: OnlineQuestion) => void
   onClose: () => void
 }) {
-  const found = useMemo((): Secret[] => secrets(shot.lines), [shot])
+  /** He would rather cover it himself than send a picture that is nearly black. */
+  const [alone, setAlone] = useState(false)
+  const how = alone ? 'self' : care.how === 'self' ? 'shut' : care.how
+  const open = useMemo(() => (alone || care.how === 'clear' ? undefined : care.how === 'rest' ? care.open : []), [alone, care])
+  const [looked, setLooked] = useState(false)
   const [rubs, setRubs] = useState<number[][]>([])
   const el = useRef<HTMLCanvasElement>(null)
   const down = useRef(false)
@@ -810,27 +903,31 @@ function Blot({
     if (!c) return
     const made = cover(
       shot.canvas,
-      found.map((s) => s.box),
+      care.bars.map((s) => s.box),
       rubs,
+      open,
     )
     c.width = made.width
     c.height = made.height
     c.getContext('2d')?.drawImage(made, 0, 0)
-  }, [shot, found, rubs])
+  }, [shot, care, rubs, open])
   const at = (e: React.PointerEvent): [number, number] => {
     const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect()
     return [((e.clientX - r.left) * shot.canvas.width) / r.width, ((e.clientY - r.top) * shot.canvas.height) / r.height]
   }
-  const words = [...new Set(found.map((s) => SECRET[s.what] ?? 'numbers'))]
+  const words = [...new Set(care.bars.map((s) => SECRET[s.what]))]
+  const few = open && open.length < 4
+  const now = question().now
   return (
     <Sheet title="Send this picture?" onClose={onClose}>
       <p className="lead">
-        {words.length
-          ? `I have blacked out ${words.join(', ')}.`
-          : blind(shot.lines)
-            ? 'I can hardly read this one, so I do not know what is private on it.'
-            : 'I found nothing private on it.'}{' '}
-        I can miss something, and a square code can hold your name too. Rub with your finger over whatever else nobody should see.
+        {how === 'self'
+          ? 'I could not read all of it. Cover names and numbers with your finger first. A square code can hold your name too.'
+          : how === 'shut'
+            ? 'I could not read this one, so all of it is covered. If it is a sign or a menu, show it. Cover names and numbers with your finger first.'
+            : how === 'rest'
+              ? `I could not read all of it for certain. So I covered everything but the words that can harm nobody.${few ? ' That leaves too little to send. Take the picture again from closer, or cover it yourself.' : ''}`
+              : `${words.length ? `I have blacked out ${words.join(', ')}.` : 'I found nothing private on it.'} I can miss something, and a square code can hold your name too. Rub with your finger over whatever else nobody should see.`}
       </p>
       <canvas
         ref={el}
@@ -859,13 +956,26 @@ function Blot({
           Take back the last stroke
         </button>
       )}
+      {(how === 'rest' || how === 'shut') && (
+        <button type="button" className="quiet" onClick={() => setAlone(true)}>
+          Show it all, I cover it with my finger
+        </button>
+      )}
+      {how === 'self' && (
+        <label className="a-count">
+          <input type="checkbox" checked={looked} onChange={(e) => setLooked(e.target.checked)} />I have looked: no name and no number of
+          mine is open, and it is no identity card
+        </label>
+      )}
       <p className="dim">
-        Only this picture goes, nothing of what I read. It goes to the server of this app and from there to Anthropic, who can keep it for
-        30 days. The place and the time in the file stay here.
+        This picture goes, with the date and time on this phone, {stamp(now)}, and a mark of your trip, so that the server knows you may
+        ask. Nothing of what I read goes. It goes to the server of this app and from there to Anthropic, who can keep it for 30 days. The
+        place and the time in the file stay here.
       </p>
       <button
         type="button"
         className="btn wide main"
+        disabled={few || (how === 'self' && !looked)}
         onClick={async () => {
           const c = el.current
           if (c) onSend(question({ type: 'image/jpeg', data: await jpeg(c) }))
@@ -887,5 +997,6 @@ const SECRET: Record<Secret['what'], string> = {
   mail: 'the mail address',
   upi: 'the UPI name',
   name: 'names',
-  code: 'the code to scan',
+  code: 'booking numbers and codes',
+  doubt: 'words I was not sure of',
 }

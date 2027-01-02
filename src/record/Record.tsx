@@ -18,6 +18,7 @@ import {
   setWitness,
   type Tally,
   tally,
+  uncounted,
   useBook,
   type Witness,
 } from './book'
@@ -467,8 +468,14 @@ export default function Record({
   towns = {},
   days = {},
   home,
+  whose = '',
+  less,
 }: {
   journey: string
+  /** The name of the journey. */
+  whose?: string
+  /** Why the count is smaller than the road is long. */
+  less?: string
   codes: StateCode[]
   here?: StateCode
   towns?: Towns
@@ -507,14 +514,19 @@ export default function Record({
       </main>
     )
   const t = tally(book.rows, codes)
-  const at = (c: StateCode) => t.by.get(c) as Tally
+  /** Left out of the plan later. The picture is still his. */
+  const rest = uncounted(book.rows, codes)
+  const off = tally(book.rows, rest)
+  const at = (c: StateCode) => (t.by.get(c) ?? off.by.get(c)) as Tally
   const next = here ? undefined : codes.find((c) => c !== now && at(c).has < 2)
   const whole = every ? tally(every.rows, Object.keys(STATES) as StateCode[]) : null
   const out = missing(codes)
   const count = `${t.full} of ${codes.length}`
   const placeOf = (c: StateCode) => book.places[c] ?? towns[c] ?? ''
-  const rows = book.rows.filter((r) => codes.includes(r.code)).map((r) => ({ ...r, station: placeOf(r.code) || r.station }))
-  const photos = rows.filter((r) => r.kind === 'photo').length
+  const rows = book.rows.map((r) => ({ ...r, station: placeOf(r.code) || r.station }))
+  const photos = rows.filter((r) => r.kind === 'photo' && codes.includes(r.code)).length
+  /** Pictures of other journeys, which are not in this box. */
+  const others = (every?.rows.length ?? rows.length) - rows.length
 
   const pack = async () => {
     let stop = false
@@ -529,17 +541,20 @@ export default function Record({
     })
     setWork(w(0, rows.length))
     try {
-      const { packProof } = await import('./log')
+      const [{ packProof }, { wordsOf }] = await Promise.all([import('./log'), import('./back')])
       const files = await packProof(
         rows,
         codes,
         (n, of) => !stop && setWork(w(n, of)),
         () => stop,
         book.witness,
+        undefined,
+        await wordsOf(journey).catch(() => []),
+        whose,
       )
       setMade({
         title: 'Your proof is packed',
-        say: `${files.length > 1 ? `It is too much for one box, so there are ${files.length}. ` : ''}Every photo and reel, and a log with time, place and seal. Keep it in two places: your cloud, and someone at home.`,
+        say: `${files.length > 1 ? `It is too much for one box, so there are ${files.length}. ` : ''}${journey === ANY ? 'Every photo and reel on this phone' : `Every photo and reel of ${whose || 'this journey'}`}, and a log with time, place and seal. Keep it in two places: your cloud, and someone at home.${others ? ` ${others} more ${others === 1 ? 'belongs' : 'belong'} to other journeys and ${others === 1 ? 'is' : 'are'} not in it. Pack those in their own record.` : ''} "Bring a backup back" under Keep it safe puts it on another phone.`,
         files,
       })
     } catch (e) {
@@ -591,6 +606,7 @@ export default function Record({
           </small>
         </span>
       </p>
+      {less && <p className="dim">{less}</p>}
       <NotKept />
       {now && (
         <Here
@@ -611,6 +627,17 @@ export default function Record({
           <Box key={c} code={c} t={at(c)} no={n + 1} here={c === here} day={days[c]} onOpen={() => setOpen(c)} />
         ))}
       </ol>
+      {rest.length > 0 && (
+        <section className="r-rest">
+          <h2>Kept, but not counted</h2>
+          <p className="dim">Your plan does not count {rest.length > 1 ? 'these states' : 'this state'} now. The pictures stay yours.</p>
+          <ol className="r-wall" aria-label="Not counted">
+            {rest.map((c, n) => (
+              <Box key={c} code={c} t={at(c)} no={codes.length + n + 1} here={false} onOpen={() => setOpen(c)} />
+            ))}
+          </ol>
+        </section>
+      )}
       {journey !== ANY && whole && every && every.rows.length > book.rows.length && (
         <a {...link('/record/all')} className="btn wide tall">
           All my journeys together: {whole.full} of 28
@@ -628,7 +655,8 @@ export default function Record({
           </button>
           <p className="dim">
             {mega(t.bytes)} on this phone{room !== null ? `, room for about ${mega(room * 1e6)} more` : ''}. Photos and reels are{' '}
-            <b>not in the normal backup</b>: they are too big. "Pack my proof" is their backup. Do it whenever there is good Wi-Fi.
+            <b>not in the normal backup</b>: they are too big. "Pack my proof" is their backup, and "Bring a backup back" opens it again. Do
+            it whenever there is good Wi-Fi.
           </p>
         </section>
       )}

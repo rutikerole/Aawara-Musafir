@@ -1,7 +1,8 @@
 import { STATES } from '../atlas/states'
+import { big } from '../core/backup'
 import { istTime, istToMs, prettyDate } from '../core/clock'
-import { db } from '../core/db'
-import { byWhen, departure, legsOn, nightAt, optionName, optionOf, sits, sleepsIn, staysOn } from '../core/planner'
+import { faceOf, ridesOn } from '../core/days'
+import { byWhen, departure, type Moment, nightAt, optionName, optionOf, sleepsIn, staysOn } from '../core/planner'
 import { daysLater } from '../core/rough'
 import type { Leg, LegOption } from '../core/types'
 import { Top } from '../ui/kit'
@@ -28,7 +29,8 @@ const label = (scope: string, text: string) => {
 /** Two A4 sides that do the job of the whole app when the phone is dead. */
 export function Paper() {
   const t = useTrip()
-  const papers = useLive(() => db.papers.toArray()) ?? []
+  // His people belong to the phone, not to one journey.
+  const papers = useLive(() => big.papers.toArray()) ?? []
   const common = new Set(HELP.emergency.filter((e) => e.scope === 'national').map((e) => e.number))
   /** On a journey of his own only the numbers of its states. */
   const states = new Set<string>(t.pack.days.flatMap((d) => d.states))
@@ -65,57 +67,63 @@ export function Paper() {
           </thead>
           <tbody>
             {t.plan.days.map((d, i) => {
-              if (d.type !== 'trip')
-                return (
-                  <tr key={d.date}>
-                    <td>
-                      <b>{i + 1}</b> {prettyDate(d.date)}
-                    </td>
-                    <td colSpan={4}>Rest</td>
-                  </tr>
-                )
-              const legs = legsOn(t.pack, d.src, t.plan)
+              // The rides that leave on this day, whatever page they were written on. So it stands on the page of the day, too.
+              // A journey of his own has no plan hour by hour. There the rides are only in the list of his tickets.
+              const rides = (
+                t.pack.own
+                  ? t.bookings
+                      .filter((b) => b.date === d.date)
+                      .map((b) => ({ leg: b.leg, option: b.option, date: b.date, start: b.departs, end: b.arrives }) as Moment)
+                  : ridesOn(t.line, d.date)
+              ).map((m) => ({ m, l: m.leg as Leg }))
+              const src = d.type === 'trip' ? d.src : undefined
+              const face = faceOf(t.pack, t.plan, t.line, d)
               return (
                 <tr key={d.date}>
                   <td>
                     <b>{i + 1}</b> <span className="pdate">{prettyDate(d.date)}</span>
                     <br />
-                    {d.src.states.join(' ')}
+                    {face.states.join(' ')}
                   </td>
                   <td>
-                    {legs.map((l) => (
+                    {rides.length === 0 && (face.other ? face.title : 'No ride')}
+                    {rides.map(({ l }) => (
                       <div key={l.id}>
                         {l.from} → {l.to}
                       </div>
                     ))}
                   </td>
                   <td>
-                    {legs.map((l) => {
-                      const o = optionOf(l, t.plan)
-                      const m = t.line.find((x) => x.leg?.id === l.id)
+                    {rides.map(({ m, l }) => {
+                      const o = m.option ?? optionOf(l, t.plan)
                       // A ride of his own journey is told like on the ticket page.
                       const own = o.rough && t.bookings.find((b) => b.leg.id === l.id)
-                      const by = m ? byWhen(t.line, m) : null
+                      const by = byWhen(t.line, m)
+                      const late = m.delay && m.start > (departure(o, m.date) ?? m.start)
                       return (
                         <div key={l.id}>
                           {optionName(o)}{' '}
-                          {own ? (
+                          {m.cannot && m.cannot.why !== 'unsure' ? (
+                            'does not work any more, choose another'
+                          ) : own ? (
                             <>
                               {own.timed ? <b>{istTime(own.departs)}</b> : 'time not known'}
                               {own.status === 'booked' ? ', booked' : own.status === 'waitlisted' ? ', waiting list' : ''}
                               {own.status !== 'to-book' && own.ticket?.pnr && ` ${own.ticket.pnr}`}
                               {own.wrongDay && `. Your ticket is for ${prettyDate(own.wrongDay)}`}
                             </>
+                          ) : m.guess ? (
+                            'time not known, look it up'
                           ) : o.dep ? (
                             <>
-                              <b>{o.dep}</b>
-                              {m && staysOn(t.line, m) ? ', same train, do not get off' : by ? `, be there ${istTime(by)}` : ''}
-                              {o.arr ? `, in ${o.arr}${daysLater(o)}` : ''}
+                              <b>{late ? istTime(m.start) : o.dep}</b>
+                              {late ? ` instead of ${o.dep}` : ''}
+                              {staysOn(t.line, m) ? ', same train, do not get off' : by ? `, be there ${istTime(by)}` : ''}
+                              {late ? `, in about ${istTime(m.end)}` : o.arr ? `, in ${o.arr}${daysLater(o)}` : ''}
                             </>
                           ) : (
                             <>
-                              no fixed time{m ? ', go by ' : ''}
-                              {m && <b>{istTime(m.start)}</b>}
+                              no fixed time, go by <b>{istTime(m.start)}</b>
                             </>
                           )}
                           {o.confidence === 'unverified' && own?.status !== 'booked' ? '. Not confirmed: ask there' : ''}
@@ -124,20 +132,20 @@ export function Paper() {
                     })}
                   </td>
                   <td>
-                    {sleepsIn(nightAt(t.pack, t.plan, t.line, istToMs(d.date, '20:00'), t.done))}
-                    {d.src.showDriver && (
-                      <div lang={d.src.showDriver.lang} className="local">
-                        {d.src.showDriver.local}
+                    {sleepsIn(nightAt(t.pack, t.plan, t.line, istToMs(d.date, '20:00'), t.done, t.now))}
+                    {src?.showDriver && !face.other && (
+                      <div lang={src.showDriver.lang} className="local">
+                        {src.showDriver.local}
                       </div>
                     )}
                   </td>
                   <td>
-                    {legs.map((l) => {
-                      const b = backup(l, optionOf(l, t.plan), sits(t.plan, d, l))
+                    {rides.map(({ m, l }) => {
+                      const b = backup(l, m.option ?? optionOf(l, t.plan), m.date)
                       if (!b) return null
                       return (
                         <div key={l.id}>
-                          {b.early ? 'Only earlier: ' : legs.length > 1 ? `To ${l.to.split(' (')[0]}: ` : ''}
+                          {b.early ? 'Only earlier: ' : rides.length > 1 ? `To ${l.to.split(' (')[0]}: ` : ''}
                           {optionName(b.o)} {b.o.dep && <b>{b.o.dep}</b>}
                           {b.o.depDayOffset ? (b.o.depDayOffset > 0 ? ' next day' : ' the day before') : ''}
                         </div>

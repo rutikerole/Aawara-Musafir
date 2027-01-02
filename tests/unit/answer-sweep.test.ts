@@ -93,8 +93,9 @@ function known(t: AskTrip, fixed: { text: string; times: Set<string>; numbers: S
       .filter(Boolean)
       .map(prettyDate),
   )
-  const money = readMoney(t.money, t.pack.budget.totalInr, t.pack.days.length, t.dayNo, t.now)
-  const counts = Array.from({ length: t.pack.days.length + 2 }, (_, i) => String(i))
+  // The same count as on the money page (companion/Self.tsx): a day he put in counts.
+  const money = readMoney(t.money, t.pack.budget.totalInr, t.plan.days.length, t.dayNo, t.now)
+  const counts = Array.from({ length: t.plan.days.length + 2 }, (_, i) => String(i))
   const numbers = new Set([
     ...fixed.numbers,
     ...counts,

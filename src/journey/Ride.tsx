@@ -18,7 +18,7 @@ export function Ride({ j, b, day, now, children }: { j: JourneyRow; b: BookingVi
   const held = holdSay(b, now)
   const [a, z] = [townOf(b.leg.from), townOf(b.leg.to)]
   const head =
-    leaves < day
+    leaves < day || (b.departs <= now && now < b.arrives && b.timed && !b.wrongDay)
       ? `On the way: ${goesTo(b, by)}`
       : leaves > day
         ? `Next: ${goesTo(b, by)}`

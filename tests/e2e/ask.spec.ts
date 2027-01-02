@@ -90,6 +90,19 @@ test('a wish is only carried to the map: nothing changes before he saves it ther
   expect(await days(page)).not.toEqual(before)
 })
 
+test('a late train, told in words, moves its hour only after his tap', async ({ page }) => {
+  await open(page, WHEN)
+  const ops = async () => JSON.stringify((await all(page, 'kv')).find((x) => x.k === 'ops') ?? '')
+  await page.locator('.tabs a', { hasText: 'Ask' }).click()
+  await ask(page, 'my train is 2 hours late')
+  await expect(say(page)).toContainText('16:00')
+  expect(await ops()).not.toContain('delay')
+  await act(page, 'Count with 2 hours').click()
+  await expect.poll(ops).toContain('"mins":120')
+  await page.locator('.tabs a', { hasText: 'Now' }).click()
+  await expect(page.getByText('16:00').first()).toBeVisible()
+})
+
 test('money is written down after one tap, and one tap takes it back', async ({ page }) => {
   await open(page, WHEN)
   await page.locator('.tabs a', { hasText: 'Ask' }).click()
@@ -267,14 +280,168 @@ test.describe('with the online part switched on', () => {
     await open(page, WHEN)
     await page.locator('.tabs a', { hasText: 'Ask' }).click()
     await ask(page, 'is my train late today?')
+    const before = await say(page).innerText()
     await act(page, 'Look it up online').click()
     await expect(page.locator('dialog[open] .a-leaves')).toContainText('90005')
     await page.keyboard.press('Escape')
     expect(sent).toEqual([])
     await act(page, 'Look it up online').click()
     await page.getByRole('button', { name: /^Yes/ }).first().click()
-    await expect(page.locator('.a-card .a-from').first()).toContainText('looked up at')
+    // What came from outside stands under the answer of the phone, and that one is still there, with its buttons.
+    await expect(page.locator('.a-card .a-online .a-from')).toContainText('looked up at')
+    await expect(page.locator('.a-card .a-online .a-say')).toContainText('90005')
+    await expect(say(page)).toHaveText(before)
+    await expect(page.locator('.a-card > .a-acts').first()).toBeVisible()
     expect(sent).toHaveLength(1)
+  })
+
+  const answered = (page: Page, body: object) =>
+    page.context().route('**/api/ask', (r) => (r.request().method() === 'POST' ? r.fulfill({ json: body }) : r.continue()))
+  const online = async (page: Page, q: string, yes: string | RegExp = 'Only this once') => {
+    await ask(page, q)
+    await act(page, 'Look it up online').click()
+    await act(page, yes).click()
+  }
+
+  test('the sheet names the date and the time, and "do not ask me again" can be taken back', async ({ page }) => {
+    await open(page, WHEN)
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    await expect(act(page, 'Ask me first again')).toHaveCount(0)
+    await ask(page, 'is my train late today?')
+    await act(page, 'Look it up online').click()
+    await expect(page.locator('dialog[open] .a-leaves')).toContainText('Mon 4 Jan, 11:20')
+    await expect(page.locator('dialog[open]')).toContainText('What you type goes as it is, also a name or a hotel')
+    await act(page, /^Yes, and do not ask/).click()
+    await expect(page.locator('.a-online')).toBeVisible()
+    await ask(page, 'is my train late now?')
+    await act(page, 'Look it up online').click()
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    await act(page, 'Ask me first again').click()
+    await expect(act(page, 'Ask me first again')).toHaveCount(0)
+    await ask(page, 'is my train late?')
+    await act(page, 'Look it up online').click()
+    await expect(page.locator('dialog[open] .a-leaves')).toBeVisible()
+  })
+
+  test('an http page is shown as the source, with its time', async ({ page }) => {
+    await open(page, WHEN)
+    await answered(page, {
+      say: 'It is late.',
+      known: true,
+      at: Date.parse('2027-01-04T05:51:00Z'),
+      sources: [{ title: 'Trains', url: 'http://example.org/t' }],
+    })
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    await online(page, 'is my train late today?')
+    await expect(page.locator('.a-online .a-from a')).toHaveAttribute('href', 'http://example.org/t')
+    await expect(page.locator('.a-online .a-from')).toHaveText('Trains, looked up at 11:21')
+  })
+
+  test('an answer without its pages, and a signal that goes, both end with a sentence', async ({ page, context }) => {
+    await open(page, WHEN)
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    await answered(page, { say: 'It is late.', known: true, at: 1 })
+    await online(page, 'is my train late today?')
+    await expect(page.locator('.a-card .a-no')).toContainText('It did not answer this time')
+    await expect(page.locator('.a-card')).not.toContainText('It is late.')
+    await context.unroute('**/api/ask')
+    // It never answers, and then the signal goes.
+    await context.route('**/api/ask', (r) => (r.request().method() === 'POST' ? undefined : r.continue()))
+    await online(page, 'is my train late now?')
+    await expect(page.locator('.a-busy')).toBeVisible()
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+      dispatchEvent(new Event('offline'))
+    })
+    await expect(page.locator('.a-busy')).toHaveCount(0)
+    await expect(page.locator('.a-card .a-no')).toContainText('The signal went away before the answer came')
+  })
+
+  test('he leaves while it looks, and finds a sentence when he comes back', async ({ page, context }) => {
+    await open(page, WHEN)
+    await context.route('**/api/ask', (r) => (r.request().method() === 'POST' ? undefined : r.continue()))
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    await online(page, 'is my train late today?')
+    await expect(page.locator('.a-busy')).toBeVisible()
+    await page.locator('.tabs a', { hasText: 'Map' }).click()
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    await expect(page.locator('.a-card .a-no')).toContainText('You left this page before the answer came')
+  })
+
+  test('what the phone read and what he typed stays when the picture is looked at online', async ({ page }) => {
+    await open(page, WHEN)
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    await show(page, await ticket('06-01-2027'))
+    await expect(page.locator('.a-kind')).toHaveText('A ticket', { timeout: 30_000 })
+    await page.getByLabel('Coach and seat').fill('S4 24')
+    await act(page, 'Look closer online').click()
+    await expect(page.locator('dialog[open]')).toContainText('Mon 4 Jan, 11:20')
+    await act(page, 'Send it like this').click()
+    await expect(page.locator('.a-look')).toContainText('Read online at')
+    await expect(page.getByLabel('PNR or booking number')).toHaveValue('8524163970')
+    await expect(page.getByLabel('Coach and seat')).toHaveValue('S4 24')
+    await expect(page.getByLabel('From')).toHaveValue('Pune')
+    await expect(page.locator('.a-differ')).toContainText('Coach and seat: online it reads S4 23.')
+  })
+
+  test('an identity card is never offered', async ({ page }) => {
+    await open(page, WHEN)
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    await show(
+      page,
+      await paper([
+        [60, 80, 36, 'भारत सरकार'],
+        [360, 200, 30, 'Anil Sample'],
+        [360, 270, 28, 'जन्म तिथि / DOB: 14/08/1995'],
+        [360, 330, 28, 'पुरुष / MALE'],
+        [360, 500, 48, '2345 6789 0123'],
+      ]),
+    )
+    await expect(page.locator('.a-look')).toContainText('An identity card never leaves this phone', { timeout: 30_000 })
+    await expect(act(page, 'Look closer online')).toHaveCount(0)
+  })
+
+  test('on a slanted and blurred ticket nothing private stays open, and the sheet does not boast', async ({ page }) => {
+    await open(page, WHEN)
+    await page.locator('.tabs a', { hasText: 'Ask' }).click()
+    // What is private is written in red. So it can be counted, wherever the picture has been turned to.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="720"><rect width="100%" height="100%" fill="#fff"/><g font-family="Arial" font-size="30">
+      <text x="60" y="80">Electronic Reservation Slip (ERS)</text><text x="60" y="150">PNR No: <tspan fill="#a00000">4512367890</tspan></text>
+      <text x="520" y="150">Train No: 90417</text><text x="60" y="270">Date of Journey: 11-Feb-2027</text><text x="60" y="330">Departure: 21:10</text>
+      <text x="60" y="400">Passenger Details</text><text x="60" y="450">1. <tspan fill="#a00000">Anil Sample 31</tspan> Male CNF/S4/23</text>
+      <text x="60" y="520">Mobile: <tspan fill="#a00000">9000012345</tspan></text><text x="60" y="580">Total Fare: Rs. 485.00</text></g></svg>`
+    const red = (sel: string) =>
+      page.locator(sel).evaluate((c: HTMLCanvasElement) => {
+        const d = (c.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, c.width, c.height).data
+        let n = 0
+        for (let i = 0; i < d.length; i += 4) if ((d[i] as number) - Math.max(d[i + 1] as number, d[i + 2] as number) > 40) n++
+        return n
+      })
+    for (const [turn, blur] of [
+      [7, 0],
+      [-10, 2.5],
+    ] as const) {
+      let b = await sharp(await sharp(Buffer.from(svg)).png().toBuffer())
+        .rotate(turn, { background: '#808080' })
+        .png()
+        .toBuffer()
+      if (blur) b = await sharp(b).blur(blur).png().toBuffer()
+      await show(page, { name: `t${turn}.jpg`, mimeType: 'image/jpeg', buffer: await sharp(b).jpeg({ quality: 88 }).toBuffer() })
+      await act(page, 'Look closer online').click({ timeout: 30_000 })
+      await expect(page.locator('.a-blot')).toBeVisible()
+      await expect.poll(() => red('.a-blot')).toBeLessThan((await red('.a-photo canvas')) * 0.05)
+      if (blur) {
+        await expect(page.locator('dialog[open] .lead')).toContainText('I could not read all of it')
+        await expect(page.locator('dialog[open] .lead')).not.toContainText('blacked out')
+        // All of it open again only if he covers it himself and says so.
+        await act(page, 'Show it all, I cover it with my finger').click()
+        await expect(act(page, 'Send it like this')).toBeDisabled()
+        await page.locator('dialog[open] input[type=checkbox]').check()
+        await expect(act(page, 'Send it like this')).toBeEnabled()
+      }
+      await act(page, 'No, keep it here').click()
+      await act(page, 'Put the picture away').click()
+    }
   })
 
   test('a picture is blacked out before it leaves, and only the picture he has seen is sent', async ({ page }) => {

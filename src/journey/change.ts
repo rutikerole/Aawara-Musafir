@@ -4,7 +4,7 @@ import type { JourneyDay, JourneyRow, JourneyStop } from '../core/shelf'
 import { PERMIT, sightsNear, townOf } from './atlas'
 import { legsOf } from './plan'
 import { atHome } from './rides'
-import { type Change, compare, type Halt, type Knot, type Laid, type Moves, nightRide, pull, type Thread } from './route'
+import { type Change, compare, type Halt, type Knot, type Laid, type Moves, nightRide, pull, type Thread, toldOf } from './route'
 
 /** A thing he has booked for a journey of his own, as far as the plan has to know it. */
 export interface Booked {
@@ -195,12 +195,11 @@ export function preview(
   }
   return { laid, moves, row, check: checks(moves, booked, released, row), told: told(laid) }
 }
-const plural = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 function told(l: Laid): string[] {
   return [
     ...(l.earliest ? [`Sooner is not possible. The first day you can be done is ${prettyDate(l.earliest)}.`] : []),
     ...l.dropped.map((h) => `${h.town} had to go, so that the last day fits.`),
-    ...l.gave.map((g) => (g.by > 0 ? `${g.town} gets ${plural(g.by)} more.` : `${g.town} has ${plural(-g.by)} less.`)),
+    ...toldOf(l),
   ]
 }
 function checks(m: Moves, booked: Booked[], released: ReadonlySet<string>, j: Row): string[] {

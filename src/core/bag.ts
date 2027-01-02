@@ -17,6 +17,10 @@ const INSTEAD: Record<string, string> = { go: '', map: '/change', plan: '/change
 /** "/tickets" said inside a journey means the tickets of this journey. */
 export const address = (to: string): string => {
   if (!BAG) return to
+  // His papers belong to the phone. They only remember from which journey he came.
+  if (to === '/papers') return `/papers?j=${BAG}`
+  const day = to.match(/^\/plan\/(\d+)$/)?.[1]
+  if (day) return `/j/${BAG}/change?day=${day}`
   const a = to.match(/^\/([a-z]+)(?=[/?#]|$)/)?.[1] ?? ''
   const other = INSTEAD[a]
   if (other !== undefined) return `/j/${BAG}${other}${to.match(/[?#].*$/)?.[0] ?? ''}`

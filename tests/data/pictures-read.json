@@ -678,6 +678,7 @@
           "date": "2027-01-14",
           "dep": "23:45",
           "arr": "05:20",
+          "arrDate": "2027-01-15",
           "seat": "~S3 17 LB",
           "status": "~booked",
           "price": 301.8
@@ -1211,6 +1212,7 @@
           "to": "Jodhpur Jn",
           "date": "2027-01-14",
           "arr": "~05:20",
+          "arrDate": "~2027-01-15",
           "status": "~booked",
           "price": 301.8
         }
