@@ -268,14 +268,16 @@ for (const [say, hour, off] of [
       same(before, await everything(page), 'by the update')
 
       // The new version fetches the photographs of his journeys by itself while there is signal.
+      // One comes after the other, so a slow machine can have a pause in it: three looks with nothing new.
       let had = -1
+      let calm = 0
       await expect
         .poll(
           async () => {
             const n = await page.evaluate(async () => (await (await caches.open('world')).keys()).length)
-            const still = n > 0 && n === had
+            calm = n > 0 && n === had ? calm + 1 : 0
             had = n
-            return still
+            return calm >= 2
           },
           { timeout: 30_000, intervals: [1500] },
         )

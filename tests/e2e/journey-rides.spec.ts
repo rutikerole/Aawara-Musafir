@@ -289,6 +289,8 @@ test.describe('on a small phone', () => {
     }
     await page.getByRole('button', { name: 'Look and save' }).click()
     await page.getByRole('button', { name: 'Save the new plan' }).click()
+    // The draft shows the new end already. Only this word says that it has been written down.
+    await expect(page.locator('.toast')).toContainText('Saved')
     await expect(page.getByRole('button', { name: /^Home to Mumbai.*Another end/ })).toBeVisible()
     expect((await days(page, id)).at(-1)?.stops.at(-1)).toMatchObject({ town: 'Mumbai', home: true })
   })
