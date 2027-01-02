@@ -1,6 +1,7 @@
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
+import { BAG, inside } from '../core/bag'
 import { duration, isNight, istDate, now, prettyDate, rehearsalOffset } from '../core/clock'
 import {
   askToPersist,
@@ -70,6 +71,8 @@ function useScannedTrip() {
           set(e instanceof TypeError ? 'No signal. This opens by itself when there is some.' : packSay(e))
         })
     }
+    // A trip file belongs into the box of the big trip, and only there.
+    if (BAG) return
     const look = () => {
       const l = packLink(location.hash)
       if (!l) return
@@ -177,6 +180,7 @@ const PAGES = new Set([
   'more',
   'keep',
   'paper',
+  'change',
 ])
 function NotFound({ mine }: { mine: boolean }) {
   return (
@@ -209,10 +213,15 @@ const TABS: [string, string, string][] = [
   ['/journal', 'Journal', 'M5 4h14v16H5zM9 9h6M9 13h6'],
   ['/more', 'Box', 'M3 8h18v11H3zM3 8l3-4h12l3 4M12 12v3'],
 ]
+/** A journey of his own has the same tools. Its record hangs under its own name. */
+const OWN_TABS: typeof TABS = TABS.map(([to, name, d]) =>
+  to === '/go' ? [to, 'Today', d] : to === '/map' ? ['/change', 'Plan', d] : to === '/record' ? [`/record/${BAG}`, name, d] : [to, name, d],
+)
 /** The shelf of pictures and the journeys he makes himself. Fetched when they are wanted, kept for the road like everything else. */
 const Record = lazy(() => import('../record/Record'))
 const NewJourney = lazy(() => import('../journey/NewJourney'))
 const JourneyHome = lazy(() => import('../journey/JourneyHome'))
+const ChangeView = lazy(() => import('../journey/ChangeView'))
 /** These belong to whoever holds the phone, with or without a trip file. */
 const OWN = new Set(['new', 'j', 'record'])
 function Own({ path, trip }: { path: string; trip: Trip | null }) {
@@ -220,7 +229,7 @@ function Own({ path, trip }: { path: string; trip: Trip | null }) {
   const journeys = useJourneys()
   if (a === 'new') return <NewJourney />
   if (a === 'j') return b ? <JourneyHome id={b} /> : <JourneyHome />
-  if (trip && (!b || b === 'trip')) return <TripRecord trip={trip} />
+  if (trip && !BAG && (!b || b === 'trip')) return <TripRecord trip={trip} />
   if (!journeys) return <main className="page" aria-busy="true" />
   const mine = journeys.find((j) => j.id === b)
   // A journey that was deleted leaves its pictures behind. They are in the library, like all others.
@@ -283,6 +292,12 @@ function Screen({ path }: { path: string }) {
       return b === 'sync' ? <SyncView /> : <Keep />
     case 'paper':
       return <Paper />
+    case 'change':
+      return (
+        <Suspense fallback={<main className="page" aria-busy="true" />}>
+          <ChangeView />
+        </Suspense>
+      )
     default:
       return <NotFound mine />
   }
@@ -447,7 +462,9 @@ function Everything({ path }: { path: string }) {
   useNoSilence()
   const at = trip?.now ?? now()
   const night = isNight(at)
-  const a = path.split('/')[1] ?? ''
+  /** The page inside the box of this journey. */
+  const at1 = inside(path)
+  const a = at1.split('/')[1] ?? ''
 
   useEffect(() => {
     askToPersist()
@@ -483,7 +500,7 @@ function Everything({ path }: { path: string }) {
   }, [night, inks])
   useEffect(() => {
     // The website asks this when it names its button.
-    if (trip !== undefined) mark(Boolean(trip))
+    if (trip !== undefined && !BAG) mark(Boolean(trip))
   }, [trip])
   useEffect(() => {
     // The photos of his own journeys are fetched while there is signal, also after an update that shows others.
@@ -509,7 +526,7 @@ function Everything({ path }: { path: string }) {
   }, [])
 
   const tab = ([to, name, d]: (typeof TABS)[number]) => (
-    <a key={to} {...link(to)} aria-current={`/${a}` === to ? 'page' : undefined}>
+    <a key={to} {...link(to)} aria-current={`/${a}` === to || (to === '/go' && a === 'j') ? 'page' : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={d} fill="none" stroke="currentColor" strokeWidth="2.6" />
       </svg>
@@ -519,7 +536,7 @@ function Everything({ path }: { path: string }) {
   const unkept = useRefused()
   const open = a === 'help' || a === 'papers' || a === 'rules'
   // Without a trip these addresses show the first screen, and that one has the whole land.
-  const doors = trip === null && !open && !OWN.has(a) && PAGES.has(a)
+  const doors = trip === null && !BAG && !open && !OWN.has(a) && PAGES.has(a)
   const view = doors ? 'full' : (VIEW[a] ?? 'plain')
   useTitle(TITLES[a])
   return (
@@ -561,8 +578,8 @@ function Everything({ path }: { path: string }) {
           </button>
         </div>
       )}
-      <OlderPlan />
-      {trip && (a === 'go' || a === 'tickets') && <PackNews />}
+      {!BAG && <OlderPlan />}
+      {trip && !BAG && (a === 'go' || a === 'tickets') && <PackNews />}
       <Net at={path}>
         {open ? (
           // Help never waits for anything.
@@ -571,8 +588,8 @@ function Everything({ path }: { path: string }) {
               <Papers />
             ) : a === 'rules' ? (
               <Rules />
-            ) : path.split('/')[2] ? (
-              <TroubleView id={path.split('/')[2] ?? ''} />
+            ) : at1.split('/')[2] ? (
+              <TroubleView id={at1.split('/')[2] ?? ''} />
             ) : (
               <Help code={here} />
             )}
@@ -581,23 +598,27 @@ function Everything({ path }: { path: string }) {
           <NoMemory />
         ) : OWN.has(a) ? (
           <Suspense fallback={<main className="page" aria-busy="true" />}>
-            <Own path={path} trip={trip || null} />
+            <Own path={at1} trip={trip || null} />
           </Suspense>
         ) : !PAGES.has(a) ? (
           <NotFound mine={Boolean(trip)} />
+        ) : BAG && !trip ? (
+          <Suspense fallback={<main className="page" aria-busy="true" />}>
+            <JourneyHome id={BAG} />
+          </Suspense>
         ) : doors ? (
           <Doors state={scan} />
         ) : (
           <TripContext.Provider value={trip ?? null}>
             {a === 'go' && <Install />}
-            <Screen path={path} />
+            <Screen path={at1} />
             {quick && <QuickLog onClose={() => setQuick(false)} />}
           </TripContext.Provider>
         )}
       </Net>
       {trip && (
         <nav className="tabs" aria-label="Main">
-          {TABS.map(tab)}
+          {(BAG ? OWN_TABS : TABS).map(tab)}
           <a {...link('/help')} className="sos" aria-current={a === 'help' ? 'page' : undefined}>
             <b aria-hidden="true">!</b>
             Help

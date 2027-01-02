@@ -1,0 +1,542 @@
+import { addDays, daysBetween } from '../core/clock'
+import type { By } from '../core/shelf'
+import type { StateCode } from '../core/types'
+import { hop, km, townOf } from './atlas'
+import { rideDays } from './plan'
+
+/**
+ * A journey as a thread with beads: every bead is a place with the day he comes and the day he goes on.
+ * What he has travelled is tied down, and so is every ticket he has booked. Everything else can be moved.
+ * The engine knows nothing of screens and nothing of how a day looks. His own journeys and the big trip both use it.
+ */
+export interface Halt {
+  /** Stays the same however often the thread is pulled. */
+  key: string
+  town: string
+  code: StateCode
+  ut?: string
+  lat: number
+  lng: number
+  arr: string
+  dep: string
+  /** The states this place brings. More than one when he rides through others to get here. */
+  states: StateCode[]
+  when: 'past' | 'here' | 'next'
+  home?: true
+  /** The fewest nights this place can be cut down to. */
+  min: number
+}
+/** A booked thing. A ride holds the day he leaves `from` for `to`, a bed holds the nights in `from`. */
+export interface Knot {
+  id: string
+  say: string
+  /** Key of a place. Empty: the ride from home to the first place. */
+  from: string
+  to?: string
+  date: string
+  /** Last night of a bed. */
+  until?: string
+}
+export type Change =
+  | { do: 'stay'; by: number; place?: string; why?: 'ill' | 'rest' }
+  | { do: 'days'; place: string; days: number }
+  | { do: 'remove'; place: string }
+  | { do: 'add'; place: string; days?: number; after?: string; before?: string }
+  | { do: 'swap'; place: string; with: string }
+  | { do: 'move'; place: string; before?: string; after?: string; to?: 'end' | 'first' }
+  | { do: 'trade'; a: string; b: string }
+  | { do: 'leave'; when?: 'tomorrow' }
+  | { do: 'ride'; by: By; place?: string }
+  | { do: 'end'; date?: string; by?: number }
+  /** The first day. Only while he is still at home. */
+  | { do: 'start'; date?: string; by?: number }
+  | { do: 'undo' }
+export interface Thread {
+  /** Where he set off, if he said so. */
+  from: At | null
+  start: string
+  halts: Halt[]
+  knots: Knot[]
+  by?: By | undefined
+  rides: Record<string, By>
+  today: string
+  /** Days between leaving one place and standing in the next, for a ride nobody has planned yet. */
+  gap: (a: At, b: At, by: By | undefined, leaving?: Halt) => number
+}
+export interface At {
+  lat: number
+  lng: number
+  town: string
+  code: StateCode
+  ut?: string
+  home?: true
+}
+export interface Laid {
+  halts: Halt[]
+  rides: Record<string, By>
+  /** Tickets this change cannot keep, and why. */
+  broken: { knot: Knot; why: string }[]
+  /** What was made shorter or longer so that the tickets stay. */
+  gave: { town: string; by: number }[]
+  /** Places that had to go so that the last day fits. */
+  dropped: Halt[]
+  /** He wants to be done sooner than any road allows: this is the soonest. */
+  earliest?: string
+  /** Why it cannot be done at all. Then nothing has changed. */
+  cannot?: string
+  /** What was done, for the history and the button. */
+  say: string
+}
+
+export const spanOf = (h: Pick<Halt, 'arr' | 'dep'>) => daysBetween(h.arr, h.dep)
+const dayWord = (n: number) => `${n} ${Math.abs(n) === 1 ? 'day' : 'days'}`
+const WAY: Record<By, string> = { bus: 'by bus', train: 'by train', flight: 'by air', car: 'by car', bike: 'by motorbike' }
+
+/** A place by its key or by its name. The one that comes next wins over the one he has seen. */
+export function find(halts: Halt[], place: string): Halt | undefined {
+  if (place.startsWith('#')) return halts.find((h) => h.key === place.slice(1))
+  const t = townOf(place)?.name ?? place
+  const all = halts.filter((h) => !h.home && (h.town === t || h.town.toLowerCase() === place.toLowerCase()))
+  return all.find((h) => h.when === 'next') ?? all.find((h) => h.when === 'here') ?? all[0]
+}
+/** Hours on the road, the middle of the guess. */
+const hours = (a: At, b: At, by?: By) => {
+  const h = hop(a, b, by)
+  return (h.from + h.to) / 2
+}
+/** A night on the train between two days, and whole days on top when it is far. The way home begins on the last evening. */
+export const nightRide = (a: At, b: At, by?: By) => (b.home ? 0 : 1) + rideDays(a, b, by)
+
+interface Bead {
+  halt: Halt
+  span: number
+  /** He said it himself just now, so nothing may be taken from it. */
+  said?: boolean
+  fresh?: boolean
+}
+
+/** A new bead. Its key comes from its place in the list of changes, so it is the same whenever the same changes are laid out again. */
+const fresh = (town: string, days: number, n: number): Bead | null => {
+  const t = townOf(town)
+  if (!t) return null
+  return {
+    halt: {
+      key: `n${n}_${t.name.replace(/\W+/g, '')}`,
+      town: t.name,
+      code: t.code,
+      ...(t.ut ? { ut: t.ut } : {}),
+      lat: t.lat,
+      lng: t.lng,
+      arr: '',
+      dep: '',
+      states: t.ut ? [] : [t.code],
+      when: 'next',
+      min: 0,
+    },
+    span: Math.max(0, days - 1),
+    said: true,
+    fresh: true,
+  }
+}
+
+/** Where a new place costs the least road. A ride with a ticket is not torn apart while there is another gap. */
+function bestGap(list: Bead[], t: At, first: number, from: Thread['from'], tied: (a: Bead, b: Bead) => boolean): number {
+  let best = list.length
+  let least = Number.POSITIVE_INFINITY
+  for (let i = first; i <= list.length; i++) {
+    const a = i ? list[i - 1]?.halt : from
+    const b = list[i]?.halt
+    if (list[i - 1]?.halt.home) break
+    const more = (a ? km(a, t) : 0) + (b ? km(t, b) : 0) - (a && b ? km(a, b) : 0)
+    const cost = more + (i && b && tied(list[i - 1] as Bead, list[i] as Bead) ? 1e5 : 0)
+    if (cost < least - 1) {
+      least = cost
+      best = i
+    }
+  }
+  return best
+}
+
+export function pull(t: Thread, changes: Change[], released: ReadonlySet<string> = new Set()): Laid {
+  const old = t.halts
+  let list: Bead[] = old.map((halt) => ({ halt, span: spanOf(halt) }))
+  const rides = { ...t.rides }
+  const says: string[] = []
+  let knots = t.knots.filter((k) => !released.has(k.id))
+  const no = (cannot: string): Laid => ({ halts: old, rides: t.rides, broken: [], gave: [], dropped: [], cannot, say: '' })
+  /** The first bead that can still be moved around. Where he is stays where it is. */
+  const firstFree = () => list.findIndex((b) => b.halt.when === 'next')
+  const here = () => list.find((b) => b.halt.when === 'here')
+  const bead = (place: string) => {
+    const h = find(
+      list.map((b) => b.halt),
+      place,
+    )
+    return h && list.find((b) => b.halt.key === h.key)
+  }
+  const tiedIn = (a: Bead, b: Bead) => knots.some((k) => k.to && k.from === a.halt.key && k.to === b.halt.key)
+  let finish: { date: string } | null = null
+  let now = false
+
+  if (changes[0]?.do !== 'undo') {
+    if (old.some((h) => h.home && h.when !== 'next')) return no('You are on the way home. What comes now is a new journey.')
+    if (!old.some((h) => h.when !== 'past')) return no('This journey is over. What comes now is a new one.')
+  }
+  let start = t.start
+  for (const [n, c] of changes.entries()) {
+    if (c.do === 'undo') return no('undo')
+    if (c.do === 'stay' || c.do === 'days') {
+      const b = c.place ? bead(c.place) : (here() ?? list.find((x) => x.halt.when === 'next'))
+      if (!b) return no(c.place ? `${c.place.replace(/^#/, '')} is not in this plan.` : 'This journey is over.')
+      if (b.halt.when === 'past') return no(`${b.halt.town} lies behind you. That part stays as it was.`)
+      const least = b.halt.when === 'here' ? Math.max(0, daysBetween(b.halt.arr, t.today)) : 0
+      const want = c.do === 'stay' ? b.span + c.by : c.days - 1
+      if (want < 0 && c.do === 'stay' && b.halt.when === 'next') {
+        list = list.filter((x) => x !== b)
+        says.push(`Leave out ${b.halt.town}`)
+        continue
+      }
+      const next = Math.max(least, Math.min(want, 60))
+      if (next === b.span) return no(`${b.halt.town} has ${dayWord(b.span + 1)} already.`)
+      const by = next - b.span
+      b.span = next
+      b.halt = { ...b.halt, min: Math.min(b.halt.min, next) }
+      b.said = true
+      says.push(by > 0 ? `${dayWord(by)} more in ${b.halt.town}` : `${dayWord(-by)} less in ${b.halt.town}`)
+    } else if (c.do === 'remove') {
+      const b = bead(c.place)
+      if (!b) return no(`${c.place.replace(/^#/, '')} is not in this plan.`)
+      if (b.halt.when === 'past') return no(`You have been to ${b.halt.town}. That part stays as it was.`)
+      if (b.halt.when === 'here')
+        return no(
+          b.halt.arr > t.today
+            ? `You are on the way to ${b.halt.town}. Shorten it, or change what comes after.`
+            : `You are in ${b.halt.town} now. Say "leave today" to go on.`,
+        )
+      list = list.filter((x) => x !== b)
+      says.push(`Leave out ${b.halt.town}`)
+    } else if (c.do === 'add') {
+      const name = townOf(c.place)?.name ?? c.place
+      const there = list.find((x) => x.halt.town === name && x.halt.when !== 'past' && !x.halt.home)
+      if (there && !c.after && !c.before) return no(`${name} is in the plan already.`)
+      const b = fresh(c.place, c.days ?? 1, n)
+      if (!b) return no(`I do not know a town called ${c.place}.`)
+      const free = firstFree() < 0 ? list.length : firstFree()
+      const by = c.after ?? c.before
+      let i: number
+      if (by) {
+        const n = bead(by)
+        if (!n) return no(`${by.replace(/^#/, '')} is not in this plan.`)
+        i = list.indexOf(n) + (c.after ? 1 : 0)
+        if (i < free) return no(`${n.halt.town} lies behind you. ${name} has to come later.`)
+      } else i = bestGap(list, b.halt, free, t.from, tiedIn)
+      if (list[i - 1]?.halt.home) i--
+      list.splice(i, 0, b)
+      says.push(`Add ${name}${(c.days ?? 1) > 1 ? ` for ${dayWord(c.days as number)}` : ''}`)
+    } else if (c.do === 'swap') {
+      const b = bead(c.place)
+      if (!b) return no(`${c.place.replace(/^#/, '')} is not in this plan.`)
+      if (b.halt.when !== 'next') return no(`${b.halt.town} cannot be changed any more.`)
+      const x = fresh(c.with, b.span + 1, n)
+      if (!x) return no(`I do not know a town called ${c.with}.`)
+      if (x.halt.town === b.halt.town) return no(`That is ${b.halt.town} already.`)
+      list[list.indexOf(b)] = x
+      says.push(`${x.halt.town} instead of ${b.halt.town}`)
+    } else if (c.do === 'move') {
+      const b = bead(c.place)
+      if (!b) return no(`${c.place.replace(/^#/, '')} is not in this plan.`)
+      if (b.halt.when !== 'next' || b.halt.home) return no(`${b.halt.town} cannot be moved any more.`)
+      const was = list.indexOf(b)
+      list = list.filter((x) => x !== b)
+      const free = firstFree() < 0 ? list.length : firstFree()
+      const home = list.findIndex((x) => x.halt.home)
+      const end = home < 0 ? list.length : home
+      const n = c.before ? bead(c.before) : c.after ? bead(c.after) : undefined
+      if ((c.before ?? c.after) && !n) return no(`${(c.before ?? c.after)?.replace(/^#/, '')} is not in this plan.`)
+      const to = n ? list.indexOf(n) + (c.after ? 1 : 0) : c.to === 'first' ? free : end
+      list.splice(Math.min(Math.max(to, free), end), 0, b)
+      if (list.indexOf(b) === was) return no(`${b.halt.town} is there already.`)
+      says.push(c.to === 'first' ? `${b.halt.town} first` : c.to === 'end' ? `${b.halt.town} last` : `Move ${b.halt.town}`)
+    } else if (c.do === 'trade') {
+      const [a, b] = [bead(c.a), bead(c.b)]
+      if (!a || !b || a === b) return no('Name two places of this plan.')
+      if (a.halt.when !== 'next' || b.halt.when !== 'next')
+        return no(`${(a.halt.when !== 'next' ? a : b).halt.town} cannot be moved any more.`)
+      const [i, k] = [list.indexOf(a), list.indexOf(b)]
+      list[i] = b
+      list[k] = a
+      says.push(`${b.halt.town} and ${a.halt.town} change places`)
+    } else if (c.do === 'leave') {
+      const b = here()
+      if (!b) return no('You are not on the way yet. Move the first day instead.')
+      if (!list.some((x) => x.halt.when === 'next')) return no(`${b.halt.town} is the last place.`)
+      const span = Math.max(0, daysBetween(b.halt.arr, t.today))
+      if (c.when !== 'tomorrow') now = true
+      else if (span === b.span) return no('That is the plan already.')
+      b.span = span
+      b.halt = { ...b.halt, min: 0 }
+      b.said = true
+      says.push(c.when === 'tomorrow' ? `Leave ${b.halt.town} tomorrow` : `Leave ${b.halt.town} today`)
+    } else if (c.do === 'ride') {
+      const b = c.place ? bead(c.place) : list.find((x) => x.halt.when === 'next')
+      if (!b) return no(c.place ? `${c.place.replace(/^#/, '')} is not in this plan.` : 'There is no ride left.')
+      if (b.halt.when !== 'next') return no(`You are in ${b.halt.town} already.`)
+      rides[b.halt.town] = c.by
+      says.push(`To ${b.halt.town} ${WAY[c.by]}`)
+    } else if (c.do === 'start') {
+      if (old.some((h) => h.when !== 'next')) return no('You are on the way already. The first day is over.')
+      const to = c.date ?? addDays(start, c.by ?? 0)
+      if (to < t.today) return no('That day is over.')
+      if (to === start) return no('It starts on that day already.')
+      says.push(`Start ${dayWord(Math.abs(daysBetween(start, to)))} ${to > start ? 'later' : 'sooner'}`)
+      start = to
+    } else {
+      const last = old.at(-1)
+      const date = c.date ?? (last ? addDays(last.dep, c.by ?? 0) : t.today)
+      if (date < t.today) return no('That day is over.')
+      finish = { date }
+      says.push(c.by ? `${dayWord(Math.abs(c.by))} ${c.by > 0 ? 'longer' : 'shorter'}` : 'A new last day')
+    }
+  }
+
+  // The same town twice in a row is one stay.
+  for (let i = 0; i + 1 < list.length; i++) {
+    const [a, b] = [list[i] as Bead, list[i + 1] as Bead]
+    if (a.halt.town !== b.halt.town || a.halt.home || b.halt.home || a.halt.when === 'past') continue
+    a.span += b.span + 1
+    a.said ||= Boolean(b.said)
+    list.splice(i + 1, 1)
+    knots = knots.map((k) => ({
+      ...k,
+      from: k.from === b.halt.key ? a.halt.key : k.from,
+      ...(k.to === b.halt.key ? { to: a.halt.key } : {}),
+    }))
+    i--
+  }
+  // ---------- the days ----------
+  const wasNext = new Map(old.map((h, i) => [h.key, { next: old[i + 1], dep: h.dep }]))
+  /** The ride as it was planned keeps its days. A new one is guessed. */
+  const gap = (a: Halt | null, b: Halt, leaving: boolean): number => {
+    if (!a) {
+      const first = old[0]
+      if (first?.key === b.key && rides[b.town] === t.rides[b.town]) return daysBetween(t.start, first.arr)
+      return t.from && t.from.town !== b.town ? Math.max(0, t.gap(t.from, b, rides[b.town] ?? t.by) - 1) : 0
+    }
+    if (leaving) return hours(a, b, rides[b.town] ?? t.by) <= 8 ? 0 : t.gap(a, b, rides[b.town] ?? t.by, a)
+    const was = wasNext.get(a.key)
+    if (was?.next?.key === b.key && rides[b.town] === t.rides[b.town]) return daysBetween(was.dep, was.next.arr)
+    return t.gap(a, b, rides[b.town] ?? t.by, a)
+  }
+  const broken: Laid['broken'] = []
+  const gave = new Map<string, number>()
+  const lay = (beads: Bead[], keep: Knot[]) => {
+    broken.length = 0
+    gave.clear()
+    const spans = new Map(beads.map((b) => [b.halt.key, b.span]))
+    const give = (b: Bead, by: number) => {
+      spans.set(b.halt.key, (spans.get(b.halt.key) ?? 0) + by)
+      gave.set(b.halt.town, (gave.get(b.halt.town) ?? 0) + by)
+    }
+    const dates = () => {
+      const out: Halt[] = []
+      for (const b of beads) {
+        const prev = out.at(-1) ?? null
+        const h = b.halt
+        if (h.when !== 'next') {
+          out.push(h.when === 'here' ? { ...h, dep: addDays(h.arr, spans.get(h.key) ?? 0) } : h)
+          continue
+        }
+        const base = prev ? prev.dep : start
+        const arr = addDays(base, gap(prev, h, now && prev?.when === 'here'))
+        out.push({ ...h, arr, dep: addDays(arr, spans.get(h.key) ?? 0) })
+      }
+      return out
+    }
+    let out = dates()
+    let since = beads.findIndex((b) => b.halt.when !== 'past')
+    // One knot after the other, as they come on the road.
+    for (const k of keep.filter((x) => !x.from)) {
+      const to = old.find((h) => h.key === k.to)
+      if (beads[0]?.halt.key !== k.to) broken.push({ knot: k, why: `You would not go to ${to?.town ?? 'that place'} first any more.` })
+      else if (k.date !== start) broken.push({ knot: k, why: 'You would set off on another day.' })
+    }
+    const order = keep
+      .filter((k) => k.from)
+      .map((k) => ({ k, i: beads.findIndex((b) => b.halt.key === k.from) }))
+      .sort((a, b) => a.i - b.i || (a.k.date < b.k.date ? -1 : 1))
+    for (const { k, i } of order) {
+      const a = beads[i]
+      if (!a) {
+        const gone = old.find((h) => h.key === k.from)
+        broken.push({ knot: k, why: `${gone?.town ?? 'That place'} is no longer in the plan.` })
+        continue
+      }
+      if (k.to && beads[i + 1]?.halt.key !== k.to) {
+        const to = old.find((h) => h.key === k.to)
+        broken.push({ knot: k, why: `After ${a.halt.town} you would not go to ${to?.town ?? 'that place'} any more.` })
+        continue
+      }
+      /** How many days later than the ticket he would leave. For a bed: later than the first night. */
+      const late = () => (k.to ? daysBetween(k.date, (out[i] as Halt).dep) : daysBetween(k.date, (out[i] as Halt).arr))
+      const reach = k.to ? i : i - 1
+      let n = late()
+      while (n > 0) {
+        // The longest stay before the ticket gives a day.
+        const from = beads
+          .slice(Math.max(since, 0), reach + 1)
+          .filter((b) => !b.said && b.halt.when !== 'past')
+          .filter((b) => (spans.get(b.halt.key) ?? 0) > Math.max(b.halt.min, b.halt.when === 'here' ? daysBetween(b.halt.arr, t.today) : 0))
+          .sort((x, y) => (spans.get(y.halt.key) ?? 0) - (spans.get(x.halt.key) ?? 0))[0]
+        if (!from) break
+        give(from, -1)
+        out = dates()
+        n = late()
+      }
+      if (n > 0) {
+        broken.push({
+          knot: k,
+          why: `You would ${k.to ? `still be in ${a.halt.town}` : `come to ${a.halt.town}`} ${dayWord(n)} ${k.to ? 'more' : 'later'}.`,
+        })
+        continue
+      }
+      if (n < 0) {
+        const to = beads[reach]
+        if (!to || to.halt.when === 'past') {
+          broken.push({ knot: k, why: `You would be there ${dayWord(-n)} too early.` })
+          continue
+        }
+        give(to, -n)
+        out = dates()
+      }
+      if (!k.to && k.until && daysBetween((out[i] as Halt).dep, k.until) > 0) {
+        broken.push({ knot: k, why: `You would leave ${a.halt.town} before the last night you booked.` })
+        continue
+      }
+      // What lies before the ticket is settled now.
+      since = k.to ? i + 1 : i
+    }
+    return { out, since: Math.max(since, 0), spans }
+  }
+
+  let { out, since } = lay(list, knots)
+  const dropped: Halt[] = []
+  /** The last day he can have, when the one he wants is too early. */
+  let earliest = ''
+  if (finish) {
+    const want = finish.date
+    const over = () => daysBetween(want, (out.at(-1) as Halt).dep)
+    let turns = 200
+    while (over() < 0 && turns-- > 0) {
+      // More time: the shortest stay that is still to come gets the next day.
+      const b = list
+        .slice(since)
+        .filter((x) => x.halt.when !== 'past' && !x.halt.home)
+        .sort((x, y) => x.span - y.span)[0]
+      if (!b) return no('There is no place left that could get another day.')
+      b.span++
+      gave.clear()
+      ;({ out, since } = lay(list, knots))
+    }
+    while (over() > 0 && turns-- > 0) {
+      const b = list
+        .slice(since)
+        .filter((x) => x.halt.when !== 'past' && !x.halt.home && !x.said)
+        .filter((x) => x.span > Math.max(x.halt.min, x.halt.when === 'here' ? daysBetween(x.halt.arr, t.today) : 0))
+        .sort((x, y) => y.span - x.span)[0]
+      if (b) b.span--
+      else {
+        // Nothing to shorten any more. The place that brings him closest goes, and a state that is only there once goes last.
+        const can = list.slice(since).filter((x) => x.halt.when === 'next' && !x.halt.home && !x.said)
+        const attempt = (away: Bead[]) => {
+          const rest = list.filter((y) => !away.includes(y))
+          const end = lay(rest, knots).out.at(-1)?.dep ?? ''
+          const lost = away.flatMap((x) => x.halt.states).filter((s) => !rest.some((y) => y.halt.states.includes(s))).length
+          return { away, end, lost, hurts: broken.length }
+        }
+        const was = (out.at(-1) as Halt).dep
+        // A place with a ticket goes only when nothing else helps. The ticket is then named, and he decides.
+        const best = (l: Bead[][]) =>
+          l
+            .map(attempt)
+            .filter((y) => y.end < was)
+            .sort(
+              (p, q) =>
+                Math.sign(p.hurts) - Math.sign(q.hurts) ||
+                (p.end <= want ? 0 : 1) - (q.end <= want ? 0 : 1) ||
+                p.lost - q.lost ||
+                (p.end < q.end ? -1 : 1),
+            )[0]
+        // One place alone can lie on the way anyway. Then two have to go, or all that is left.
+        const pick =
+          best(can.map((x) => [x])) ?? best(can.flatMap((x, i) => can.slice(i + 1).map((y) => [x, y]))) ?? best(can.length > 2 ? [can] : [])
+        if (!pick) {
+          ;({ out, since } = lay(list, knots))
+          break
+        }
+        list = list.filter((y) => !pick.away.includes(y))
+        dropped.push(...pick.away.map((x) => x.halt))
+      }
+      ;({ out, since } = lay(list, knots))
+    }
+    if (over() > 0) {
+      earliest = (out.at(-1) as Halt).dep
+      if (!dropped.length && earliest === (old.at(-1) as Halt).dep) return no('It cannot end any earlier than it does now.')
+    }
+  }
+  const spanWas = new Map(old.map((h) => [h.key, spanOf(h)]))
+  if (finish)
+    for (const h of out) {
+      const by = spanOf(h) - (spanWas.get(h.key) ?? spanOf(h))
+      if (by && !h.home) gave.set(h.town, by)
+    }
+  if (!out.some((h) => !h.home)) return no('Then nothing would be left of this journey. Delete it instead.')
+  return {
+    halts: out,
+    rides,
+    broken: [...broken],
+    gave: [...gave].filter(([, by]) => by).map(([town, by]) => ({ town, by })),
+    dropped,
+    ...(earliest ? { earliest } : {}),
+    say: says.join(', '),
+  }
+}
+
+/** What he should see before he says yes. */
+export interface Moves {
+  /** Every place whose days change, or that comes or goes. */
+  places: { town: string; was: [string, string] | null; now: [string, string] | null }[]
+  lost: StateCode[]
+  gained: StateCode[]
+  end: { was: string; now: string }
+  /** Rides that did not exist before: from, to. */
+  rides: { from: string; to: string; date: string; by?: By | undefined }[]
+}
+export function compare(t: Thread, l: Laid): Moves {
+  const old = new Map(t.halts.map((h) => [h.key, h]))
+  const now = new Map(l.halts.map((h) => [h.key, h]))
+  const places: Moves['places'] = []
+  for (const h of l.halts) {
+    const o = old.get(h.key)
+    if (o && o.arr === h.arr && o.dep === h.dep) continue
+    places.push({ town: h.town, was: o ? [o.arr, o.dep] : null, now: [h.arr, h.dep] })
+  }
+  for (const h of t.halts) if (!now.has(h.key)) places.push({ town: h.town, was: [h.arr, h.dep], now: null })
+  const states = (l: Halt[]) => new Set(l.filter((h) => !h.home).flatMap((h) => h.states))
+  const [a, b] = [states(t.halts), states(l.halts)]
+  const pairs = new Set(t.halts.map((h, i) => `${i ? t.halts[i - 1]?.key : ''}>${h.key}`))
+  const rides = l.halts.flatMap((h, i) => {
+    if (h.when !== 'next') return []
+    const p = l.halts[i - 1]
+    const by = l.rides[h.town] ?? t.by
+    if (pairs.has(`${p?.key ?? ''}>${h.key}`) && l.rides[h.town] === t.rides[h.town]) return []
+    const from = p?.town ?? t.from?.town
+    return from ? [{ from, to: h.town, date: p?.dep ?? t.start, by }] : []
+  })
+  return {
+    places,
+    lost: [...a].filter((s) => !b.has(s)),
+    gained: [...b].filter((s) => !a.has(s)),
+    end: { was: t.halts.at(-1)?.dep ?? '', now: l.halts.at(-1)?.dep ?? '' },
+    rides,
+  }
+}

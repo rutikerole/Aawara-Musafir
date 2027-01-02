@@ -437,14 +437,14 @@
   }
 }
 /* The box of 28 is the thing he fills. It stands a little out of the row, like a drawer pulled open. */
-.tabs a[href="/record"] {
+.tabs a[href^="/record"] {
   margin-top: -10px;
   background: var(--flame);
   color: #1a1020;
   border: 2.5px solid var(--fg);
   border-bottom: 0;
 }
-.tabs a[href="/record"][aria-current] {
+.tabs a[href^="/record"][aria-current] {
   background: #2fa84f;
   color: #04140a;
 }

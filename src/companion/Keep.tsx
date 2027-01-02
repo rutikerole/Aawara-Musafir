@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { backupName, type Opened, openBackup, packBackup, restore } from '../core/backup'
+import { BAG, inBag } from '../core/bag'
 import { istToMs, now, rehearsalOffset, setRehearsal } from '../core/clock'
 import { newRecoveryCode } from '../core/crypto'
 import { askToPersist, db, endRehearsal, kvGet, kvSet, notKept, storageRoom, whyNot } from '../core/db'
@@ -15,21 +16,38 @@ import { useLive } from './store'
 
 export const useOffline = () => useSyncExternalStore(onOffline, offlineState)
 
+/** What lies in the box of a journey he made himself. */
+const OWN_ROWS: [string, string, string][] = [
+  ['/change', 'Change the plan', 'Days, places, rides, the last day'],
+  ['/lists', 'Lists', 'Bag, permits, tonight, tomorrow'],
+  ['/tickets', 'Tickets', 'Every ride, and what you booked'],
+  ['/money', 'Money', 'Spent against budget'],
+  ['/body', 'Body', 'Sleep, water, food, energy'],
+  ['/papers', 'Papers', 'ID, people, bank'],
+  ['/keep', 'Keep it safe', 'Backup and offline'],
+  ['/paper', 'Paper card', 'For when the phone is dead'],
+  ['/j', 'My journeys', 'All of them'],
+  ['/new', 'Plan another journey', 'From words, a photo or a PDF'],
+  ['/', 'The world', 'Walk through all 28'],
+]
 export function More() {
   const off = useOffline()
-  const rows: [string, string, string][] = [
-    ['/plan', 'The road', 'Every day, one after the other'],
-    ['/lists', 'Lists', 'Bag, permits, tonight, tomorrow'],
-    ['/tickets', 'Tickets', 'What to book and when it opens'],
-    ['/body', 'Body', 'Sleep, water, food, energy'],
-    ['/money', 'Money', 'Spent against budget'],
-    ['/papers', 'Papers', 'ID, people, bank'],
-    ['/keep', 'Keep it safe', 'Backup, offline, rehearsal'],
-    ['/paper', 'Paper card', 'For when the phone is dead'],
-    ['/truth', 'The truth', 'What this plan cannot promise'],
-    ['/new', 'Plan another journey', 'From words, a photo or a PDF'],
-    ['/', 'The world', 'Walk through all 28'],
-  ]
+  const rows: [string, string, string][] = BAG
+    ? OWN_ROWS
+    : [
+        ['/plan', 'The road', 'Every day, one after the other'],
+        ['/change', 'Change the plan', 'Days, places, rides, the last day'],
+        ['/lists', 'Lists', 'Bag, permits, tonight, tomorrow'],
+        ['/tickets', 'Tickets', 'What to book and when it opens'],
+        ['/body', 'Body', 'Sleep, water, food, energy'],
+        ['/money', 'Money', 'Spent against budget'],
+        ['/papers', 'Papers', 'ID, people, bank'],
+        ['/keep', 'Keep it safe', 'Backup, offline, rehearsal'],
+        ['/paper', 'Paper card', 'For when the phone is dead'],
+        ['/truth', 'The truth', 'What this plan cannot promise'],
+        ['/new', 'Plan another journey', 'From words, a photo or a PDF'],
+        ['/', 'The world', 'Walk through all 28'],
+      ]
   return (
     <main className="page">
       <Top title="The box" />
@@ -53,7 +71,7 @@ export function More() {
 }
 
 /** Set while a backup is coming in. If it is still there when the app opens, the phone was switched off in the middle. */
-const HALF = 'aawara.restoring'
+const HALF = inBag('aawara.restoring')
 const half = (on: boolean) => {
   try {
     if (on) localStorage.setItem(HALF, '1')
@@ -333,35 +351,39 @@ export function Keep() {
           {server?.sync || server?.publish ? 'Sync now' : 'How to turn them on'}
         </a>
       </section>
-      <section className="block">
-        <h3>Rehearse</h3>
-        <p>
-          Pretend it is another moment and see what the app would tell you. Ticks, water, sleep and money written down here are thrown away.
-          Tickets, pages and changes to the plan are real.
-        </p>
-        <label className="field">
-          Moment, in Indian time
-          <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
-        </label>
-        <button
-          type="button"
-          className="btn wide"
-          onClick={() => {
-            const [d = '', h = ''] = when.split('T')
-            if (!d) return
-            setRehearsal(istToMs(d, h))
-            go('/go')
-            location.reload()
-          }}
-        >
-          Go to that moment
-        </button>
-      </section>
-      <section className="block">
-        <h3>Trip pack</h3>
-        <PackIn label="Load a newer plan" />
-        <PackBack />
-      </section>
+      {!BAG && (
+        <>
+          <section className="block">
+            <h3>Rehearse</h3>
+            <p>
+              Pretend it is another moment and see what the app would tell you. Ticks, water, sleep and money written down here are thrown
+              away. Tickets, pages and changes to the plan are real.
+            </p>
+            <label className="field">
+              Moment, in Indian time
+              <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="btn wide"
+              onClick={() => {
+                const [d = '', h = ''] = when.split('T')
+                if (!d) return
+                setRehearsal(istToMs(d, h))
+                go('/go')
+                location.reload()
+              }}
+            >
+              Go to that moment
+            </button>
+          </section>
+          <section className="block">
+            <h3>Trip pack</h3>
+            <PackIn label="Load a newer plan" />
+            <PackBack />
+          </section>
+        </>
+      )}
     </main>
   )
 }

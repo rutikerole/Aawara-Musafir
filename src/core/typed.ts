@@ -1,3 +1,4 @@
+import { inBag } from './bag'
 import { type AawaraDB, db, keep, newId, type PaperRow, second, type TicketRow, type TicketStatus } from './db'
 import { addFile } from './journal'
 import { saveTicket, type TicketFor, ticketId } from './tickets'
@@ -6,7 +7,7 @@ import { saveTicket, type TicketFor, ticketId } from './tickets'
  * A PNR typed in the second before the phone dies must not be lost. Each key goes to a synchronous copy first,
  * then to the database. Whatever is still in the copy when the app opens never got there, so it is written then.
  */
-const T = 'aawara.typed.'
+const T = inBag('aawara.typed.')
 type Typed = { at: number; value: string } & (
   | { kind: 'ticket'; of: TicketFor; field: 'pnr' | 'note' | 'status' | 'board' | 'boardAt' }
   | { kind: 'paper'; label: string }

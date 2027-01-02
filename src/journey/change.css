@@ -1,0 +1,564 @@
+/* The table on which a plan is moved about: a map with matches stuck in, and the places as slips below. */
+.change {
+  --paper: #fff6df;
+  --ink: #1f1230;
+}
+.b-map {
+  position: relative;
+  margin-inline: -20px;
+  height: min(52svh, 460px);
+  overflow: hidden;
+  background: color-mix(in oklab, var(--bg) 82%, #35a7ff);
+  border-block: 3px solid var(--fg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+:root[data-light="night"] .b-map {
+  background: #0d1a38;
+}
+.b-touch {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.b-touch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.b-map[data-hold] .b-touch {
+  cursor: grabbing;
+}
+.b-map .j-land path {
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+.b-way {
+  fill: none;
+  stroke: var(--red);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: b-draw 0.55s ease-out;
+}
+.b-way.burnt {
+  stroke: #2b2024;
+  stroke-dasharray: none;
+  animation: none;
+}
+:root[data-light="night"] .b-way.burnt {
+  stroke: #8f7f79;
+}
+@keyframes b-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.b-old {
+  fill: none;
+  stroke: var(--fg);
+  opacity: 0.55;
+  stroke-linecap: round;
+}
+.b-map[data-hold] .b-way:not(.burnt) {
+  opacity: 0.35;
+}
+.b-pull {
+  fill: none;
+  stroke: var(--red);
+  stroke-linecap: round;
+}
+.b-wood {
+  stroke: #e9c48a;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  paint-order: stroke;
+  filter: drop-shadow(1px 1px 0 #1f1230aa);
+}
+.b-head {
+  stroke: #1f1230;
+  stroke-width: 2.4;
+}
+.b-no {
+  text-anchor: middle;
+  font: 800 12.5px var(--body);
+  fill: #1f1230;
+}
+.b-glow {
+  fill: var(--flame);
+  opacity: 0.5;
+  animation: b-glow 1.8s ease-in-out infinite;
+}
+@keyframes b-glow {
+  50% {
+    opacity: 0.15;
+  }
+}
+.b-ash {
+  fill: #2b2024;
+  stroke: #fff6df;
+  stroke-width: 1.6;
+}
+.b-house {
+  fill: #fff6df;
+  stroke: #1f1230;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.b-home {
+  fill: #fff6df;
+  stroke: #1f1230;
+}
+.b-knot {
+  fill: none;
+  stroke: #fff6df;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px #1f1230) drop-shadow(0 0 1px #1f1230);
+}
+.b-pin.away {
+  opacity: 0.25;
+}
+.b-held {
+  filter: drop-shadow(5px 10px 3px #1f123066);
+}
+.b-town {
+  fill: var(--fg);
+  opacity: 0.6;
+}
+.b-drop {
+  fill: #ffb31a88;
+  stroke: var(--red);
+}
+.b-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  color: #1f1230;
+  background: #fff6dfe8;
+  padding: 3px 5px 4px;
+  margin-top: -10px;
+}
+.b-name.end {
+  right: 100%;
+  left: auto;
+}
+.b-word {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 16px 10px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.12rem;
+  line-height: 1.2;
+  pointer-events: none;
+  background: #fff6df;
+  color: #1f1230;
+  border: 2.5px solid #1f1230;
+}
+.b-word[data-on="true"] {
+  background: var(--flame);
+}
+.b-fire {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  max-width: 90%;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 800;
+  pointer-events: none;
+  background: #1f1230;
+  color: #ffb31a;
+}
+.b-fire svg {
+  width: 28px;
+  height: 28px;
+}
+.b-fire[data-on="true"] {
+  background: var(--red);
+  color: #1a0503;
+}
+.b-fire[data-on="true"] svg {
+  animation: b-flick 0.3s ease-in-out infinite alternate;
+}
+@keyframes b-flick {
+  to {
+    transform: scale(1.25) rotate(-6deg);
+  }
+}
+.b-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  gap: 5px;
+}
+.b-zoom button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  background: #fff6df;
+  color: #1f1230;
+  border: 2.5px solid #1f1230;
+}
+.b-zoom svg {
+  width: 22px;
+  height: 22px;
+}
+.b-hint {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 76px);
+  padding: 6px 10px 7px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+  background: #1f1230;
+  color: #fff6df;
+}
+
+.c-edge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 2.5px dashed var(--rule);
+}
+.c-add + .c-edge {
+  border-bottom: 0;
+  border-top: 2.5px dashed var(--rule);
+}
+.c-edge > span:first-child {
+  display: grid;
+  line-height: 1.25;
+}
+.c-edge b {
+  font-size: 1.12rem;
+}
+.change s {
+  margin-left: 7px;
+  opacity: 0.66;
+  text-decoration-thickness: 2px;
+}
+.c-step {
+  display: grid;
+  grid-template-columns: 44px auto 44px;
+  align-items: center;
+  flex: none;
+}
+.c-step.bare {
+  grid-template-columns: 48px 48px;
+  gap: 6px;
+}
+.c-step button {
+  min-height: 48px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: inherit;
+}
+.c-step.bare button {
+  border: 2.5px solid currentColor;
+}
+.c-step button:disabled {
+  opacity: 0.28;
+}
+.c-step output {
+  min-width: 50px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.98rem;
+  white-space: nowrap;
+}
+.c-past {
+  margin-block: 10px;
+}
+.c-slips {
+  position: relative;
+  display: grid;
+  gap: 7px;
+  margin-block: 12px;
+}
+.c-slips li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: stretch;
+  min-height: 72px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 2px 3px 0 color-mix(in oklab, var(--fg) 34%, transparent);
+}
+.c-slips[data-drag] li {
+  transition: transform 0.16s;
+}
+.c-slips li.held {
+  transition: none;
+  box-shadow: 6px 12px 14px #1f123066;
+}
+.c-slips li.here {
+  outline: 3px solid var(--mark);
+}
+.c-slips li.new {
+  animation: c-in 0.4s ease-out;
+}
+@keyframes c-in {
+  from {
+    transform: translateX(26px) rotate(1.5deg);
+    opacity: 0;
+  }
+}
+.c-no {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  font-weight: 800;
+  font-size: 1.2rem;
+  background: var(--hot);
+  color: #1f1230;
+  touch-action: none;
+  cursor: grab;
+}
+.here .c-no {
+  cursor: default;
+}
+/* The grip: three lines, as on every list that can be sorted. */
+.c-no i {
+  width: 18px;
+  height: 11px;
+  border-block: 2.5px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat;
+}
+.c-in {
+  display: grid;
+  align-content: center;
+  text-align: left;
+  padding: 8px 4px 9px 11px;
+  line-height: 1.24;
+  color: inherit;
+  min-width: 0;
+}
+.c-in b {
+  font-size: 1.14rem;
+  overflow-wrap: anywhere;
+}
+.c-in small {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.c-in .c-way {
+  font-weight: 500;
+  opacity: 0.8;
+}
+.c-in em {
+  justify-self: start;
+  margin-top: 3px;
+  padding: 1px 7px 2px;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.84rem;
+  background: #1f1230;
+  color: #fff6df;
+}
+.c-in em.fresh {
+  background: var(--flame);
+  color: #1f1230;
+}
+.c-slips .c-step {
+  grid-template-columns: 40px auto 40px;
+}
+.c-add {
+  margin-bottom: 8px;
+}
+.thumb.c-bar {
+  display: block;
+  margin-inline: -20px;
+  padding: 10px 20px 12px;
+  background: var(--bg);
+  border-top: 3px solid var(--fg);
+}
+.c-bar p {
+  display: grid;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.c-bar b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.c-bar .row .btn {
+  flex: 1;
+  min-height: 56px;
+}
+.c-bar .row .main {
+  flex: 1.6;
+}
+.c-red {
+  color: var(--red);
+  font-weight: 800;
+}
+:root[data-light="day"] .c-red {
+  color: #a51408;
+}
+.c-tied {
+  padding: 8px 12px;
+  font-weight: 700;
+  border-left: 10px solid var(--mark);
+  background: var(--wash);
+}
+.c-bys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.c-bys button {
+  min-height: 48px;
+  padding: 6px 15px;
+  font-weight: 700;
+  border: 2.5px solid var(--fg);
+  color: inherit;
+}
+.c-bys button[aria-pressed="true"] {
+  background: var(--act);
+  color: var(--act-fg);
+}
+.sheet section > h3 {
+  margin-block: 18px 6px;
+}
+.c-break {
+  padding: 2px 14px 12px;
+  border: 3px solid var(--red);
+}
+.c-break > div {
+  display: grid;
+  gap: 8px;
+  padding-block: 8px;
+}
+.c-break p b {
+  display: block;
+}
+.c-let {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.c-states p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.c-states span {
+  display: grid;
+  padding: 7px 14px 9px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.c-states i {
+  font: 700 1.3rem / 1.35 var(--own);
+}
+.c-states.bad span {
+  text-decoration: line-through;
+  text-decoration-thickness: 2.5px;
+  opacity: 0.85;
+}
+.c-moves li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1.5px solid var(--rule);
+}
+.c-moves s {
+  opacity: 0.66;
+}
+.c-end {
+  margin-top: 12px;
+}
+.c-check {
+  display: grid;
+  gap: 8px;
+}
+.c-check li {
+  padding-left: 14px;
+  border-left: 5px solid var(--mark);
+}
+.c-save {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-block: 10px 4px;
+  background: inherit;
+}
+.c-history {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.c-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1.5px solid var(--rule);
+}
+.c-history li > span {
+  display: grid;
+  line-height: 1.25;
+}
+.c-history .btn {
+  flex: none;
+}
+.c-history .undone {
+  opacity: 0.55;
+}
+@media (min-width: 900px) {
+  .b-map {
+    margin-inline: 0;
+    height: min(60svh, 560px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-way,
+  .b-glow,
+  .b-fire[data-on="true"] svg,
+  .c-slips li.new {
+    animation: none;
+  }
+}

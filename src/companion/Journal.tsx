@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { STATES } from '../atlas/states'
+import { BAG, inBag } from '../core/bag'
 import { daysBetween, prettyDate } from '../core/clock'
 import { db, type JournalRow, keep, layBallast, NoRoom, whyNot } from '../core/db'
 import {
@@ -63,15 +64,15 @@ function Match({ done, now, hot }: { done: boolean; now: boolean; hot: string })
   )
 }
 
-/** Twenty-eight days, twenty-eight matches. A written day is a burnt match in the colour of its state. */
+/** Every day is a match: twenty-eight on the big trip. A written day is a burnt match in the colour of its state. */
 function Tray({ written }: { written: Set<string> }) {
   const t = useTrip()
-  const days = t.plan.days.slice(0, 28)
+  const days = BAG ? t.plan.days : t.plan.days.slice(0, 28)
   const burnt = days.filter((d) => written.has(d.date)).length
   return (
-    <section className="burnt-box" aria-label={`${burnt} of 28 matches burnt`}>
+    <section className="burnt-box" aria-label={`${burnt} of ${days.length} matches burnt`}>
       <p>
-        <b>{burnt}</b> {burnt === 1 ? 'match' : 'matches'} burnt, {28 - burnt} still whole
+        <b>{burnt}</b> {burnt === 1 ? 'match' : 'matches'} burnt, {days.length - burnt} still whole
       </p>
       <div className="burnt-box-in">
         {days.map((d, i) => {
@@ -274,7 +275,7 @@ const SAID: Record<SaveState, string> = {
 const coming = new Map<string, number>()
 // The number is also kept outside this tab: if the phone closes the app halfway, he is told which page to look at.
 const openPages = new Map<string, (fileId: string, seconds?: number) => void>()
-const COMING = 'aawara.coming.'
+const COMING = inBag('aawara.coming.')
 const tellComing = () => window.dispatchEvent(new Event('photos-coming'))
 const note = (id: string, n: number) => {
   try {

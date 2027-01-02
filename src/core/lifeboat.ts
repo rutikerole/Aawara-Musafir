@@ -1,3 +1,4 @@
+import { inBag } from './bag'
 import { fromB64u, gunzip, gzip, text, toB64u, utf8 } from './crypto'
 import { type AawaraDB, db, second } from './db'
 import type { TripPack } from './types'
@@ -8,8 +9,8 @@ import type { TripPack } from './types'
  * the money, the body log and the ticks. The words of the journal have their own copy (see journal.ts).
  * Photos and files are too big for this. Only a backup holds those twice.
  */
-const PLAN = 'aawara.boat.plan'
-const REST = 'aawara.boat.rest'
+const PLAN = inBag('aawara.boat.plan')
+const REST = inBag('aawara.boat.rest')
 const TABLES = ['tickets', 'papers', 'money', 'body', 'checks'] as const
 const KV = ['ops', 'opsPast', 'opsAt', 'thrown', 'unticked', 'recovery', 'backupAt', 'syncPhrase', 'beds']
 

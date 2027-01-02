@@ -1,4 +1,5 @@
 import { type MouseEvent, useEffect, useRef, useSyncExternalStore } from 'react'
+import { address, BAG, bagOf } from '../core/bag'
 
 const subs = new Set<() => void>()
 const ping = () => {
@@ -71,7 +72,14 @@ export function useOver(close: () => void) {
 /** Puts a new address on the way back. What was opened over the page is not a place to come back to. */
 export const step = (to: string, replace = false) => history[replace || over.length ? 'replaceState' : 'pushState']({ in: true }, '', to)
 
-export function go(to: string, replace = false) {
+export function go(at: string, replace = false) {
+  const to = address(at)
+  // Another journey has another box. The page is loaded anew, so nothing of this one can end up in that one.
+  if (bagOf(to) !== BAG && !to.startsWith('#')) {
+    if (replace) location.replace(to)
+    else location.assign(to)
+    return
+  }
   if (to === location.pathname + location.search + location.hash) return
   step(to, replace)
   ping()
@@ -91,7 +99,7 @@ export const usePath = () =>
     () => location.pathname,
   )
 export const link = (to: string) => ({
-  href: to,
+  href: address(to),
   onClick: (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
     e.preventDefault()

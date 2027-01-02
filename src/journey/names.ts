@@ -153,7 +153,7 @@ function accident(said: string, before: string, after: string): boolean {
   )
     return true
   if (said === 'पूरी') return true
-  if (/^गिर$/.test(said) && /^\s*(गया|गई|गए)/.test(after)) return true
+  if (/^(गिर|gir)$/i.test(said) && /^\s*(गया|गई|गए|ga+y?[aei]|jaa?|raha|pad)/i.test(after)) return true
   // Dishes, schools, trains and shops carry the names of towns.
   if (
     /^\s*(public school|school|university|college|hospital|express|mail\b|rajdhani|shatabdi|darbar|biryani|petha|chappal|sari\b|saree|silk|paan\b|pan\b|chai\b)/i.test(
@@ -162,7 +162,7 @@ function accident(said: string, before: string, after: string): boolean {
   )
     return true
   if (/^surat$/i.test(said) && /\b(teri|meri|uski|apni|unki|iski)\s*$/i.test(before)) return true
-  if (/^ignore$|\b(ignore|forget)\b[^.!?\n]{0,40}$/i.test(before)) return true
+  if (/^ignore$|\b(ignore|forget)\b[^,.!?\n]{0,40}$/i.test(before)) return true
   // Some people are called like towns.
   if (
     /^(hassan|salem|vaishali|manas|kanha|kumta|tura)$/i.test(said) &&
@@ -177,7 +177,8 @@ function accident(said: string, before: string, after: string): boolean {
     ? /\b(friend|cousin|brother|sister|uncle|aunt|aunty|wife|husband|son|daughter|dost|bhai|mitra|named|name is|naam)\s*$/i.test(before)
     : /\b(named|name is|naam)\s*$/i.test(before)
 }
-const LITTLE = /^(?:and|or|to|from|in|at|the|of|via|then|aur|ya|se|ko|ka|ki|ke|me|mein|ani|te|la|और|या|से|में|को|आणि|ते)$/iu
+const LITTLE =
+  /^(?:and|or|to|from|in|at|the|of|via|then|aur|ya|se|ko|ka|ki|ke|me|mein|ani|te|la|mala|tula|mujhe|bara|bare|maza|majha|mera|meri|और|या|से|में|को|आणि|ते|मला|मुझे)$/iu
 /** Is it a name we know, whatever it means here? */
 export const isName = (w: string) => BOOK.has(plain(w))
 export function hits(text: string): Hit[] {

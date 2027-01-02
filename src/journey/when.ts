@@ -28,8 +28,8 @@ const NUM: [number, string][] = [
   [1.5, 'dedh|deedh|did|डेढ़|डेढ़|दीड'],
   [2.5, 'dhai|adhai|adich|ढाई|अढ़ाई|अडीच'],
 ]
-const VALUE = new Map(NUM.flatMap(([n, w]) => w.split('|').map((x) => [x, n] as const)))
-const WORDS = [...VALUE.keys()].sort((a, b) => b.length - a.length).join('|')
+export const VALUE = new Map(NUM.flatMap(([n, w]) => w.split('|').map((x) => [x, n] as const)))
+export const WORDS = [...VALUE.keys()].sort((a, b) => b.length - a.length).join('|')
 const DAY = 'days?|dayz|dys|din|dino|dinon|dinn?|divas|diwas|दिनों|दिन|दिवसांचा|दिवसांची|दिवसांसाठी|दिवसात|दिवसांत|दिवस'
 const NIGHT = 'nights?|raat|raatein|raate|ratri|रातें|रात|रात्री'
 const WEEKS = 'weeks?|hafta|hafte|hafton|हफ्ता|हफ्ते|हफ़्ता|हफ़्ते|आठवडा|आठवडे|athavda|athavde'

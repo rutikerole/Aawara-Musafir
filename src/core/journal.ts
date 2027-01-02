@@ -1,4 +1,5 @@
 import type { Table } from 'dexie'
+import { inBag } from './bag'
 import { type AawaraDB, BadFile, db, dropBallast, type FileRow, type JournalRow, layBallast, NoRoom, newId, second } from './db'
 import { leaveBoat } from './lifeboat'
 import type { StateCode } from './types'
@@ -10,7 +11,7 @@ import type { StateCode } from './types'
  * On opening, whichever is newer wins, and the text that lost is kept as a revision.
  * The first copy is never cleared. If a full phone throws the database away, the words are still there.
  */
-const WAL = 'aawara.wal.'
+const WAL = inBag('aawara.wal.')
 
 export interface WalNote {
   id: string

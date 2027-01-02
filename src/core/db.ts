@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { BAG, bagName } from './bag'
 import type { StateCode, TripPack } from './types'
 
 export interface FileRow {
@@ -119,7 +120,8 @@ export class AawaraDB extends Dexie {
   }
 }
 
-export const db = new AawaraDB()
+/** The box of the journey this page was opened with. */
+export const db = new AawaraDB(bagName(BAG))
 
 /** The second place, or nothing where the browser forbids it. Everything that uses it has to live without it. */
 export const second: Storage | null = (() => {

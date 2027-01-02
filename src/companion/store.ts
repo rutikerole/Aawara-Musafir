@@ -1,5 +1,6 @@
 import { liveQuery } from 'dexie'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { BAG, inBag } from '../core/bag'
 import { type BodyReading, readBody } from '../core/body'
 import { type BookingView, bookings } from '../core/bookings'
 import { istDate, now, rehearsalOffset, tripDay } from '../core/clock'
@@ -19,6 +20,7 @@ import {
   type PlanOp,
   settle,
 } from '../core/planner'
+import { type JourneyRow, shelf } from '../core/shelf'
 import { boarding } from '../core/tickets'
 import type { TripPack } from '../core/types'
 import { toast } from '../ui/kit'
@@ -129,20 +131,32 @@ function useSecondCopy(pack: TripPack | null | undefined) {
     return () => clearTimeout(id)
   }, [rows, pack])
   useEffect(() => {
-    if (pack && !localStorage.getItem('aawara.boat.plan')) keepPlan(pack)
+    if (pack && !localStorage.getItem(inBag('aawara.boat.plan'))) keepPlan(pack)
   }, [pack])
+}
+
+/** Inside a journey of his own, the trip file is made from that journey, anew whenever it changes. */
+function useOwnPack(): { v: TripPack } | null | undefined {
+  const j = useLive<JourneyRow | null>(async () => (BAG && (await shelf.journeys.get(BAG))) || null)
+  const [make, set] = useState<((j: JourneyRow) => TripPack) | null>(null)
+  useEffect(() => {
+    if (BAG) import('../journey/pack').then((m) => set(() => m.packOf)).catch(() => {})
+  }, [])
+  return useMemo(() => (j && make ? { v: make(j) } : j === null ? null : undefined), [j, make])
 }
 
 export function useTripValue(onBack: () => void): Trip | null | undefined {
   const at = useNow()
-  const row = useLive(async () => (await db.kv.get('pack')) ?? null)
+  const saved = useLive(async () => (await db.kv.get('pack')) ?? null)
+  const own = useOwnPack()
+  const row = BAG ? own : saved
   const [slow, setSlow] = useState(false)
   useEffect(() => {
     if (row !== undefined) return setSlow(false)
     const id = setTimeout(() => setSlow(true), 3000)
     return () => clearTimeout(id)
   }, [row])
-  const boat = useBoat(row === null || slow, onBack)
+  const boat = useBoat(!BAG && (row === null || slow), onBack)
   const spare = (row === null || slow) && boat ? boat : undefined
   const ops = useLive(async () => ((await db.kv.get('ops'))?.v as PlanOp[]) ?? []) ?? spareOps(spare)
   const checks = useLive(async () => (await db.checks.toArray()).map((c) => c.id)) ?? (spare ? [] : undefined)
@@ -152,8 +166,8 @@ export function useTripValue(onBack: () => void): Trip | null | undefined {
   const bedRow = useLive(async () => ((await db.kv.get('beds'))?.v as Record<string, Bed>) ?? {})
   const beds = useMemo(() => new Map(Object.entries(bedRow ?? {}).map(([d, b]) => [Number(d), b])), [bedRow])
   const held = (row?.v as TripPack | undefined) ?? spare?.pack
-  const whole = held ?? (row === null && boat === null ? null : undefined)
-  useSecondCopy(row ? whole : undefined)
+  const whole = held ?? (row === null && (BAG || boat === null) ? null : undefined)
+  useSecondCopy(row && !BAG ? whole : undefined)
   const pack = useMemo(() => (whole && ops ? boarding(settle(whole, ops), tickets ?? []) : whole), [whole, ops, tickets])
   const plan = useMemo(() => (pack && ops ? buildPlan(pack, ops) : null), [pack, ops])
   const said = useMemo(() => {
