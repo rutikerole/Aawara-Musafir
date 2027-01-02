@@ -4,6 +4,7 @@ import type { BookingView } from '../core/bookings'
 import { istDate, prettyDate } from '../core/clock'
 import { allPages } from '../core/journal'
 import { inr } from '../core/money'
+import { isOff } from '../core/rough'
 import type { JourneyRow } from '../core/shelf'
 import { link } from '../ui/router'
 import { hop, townOf } from './atlas'
@@ -17,12 +18,15 @@ export function Ride({ j, b, day, now, children }: { j: JourneyRow; b: BookingVi
   const leaves = leavesOn(b, today)
   const held = holdSay(b, now)
   const [a, z] = [townOf(b.leg.from), townOf(b.leg.to)]
-  const head =
-    leaves < day || (b.departs <= now && now < b.arrives && b.timed && !b.wrongDay)
+  const head = isOff(b, now)
+    ? `Behind you: ${goesTo(b, by)}`
+    : b.option.rough?.left && b.departs <= now && now < b.arrives
       ? `On the way: ${goesTo(b, by)}`
-      : leaves > day
-        ? `Next: ${goesTo(b, by)}`
-        : `${day === today ? 'Today' : prettyDate(day)}: ${goesTo(b, by)}`
+      : leaves < day || (b.departs <= now && now < b.arrives && b.timed && !b.wrongDay)
+        ? `On the way: ${goesTo(b, by)}`
+        : leaves > day
+          ? `Next: ${goesTo(b, by)}`
+          : `${day === today ? 'Today' : prettyDate(day)}: ${goesTo(b, by)}`
   return (
     <section className="j-next j-ride">
       <h2>

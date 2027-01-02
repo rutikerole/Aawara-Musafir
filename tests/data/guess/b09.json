@@ -1,0 +1,768 @@
+{
+  "voice": "a mother with two children, a retired couple, an office worker: polite, practical",
+  "rows": {
+    "next": {
+      "en": [
+        "children have finished their ice cream, where do we go from here",
+        "may i know what is scheduled after the boat house",
+        "once we reach kumarakom, what is the following stop"
+      ],
+      "hi-en": ["bachchon ka khana ho gaya, ab kahan chalein", "boat house ke baad kya rakha hai aapne"],
+      "hi": ["बच्चों का खाना हो गया, अब कहाँ चलें"]
+    },
+    "plan": {
+      "en": [
+        "could you read me the programme of the 21st",
+        "i want to keep the children ready, how will the day go tomorrow",
+        "how is our wednesday looking"
+      ],
+      "hi-en": ["bachchon ko taiyar karna hai, kal din kaisa rahega", "21 tareekh ko kya kya hai zara bataiye"],
+      "mr": ["एकवीस तारखेला काय काय आहे"]
+    },
+    "leave": {
+      "en": [
+        "by what time should the children be dressed to go",
+        "what is the scheduled departure of our coach",
+        "please tell the timing of our return bus"
+      ],
+      "hi-en": ["bachchon ko kitne baje tak taiyar karu nikalne ke liye", "hamari bus ka samay kya hai"],
+      "mr": ["मुलांना किती वाजेपर्यंत तयार करू निघायला"]
+    },
+    "beAt": {
+      "en": ["with two kids and a pram, when should we get to the station", "boarding closes at what time, how early to come"],
+      "hi-en": ["do bachche aur pram ke saath kab pahunchna chahiye station", "boarding kitne baje band hoti hai, kab tak pahunche"],
+      "hi": ["दो बच्चों के साथ स्टेशन कब तक पहुँच जाएँ"],
+      "mr": ["दोन मुलांसोबत स्टेशनला कधीपर्यंत पोहोचावं"]
+    },
+    "platform": {
+      "en": ["is there a lift to our platform and which one is it", "from which gate will our flight board"],
+      "hi-en": ["hamari gaadi kis platform par aayegi, lift hai kya", "flight ka gate number kya hai"],
+      "hi": ["फ्लाइट का गेट नंबर क्या है"],
+      "mr": ["फ्लाइटचा गेट नंबर काय"]
+    },
+    "arrive": {
+      "en": ["will we be there before the kids bedtime, when do we reach", "what is our expected time of arrival in thanjavur"],
+      "hi-en": ["bachchon ke sone se pehle pahunch jayenge na, kitne baje", "thanjavur kitne baje tak pahunch jayenge"],
+      "hi": ["बच्चों के सोने से पहले पहुँच जाएँगे ना, कितने बजे"],
+      "mr": ["मुलांच्या झोपेआधी पोहोचू ना, किती वाजता"]
+    },
+    "off": {
+      "en": ["we have much luggage, please tell which station we have to get down", "where should we ask the conductor to drop us"],
+      "hi-en": ["saman bahut hai, kis station par utarna hai pehle se bata dijiye", "conductor ko kahan rokne ke liye bolun"],
+      "hi": ["सामान बहुत है, किस स्टेशन पर उतरना है"],
+      "mr": ["सामान खूप आहे, कोणत्या स्टेशनवर उतरायचं"]
+    },
+    "stops": {
+      "en": ["my daughter needs milk, which stop is long enough to get it", "which is the upcoming station please"],
+      "hi-en": ["bachchi ke liye doodh lena hai, kis station par der tak rukegi", "aane wala station kaunsa hai"],
+      "hi": ["बच्ची के लिए दूध लेना है, किस स्टेशन पर देर तक रुकेगी"],
+      "mr": ["मुलीसाठी दूध घ्यायचंय, कुठे जास्त वेळ थांबेल"]
+    },
+    "long": {
+      "en": ["how many hours will the children have to sit in the car", "is it an overnight journey or a few hours only"],
+      "hi-en": ["bachche kitni der baithenge gaadi me, kitne ghante ka raasta hai", "raat bhar ka safar hai ya kuch ghante ka"],
+      "hi": ["रात भर का सफर है या कुछ घंटे का"],
+      "mr": ["रात्रभराचा प्रवास आहे की काही तासांचा"]
+    },
+    "late": {
+      "en": ["my husband is driving to fetch us, is the train on schedule", "the display says delayed, by how much is our train late"],
+      "hi-en": ["pati lene aa rahe hain, gaadi time par hai na", "board par delayed likha hai, kitni der hai"],
+      "hi": ["पति लेने आ रहे हैं, गाड़ी समय पर है ना"],
+      "mr": ["नवरा घ्यायला येतोय, गाडी वेळेवर आहे ना"]
+    },
+    "noshow": {
+      "en": [
+        "the school cab driver promised 8 and it is 8.40, no one is here",
+        "we are standing with the kids in the sun and the bus has not arrived"
+      ],
+      "hi-en": ["bachche dhoop me khade hain aur bus aayi nahi", "gaadi wale ne aath bola tha, ab tak koi nahi"],
+      "hi": ["बच्चे धूप में खड़े हैं और बस आई नहीं"],
+      "mr": ["मुलं उन्हात उभी आहेत आणि बस आली नाही"]
+    },
+    "missed": {
+      "en": [
+        "little one had to go to toilet and because of that we missed the train",
+        "we reached two minutes late and they had closed the gate, flight gone"
+      ],
+      "hi-en": ["bachche ko toilet jana tha aur gaadi nikal gayi", "do minute late pahunche, gate band, flight gayi"],
+      "hi": ["दो मिनट देर से पहुँचे, गेट बंद, फ्लाइट गई"],
+      "mr": ["दोन मिनिटं उशीर झाला, गेट बंद, विमान गेलं"]
+    },
+    "catch": {
+      "en": ["with the kids we are slow, shall we still manage to get the bus", "can we finish darshan and still be in time for the train"],
+      "hi-en": ["bachchon ke saath dheere chalte hain, bus mil jayegi na", "darshan karke bhi gaadi pakad lenge kya"],
+      "hi": ["दर्शन करके भी गाड़ी पकड़ लेंगे क्या"],
+      "mr": ["दर्शन करूनही गाडी मिळेल का"]
+    },
+    "others": {
+      "en": ["is there some day train, night is difficult with a baby", "could you suggest any other bus which is going a bit later"],
+      "hi-en": ["baby ke saath raat mushkil hai, din ki koi gaadi hai", "thodi der baad wali koi bus bataiye"],
+      "hi": ["बच्चे के साथ रात मुश्किल है, दिन की कोई गाड़ी है"],
+      "mr": ["बाळासोबत रात्र कठीण आहे, दिवसाची गाडी आहे का"]
+    },
+    "count": {
+      "en": ["how many times do we have to change trains in the full tour", "please give me an overview of all journeys with dates"],
+      "hi-en": ["poore tour me kitni baar gaadi badalni hai", "sab yatraon ki tareekh ke saath suchi dein"],
+      "hi": ["सब यात्राओं की तारीख के साथ सूची दें"],
+      "mr": ["सगळ्या प्रवासांची तारखांसह यादी द्या"]
+    },
+    "which": {
+      "en": ["son is asking if we get a train or only a bus tomorrow", "kindly give the name of our express"],
+      "hi-en": ["beta puch raha hai kal train hai ya bus", "hamari express ka naam bataiye"],
+      "hi": ["बेटा पूछ रहा है कल ट्रेन है या बस"],
+      "mr": ["मुलगा विचारतोय उद्या ट्रेन आहे की बस"]
+    },
+    "sleep": {
+      "en": ["where will the children sleep tonight", "what accommodation do we have for the 14th"],
+      "hi-en": ["bachche aaj raat kahan soyenge", "14 ko hamara rehne ka kahan hai"],
+      "hi": ["बच्चे आज रात कहाँ सोएँगे"],
+      "mr": ["मुलं आज रात्री कुठे झोपतील"]
+    },
+    "desk": {
+      "en": ["can the children sleep till ten or do we have to hand over the room", "what are the check in and check out timings please"],
+      "hi-en": ["bachche der tak sote hain, room kitne baje dena hai", "check in aur check out ka samay bataiye"],
+      "hi": ["चेक इन और चेक आउट का समय बताइए"],
+      "mr": ["चेक इन आणि चेक आउटची वेळ सांगा"]
+    },
+    "bedPhone": {
+      "en": ["i want to ask the hotel for a baby cot, how can i reach them by phone", "please share the landline of the resort"],
+      "hi-en": ["hotel se baby cot ke liye puchna hai, number dijiye", "resort ka phone number share kijiye"],
+      "hi": ["रिसॉर्ट का फोन नंबर दीजिए"],
+      "mr": ["रिसॉर्टचा फोन नंबर द्या"]
+    },
+    "bedAt": {
+      "en": ["my sister wants to send a parcel, what is our hotel address", "what landmark is near our hotel, driver is asking"],
+      "hi-en": ["behen parcel bhejegi, hotel ka poora pata kya hai", "hotel ke paas landmark kya hai, driver puch raha hai"],
+      "hi": ["बहन पार्सल भेजेगी, होटल का पूरा पता क्या है"],
+      "mr": ["हॉटेलजवळ खूण काय आहे, ड्रायव्हर विचारतोय"]
+    },
+    "bedRef": {
+      "en": ["did my husband reserve a family room in madurai", "do we have any advance to adjust in the hotel bill"],
+      "hi-en": ["madurai me family room reserve hua hai na", "hotel me advance diya hua hai kya humne"],
+      "hi": ["मदुरै में फैमिली रूम बुक हुआ है ना"],
+      "mr": ["मदुराईत फॅमिली रूम बुक झालीये ना"]
+    },
+    "pnr": {
+      "en": ["are our four seats together, which numbers", "please tell the pnr, i want to share it with my husband"],
+      "hi-en": ["hamari chaaron seat saath me hain? number bataiye", "pati ko pnr bhejna hai, kya hai"],
+      "hi": ["हमारी चारों सीट साथ में हैं? नंबर बताइए"],
+      "mr": ["आमच्या चारही सीट जवळ आहेत का, नंबर सांगा"]
+    },
+    "booked": {
+      "en": ["have the childrens tickets been confirmed", "kindly check if our return journey is booked"],
+      "hi-en": ["bachchon ki ticket confirm hui kya", "wapsi ki ticket bani hai na"],
+      "hi": ["बच्चों की टिकट कन्फर्म हुई क्या"],
+      "mr": ["मुलांची तिकिटं कन्फर्म झाली का"]
+    },
+    "toBook": {
+      "en": ["before school starts i want everything booked, what is missing", "which reservation should be done on priority"],
+      "hi-en": ["school khulne se pehle sab book karna hai, kya reh gaya", "sabse pehle kaunsa reservation karna chahiye"],
+      "hi": ["सबसे पहले कौन सा आरक्षण करना चाहिए"],
+      "mr": ["सगळ्यात आधी कोणतं रिझर्वेशन करावं"]
+    },
+    "tatkal": {
+      "en": ["is tatkal possible for a family of four and when do i try", "at what time is the tatkal counter opening"],
+      "hi-en": ["char logon ka tatkal ek saath hota hai kya, kitne baje", "tatkal counter kitne baje khulta hai"],
+      "hi": ["तत्काल काउंटर कितने बजे खुलता है"],
+      "mr": ["तत्काळ काउंटर किती वाजता उघडतो"]
+    },
+    "fare": {
+      "en": ["do children have half ticket and what did we pay for the train", "what was the amount for our flight tickets"],
+      "hi-en": ["bachchon ka aadha ticket tha kya, train ka kitna diya", "hamari flight ki ticket kul kitne ki thi"],
+      "hi": ["हमारी फ्लाइट की टिकट कुल कितने की थी"],
+      "mr": ["आमची विमानाची तिकिटं एकूण कितीची होती"]
+    },
+    "money": {
+      "en": ["how is our budget position now", "is there enough left for gifts for the family"],
+      "hi-en": ["budget ki sthiti kya hai abhi", "rishtedaron ke gift ke liye paisa bacha hai kya"],
+      "hi": ["रिश्तेदारों के उपहार के लिए पैसा बचा है क्या"],
+      "mr": ["नातेवाईकांच्या भेटींसाठी पैसे उरलेत का"]
+    },
+    "perday": {
+      "en": ["what is a sensible amount per day for our family", "how much should i give the children for today"],
+      "hi-en": ["hamare parivar ke liye roz kitna theek hai", "ek din ka kharcha kitna rakhna chahiye"],
+      "hi": ["हमारे परिवार के लिए रोज कितना ठीक है"],
+      "mr": ["आमच्या कुटुंबासाठी रोज किती ठीक आहे"]
+    },
+    "spent": {
+      "en": ["please give expense statement of last three days", "how much have the toys and snacks cost"],
+      "hi-en": ["pichle teen din ka hisaab dijiye", "khilone aur nashte pe kitna gaya"],
+      "hi": ["पिछले तीन दिन का हिसाब दीजिए"],
+      "mr": ["गेल्या तीन दिवसांचा हिशोब द्या"]
+    },
+    "log": {
+      "en": ["bought milk and biscuits for 85 rupees", "children had pony ride, 300 for both, kindly add"],
+      "hi-en": ["doodh biscuit 85 rupaye", "bachchon ki ghode ki sawari 300 ki, jod dijiye"],
+      "hi": ["बच्चों की घोड़े की सवारी 300 की, जोड़ दीजिए"],
+      "mr": ["मुलांची घोड्याची सफारी 300, लिहा"]
+    },
+    "loss": {
+      "en": [
+        "daughter wants to stay, kindly tell what all we will have to forgo",
+        "if we cancel one day for the childs health, what is the financial loss"
+      ],
+      "hi-en": ["beti rukna chahti hai, kya kya chhodna padega", "ek din ruk gaye to paise ka kitna nuksan hai"],
+      "hi": ["बेटी रुकना चाहती है, क्या क्या छोड़ना पड़ेगा"],
+      "mr": ["मुलीला थांबायचंय, काय काय सोडावं लागेल"]
+    },
+    "where": {
+      "en": ["my parents want to know where we are at the moment", "on christmas day in which place will we be"],
+      "hi-en": ["mummy papa puch rahe hain hum is waqt kahan hain", "christmas ke din hum kahan honge"],
+      "hi": ["क्रिसमस के दिन हम कहाँ होंगे"],
+      "mr": ["ख्रिसमसला आपण कुठे असू"]
+    },
+    "whenIn": {
+      "en": [
+        "when do we visit the zoo with the kids",
+        "for how many nights are we in coonoor",
+        "is there any amusement park in our programme"
+      ],
+      "hi-en": ["zoo kis din jana hai bachchon ko lekar", "coonoor me kitni raat hain hum"],
+      "hi": ["कुन्नूर में हम कितनी रात हैं"],
+      "mr": ["कुन्नूरला किती रात्री आहोत आपण"]
+    },
+    "day": {
+      "en": ["children ask how many more sleeps of holiday", "is today a sunday"],
+      "hi-en": ["chhutti ke kitne din bache hain bachche puch rahe", "aaj ravivar hai kya"],
+      "hi": ["छुट्टी के कितने दिन बचे हैं"],
+      "mr": ["सुट्टीचे किती दिवस राहिले"]
+    },
+    "states": {
+      "en": ["my son is making a chart, which states have we visited", "how many more states remain in our journey"],
+      "hi-en": ["beta chart bana raha hai, kaun kaun se rajya dekhe", "aur kitne rajya dekhne hain"],
+      "hi": ["बेटा चार्ट बना रहा है, कौन कौन से राज्य देखे"],
+      "mr": ["मुलगा चार्ट बनवतोय, कोणती राज्यं पाहिली"]
+    },
+    "home": {
+      "en": ["school reopens on the 10th, will we be home by then", "when can i tell the maid to come, which day do we return"],
+      "hi-en": ["school 10 ko khulega, tab tak ghar aa jayenge kya", "kaam wali ko kab bulau, hum kis din laut rahe hain"],
+      "hi": ["स्कूल 10 को खुलेगा, तब तक घर आ जाएँगे क्या"],
+      "mr": ["शाळा 10 ला सुरू होते, तोपर्यंत घरी येऊ का"]
+    },
+    "see": {
+      "en": ["something for children aged six and nine around here", "is there any nice garden where my parents can sit"],
+      "hi-en": ["chhote bachchon ke liye yahan kya hai", "koi bagicha hai jahan budhe log baith sake"],
+      "hi": ["छोटे बच्चों के लिए यहाँ क्या है"],
+      "mr": ["लहान मुलांसाठी इथे काय आहे"]
+    },
+    "eat": {
+      "en": ["where can we get mild food for the children", "which restaurant is clean and good for a family"],
+      "hi-en": ["bachchon ke liye kam teekha khana kahan milega", "parivar ke saath khane ki achhi jagah kaunsi hai"],
+      "hi": ["बच्चों के लिए कम तीखा खाना कहाँ मिलेगा"],
+      "mr": ["मुलांसाठी कमी तिखट जेवण कुठे मिळेल"]
+    },
+    "open": {
+      "en": ["are children allowed in the evening show and when does it begin", "till what hour is the planetarium open on sunday"],
+      "hi-en": ["shaam ka show kitne baje shuru hota hai", "taramandal ravivar ko kab tak khula hai"],
+      "hi": ["तारामंडल रविवार को कब तक खुला है"],
+      "mr": ["तारांगण रविवारी किती वाजेपर्यंत उघडं असतं"]
+    },
+    "permit": {
+      "en": ["do small children also need the inner line permit", "whom should we approach for the permit in guwahati"],
+      "hi-en": ["chhote bachchon ka bhi permit banega kya", "guwahati me permit ke liye kisse milna hoga"],
+      "hi": ["छोटे बच्चों का भी परमिट बनेगा क्या"],
+      "mr": ["लहान मुलांचाही परवाना लागतो का"]
+    },
+    "todo": {
+      "en": ["what preparation is pending from our side", "please tell me the tasks i should finish before we start"],
+      "hi-en": ["hamari taraf se kya taiyari baaki hai", "nikalne se pehle mujhe kaunse kaam khatam karne hain"],
+      "hi": ["हमारी तरफ से क्या तैयारी बाकी है"],
+      "mr": ["आमच्याकडून काय तयारी बाकी आहे"]
+    },
+    "pack": {
+      "en": ["what woollens should i keep for the children", "should i carry a swimming costume for my son"],
+      "hi-en": ["bachchon ke liye kitne garam kapde rakhu", "bete ke liye swimming costume rakhna hai kya"],
+      "hi": ["बच्चों के लिए कितने गर्म कपड़े रखूँ"],
+      "mr": ["मुलांसाठी किती गरम कपडे घेऊ"]
+    },
+    "weather": {
+      "en": ["is it advisable to bathe the kids, how cold will it be tomorrow morning", "will there be fog when we drive"],
+      "hi-en": ["kal subah bahut thand hogi kya, bachche saath hain", "raste me kohra hoga kya"],
+      "hi": ["रास्ते में कोहरा होगा क्या"],
+      "mr": ["रस्त्यात धुकं असेल का"]
+    },
+    "sun": {
+      "en": ["we want the kids to watch the sun go down, what time should we be there", "at what time does it get dark here"],
+      "hi-en": ["bachchon ko suryast dikhana hai, kitne baje hai", "yahan andhera kitne baje ho jata hai"],
+      "hi": ["यहाँ अँधेरा कितने बजे हो जाता है"],
+      "mr": ["इथे अंधार किती वाजता पडतो"]
+    },
+    "wake": {
+      "en": ["what time should i wake the children for the train", "is it a very early start tomorrow, when to get up"],
+      "hi-en": ["bachchon ko kitne baje uthau kal", "kal bahut jaldi uthna hai kya"],
+      "hi": ["बच्चों को कल कितने बजे उठाऊँ"],
+      "mr": ["मुलांना उद्या किती वाजता उठवू"]
+    },
+    "way": {
+      "en": ["how do we go to the beach with a pram from the hotel", "is a prepaid taxi best to go from the airport to the guest house"],
+      "hi-en": ["hotel se beach pram le ke kaise jaye", "airport se guest house jane ka sabse acha tarika"],
+      "hi": ["एयरपोर्ट से गेस्ट हाउस जाने का सबसे अच्छा तरीका"],
+      "mr": ["विमानतळावरून गेस्ट हाऊसला कसं जावं"]
+    },
+    "far": {
+      "en": ["is the temple at walking distance for an old person", "how many kilometres will we cover tomorrow"],
+      "hi-en": ["budhe aadmi ke liye mandir paidal jaane layak hai kya", "kal kitne kilometre ka raasta hai"],
+      "hi": ["बूढ़े आदमी के लिए मंदिर पैदल जाने लायक है क्या"],
+      "mr": ["म्हाताऱ्या माणसाला देऊळ चालत जाण्याइतकं जवळ आहे का"]
+    },
+    "offline": {
+      "en": ["will our tickets be visible without internet at the gate", "does this keep working when my data pack is over"],
+      "hi-en": ["bina internet gate par ticket dikhegi na", "data pack khatam hone par ye chalta rahega kya"],
+      "hi": ["बिना इंटरनेट गेट पर टिकट दिखेगी ना"],
+      "mr": ["इंटरनेटशिवाय गेटवर तिकीट दिसेल ना"]
+    },
+    "net": {
+      "en": [
+        "i have to attend an online meeting, does the resort area have network",
+        "grandparents want to video call, is the signal good there"
+      ],
+      "hi-en": ["online meeting hai, us jagah network theek hai kya", "dadi ko video call karna hai, wahan signal acha hai"],
+      "hi": ["ऑनलाइन मीटिंग है, उस जगह नेटवर्क ठीक है क्या"],
+      "mr": ["ऑनलाइन मीटिंग आहे, त्या ठिकाणी नेटवर्क बरं आहे का"]
+    },
+    "cash": {
+      "en": ["do the entrance counters accept cards or should i keep change", "what amount of cash is advisable for a family for two days"],
+      "hi-en": ["entry counter pe card lete hain ya khulle paise rakhu", "parivar ke liye do din ka kitna cash rakhna theek hai"],
+      "hi": ["परिवार के लिए दो दिन का कितना नकद रखना ठीक है"],
+      "mr": ["कुटुंबासाठी दोन दिवसांची किती रोकड ठेवावी"]
+    },
+    "atm": {
+      "en": ["is there an atm of hdfc near the market", "i need change and cash, which bank machine is near"],
+      "hi-en": ["market ke paas hdfc ka atm hai kya", "paise nikalne ke liye sabse nazdeek kahan jana hoga"],
+      "hi": ["बाज़ार के पास कोई एटीएम है क्या"],
+      "mr": ["बाजाराजवळ एटीएम आहे का"]
+    },
+    "chemist": {
+      "en": ["where can i get paracetamol syrup for my child", "i need diapers and baby powder, is a pharmacy around"],
+      "hi-en": ["bachche ke liye bukhar ki syrup kahan milegi", "diaper chahiye, medical store kahan hai"],
+      "hi": ["बच्चे के लिए बुखार की सिरप कहाँ मिलेगी"],
+      "mr": ["मुलासाठी तापाचं सिरप कुठे मिळेल"]
+    },
+    "hospital": {
+      "en": ["is there a good child specialist in this town", "my mothers sugar should be checked, where is a clinic or lab"],
+      "hi-en": ["bachchon ka achha doctor kahan hai yahan", "maa ka sugar check karana hai, clinic kahan hai"],
+      "hi": ["माँ का शुगर चेक कराना है, क्लिनिक कहाँ है"],
+      "mr": ["आईची शुगर तपासायची आहे, क्लिनिक कुठे आहे"]
+    },
+    "police": {
+      "en": ["we want to register with the local police as tourists, where to go", "is there a police help desk at this station"],
+      "hi-en": ["tourist police kahan milegi", "station par police sahayata kendra kahan hai"],
+      "hi": ["स्टेशन पर पुलिस सहायता केंद्र कहाँ है"],
+      "mr": ["स्टेशनवर पोलीस मदत केंद्र कुठे आहे"]
+    },
+    "toilet": {
+      "en": ["where can i change my babys diaper", "is there a clean toilet for children nearby"],
+      "hi-en": ["baby ka diaper kahan badal sakti hu", "bachchon ke liye saaf toilet paas me hai kya"],
+      "hi": ["बच्चे का डायपर कहाँ बदल सकती हूँ"],
+      "mr": ["बाळाचं डायपर कुठे बदलू"]
+    },
+    "water": {
+      "en": ["need hot water for the baby milk, where can i get it", "is this water safe for children"],
+      "hi-en": ["doodh ke liye garam pani kahan milega", "ye pani bachchon ke liye theek hai kya"],
+      "hi": ["दूध के लिए गर्म पानी कहाँ मिलेगा"],
+      "mr": ["दुधासाठी गरम पाणी कुठे मिळेल"]
+    },
+    "numbers": {
+      "en": ["what is the child helpline number", "for medical help on the road which number should we save"],
+      "hi-en": ["child helpline ka number kya hai", "highway par madad ke liye kaunsa number hai"],
+      "hi": ["चाइल्ड हेल्पलाइन का नंबर क्या है"],
+      "mr": ["चाइल्ड हेल्पलाइनचा नंबर काय"]
+    },
+    "can": {
+      "en": ["what questions may my children ask you", "would you be able to guide us through the day"],
+      "hi-en": ["bachche tumse kya kya puch sakte hain", "kya aap hamara poora din sambhal sakte hain"],
+      "hi": ["आप हमारी क्या सहायता कर सकते हैं"],
+      "mr": ["तुम्ही आमची काय मदत करू शकता"]
+    },
+    "cannotBook": {
+      "en": ["please inform the hotel that we will need an extra bed", "kindly book a cab with child seat for the morning"],
+      "hi-en": ["hotel ko bata dijiye ki extra bed chahiye", "subah ke liye ek badi gaadi book kar dijiye"],
+      "hi": ["होटल को बता दीजिए कि एक और बिस्तर चाहिए"],
+      "mr": ["हॉटेलला सांगा की जास्तीचा बेड हवाय"]
+    },
+    "words": {
+      "en": ["how do i tell them less spicy for the child in kannada", "what do we call aunty in malayalam"],
+      "hi-en": ["kannada me kam mirchi kaise bolte hain", "malayalam me didi ko kya bolte hain"],
+      "hi": ["कन्नड़ में कम मिर्च कैसे बोलते हैं"],
+      "mr": ["कन्नडमध्ये कमी तिखट कसं म्हणायचं"]
+    },
+    "news": {
+      "en": ["have they declared the board exam results", "what is the government saying on new rules today"],
+      "hi-en": ["board ke result aa gaye kya", "aaj sarkar ne kya ghoshna ki"],
+      "hi": ["आज सरकार ने क्या घोषणा की"],
+      "mr": ["आज सरकारने काय जाहीर केलं"]
+    },
+    "noroom": {
+      "en": [
+        "with two small kids and the hotel refuses us the room, what shall we do",
+        "they gave us one room instead of two and the rest is full"
+      ],
+      "hi-en": ["do chhote bachche hain aur hotel room dene se mana kar raha", "do room book the ek hi de rahe, baaki full"],
+      "hi": ["दो छोटे बच्चे हैं और होटल कमरा देने से मना कर रहा"],
+      "mr": ["दोन लहान मुलं आहेत आणि हॉटेल खोली द्यायला नकार देतंय"]
+    },
+    "robbed": {
+      "en": ["somebody took my handbag from the pram", "my gold chain and purse have been stolen in the crowd"],
+      "hi-en": ["pram se mera handbag utha liya kisi ne", "bheed me meri chain aur purse chori ho gaya"],
+      "hi": ["भीड़ में मेरी चेन और पर्स चोरी हो गया"],
+      "mr": ["गर्दीत माझी चेन आणि पर्स चोरीला गेली"]
+    },
+    "leftBag": {
+      "en": ["we forgot the babys milk bottle and pram in the train", "my father left his hearing aid at the last hotel"],
+      "hi-en": ["baby ki bottle aur pram train me hi reh gaya", "papa ki kaan ki machine pichle hotel me reh gayi"],
+      "hi": ["पापा की कान की मशीन पिछले होटल में रह गई"],
+      "mr": ["बाबांचं ऐकण्याचं यंत्र मागच्या हॉटेलात राहिलं"]
+    },
+    "lostPhone": {
+      "en": ["my son was playing with my phone and now it is nowhere", "husbands mobile fell somewhere in the market"],
+      "hi-en": ["beta phone se khel raha tha ab mil nahi raha", "pati ka mobile bazaar me kahin gir gaya"],
+      "hi": ["पति का मोबाइल बाज़ार में कहीं गिर गया"],
+      "mr": ["नवऱ्याचा मोबाईल बाजारात कुठेतरी पडला"]
+    },
+    "lostPapers": {
+      "en": ["the childrens aadhaar cards are missing from the file", "we have misplaced our marriage certificate and the id cards"],
+      "hi-en": ["bachchon ke aadhar card file me nahi hain", "hamare sab id card kahin rakh ke bhool gaye, mil nahi rahe"],
+      "hi": ["बच्चों के आधार कार्ड फाइल में नहीं हैं"],
+      "mr": ["मुलांची आधार कार्डं फाईलमध्ये नाहीत"]
+    },
+    "lostTicket": {
+      "en": ["my child threw the tickets in the dustbin", "we cannot find the printed tickets of the family"],
+      "hi-en": ["bachche ne ticket kachre me phenk di", "parivar ki ticket ka print nahi mil raha"],
+      "hi": ["बच्चे ने टिकट कचरे में फेंक दी"],
+      "mr": ["मुलाने तिकिटं कचऱ्यात टाकली"]
+    },
+    "deadPhone": {
+      "en": ["kids watched cartoons and now only 6 percent is left", "my charger is not working and the battery is going down fast"],
+      "hi-en": ["bachchon ne cartoon dekh ke battery khatam kar di", "charger kaam nahi kar raha aur battery gir rahi hai"],
+      "hi": ["बच्चों ने कार्टून देखकर बैटरी खत्म कर दी"],
+      "mr": ["मुलांनी कार्टून बघून बॅटरी संपवली"]
+    },
+    "blocked": {
+      "en": ["we are in the car with children and the road is closed for hours", "they say a rock fall happened, no vehicle can cross"],
+      "hi-en": ["bachche gaadi me hain aur rasta kab se band hai", "chattan giri hai, koi gaadi paar nahi kar sakti"],
+      "hi": ["बच्चे गाड़ी में हैं और रास्ता कब से बंद है"],
+      "mr": ["मुलं गाडीत आहेत आणि रस्ता कधीचा बंद आहे"]
+    },
+    "bandh": {
+      "en": ["schools are closed, they say bandh, is it wise to travel", "will the taxis go tomorrow in spite of the strike"],
+      "hi-en": ["kal bandh me taxi chalegi kya", "band ka elaan hua hai, bachchon ke saath nikle ya nahi"],
+      "hi": ["कल बंद में टैक्सी चलेगी क्या"],
+      "mr": ["उद्या बंदमध्ये टॅक्सी चालेल का"]
+    },
+    "cancelled": {
+      "en": ["airline has sent a mail that our flight is cancelled, kids are crying", "the tourist train has been cancelled for this week"],
+      "hi-en": ["airline ka mail aaya, hamari flight radd hai", "toy train is hafte cancel hai bol rahe"],
+      "hi": ["एयरलाइन का मेल आया, हमारी फ्लाइट रद्द है"],
+      "mr": ["एअरलाइनचा मेल आला, आमची फ्लाइट रद्द आहे"]
+    },
+    "refund": {
+      "en": ["child is sick so we want to cancel, what is the refund policy", "how do i cancel only one passenger from the ticket"],
+      "hi-en": ["bachcha bimar hai, ticket cancel karke paisa milega", "ticket me se sirf ek yatri kaise cancel kare"],
+      "hi": ["टिकट में से सिर्फ एक यात्री कैसे कैंसिल करें"],
+      "mr": ["तिकिटातून फक्त एक प्रवासी कसा रद्द करायचा"]
+    },
+    "wrongPlace": {
+      "en": [
+        "we are sitting in the wrong coach of the wrong train with all bags",
+        "my husband got off at the wrong station with one child"
+      ],
+      "hi-en": ["hum sab galat train me aa gaye saman ke saath", "pati galat station par utar gaye"],
+      "hi": ["पति गलत स्टेशन पर उतर गए"],
+      "mr": ["नवरा चुकीच्या स्टेशनवर उतरला"]
+    },
+    "broken": {
+      "en": ["pram wheel is broken, where can it be repaired", "milk leaked in the bag and all clothes are wet"],
+      "hi-en": ["pram ka pahiya toot gaya, kahan theek hoga", "bag me doodh gir gaya, sab kapde geele"],
+      "hi": ["बच्चे की गाड़ी का पहिया टूट गया, कहाँ ठीक होगा"],
+      "mr": ["बाबागाडीचं चाक तुटलं, कुठे दुरुस्त होईल"]
+    },
+    "breakdown": {
+      "en": ["our taxi is overheating and we are at the roadside with kids", "the bus has stopped and driver says it needs a mechanic"],
+      "hi-en": ["taxi garam ho gayi, sadak kinare khade hain bachchon ke saath", "bus ruk gayi, driver bola mechanic chahiye"],
+      "hi": ["बस रुक गई, ड्राइवर बोला मैकेनिक चाहिए"],
+      "mr": ["बस थांबली, ड्रायव्हर म्हणतो मेकॅनिक हवा"]
+    },
+    "cheat": {
+      "en": ["the pony man is asking 2000 for ten minutes, is that correct", "how do we make sure that the taxi bill is right"],
+      "hi-en": ["ghode wala das minute ke 2000 maang raha hai, sahi hai kya", "taxi ka bill sahi hai kaise pata chale"],
+      "hi": ["घोड़े वाला दस मिनट के 2000 माँग रहा है, सही है क्या"],
+      "mr": ["घोडेवाला दहा मिनिटांचे 2000 मागतोय, बरोबर आहे का"]
+    },
+    "ill": {
+      "en": [
+        "my daughter has vomited twice and has a mild fever",
+        "baby has loose motions, what can i give",
+        "my mother is feeling giddy since morning"
+      ],
+      "hi-en": ["beti ko halka bukhar hai aur ulti hui", "baby ko dast lage hain, kya de"],
+      "mr": ["मुलीला थोडा ताप आहे आणि उलटी झाली"]
+    },
+    "body": {
+      "en": ["children are cranky and we are worn out, is it too much for us", "i did not sleep a wink with the baby, i have no energy"],
+      "hi-en": ["bachche chidchide ho gaye aur hum thak gaye", "baby ne sone nahi diya, bilkul takat nahi hai"],
+      "hi": ["बच्चे ने सोने नहीं दिया, बिल्कुल ताकत नहीं है"],
+      "mr": ["बाळाने झोपू दिलं नाही, अंगात त्राणच नाही"]
+    },
+    "dangerPeople": {
+      "en": [
+        "a strange man is trying to take my child by the hand",
+        "someone is following me and my daughter from the temple",
+        "he is shouting at us and blocking our car"
+      ],
+      "hi-en": ["ek aadmi meri bachchi ko kheench raha hai", "mandir se koi mere aur beti ke peeche hai"],
+      "mr": ["एक माणूस माझ्या मुलीला ओढतोय"]
+    },
+    "dangerMedical": {
+      "en": [
+        "my child has swallowed something and is choking",
+        "baby is having fits and her eyes are turned up",
+        "my father has fallen and his speech is not clear"
+      ],
+      "hi-en": ["bachche ke gale me kuch atak gaya hai saans nahi le raha", "baby ko jhatke aa rahe hain"],
+      "mr": ["मुलाच्या घशात काहीतरी अडकलंय, श्वास घेत नाही"]
+    },
+    "dangerDriver": {
+      "en": ["driver is dozing and the children are in the car", "the driver is abusing us and driving very rashly with kids inside"],
+      "hi-en": ["driver jhapki le raha hai aur bachche gaadi me hain", "driver gaali de raha aur bahut tez chala raha, bachche ro rahe"],
+      "hi": ["ड्राइवर झपकी ले रहा है और बच्चे गाड़ी में हैं"],
+      "mr": ["ड्रायव्हरला डुलकी लागतेय आणि मुलं गाडीत आहेत"]
+    },
+    "dangerWild": {
+      "en": [
+        "my son went ahead on the trail and we cannot find him, it is getting dark",
+        "we are with children on a hill and lost the path in the mist"
+      ],
+      "hi-en": ["beta aage nikal gaya jungle me, mil nahi raha, andhera ho raha", "bachchon ke saath pahadi pe rasta bhool gaye kohre me"],
+      "hi": ["बच्चों के साथ पहाड़ी पर रास्ता भूल गए कोहरे में"],
+      "mr": ["मुलांसोबत डोंगरावर धुक्यात वाट चुकलो"]
+    },
+    "dangerFire": {
+      "en": ["there is smoke in the corridor and i have two small children", "my child has fallen in the lake"],
+      "hi-en": ["corridor me dhua hai aur do chhote bachche hain", "bachcha jheel me gir gaya"],
+      "hi": ["बच्चा झील में गिर गया"],
+      "mr": ["मुलगा तलावात पडला"]
+    },
+    "dangerSelf": {
+      "en": ["i am so low that i think my family is happier when i am dead", "after he died i do not want to live, please"],
+      "hi-en": ["itni pareshan hu ki mar jana chahti hu", "unke jaane ke baad jeena nahi chahti"],
+      "hi": ["उनके जाने के बाद जीना नहीं चाहती"],
+      "mr": ["ते गेल्यानंतर मला जगायचं नाही"]
+    },
+    "ruleId": {
+      "en": ["do children need an id card in the train", "is the birth certificate enough for the baby in the flight"],
+      "hi-en": ["bachchon ko train me id chahiye kya", "baby ke liye janam praman patra chalega kya flight me"],
+      "hi": ["बच्चों को ट्रेन में पहचान पत्र चाहिए क्या"],
+      "mr": ["मुलांना ट्रेनमध्ये आयडी लागते का"]
+    },
+    "ruleTicket": {
+      "en": ["from what age does a child need a full ticket", "if two of us are confirmed and the child is waiting, can we travel"],
+      "hi-en": ["kitne saal ke bachche ka poora ticket lagta hai", "hum confirm hain par bachcha waiting me, ja sakte hain"],
+      "hi": ["कितने साल के बच्चे का पूरा टिकट लगता है"],
+      "mr": ["किती वर्षांच्या मुलाचं पूर्ण तिकीट लागतं"]
+    },
+    "ruleLuggage": {
+      "en": ["can i carry baby food and milk through airport security", "is a pram counted as luggage in the train"],
+      "hi-en": ["baby ka doodh flight me le ja sakte hain kya", "pram alag luggage gina jata hai kya"],
+      "hi": ["बच्चे का दूध फ्लाइट में ले जा सकते हैं क्या"],
+      "mr": ["बाळाचं दूध विमानात नेता येतं का"]
+    },
+    "ruleTrain": {
+      "en": [
+        "some men are smoking near our berth and we have a baby",
+        "is food served on the train or are we allowed to bring our own",
+        "the gentleman refuses to exchange his lower berth with my mother"
+      ],
+      "hi-en": ["baby hai aur log paas me cigarette pee rahe, kisse kahe", "apna khana train me kha sakte hain kya"],
+      "mr": ["बाळ आहे आणि लोक सिगरेट ओढतायत, कोणाला सांगू"]
+    },
+    "bagKeep": {
+      "en": [
+        "we have five bags and two kids, is there a place to deposit the luggage",
+        "what is a good way to keep handbag safe while sleeping in the train"
+      ],
+      "hi-en": ["paanch bag aur do bachche, saman kahan jama kare", "sote samay purse kaise sambhale train me"],
+      "hi": ["पाँच बैग और दो बच्चे, सामान कहाँ जमा करें"],
+      "mr": ["पाच बॅगा आणि दोन मुलं, सामान कुठे जमा करू"]
+    },
+    "wash": {
+      "en": ["where can i wash and dry the babys clothes", "is there a bathroom where we can bathe the kids before the train"],
+      "hi-en": ["baby ke kapde kahan dho aur sukha sakti hu", "train se pehle bachchon ko kahan nehlau"],
+      "hi": ["ट्रेन से पहले बच्चों को कहाँ नहलाऊँ"],
+      "mr": ["गाडीच्या आधी मुलांना कुठे आंघोळ घालू"]
+    },
+    "berth": {
+      "en": ["which berth is safe for a small child", "is first class worth it for the family or is 2ac good enough"],
+      "hi-en": ["chhote bachche ke liye kaunsi berth surakshit hai", "2ac kaafi hai parivar ke liye ya first class"],
+      "hi": ["छोटे बच्चे के लिए कौन सी बर्थ सुरक्षित है"],
+      "mr": ["लहान मुलासाठी कोणती बर्थ सुरक्षित"]
+    },
+    "customs": {
+      "en": ["should my daughter cover her head in the gurudwara", "can we feed the baby inside the temple premises"],
+      "hi-en": ["beti ko gurudwara me dupatta lena padega kya", "kisi ke ghar jaye to mithai le jani chahiye kya"],
+      "hi": ["बेटी को गुरुद्वारे में दुपट्टा लेना पड़ेगा क्या"],
+      "mr": ["गुरुद्वारात मुलीने डोकं झाकायचं का"]
+    },
+    "stayWell": {
+      "en": ["how can i protect the children from mosquitoes and heat", "what should we give the kids so they do not vomit on the curves"],
+      "hi-en": ["bachchon ko machhar aur dhoop se kaise bachau", "mod wale raste me bachche ulti na kare iske liye kya du"],
+      "hi": ["बच्चों को मच्छर और धूप से कैसे बचाऊँ"],
+      "mr": ["मुलांना डासांपासून आणि उन्हापासून कसं वाचवू"]
+    },
+    "phoneCare": {
+      "en": ["how do i switch on location sharing for my husband", "where can i buy a charging cable or a power bank"],
+      "hi-en": ["pati ko location share kaise karu", "charging cable kahan milegi"],
+      "hi": ["पति को लोकेशन कैसे भेजूँ"],
+      "mr": ["नवऱ्याला लोकेशन कसं शेअर करू"]
+    },
+    "alone": {
+      "en": ["is it fine to take the children out after dark here", "is this beach safe for kids"],
+      "hi-en": ["andhera hone ke baad bachchon ko bahar le jana theek hai", "ye beach bachchon ke liye surakshit hai kya"],
+      "hi": ["अँधेरा होने के बाद बच्चों को बाहर ले जाना ठीक है क्या"],
+      "mr": ["अंधार पडल्यावर मुलांना बाहेर नेणं ठीक आहे का"]
+    },
+    "note": {
+      "en": ["remind me to give syrup to my son at 8 pm", "please write that the babysitter comes on friday at 5"],
+      "hi-en": ["raat 8 baje bete ko syrup dena yaad dilana", "likh lijiye doodh wala subah 6 baje aata hai"],
+      "hi": ["रात 8 बजे बेटे को सिरप देना याद दिलाइए"],
+      "mr": ["रात्री 8 वाजता मुलाला सिरप द्यायची आठवण करा"]
+    },
+    "showPaper": {
+      "en": ["i saved the childrens birth certificates, please open them", "kindly show the hotel voucher"],
+      "hi-en": ["bachchon ke janam praman patra kholo jo save kiye the", "hotel ka voucher dikhaiye"],
+      "hi": ["होटल का वाउचर दिखाइए"],
+      "mr": ["हॉटेलचं व्हाउचर दाखवा"]
+    },
+    "liveSeats": {
+      "en": ["can we get four seats together in tomorrows bus", "is there any family room vacant today"],
+      "hi-en": ["kal ki bus me char seat saath milengi", "aaj koi family room khali hai kya"],
+      "hi": ["आज कोई फैमिली रूम खाली है क्या"],
+      "mr": ["आज फॅमिली रूम रिकामी आहे का"]
+    },
+    "livePrice": {
+      "en": ["what is the entry fee for children at the water park", "what do they charge for an innova for the day"],
+      "hi-en": ["water park me bachchon ka ticket kitne ka hai", "innova ek din ki kitne me milti hai"],
+      "hi": ["वॉटर पार्क में बच्चों का टिकट कितने का है"],
+      "mr": ["वॉटर पार्कमध्ये मुलांचं तिकीट किती आहे"]
+    },
+    "liveOpen": {
+      "en": ["is the toy shop open now", "is the park very crowded today, we have small children"],
+      "hi-en": ["park me aaj bahut bheed hai kya, bachche saath hain", "khilone ki dukaan abhi khuli hai kya"],
+      "hi": ["खिलौने की दुकान अभी खुली है क्या"],
+      "mr": ["खेळण्यांचं दुकान आता उघडं आहे का"]
+    },
+    "liveRoad": {
+      "en": ["is the road to the resort good enough for a small car", "is the boat service running in this wind"],
+      "hi-en": ["resort ka rasta chhoti gaadi ke liye theek hai kya aaj", "is hawa me naav chal rahi hai kya"],
+      "hi": ["इस हवा में नाव चल रही है क्या"],
+      "mr": ["या वाऱ्यात बोट चालू आहे का"]
+    },
+    "liveMsg": {
+      "en": ["did the school send any message", "has my husband tried to call"],
+      "hi-en": ["school se koi message aaya kya", "pati ka phone aaya tha kya"],
+      "hi": ["स्कूल से कोई मैसेज आया क्या"],
+      "mr": ["शाळेतून काही मेसेज आला का"]
+    },
+    "about": {
+      "en": ["my son wants to know why the tower is leaning", "what is the story of the goddess of this temple"],
+      "hi-en": ["beta puch raha hai ye minar tedhi kyu hai", "is devi ki kahani kya hai"],
+      "hi": ["इस देवी की कहानी क्या है"],
+      "mr": ["या देवीची कथा काय आहे"]
+    },
+    "wantAdd": {
+      "en": ["children would love the zoo, could you add it", "we would like to include a day at a water park"],
+      "hi-en": ["bachchon ko zoo dikhana hai, jod dijiye", "ek din water park ka bhi rakhiye"],
+      "hi": ["बच्चों को चिड़ियाघर दिखाना है, जोड़ दीजिए"],
+      "mr": ["मुलांना प्राणीसंग्रहालय दाखवायचंय, जोडा"]
+    },
+    "wantSkip": {
+      "en": ["trekking is not possible with kids, please remove it", "we prefer not to visit the caves, children get scared"],
+      "hi-en": ["bachchon ke saath trek nahi hoga, hata dijiye", "gufa nahi jana, bachche darte hain"],
+      "hi": ["बच्चों के साथ ट्रेक नहीं होगा, हटा दीजिए"],
+      "mr": ["मुलांसोबत ट्रेक जमणार नाही, काढून टाका"]
+    },
+    "wantLonger": {
+      "en": ["the kids are enjoying the beach, can we remain two more nights", "please give us an additional day in ooty"],
+      "hi-en": ["bachchon ko beach pasand aa raha, do raat aur rukte hain", "ooty me ek din aur de dijiye"],
+      "hi": ["बच्चों को समुद्र पसंद आ रहा है, दो रात और रुकते हैं"],
+      "mr": ["मुलांना बीच आवडतोय, अजून दोन रात्री थांबू"]
+    },
+    "wantShorter": {
+      "en": ["city is too noisy for the baby, shorten our stay there", "instead of three days in nagpur keep one and a half"],
+      "hi-en": ["baby ke liye sheher me shor hai, wahan kam din rakhiye", "nagpur me teen nahi ek din bahut hai"],
+      "hi": ["नागपुर में तीन नहीं एक दिन बहुत है"],
+      "mr": ["नागपूरला तीन नाही, एक दिवस पुरे"]
+    },
+    "wantSwap": {
+      "en": [
+        "children are fresh in the morning, please put the palace then and the market later",
+        "could we visit grandma first and go to the beach after that"
+      ],
+      "hi-en": ["bachche subah fresh rehte hain, mahal subah rakhiye", "pehle dadi ke paas phir beach"],
+      "hi": ["पहले दादी के पास फिर समुद्र"],
+      "mr": ["आधी आजीकडे मग बीच"]
+    },
+    "wantRide": {
+      "en": [
+        "a car would be easier with the children than the bus",
+        "please change the night train to a morning flight",
+        "we want to travel by day only"
+      ],
+      "hi-en": ["bachchon ke saath bus nahi, gaadi kar dijiye", "raat ki train ki jagah subah ki flight"],
+      "mr": ["मुलांसोबत बस नको, कार करा"]
+    },
+    "wantEnd": {
+      "en": ["exams are preponed, we have to return by the 8th", "let the last stop be my parents place in indore"],
+      "hi-en": ["pariksha jaldi hai, 8 tak lautna hai", "aakhri padav indore rakhiye, mayke jana hai"],
+      "hi": ["परीक्षा जल्दी है, 8 तक लौटना है"],
+      "mr": ["परीक्षा लवकर आहे, 8 पर्यंत परतायचंय"]
+    },
+    "wantRest": {
+      "en": ["kids need a day without travelling", "let us keep the afternoon free so the baby can sleep"],
+      "hi-en": ["bachchon ko ek din aaram chahiye bina safar ke", "dopahar khali rakhiye, baby soyega"],
+      "hi": ["बच्चों को एक दिन आराम चाहिए बिना सफर के"],
+      "mr": ["मुलांना एक दिवस आराम हवा, प्रवास नको"]
+    },
+    "wantCheap": {
+      "en": ["four tickets are expensive, please find an economical way", "we would like to bring down the hotel cost"],
+      "hi-en": ["char logon ka bahut mehenga padta hai, sasta karo", "hotel ka kharcha thoda kam kijiye"],
+      "hi": ["चार लोगों का बहुत महँगा पड़ता है, सस्ता करो"],
+      "mr": ["चौघांचं खूप महाग पडतं, स्वस्त करा"]
+    },
+    "wantWhen": {
+      "en": [
+        "child has fever, we go the day after tomorrow and not tomorrow",
+        "can we begin the holiday after the school function on the 12th"
+      ],
+      "hi-en": ["bachche ko bukhar hai, kal nahi parso niklenge", "12 ke school function ke baad shuru karte hain"],
+      "hi": ["बच्चे को बुखार है, कल नहीं परसों निकलेंगे"],
+      "mr": ["मुलाला ताप आहे, उद्या नाही परवा निघू"]
+    },
+    "wantPeople": {
+      "en": ["my mother in law will accompany us from tomorrow", "now there is one more child with us, my nephew"],
+      "hi-en": ["saasu maa bhi kal se saath chalengi", "bhanja bhi saath aa raha hai, ek bachcha aur"],
+      "hi": ["सासू माँ भी कल से साथ चलेंगी"],
+      "mr": ["सासूबाई पण उद्यापासून येतायत"]
+    },
+    "wantUndo": {
+      "en": ["sorry, please restore the earlier schedule", "my son changed something by mistake, please revert"],
+      "hi-en": ["maaf kijiye, pehle wala schedule wapas kar dijiye", "bete ne galti se badal diya, theek kar do wapas"],
+      "hi": ["माफ कीजिए, पहले वाला कार्यक्रम वापस कर दीजिए"],
+      "mr": ["माफ करा, आधीचं वेळापत्रक परत करा"]
+    },
+    "chat": {
+      "en": ["good evening, how are you today", "thank you for the help, the kids had great fun"],
+      "hi-en": ["namaste, aap kaise hain", "bahut bahut dhanyavaad, bachche bahut khush hain"],
+      "hi": ["बहुत अच्छा, बच्चे बहुत खुश हैं"],
+      "mr": ["खूप धन्यवाद, मुलं खूश आहेत"]
+    },
+    "other": {
+      "en": [
+        "tell a bedtime story about a lion",
+        "how do i remove a tea stain from a shirt",
+        "my daughter has homework, what is photosynthesis"
+      ],
+      "hi-en": ["beti ka homework hai, nou ka table bolo", "chai ka daag kaise nikle kapde se"],
+      "mr": ["चहाचा डाग कसा काढायचा"]
+    }
+  }
+}

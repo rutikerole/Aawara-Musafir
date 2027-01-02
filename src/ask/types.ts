@@ -19,6 +19,8 @@ export type Act =
   | { do: 'online' }
   /** He has said how late this ride is. The plan counts with it from now on, and one tap takes it back. */
   | { do: 'late'; leg: string; mins: number; from: 'start' | 'way' }
+  /** On a journey of his own: he is off this ride, and in the town it goes to. */
+  | { do: 'there'; leg: string; town: string }
 
 /** Where an answer comes from. He sees it under every answer. */
 export type From =
@@ -89,6 +91,8 @@ export interface Picture {
     /** Where he gets on, if the ticket names a corner or a stop. */
     board?: Field
     price?: Field<number>
+    /** Other flights on the same paper, and every day that stands on it. */
+    also?: { numbers: string[]; days: string[] }
   }
   hotel?: { name?: Field; town?: Field; phone?: Field; in?: Field; out?: Field; ref?: Field; price?: Field<number>; address?: Field }
   /** A table of rides, or of opening hours. */

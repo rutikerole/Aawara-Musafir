@@ -727,6 +727,11 @@ function After() {
         <div className="say">
           <h1 className="huge">{t.plan.states.length} states</h1>
           <p className="lead">You are home, or close to it. The road is in the journal now.</p>
+          {t.plan.short.length > 0 && (
+            <p className="dim">
+              You also set foot in {t.plan.short.map((c) => STATES[c].name).join(', ')}. The time there was too short to count.
+            </p>
+          )}
         </div>
       </Sky>
       <section className="paper">

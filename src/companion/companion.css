@@ -2075,6 +2075,8 @@ input.title:not([type="checkbox"]) {
   border-left-color: #2d9d57;
 }
 .app .stuck {
+  min-width: 0;
+  overflow-wrap: anywhere;
   border: 4px solid var(--red);
   padding: 16px;
 }

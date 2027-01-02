@@ -232,6 +232,8 @@ export function MapView() {
     }
     return { stops, segs, spots, walked }
   }, [t.plan, t.pack, t.today, t.now, t.line, night])
+  // Where he was too short it is coloured, but it does not count. Otherwise it says "25 of 23".
+  const counted = useMemo(() => t.plan.states.filter((c) => walked.has(c)).length, [t.plan, walked])
   const here = stops.find((s) => s.here) ?? (t.phase === 'after' ? stops.at(-1) : stops[0])
 
   // ---------- the facts of the close map ----------
@@ -999,7 +1001,7 @@ export function MapView() {
         aria-label={
           close
             ? `Street map. ${title}. ${under}. ${words}`
-            : `Map of India. ${walked.size} states walked, ${t.plan.states.length - walked.size} ahead.${here ? ` He is at ${here.name}.` : ''}`
+            : `Map of India. ${counted} states walked, ${t.plan.states.length - counted} ahead.${here ? ` He is at ${here.name}.` : ''}`
         }
         onPointerDown={down}
         onPointerMove={move}
@@ -1013,7 +1015,7 @@ export function MapView() {
         </p>
       ) : (
         <p className={`map-count${level > 0 ? ' plate' : ''}`} ref={head}>
-          <b>{walked.size}</b> of {t.plan.states.length} states
+          <b>{counted}</b> of {t.plan.states.length} states
           {scene.riding && scene.start && t.phase === 'during' && (
             <small>
               {maybe ? 'If they let you on: ' : 'On the way to '}

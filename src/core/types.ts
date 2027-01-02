@@ -73,8 +73,8 @@ export interface LegOption extends Claim {
   depDayOffset?: number
   /** Running days at the boarding station: "daily" or "Mon,Thu,Sat". Anything else is treated as unknown. */
   runs?: string | null
-  /** A ride nobody has looked up: only its days are known. `hours` is the guess from the map, [0, 0] when there is none. `came`: he is there already. */
-  rough?: { hours: [number, number]; home?: true; came?: true }
+  /** A ride nobody has looked up: only its days are known. `hours` is the guess from the map, [0, 0] when there is none. `came`: he is there already. `left` and `there`: the moment he said so himself. */
+  rough?: { hours: [number, number]; home?: true; came?: true; left?: number; there?: number }
   /** It goes again and again until this hour. Missing one means waiting for the next, not for another way. */
   till?: string
   /** And it begins at this hour in the morning. */
@@ -212,6 +212,8 @@ export interface TripDay {
   states: StateCode[]
   title: string
   base: string
+  /** Only on a journey of his own: the town he comes to on this day, late enough to sleep there. Without it he sleeps in `base`. */
+  sleep?: string
   covering: string
   weather?: ({ minC?: number | null; maxC?: number | null; text?: string } & Partial<Claim>) | null
   energyCost: number

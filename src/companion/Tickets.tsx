@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { type BookingView, calendarFile } from '../core/bookings'
-import { addDays, daysBetween, duration, istDate, istTime, prettyDate } from '../core/clock'
-import { type TicketRow, type TicketStatus, whyNot } from '../core/db'
+import { addDays, daysBetween, duration, istDate, istTime, now, prettyDate } from '../core/clock'
+import { db, newId, type TicketRow, type TicketStatus, whyNot } from '../core/db'
 import { dayWord, outOfReach, secondKey, secondTicket, unsaid } from '../core/glance'
 import { oddFile } from '../core/journal'
 import { inr } from '../core/money'
@@ -23,7 +23,7 @@ import {
   wrote,
 } from '../core/planner'
 import { daysLater, daysSay, goesToday } from '../core/rough'
-import { addPaper, attachTicket, moveTicket, saveTicket, type TicketFor } from '../core/tickets'
+import { addPaper, attachTicket, moveTicket, saveTicket, type TicketFor, ticketId } from '../core/tickets'
 import { saveTyped, waiting } from '../core/typed'
 import { FileCard } from '../ui/FileView'
 import { shareOrSave, Top, toast, useTyped, Written } from '../ui/kit'
@@ -187,6 +187,7 @@ export function Tickets() {
   return (
     <main className="page">
       <Top title="Tickets" />
+      <Told />
       <div className="trade">
         <div>
           <b>{count('booked')}</b>
@@ -353,6 +354,104 @@ function Typed({
   )
 }
 
+/** What he told Ask about a ticket stands in the address. Here he sees it once more, and only his tap writes it down. */
+function Told({ b }: { b?: BookingView }) {
+  const [said, setSaid] = useState(() => new URLSearchParams(location.search))
+  const get = (k: string) => (said.get(k) ?? '').trim().slice(0, 80)
+  const at = /^\d\d:\d\d$/.test(get('at')) ? get('at') : ''
+  const paid = Number(get('paid')) || 0
+  const [seat, by, pnr, from, to] = ['seat', 'by', 'pnr', 'from', 'to'].map(get) as [string, string, string, string, string]
+  const rows = [
+    from && to && ['Way', `${from} to ${to}`],
+    at && ['Leaves', at],
+    seat && ['Seat', seat.replace(/^Seat /, '')],
+    by && ['With', by],
+    pnr && ['PNR', pnr],
+    paid && ['Paid', inr(paid)],
+  ].filter((x): x is [string, string] => Boolean(x))
+  if (!rows.length || (!b && !(from && to))) return null
+  const gone = () => {
+    history.replaceState(history.state, '', location.pathname)
+    setSaid(new URLSearchParams())
+  }
+  // A train goes by its timetable. Only where nobody publishes an hour, or a bus stops at his corner, the hour of the ticket counts.
+  const counts = b && (b.option.mode === 'bus' || b.option.rough || timeUnknown(b.option))
+  const other = Boolean(at && b?.option.dep && !counts && b.option.dep !== at)
+  const note = [by, seat, other && `You said it leaves at ${at}`].filter(Boolean).join(', ')
+  const keepIt = async () => {
+    try {
+      if (!b) {
+        const id = `own-${newId()}`
+        await db.tickets.put({
+          id,
+          legId: id,
+          option: 0,
+          title: `${from} to ${to}`,
+          date: istDate(now()),
+          status: seat || pnr ? 'booked' : 'to-book',
+          pnr,
+          note: [at && `Leaves ${at}`, by, seat].filter(Boolean).join('. '),
+          costInr: paid || null,
+          files: [],
+          ...(at ? { boardAt: at } : {}),
+          way: { from, to },
+          updatedAt: Date.now(),
+        })
+        gone()
+        return toast('Kept. Look at the day: I took today.', () => db.tickets.delete(id))
+      }
+      const me = ticketFor(b)
+      const was = b.ticket
+      await saveTicket(me, (x) => ({
+        ...addPaper(
+          x,
+          {
+            pnr: pnr || (isLive(x) ? x.pnr : ''),
+            status: isLive(x) ? x.status : 'booked',
+            date: b.date,
+            note: [...new Set([x.note, note])].filter(Boolean).join('. '),
+            costInr: paid || null,
+          },
+          b.date,
+        ),
+        ...(at && counts ? { boardAt: at } : {}),
+      }))
+      gone()
+      toast('It stands on this ticket now.', () => (was ? db.tickets.put(was) : db.tickets.delete(ticketId(me.legId, me.option))))
+    } catch (e) {
+      sayWhy(e)
+    }
+  }
+  return (
+    <section className="block">
+      <h3>You told me</h3>
+      <dl className="facts">
+        {rows.map(([k, v]) => (
+          <Fragment key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </Fragment>
+        ))}
+      </dl>
+      {other && (
+        <p className="warn">
+          The timetable says {b?.option.dep}. Look at the ticket. I keep your hour as a note, and the plan stays with the timetable.
+        </p>
+      )}
+      <div className="row wrap">
+        <button type="button" className="btn main" onClick={keepIt}>
+          Keep it on {b ? 'this ticket' : 'a ticket of its own'}
+        </button>
+        <button type="button" className="btn" onClick={gone}>
+          No
+        </button>
+      </div>
+    </section>
+  )
+}
+
+const isLive = (x: TicketRow) => x.status === 'booked' || x.status === 'waitlisted'
+
 export function Ticket({ legId }: { legId: string }) {
   const t = useTrip()
   const b = t.bookings.find((x) => x.leg.id === legId)
@@ -422,6 +521,7 @@ export function Ticket({ legId }: { legId: string }) {
   return (
     <main className="page">
       <Top title={`${b.leg.from} to ${b.leg.to}`} up="/tickets" />
+      <Told b={b} />
       <p className="kicker">
         {prettyDate(b.date)}
         {(b.option.dep || b.timed) && ` · ${hourOf(b)}`} · {plainName(b.option)}
@@ -574,7 +674,7 @@ export function Ticket({ legId }: { legId: string }) {
           <Typed key={`b${me.option}`} label="Where do you get on?" calm value={shown('board')} onSave={(v) => type('board', v)} />
           <Typed key={`h${me.option}`} label="At what time?" time calm value={shown('boardAt')} onSave={(v) => type('boardAt', v)} />
           {b.option.rough && (
-            <label className="field">
+            <label className="field whole">
               When is it there?
               <input
                 key={`a${me.option}`}

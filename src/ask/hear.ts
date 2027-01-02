@@ -34,7 +34,7 @@ flight: flight*|plane|aeroplane|airplane|fly|flying|viman*|hawai jahaj|hawai jah
 airport: airport|aerodrome|एयरपोर्ट|विमानतळ|airpot|hawai adda|हवाई अड्डा|एअरपोर्ट
 platform: where do i board|where to board|where should i board|boarding point|boarding place|where do i catch the|where do i get on|kaha se chadhna|kahan se chadhna|kaha se pakadna|kuthun chadhaych*|कहाँ से चढ़ना|कुठून चढायच*|platform*|platfrom*|plateform|platfarm|pltform|pf no|pf number|pf|falat|phalat|प्लेटफॉर्म*|प्लॅटफॉर्म*|प्लेटफार्म*|फलाट*|pltfrm|platfrm|platform no|plat form|platfom|plaftorm|falatavar|फलाटावर|track number|track no|which track
 leave: time to go|time to leave|pack my*|pack up|leave*|leaving|depart*|departure|set off|start from here|nikal*|nikl*|nigh*|nigel*|sutte|sutel|sutnar*|sutat*|chhootti|chhutti hai|chhutegi|chhootegi|chalegi|chalti|jaati|jati|jati hai|निकल*|निघ*|निघेल|सुटते|सुटेल|सुटणार|सुटत*|छूटती|छूटेगी|चलेगी|रवाना|start off|head out|head off|heading out|take off|set out|get going|move out|niklu|niklna|nikalna|nikalne|niklaych*|nighaych*|nighu|nighave|nighava|chutti|chutne|chhutne|chhootne|chootegi|chalna|chalu hogi|ravana|rawana|nikalu|nikalun|निकलना|निकलूं|निघू|निघायच*|निघावं|छूटने|चलती|सुटायच*|दिन निकल*|leav|leavin|departs|dept time|departing|nikalna padega|nikalna padta|nikalna hoga|निकलना पड़ेगा|निकलना होगा|निघावे लागेल|निघावं लागेल|dep time|dep|departure time|deptime|out of the door|out the door|be out of the house
-miss: miss|missed|misd|missing my|left without me|chhut ga*|chut ga*|chhoot ga*|choot ga*|chhut ja*|chhoot ja*|chut ja*|nikal gay*|nikal gai|chukl*|chukal*|chukel|chukli|sutli|sutun geli|सुटली|छूट ग*|छूट जा*|छुट ग*|निकल गई|निकल गयी|चुकल*|चुकली|चुकेल|मिस*|mised|mis|mis ho*|miss ho*|miss zal*|miss jhal*|miss kar*|chukvli|chukwali|चुकवली|छूटी|छूट गई|छुट गई|निकल चुकी|nikal chuki|ja chuki|जा चुकी|nighun gel*|निघून गे*|left already|already left|just left|drove off|without me|mere bina|mazya shivay|मेरे बिना|माझ्याशिवाय
+miss: left without me|gone without me|mi rahilo|mi rahile|मी राहिलो|मी राहिले|miss|missed|misd|missing my|left without me|chhut ga*|chut ga*|chhoot ga*|choot ga*|chhut ja*|chhoot ja*|chut ja*|nikal gay*|nikal gai|chukl*|chukal*|chukel|chukli|sutli|sutun geli|सुटली|छूट ग*|छूट जा*|छुट ग*|निकल गई|निकल गयी|चुकल*|चुकली|चुकेल|मिस*|mised|mis|mis ho*|miss ho*|miss zal*|miss jhal*|miss kar*|chukvli|chukwali|चुकवली|छूटी|छूट गई|छुट गई|निकल चुकी|nikal chuki|ja chuki|जा चुकी|nighun gel*|निघून गे*|left already|already left|just left|drove off|without me|mere bina|mazya shivay|मेरे बिना|माझ्याशिवाय
 catch: hurry|rush|rushing|jaldi karn*|jaldi hai|ghai|जल्दी कर*|घाई|have time|enough time|time for|time hai|vel ahe|वेळ आहे|टाइम है|catch|make it|in time|reach on time|pakad*|pakdu|pakaru|mil jayegi|mil jaegi|mil payegi|milel ka|gathu|gaathu|pohochen ka|पकड़*|पकड*|मिल जाएगी|मिल पाएगी|मिलेल का|गाठ*|वेळेत|still get|able to get|able to make|get the train on time|pahunch paunga|pahunch pau*|mil paye*|mil sakti|mil sakegi|pakad pau*|milel na|gathta yeil|पकड़ पाऊ*|पहुँच पाऊ*|मिलेगी ना|गाठता येईल|late to ni*|vel purel|वेळ पुरेल|enough tym|how much time do i have
 late: running today|is running|running or not|chal rahi hai|late|delay*|delayed|running late|running status|live status|on time|time pe|time par|der se|deri se|let hai|ushir*|ushira|usheer*|लेट*|देरी|देर से|उशीर*|उशिरा|टाइम पे|टाइम पर|वेळेवर|dilay|dely|delaye*|behind schedule|ontime|on tym|tym pe|lait|latt|let hogi|let he|deri|der se chal*|time se|kitni late|kitna late|status of*|running info|ushirane|ushirani|वेळेत आहे|समय पर|टाइम से|विलंब*|देर*|standing since|train khadi|ruki hui|रुकी हुई|खड़ी है
 comes: come|comes|coming|aayega|aayegi|aaega|aaegi|ayega|ayegi|aa rahi|yeil|yenar|yete|येईल|येणार|येते|आएगा|आएगी|आयेगी|आ रही
@@ -172,7 +172,7 @@ today: today|todays|today's|tdy|aaj|aj|this morning|this afternoon|this evening|
 tonight: tonight|tonite|2nite|tonigt|tonght|aaj raat|aaj rat|aaj ratri|aj ratri|ratri|raat|raat ko|this night|आज रात*|रात*|आज रात्री|रात्री*|2night|tonit|tonihgt|this nite|aaj raatko|aj rat|aaj rat ko|aaj rati|rati|aajchi ratra|आज रात को|आज रात्रीचा
 now: now|right now|abhi|ab|aata|ata|atta|aatta|currently|अभी|अब|आता|आत्ता|सध्या
 yesterday: yesterday*|yday|ystrday|kaal|kal raat ka|gaya kal|काल|कालच*|yesturday|yestrday|ytd|last nite|last night|beeta kal|kalcha|kalche|kalchi|कालचा|कालची|कालचे|बीता कल
-tomorrow: tmr|tmrw|tomo|tomoro|tomorow|tomorrw|tommorow|tomorrow*|2moro|2mrw|udya*|उद्या*|tommorrow|tomrow|tmrrw|tomarrow|next day|udyacha|udyachi|udyache|udyala|aane wala kal|kal subah|kal sham|उद्याचा|उद्याची|उद्याचं|कल सुबह|कल शाम|next morning
+tomorrow: agle din|agla din|agle roz|अगले दिन|अगला दिन|अगले रोज़|दुसऱ्या दिवशी|दुसर्या दिवशी|dusrya divshi|पुढच्या दिवशी|pudhchya divshi|the following day|tmr|tmrw|tomo|tomoro|tomorow|tomorrw|tommorow|tomorrow*|2moro|2mrw|udya*|उद्या*|tommorrow|tomrow|tmrrw|tomarrow|next day|udyacha|udyachi|udyache|udyala|aane wala kal|kal subah|kal sham|उद्याचा|उद्याची|उद्याचं|कल सुबह|कल शाम|next morning
 kal: kal|कल
 past: kiya|kiye|hua|hui|tha|thi|gaya|gaye|gele|kela|keli|kele|hota|hoti|hote|zala|did|was|were|किया|किए|हुआ|हुई|था|थी|थे|गया|गए|केला|केली|केले|होता|होती|होते|झाला
 here: here|yaha|yahan|yahaan|idhar|ithe|ithla|this town|this place|this city|यहां|यहाँ|इधर|इथे|इथं|इथल*
@@ -662,6 +662,221 @@ function before(w: string[], i: number): { n: number; at: number } | undefined {
   const part = PART.find(([p]) => p.test(w[at - 1] ?? ''))
   return part ? { n: n + part[1], at: at - 1 } : { n: n + more, at }
 }
+// ---------- a ticket, told in words ----------
+const PM =
+  /\b(?:pm|p\.m\.?|evening|sham|shaam|sandhyakal\w*|sanjh|dopahar|dupar\w*|afternoon|night|raat|ratri)\b|शाम|संध्याकाळ|सायंकाळ|दोपहर|दुपार|रात/
+const AM = /\b(?:am|a\.m\.?|morning|subah|sakal\w*|savere|dawn|pahate)\b|सुबह|सकाळ|सवेरे|पहाट/
+const OCLOCK = /^(?:baje|bajke|vajta|wajta|vajata|vaajta|o'?clock|am|pm|बजे|वाजता|वाजताची|वाजताचा)$/
+/** The hour he says: "19:30", "sham 7:30 baje", "साडेसात वाजता". Without a word for the time of day "7:30" can be both, and then `sure` is false. */
+export function hourSaid(text: string): { hour: string; sure: boolean } | undefined {
+  // Marathi writes "half past seven" in one word.
+  const s = text.replace(/(साडे|साढ़े|साढे|सव्वा|सवा|पावणे|पौने)(?=[\p{L}])/gu, '$1 ').replace(/सव्वा/g, 'सवा')
+  const w = s.match(/\d{1,2}[:.]\d\d|\d+|[\p{L}\p{M}'.]+/gu) ?? []
+  let n: number | undefined
+  const i = w.findIndex((x) => OCLOCK.test(x))
+  const told = s.match(/(?<![\d:])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d:])/)
+  if (told) n = Number(told[1]) + Number(told[2]) / 60
+  else if (i > 0) n = before(w, i)?.n
+  else n = Number(s.match(/(?<![\d:])(\d{1,2}) ?(?:am|pm)\b/)?.[1] ?? Number.NaN)
+  if (n === undefined || !(n >= 0 && n < 24)) return undefined
+  const [pm, am] = [PM.test(s), AM.test(s)]
+  // "Raat 1 baje" is after midnight.
+  const late = /\b(?:raat|ratri|night)\b|रात/.test(s) && n < 5
+  const day = pm && !am && n < 12 && !late ? n + 12 : am && !pm && n >= 12 && n < 13 ? n - 12 : n
+  const mins = Math.round(day * 60)
+  return {
+    hour: `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`,
+    sure: n >= 13 || pm !== am || /^0\d/.test(told?.[1] ?? ''),
+  }
+}
+const SEAT = '(?:seat|berth|sit|सीट|बर्थ|आसन)'
+/** "Seat 14", "S4 23", "सीट नंबर 14". */
+export function seatSaid(text: string): string | undefined {
+  const coach = text.match(/\b(?:coach |कोच )?([sbahdce]\d{1,2})[ ,/-]+(?:seat |berth |सीट )?(\d{1,3})\b/)
+  if (coach) return `${coach[1]?.toUpperCase()} ${coach[2]}`
+  const seat = text.match(
+    new RegExp(`(?:^|\\s)${SEAT}(?: (?:no\\.?|number|num|नंबर|क्रमांक|nambar))?[ :#-]*([a-z]?\\d{1,3}[a-z]?)(?![\\d\\p{L}])`, 'u'),
+  )
+  return seat?.[1] ? `Seat ${seat[1].toUpperCase()}` : undefined
+}
+/** "₹850", "850 rupaye". A bare number beside a seat and an hour is no price. */
+export function priceSaid(text: string): number | undefined {
+  const x =
+    text.match(/(?:₹|\brs\.?|\binr|रु\.?)\s*(\d[\d,]*)/) ??
+    text.match(/(\d[\d,]*)\s*(?:rs\b|rupe\w*|rupa\w*|rupy\w*|inr\b|₹|\/-|रुप\S*|रु)/) ??
+    // "paid 450", "450 diye", "kiraya 320": the word beside it says that it is money. An hour is none.
+    text.match(
+      /(?<![\p{L}\p{M}])(?:paid|cost|costs|fare|price|for only|kiraya|bhada|किराया|भाडे|भाडं)(?: (?:was|is|me|of|hai|tha))?[ :]+(\d{2,5})(?![\d:.]|\s*(?:am|pm|baje|hrs?|min))/u,
+    ) ??
+    text.match(/(?<!seat |berth |सीट |\d|[:.])(\d{2,5})\s+(?:paid|diye|diya|lage|laga|दिए|दिले|लगे|लागले)(?![\p{L}\p{M}])/u)
+  return x?.[1] ? Number(x[1].replace(/,/g, '')) || undefined : undefined
+}
+/** The name of the company: the words before "Travels", or one of the state buses. */
+export const companySaid = (text: string): string | undefined => {
+  const LITTLES =
+    /^(?:my|the|a|by|with|of|on|from|in|ki|ka|ke|se|meri|mera|majhi|bus|train|ticket|seat|booked|\d+|hai|ahe|की|का|के|से|मेरी|माझी|बस|टिकट|तिकीट|सीट|है|आहे)$/
+  const m = text.match(/((?:[\p{L}\p{M}\d]+ ){1,3})(travels?|tours|roadways|transport|express|ट्रैवल्स|ट्रेवल्स|ट्रॅव्हल्स)(?![\p{L}\p{M}])/u)
+  const words = (m?.[1] ?? '').trim().split(' ')
+  const from = words.findLastIndex((w) => LITTLES.test(w)) + 1
+  const name = words.slice(from)
+  if (m && name.length) return [...name, m[2] as string].map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+  return text.match(/\b(?:[a-z]{1,4}rtc|shivneri|shivshahi|zingbus|intrcity|redbus)\b/)?.[0]?.toUpperCase()
+}
+
+// ---------- no bed for the night ----------
+const BED =
+  '(?:hotel|hotels|room|rooms|kamra|kamre|lodge|lodges|hostel|dorm|guest ?house|dharamshala|kholi|khoali|होटल|हॉटेल|होटेल|रूम|कमरा|कमरे|लॉज|खोली|धर्मशाला|(?:jagah|jaga|जगह|जागा)(?= .*(?:son[ae]|zop\\S*|sleep|सोन|झोप))|(?:sone|zopayla|सोने|झोपायला) (?:ki |ke liye |की |के लिए )?(?:jagah|jaga|जगह|जागा))'
+const NO_BED = [
+  new RegExp(
+    `(?:^|\\s)${BED}(?: (?:bhi|hi|pan|भी|ही|पण))?(?: \\S+)? (?:nahi|nahin|nhi|nai|na|not|नहीं|नही|नाही) (?:mil|mel|bach|khali|available|मिल|बच|खाली)`,
+  ),
+  new RegExp(
+    `(?:^|\\s)${BED}(?: \\S+)? (?:milat|milal\\S*|mila|mili|khali|available|मिळत|मिळाल\\S*|मिली|मिला|खाली|रिकाम\\S*) (?:nahi|nahin|nhi|naahi|नाही|नहीं)`,
+  ),
+  new RegExp(
+    `\\b(?:can'?t|cannot|can not|could ?n'?t|could not|unable to|did ?n'?t|not able to|failed to) (?:\\S+ )?(?:find|get)(?: \\S+){0,2} ${BED}`,
+  ),
+  new RegExp(`\\b(?:all|every|sab|sabhi|sagle|saare)\\b(?: \\S+){0,2} ${BED}(?: \\S+){0,2} (?:full|booked|bhar\\S*|packed|taken)`),
+  new RegExp(`(?:सब|सभी|सगळे|सगळी|सारे)(?: \\S+)? ${BED}(?: \\S+)? (?:फुल|फूल|भर)`),
+  /\b(?:no|nahi|without) (?:a )?(?:place|roof|bed) (?:to sleep|for (?:the night|tonight)|over my head)/,
+  // "कहीं जगह नहीं मिली सोने की"
+  /(?:jagah|jaga|जगह|जागा) (?:nahi|nahin|nhi|नहीं|नाही|milat|मिळत) .*(?:sone|soun|zop|सोने|झोप)/,
+]
+/** "The number of the hotel does not come up" is no night in the street. */
+const OF_BED =
+  /\b(?:number|phone|address|pata|patta|rasta|way|booking|bill|receipt|khana|food|pani|wi-?fi|net|key|chabi|refund|paisa|money|confirmation)\b|नंबर|फोन|पता|पत्ता|रास्ता|रस्ता|बुकिंग|बिल|खाना|जेवण|पानी|पाणी|चाबी|चावी|पैसे/
+export const noBed = (text: string) => NO_BED.some((x) => x.test(text)) && !OF_BED.test(text)
+
+// ---------- what every traveller asks ----------
+const any = (words: string) => new RegExp(`(?<![\\p{L}\\p{M}])(?:${words})`, 'u')
+const BITE = any(
+  'bit(?:e|es|ten)?(?![a-z])|kaat|kat (?:li|lia|liya|gay)|kata(?![a-z])|kaata|chav(?:la|li|le|to)|chaav|dank|das(?:a|ya|li)(?![a-z])|काट|चाव|डस|दंश',
+)
+const MAY = any(
+  'can|may|should|is|are|do|does|safe|ok(?:ay)?|sak|chal(?:el|ega|ta|to)|chah?iye|kya|ka(?![a-z])|सक|चल|चाल|चाहिए|क्या|का(?![\\p{L}\\p{M}])|योग्य|सुरक्षित',
+)
+/** Two or three things that have to stand together. A single word is never enough: each of these answers is given without a question back. */
+const EVERYDAY: [string, RegExp[], RegExp?][] = [
+  ['snake-bite', [any('snake|saa?n?p(?![a-z])|nag(?![a-z])|cobra|viper|साप|सांप|साँप|नाग(?![\\p{L}\\p{M}])'), BITE]],
+  [
+    'dog-monkey-bite',
+    [
+      any('dog|monkey|kutt|kutr|bandar|makad|maakad|cat(?![a-z])|billi|manjar|langur|कुत्त|कुत्र|बंदर|माकड|वानर|बिल्ली|मांजर'),
+      any(
+        'bit(?:e|es|ten)?(?![a-z])|scratch|kaat|kat (?:li|lia|liya|gay)|kata(?![a-z])|kaata|chav(?:la|li|le)|nakhun|nakh|ocharl|काट|चाव|नोच|ओरखड|नाखून',
+      ),
+    ],
+  ],
+  [
+    'foot',
+    [
+      any(
+        'foot|feet|ankle|knee|leg(?![a-z])|pair|pa[ao]?y(?![a-z])|paa?v(?![a-z])|ghut[nh]|gudgh|takhn|ghota|पाय|पैर|पाँव|पांव|घुटन|गुडघ|टखन|घोट',
+      ),
+      any('twist|sprain|roll(?:ed)? |moch|mud (?:ga|gy)|mudg|mur[a]?gal|murad|lachak|मुरगळ|मोच|मुड़|मुड|मुरड|लचक'),
+    ],
+  ],
+  ['foot', [any('sprained|moch aa|मोच|मुरगळ')]],
+  [
+    'water-safe',
+    [
+      any('water|paa?ni(?![a-z])|पानी|पाणी'),
+      any(
+        'drink|pee(?![a-z])|pi (?:sak|lu|na)|peen|pin[ae]|piu|pyay|pya(?![a-z])|safe|clean|tap|nal(?![a-z])|saaf|swach|पीन|पी (?:सक|लू)|पिऊ|प्याय|प्याव|प्यायल|साफ|स्वच्छ|सुरक्षित|नल|नळ',
+      ),
+      MAY,
+    ],
+    any('where|kaha|kuth|near|refill|milega|milel|bottle price|glass|how m|kitn|kiti|कहा|कुठ|मिलेगा|मिळेल|कितन|किती|train|ट्रेन'),
+  ],
+  [
+    'street-food',
+    [
+      any('street food|roadside|thela|theli|gaa?di ka khana|ठेल|स्ट्रीट फूड|रस्त्यावर'),
+      any('food|khana|khau|kha |eat|chaat|pani ?puri|खा|safe|फूड'),
+    ],
+  ],
+  [
+    'leech',
+    [
+      any('leech|jonk|jalu|जोंक|जळू'),
+      any('my|me(?![a-z])|on |stuck|remove|bit|chip|lag|chik|chav|nikal|मेर|माझ|मला|मुझ|चिपक|चिकट|लग|चाव|निकाल|काढ'),
+    ],
+  ],
+  [
+    'upi-failed',
+    [any('upi|gpay|google pay|phonepe|paytm|यूपीआय|यूपीआई'), any('fail|stuck|pending|kat ga|kat gay|debited|deduct|cut|gone|अटक|कट ग|फेल|गेले')],
+  ],
+  [
+    'upi-offline',
+    [
+      any('upi|gpay|google pay|phonepe|paytm|यूपीआई|यूपीआय'),
+      any(
+        'without (?:\\S+ )?(?:internet|net|network|signal)|offline|no (?:internet|net|network|signal)|bina (?:net|internet|network)|net nahi|बिना|नेट नहीं|नेट नाही|ऑफलाइन',
+      ),
+    ],
+  ],
+  [
+    'temple-clothes',
+    [any('temple|mandir|gurudwara|मंदिर|मंदिरात|गुरुद्वार'), any('wear|dress|cloth|shorts|pehn|pahn|ghal(?:u|ay|un)|kapd|पहन|घाल|कपड')],
+  ],
+  [
+    'tipping',
+    [
+      any('tip(?![a-z])|tips|tipping|baksheesh|bakshish|टिप|बख्शीश|बक्षीस'),
+      any('how much|kitn|kiti|should|give|deni|dena|dyay|dyav|need|कितन|किती|देन|द्याय|द्याव'),
+    ],
+    any('any tip|tips for|travel tips'),
+  ],
+  ['bargain', [any('bargain|haggl|mol ?bhav|mol ?tol|bhav (?:kam|taul|karu)|मोलभाव|मोल भाव|घासाघीस')]],
+  ['motion-sickness', [any('motion sick|car ?sick|bus (?:me|mein|madhe) ulti|travel sick|गाडी लाग|गाडी लागते|gaa?di lagt')]],
+  [
+    'missed-stop',
+    [
+      any(
+        'slept (?:past|through)|overslept|missed my (?:stop|station)|station (?:nikal|chhoot|chh?ut|miss)|stop (?:nikal|miss)|स्टेशन निकल|स्टेशन छूट|स्टेशन निघून|स्टेशन चुक',
+      ),
+    ],
+    any('na ho|na jaye|utha?na|uthu|wake|alarm|kitne baje|when|if|agar|jar|scared|dar|afraid|अगर|जर|डर'),
+  ],
+  ['web-check-in', [any('web ?-?check ?-?in|online check ?-?in|वेब चेक')]],
+  ['ticket-print', [any('print'), any('ticket|tikat|tikit|टिकट|तिकीट')]],
+  [
+    'leave-bag',
+    [
+      any(
+        'cloak ?room|locker|luggage storage|leave my (?:bag|luggage)|store my (?:bag|luggage)|saman (?:kaha|kahan) rakh|क्लोक|सामान कहा|सामान कुठे ठेव',
+      ),
+    ],
+  ],
+  [
+    'bedding',
+    [
+      any('blanket|bedsheet|bed ?roll|kambal|chadar|ghongad|कंबल|चादर|पांघरूण'),
+      any('train|ac(?![a-z])|coach|sleeper|ट्रेन|मिल|मिळ|milt|milega|milel'),
+    ],
+  ],
+  [
+    'bank-fraud',
+    [
+      any('fraud|scam(?:med)?|otp|account se paise|खात|अकाउंट'),
+      any('bank|account|otp|money|paise|upi|पैसे|बैंक|बँक'),
+      any('gone|stolen|took|taken|fraud|scam|nikal|kat|gele|udd|निकल|कट|गेले'),
+    ],
+  ],
+]
+/** The plain question of basics.ts that he asks here, or "foot" for a twisted one. */
+export const everyday = (text: string): string | undefined =>
+  EVERYDAY.find(([, all, no]) => all.every((x) => x.test(text)) && !no?.test(text))?.[0]
+/** Somebody asks for more than was agreed: the hotel, the driver, the shop. */
+export const overcharged = (text: string) =>
+  /\b(?:zyada|jyada|jyaada|zyaada|jasta|jaast|extra|more|double|too much|overcharg\w*)\b|ज़्यादा|ज्यादा|जास्त|एक्स्ट्रा|डबल/.test(text) &&
+  /\b(?:mang\w*|maang\w*|magt\w*|maagt\w*|ask(?:s|ing|ed)? (?:for )?|wants?|demand\w*|charg\w*|overcharg\w*|le raha|ghet\w*|bol raha)\b|मांग|माँग|मागत|मागतो|ले रहा|घेत/.test(
+    text,
+  ) &&
+  /\b(?:money|paise|paisa|rupees|price|rent|fare|bill|kiraya|bhada|wala|agreed|overcharg\w*|charg\w*)\b|वाला|वाले|पैसे|पैसा|किराया|भाडे|भाडं/.test(
+    text,
+  )
+
 const SCALE: [RegExp, number][] = [
   [/^(?:sau|hundred|सौ|शे)$/, 100],
   [/^(?:ha[zj]a?ar|thousand|हज़ार|हजार)$/, 1000],

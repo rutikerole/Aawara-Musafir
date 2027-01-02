@@ -1,4 +1,5 @@
 import { type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { openEyes, seesAlone } from '../ask/ready'
 import {
   backupName,
   big,
@@ -339,6 +340,11 @@ export function BackupIn({ children, onBack }: { children?: ReactNode; onBack?: 
 
 export function Keep() {
   const off = useOffline()
+  const [eyes, setEyes] = useState<boolean | null>(null)
+  const [fetching, setFetching] = useState(false)
+  useEffect(() => {
+    seesAlone().then(setEyes)
+  }, [])
   // The same file comes out wherever it is made, so there is one code and one date for it. They stand with the big trip.
   const code = useLive(async () => ((await big.kv.get('recovery')) ?? (await db.kv.get('recovery')))?.v as string | undefined)
   const lastBackup = useLive(async () => (await big.kv.get('backupAt'))?.v as number | undefined)
@@ -434,6 +440,14 @@ export function Keep() {
                 ? 'Ready. Try it in airplane mode now.'
                 : 'Not ready yet. Stay online a moment.'}
           </dd>
+          <dt>Photos</dt>
+          <dd>
+            {eyes === null
+              ? 'Looking.'
+              : eyes
+                ? 'Tickets and signs are read without signal.'
+                : 'The part that reads tickets and signs is not here yet. About 5 MB, once.'}
+          </dd>
           <dt>World</dt>
           <dd>{off.world >= 1 ? 'All 28 states are on this phone.' : `${Math.round(off.world * 100)}% on this phone.`}</dd>
           <dt>Your data</dt>
@@ -454,6 +468,23 @@ export function Keep() {
             </>
           )}
         </dl>
+        {eyes === false && off.core && (
+          <button
+            type="button"
+            className="btn wide"
+            disabled={fetching}
+            onClick={async () => {
+              setFetching(true)
+              await openEyes(new AbortController().signal, true)
+              const there = await seesAlone()
+              setEyes(there)
+              setFetching(false)
+              toast(there ? 'It reads pictures without signal now.' : 'It did not come through. Try again with a better signal.')
+            }}
+          >
+            {fetching ? 'It is coming. Keep this open.' : 'Get it now'}
+          </button>
+        )}
         {off.world < 1 && off.core && (
           <button
             type="button"

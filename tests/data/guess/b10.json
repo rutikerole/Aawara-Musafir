@@ -1,0 +1,707 @@
+{
+  "voice": "half sentences and single words, and people whose English is a third language",
+  "rows": {
+    "next": {
+      "en": ["after this?", "then what", "after udupi?", "and now where"],
+      "hi-en": ["iske aage", "udupi ke baad?"],
+      "hi": ["इसके आगे"],
+      "mr": ["यानंतर कुठे"]
+    },
+    "plan": {
+      "en": ["tomorrow?", "monday plan", "today programme", "in the morning what is there"],
+      "hi-en": ["kal?", "somvar ka plan"],
+      "hi": ["सोमवार का कार्यक्रम"],
+      "mr": ["सोमवारचा प्लॅन"]
+    },
+    "leave": {
+      "en": ["departure?", "train time", "bus tomorrow when", "going out from here what time"],
+      "hi-en": ["gaadi ka time", "bus kab"],
+      "hi": ["गाड़ी का टाइम"],
+      "mr": ["गाडीची वेळ"]
+    },
+    "beAt": {
+      "en": ["reporting time", "station by when", "how much before, for flight"],
+      "hi-en": ["station kab tak", "kitna pehle pahunchu"],
+      "hi": ["कितना पहले पहुँचूँ"],
+      "mr": ["किती आधी पोहोचू"]
+    },
+    "platform": {
+      "en": ["platform no?", "pf of my train", "bus stand, which bay"],
+      "hi-en": ["platform number", "bus kaunse stand se"],
+      "hi": ["प्लेटफॉर्म नंबर"],
+      "mr": ["प्लॅटफॉर्म नंबर काय"]
+    },
+    "arrive": {
+      "en": ["reaching time", "in puri at what hour", "we are reaching when"],
+      "hi-en": ["pahunchne ka time", "puri kitne baje"],
+      "hi": ["पहुँचने का टाइम"],
+      "mr": ["पोहोचायची वेळ"]
+    },
+    "off": {
+      "en": ["my station?", "getting down where", "to get out, which stop"],
+      "hi-en": ["utarna kahan", "mera stop kaunsa"],
+      "hi": ["उतरना कहाँ"],
+      "mr": ["उतरायचं कुठे"]
+    },
+    "stops": {
+      "en": ["next halt", "stopping where all", "long halt is where"],
+      "hi-en": ["agla halt", "kahan kahan rukegi"],
+      "hi": ["अगला ठहराव"],
+      "mr": ["पुढचा थांबा"]
+    },
+    "long": {
+      "en": ["journey hours?", "time taken by bus", "remaining time"],
+      "hi-en": ["kitne ghante", "safar ka time kitna"],
+      "hi": ["कितने घंटे"],
+      "mr": ["किती तास"]
+    },
+    "late": {
+      "en": ["train status", "running status please", "delay how much", "train 3 hours late coming"],
+      "hi-en": ["train ka status", "gaadi late?"],
+      "hi": ["ट्रेन का स्टेटस"],
+      "mr": ["गाडी लेट का"]
+    },
+    "noshow": {
+      "en": ["bus not came", "cab is not coming, waiting waiting", "person for pickup not there"],
+      "hi-en": ["gaadi nahi aayi", "koi lene nahi aaya"],
+      "hi": ["गाड़ी नहीं आई"],
+      "mr": ["गाडी आली नाही"]
+    },
+    "missed": {
+      "en": ["train went", "missed it, now?", "bus already gone, me not in it"],
+      "hi-en": ["nikal gayi gaadi", "chhoot gayi, ab?"],
+      "hi": ["छूट गई, अब"],
+      "mr": ["सुटली गाडी, आता"]
+    },
+    "catch": {
+      "en": ["possible to catch?", "one hour is there, train i will get or not", "time enough?"],
+      "hi-en": ["mil jayegi kya gaadi", "time hai kya abhi"],
+      "hi": ["मिल जाएगी क्या"],
+      "mr": ["मिळेल का गाडी"]
+    },
+    "others": {
+      "en": ["other bus?", "next train after mine", "one more option by train", "evening one is there?"],
+      "hi-en": ["dusri gaadi?", "baad wali koi"],
+      "hi": ["दूसरी गाड़ी है क्या"],
+      "mr": ["दुसरी गाडी आहे का"]
+    },
+    "count": {
+      "en": ["total trains", "all journeys list", "night trains how many", "longest day?"],
+      "hi-en": ["kul kitni gaadi", "saari yatra list"],
+      "hi": ["कुल यात्राएँ"],
+      "mr": ["एकूण प्रवास किती"]
+    },
+    "which": {
+      "en": ["train name?", "bus or train tomorrow", "my train which one"],
+      "hi-en": ["kaunsi gaadi", "bus hai ya train"],
+      "hi": ["कौन सी गाड़ी"],
+      "mr": ["कोणती गाडी"]
+    },
+    "sleep": {
+      "en": ["tonight hotel", "stay where tomorrow", "night halt?"],
+      "hi-en": ["aaj ka hotel", "rukna kahan"],
+      "hi": ["आज का होटल"],
+      "mr": ["आजचं हॉटेल"]
+    },
+    "desk": {
+      "en": ["checkout time", "room till when", "early check in possible?"],
+      "hi-en": ["checkout kab", "room kab tak"],
+      "hi": ["चेकआउट टाइम"],
+      "mr": ["चेकआउट कधी"]
+    },
+    "bedPhone": {
+      "en": ["hotel phone number", "lodge contact"],
+      "hi-en": ["hotel ka phone", "lodge ka number"],
+      "hi": ["होटल का फोन"],
+      "mr": ["हॉटेलचा फोन"]
+    },
+    "bedAt": {
+      "en": ["hotel address", "hotel location show to driver"],
+      "hi-en": ["hotel ka pata", "hotel location"],
+      "hi": ["होटल का पता"],
+      "mr": ["हॉटेलचा पत्ता सांग"]
+    },
+    "bedRef": {
+      "en": ["hotel booking status", "room rent?", "hotel paid or to pay"],
+      "hi-en": ["hotel booking hai?", "room ka kiraya"],
+      "hi": ["होटल का किराया"],
+      "mr": ["हॉटेल बुकिंग आहे का"]
+    },
+    "pnr": {
+      "en": ["pnr number", "seat no", "coach?"],
+      "hi-en": ["seat number", "dibba number"],
+      "hi": ["सीट नंबर"],
+      "mr": ["सीट नंबर काय"]
+    },
+    "booked": {
+      "en": ["ticket status", "confirmed or not", "for 18th ticket is there?"],
+      "hi-en": ["ticket confirm?"],
+      "hi": ["टिकट स्टेटस"],
+      "mr": ["तिकीट कन्फर्म का"]
+    },
+    "toBook": {
+      "en": ["pending bookings", "not booked list", "ticket to buy, which"],
+      "hi-en": ["baki booking", "kya book karna"],
+      "hi": ["बाकी बुकिंग"],
+      "mr": ["राहिलेली बुकिंग"]
+    },
+    "tatkal": {
+      "en": ["tatkal time", "tatkal opening for sleeper"],
+      "hi-en": ["tatkal ka time", "tatkal kaise"],
+      "hi": ["तत्काल का समय"],
+      "mr": ["तत्काळची वेळ"]
+    },
+    "fare": {
+      "en": ["ticket cost", "train fare"],
+      "hi-en": ["ticket ka daam", "train ka kiraya"],
+      "hi": ["टिकट का दाम"],
+      "mr": ["तिकिटाचा दर"]
+    },
+    "money": {
+      "en": ["balance money", "budget left", "money enough or no"],
+      "hi-en": ["bacha hua paisa", "budget kitna bacha"],
+      "hi": ["बचा हुआ पैसा"],
+      "mr": ["उरलेले पैसे"]
+    },
+    "perday": {
+      "en": ["daily limit", "one day budget"],
+      "hi-en": ["roz ka budget", "ek din ka kitna"],
+      "hi": ["रोज का बजट"],
+      "mr": ["रोजचं बजेट"]
+    },
+    "spent": {
+      "en": ["total expense", "expense of yesterday", "food money gone how much"],
+      "hi-en": ["kul kharcha", "kal ka kharcha"],
+      "hi": ["कुल खर्चा"],
+      "mr": ["एकूण खर्च"]
+    },
+    "log": {
+      "en": ["lunch 140", "auto 55", "hotel 1200 paid", "60 rupees water and banana"],
+      "hi-en": ["chai 15", "khana 180 diya"],
+      "hi": ["चाय 15 रुपये"],
+      "mr": ["जेवण 120"]
+    },
+    "loss": {
+      "en": ["one day more, what loss", "skip ooty, what goes"],
+      "hi-en": ["ek din zyada to nuksan?", "ooty chhoda to kya jayega"],
+      "hi": ["एक दिन ज़्यादा तो नुकसान"],
+      "mr": ["एक दिवस जास्त तर नुकसान काय"]
+    },
+    "where": {
+      "en": ["current place?", "this is which city", "me on 11th where"],
+      "hi-en": ["abhi kahan", "11 ko kahan"],
+      "hi": ["अभी कहाँ"],
+      "mr": ["आता कुठे"]
+    },
+    "whenIn": {
+      "en": ["kohima when", "in mysore how many days", "bodhgaya is in plan?"],
+      "hi-en": ["mysore kab", "kitne din puri me"],
+      "hi": ["मैसूर कब"],
+      "mr": ["म्हैसूर कधी"]
+    },
+    "day": {
+      "en": ["date?", "day number of trip", "days left"],
+      "hi-en": ["aaj kya din", "kitne din baaki"],
+      "hi": ["आज की तारीख"],
+      "mr": ["आजची तारीख"]
+    },
+    "states": {
+      "en": ["states count", "remaining states"],
+      "hi-en": ["kitne rajya", "baaki state"],
+      "hi": ["बाकी राज्य"],
+      "mr": ["राहिलेली राज्यं"]
+    },
+    "home": {
+      "en": ["return date", "home when"],
+      "hi-en": ["wapsi ki date", "ghar kab"],
+      "hi": ["वापसी की तारीख"],
+      "mr": ["परतीची तारीख"]
+    },
+    "see": {
+      "en": ["places to see", "here famous place", "evening what to do"],
+      "hi-en": ["ghumne ki jagah", "yahan kya dekhe"],
+      "hi": ["घूमने की जगह"],
+      "mr": ["बघायची ठिकाणं"]
+    },
+    "eat": {
+      "en": ["good food near", "veg hotel", "famous sweet of here"],
+      "hi-en": ["khana kahan", "veg khana"],
+      "hi": ["खाना कहाँ"],
+      "mr": ["जेवण कुठे"]
+    },
+    "open": {
+      "en": ["museum timing", "fort closing day"],
+      "hi-en": ["museum ka time", "qila band kis din"],
+      "hi": ["संग्रहालय का समय"],
+      "mr": ["म्युझियमची वेळ"]
+    },
+    "permit": {
+      "en": ["permit needed?", "ilp how"],
+      "hi-en": ["permit chahiye?", "ilp kahan se"],
+      "hi": ["परमिट चाहिए क्या"],
+      "mr": ["परमिट लागतं का"]
+    },
+    "todo": {
+      "en": ["pending work", "my tasks"],
+      "hi-en": ["baki kaam", "mera todo"],
+      "hi": ["बाकी काम"],
+      "mr": ["राहिलेली कामं"]
+    },
+    "pack": {
+      "en": ["packing list", "clothes for cold place, which"],
+      "hi-en": ["kapde kaunse"],
+      "hi": ["पैकिंग लिस्ट"],
+      "mr": ["पॅकिंग लिस्ट"]
+    },
+    "weather": {
+      "en": ["rain?", "temperature at night"],
+      "hi-en": ["mausam", "baarish?"],
+      "hi": ["मौसम"],
+      "mr": ["हवामान"]
+    },
+    "sun": {
+      "en": ["sunset?", "sunrise time"],
+      "hi-en": ["suryast", "suryoday kab"],
+      "hi": ["सूर्यास्त"],
+      "mr": ["सूर्यास्त वेळ"]
+    },
+    "wake": {
+      "en": ["wake up when", "alarm for tomorrow"],
+      "hi-en": ["uthna kab", "alarm kab ka"],
+      "hi": ["उठना कब"],
+      "mr": ["उठायचं कधी"]
+    },
+    "way": {
+      "en": ["to hotel how", "going to temple, by what"],
+      "hi-en": ["hotel kaise", "mandir ka rasta"],
+      "hi": ["मंदिर का रास्ता"],
+      "mr": ["देवळाचा रस्ता"]
+    },
+    "far": {
+      "en": ["distance?", "hotel far or near"],
+      "hi-en": ["kitna door", "kitne km"],
+      "hi": ["कितनी दूर"],
+      "mr": ["किती लांब"]
+    },
+    "offline": {
+      "en": ["offline working?", "without net this is ok?"],
+      "hi-en": ["bina net", "offline chalega?"],
+      "hi": ["ऑफलाइन चलेगा"],
+      "mr": ["ऑफलाइन चालेल"]
+    },
+    "net": {
+      "en": ["signal there?", "which sim good"],
+      "hi-en": ["network hai?", "kaunsa sim"],
+      "hi": ["नेटवर्क है क्या"],
+      "mr": ["नेटवर्क आहे का"]
+    },
+    "cash": {
+      "en": ["cash needed?", "card accepting there?"],
+      "hi-en": ["cash lagega?", "kitna cash"],
+      "hi": ["कैश लगेगा"],
+      "mr": ["कॅश लागेल"]
+    },
+    "atm": {
+      "en": ["atm?", "money machine near"],
+      "hi-en": ["atm paas me", "paisa nikalna"],
+      "hi": ["एटीएम पास में"],
+      "mr": ["एटीएम जवळ"]
+    },
+    "chemist": {
+      "en": ["medical shop", "tablet for cold, where buying"],
+      "hi-en": ["medical store", "dawai chahiye"],
+      "hi": ["दवाई चाहिए"],
+      "mr": ["औषध हवंय"]
+    },
+    "hospital": {
+      "en": ["doctor near?", "clinic timing and place"],
+      "hi-en": ["doctor?", "aspatal paas me"],
+      "hi": ["अस्पताल पास में"],
+      "mr": ["दवाखाना जवळ"]
+    },
+    "police": {
+      "en": ["police station?", "complaint giving where"],
+      "hi-en": ["thana", "police kahan"],
+      "hi": ["थाना किधर"],
+      "mr": ["पोलीस कुठे"]
+    },
+    "toilet": {
+      "en": ["toilet please", "urinal where"],
+      "hi-en": ["toilet", "bathroom kidhar"],
+      "hi": ["बाथरूम"],
+      "mr": ["टॉयलेट"]
+    },
+    "water": {
+      "en": ["drinking water", "water filling place"],
+      "hi-en": ["pani", "peene ka pani"],
+      "hi": ["पीने का पानी"],
+      "mr": ["प्यायचं पाणी"]
+    },
+    "numbers": {
+      "en": ["helpline", "ambulance calling number"],
+      "hi-en": ["helpline number", "ambulance ka number"],
+      "hi": ["हेल्पलाइन"],
+      "mr": ["हेल्पलाइन नंबर"]
+    },
+    "can": {
+      "en": ["help menu", "you are doing what", "how to ask you"],
+      "hi-en": ["kya kya puchu", "tum kaun kya karte ho"],
+      "hi": ["क्या क्या पूछूँ"],
+      "mr": ["काय काय विचारू"]
+    },
+    "cannotBook": {
+      "en": ["book cab", "taxi booking please do", "you call hotel"],
+      "hi-en": ["cab book karo", "ticket book karo"],
+      "hi": ["टैक्सी बुला दो"],
+      "mr": ["रिक्षा बुक कर"]
+    },
+    "words": {
+      "en": ["tamil for thank you", "how speaking water in telugu"],
+      "hi-en": ["tamil me shukriya", "bengali me kitna"],
+      "hi": ["तमिल में शुक्रिया"],
+      "mr": ["तमिळमध्ये धन्यवाद"]
+    },
+    "news": {
+      "en": ["match result", "today news"],
+      "hi-en": ["match ka result", "khabar"],
+      "hi": ["मैच का नतीजा"],
+      "mr": ["मॅचचा निकाल"]
+    },
+    "noroom": {
+      "en": ["hotel full", "room not giving", "gate closed hotel, night"],
+      "hi-en": ["hotel full hai", "room nahi diya"],
+      "hi": ["होटल फुल है"],
+      "mr": ["हॉटेल फुल आहे"]
+    },
+    "robbed": {
+      "en": ["wallet stolen", "money gone thief"],
+      "hi-en": ["purse chori", "bag chori"],
+      "hi": ["पर्स चोरी"],
+      "mr": ["पाकीट चोरी"]
+    },
+    "leftBag": {
+      "en": ["bag left in train", "forgot charger hotel"],
+      "hi-en": ["bag train me chhuta", "saman bhool gaya"],
+      "hi": ["बैग ट्रेन में छूटा"],
+      "mr": ["बॅग गाडीत राहिली"]
+    },
+    "lostPhone": {
+      "en": ["phone lost", "mobile stolen, now?"],
+      "hi-en": ["phone gaya", "phone gum"],
+      "hi": ["फोन गुम"],
+      "mr": ["फोन हरवला"]
+    },
+    "lostPapers": {
+      "en": ["aadhaar lost", "passport lost what to do"],
+      "hi-en": ["aadhar gum", "pehchan patra kho gaya"],
+      "hi": ["आधार गुम"],
+      "mr": ["आधार हरवलं"]
+    },
+    "lostTicket": {
+      "en": ["ticket lost", "ticket not finding"],
+      "hi-en": ["ticket gum", "ticket gira di"],
+      "hi": ["टिकट गुम"],
+      "mr": ["तिकीट हरवलं"]
+    },
+    "deadPhone": {
+      "en": ["battery finish", "phone off going"],
+      "hi-en": ["battery khatam", "phone band ho raha"],
+      "hi": ["बैटरी खत्म"],
+      "mr": ["बॅटरी संपली"]
+    },
+    "blocked": {
+      "en": ["road block", "landslide ahead", "bridge gone, no way"],
+      "hi-en": ["rasta band", "road jaam, aage nahi ja sakte"],
+      "hi": ["रास्ता बंद"],
+      "mr": ["रस्ता बंद"]
+    },
+    "bandh": {
+      "en": ["strike?", "bandh tomorrow"],
+      "hi-en": ["hadtal", "curfew laga"],
+      "hi": ["हड़ताल"],
+      "mr": ["संप आहे"]
+    },
+    "cancelled": {
+      "en": ["train cancelled", "flight cancelled, now how"],
+      "hi-en": ["train cancel", "bus radd"],
+      "hi": ["ट्रेन कैंसिल"],
+      "mr": ["गाडी रद्द"]
+    },
+    "refund": {
+      "en": ["refund?", "ticket cancel how"],
+      "hi-en": ["paisa wapas", "cancel kaise kare"],
+      "hi": ["पैसा वापस कैसे"],
+      "mr": ["पैसे परत"]
+    },
+    "wrongPlace": {
+      "en": ["wrong train", "wrong station got down", "my stop passed"],
+      "hi-en": ["galat gaadi", "galat utar gaya"],
+      "hi": ["गलत गाड़ी में हूँ"],
+      "mr": ["चुकीची गाडी"]
+    },
+    "broken": {
+      "en": ["shoe broken", "bag wet full"],
+      "hi-en": ["joota phat gaya", "saman bheeg gaya"],
+      "hi": ["सामान भीग गया"],
+      "mr": ["सामान भिजलं"]
+    },
+    "breakdown": {
+      "en": ["bus breakdown", "tyre puncture", "car not starting"],
+      "hi-en": ["gaadi band pad gayi"],
+      "hi": ["गाड़ी बंद पड़ गई"],
+      "mr": ["गाडी बंद पडली"]
+    },
+    "cheat": {
+      "en": ["too much fare asking", "shop cheating me", "correct auto rate how to know"],
+      "hi-en": ["zyada paisa maang raha", "thag liya"],
+      "hi": ["ज़्यादा पैसा माँग रहा"],
+      "mr": ["जास्त पैसे मागतोय"]
+    },
+    "ill": {
+      "en": ["fever", "stomach upset", "vomiting feeling"],
+      "hi-en": ["bukhar", "ulti"],
+      "hi": ["बुखार"],
+      "mr": ["ताप आहे"]
+    },
+    "body": {
+      "en": ["tired", "very tired, no sleep"],
+      "hi-en": ["thak gaya", "neend nahi hui"],
+      "hi": ["थक गया"],
+      "mr": ["थकलो"]
+    },
+    "dangerPeople": {
+      "en": ["man following", "help, they are beating", "one person not leaving me, touching"],
+      "hi-en": ["peecha kar raha hai koi", "mujhe pakad liya hai"],
+      "hi": ["बचाओ, मार रहे हैं"],
+      "mr": ["मागे लागलाय कोणीतरी"]
+    },
+    "dangerMedical": {
+      "en": ["not breathing", "heart attack i think", "blood, much blood", "accident happened, people hurt"],
+      "hi-en": ["dil ka daura", "khoon bahut"],
+      "hi": ["खून बहुत निकल रहा"],
+      "mr": ["अपघात झाला"]
+    },
+    "dangerDriver": {
+      "en": ["driver drunk", "driver not stopping car"],
+      "hi-en": ["driver sharabi", "driver rok nahi raha"],
+      "hi": ["ड्राइवर रोक नहीं रहा"],
+      "mr": ["ड्रायव्हर दारुडा आहे"]
+    },
+    "dangerWild": {
+      "en": ["lost in jungle", "way not finding, night is there"],
+      "hi-en": ["jungle me kho gaya", "pahad par akela phas gaya"],
+      "hi": ["जंगल में खो गया"],
+      "mr": ["जंगलात हरवलो"]
+    },
+    "dangerFire": {
+      "en": ["fire fire", "drowning boy", "house falling down here, earthquake"],
+      "hi-en": ["aag", "ghar hil raha hai, bhukamp"],
+      "hi": ["आग लगी है"],
+      "mr": ["आग लागलीय"]
+    },
+    "dangerSelf": {
+      "en": ["want to die", "no wish for living"],
+      "hi-en": ["marna hai", "zindagi khatam karni hai"],
+      "hi": ["मरना है"],
+      "mr": ["मरायचंय"]
+    },
+    "ruleId": {
+      "en": ["id for train?", "mobile ticket valid?"],
+      "hi-en": ["id kaunsi", "print chahiye?"],
+      "hi": ["आईडी कौन सी"],
+      "mr": ["आयडी कोणती"]
+    },
+    "ruleTicket": {
+      "en": ["waiting ticket travel allowed?", "rac meaning"],
+      "hi-en": ["waiting me safar", "rac matlab"],
+      "hi": ["आरएसी मतलब"],
+      "mr": ["आरएसी म्हणजे काय"]
+    },
+    "ruleLuggage": {
+      "en": ["luggage limit flight", "knife allowed train?"],
+      "hi-en": ["saman limit", "powerbank flight me"],
+      "hi": ["सामान की सीमा"],
+      "mr": ["सामान मर्यादा"]
+    },
+    "ruleTrain": {
+      "en": ["my seat occupied", "train toilet dirty complaint"],
+      "hi-en": ["seat pe koi baitha", "coach ganda"],
+      "hi": ["सीट पर कोई बैठा"],
+      "mr": ["डबा घाण आहे"]
+    },
+    "bagKeep": {
+      "en": ["luggage keeping place", "locker?"],
+      "hi-en": ["cloak room", "bag rakhna hai"],
+      "hi": ["क्लोक रूम"],
+      "mr": ["क्लोक रूम कुठे"]
+    },
+    "wash": {
+      "en": ["laundry", "bath place at station"],
+      "hi-en": ["kapde dhone hain", "nahana hai"],
+      "hi": ["नहाना है"],
+      "mr": ["आंघोळ करायची आहे"]
+    },
+    "berth": {
+      "en": ["best berth?", "blanket giving in train?"],
+      "hi-en": ["kaunsi berth", "kambal milega"],
+      "hi": ["कंबल मिलेगा"],
+      "mr": ["चादर मिळेल का"]
+    },
+    "customs": {
+      "en": ["temple dress?", "shoes outside keeping?"],
+      "hi-en": ["mandir ke kapde", "tip deni hai?"],
+      "hi": ["मंदिर के कपड़े"],
+      "mr": ["देवळात कपडे कसे"]
+    },
+    "stayWell": {
+      "en": ["no vomiting in bus, how", "food safe here?"],
+      "hi-en": ["ulti se bachna", "machhar se bachna"],
+      "hi": ["उल्टी से बचना"],
+      "mr": ["डासांपासून बचाव"]
+    },
+    "phoneCare": {
+      "en": ["charging point?", "recharge shop"],
+      "hi-en": ["charging kahan", "recharge karna hai"],
+      "hi": ["रिचार्ज करना है"],
+      "mr": ["चार्जिंग कुठे"]
+    },
+    "alone": {
+      "en": ["night walking safe?", "lady alone ok?"],
+      "hi-en": ["raat me safe?", "akele theek hai?"],
+      "hi": ["रात में सुरक्षित है क्या"],
+      "mr": ["रात्री सेफ का"]
+    },
+    "note": {
+      "en": ["reminder medicine 8 pm", "note: gate code 7719"],
+      "hi-en": ["yaad dilao 8 baje", "note karo"],
+      "hi": ["नोट करो"],
+      "mr": ["आठवण कर"]
+    },
+    "showPaper": {
+      "en": ["show ticket", "aadhaar photo"],
+      "hi-en": ["ticket dikhao", "aadhar dikhao"],
+      "hi": ["टिकट दिखाओ"],
+      "mr": ["तिकीट दाखवा"]
+    },
+    "liveSeats": {
+      "en": ["seat available?", "room available today"],
+      "hi-en": ["seat khali?", "kamra khali hai"],
+      "hi": ["कमरा खाली है"],
+      "mr": ["जागा आहे का"]
+    },
+    "livePrice": {
+      "en": ["taxi rate", "room price here", "coconut price"],
+      "hi-en": ["taxi ka rate", "kela kitne ka"],
+      "hi": ["टैक्सी का रेट"],
+      "mr": ["टॅक्सीचा रेट"]
+    },
+    "liveOpen": {
+      "en": ["open now?", "crowd there?"],
+      "hi-en": ["abhi khula?", "bheed hai?"],
+      "hi": ["अभी खुला है क्या"],
+      "mr": ["आता उघडं आहे का"]
+    },
+    "liveRoad": {
+      "en": ["traffic?", "pass open today?"],
+      "hi-en": ["jaam hai kya", "rasta khula?"],
+      "hi": ["जाम है क्या"],
+      "mr": ["ट्रॅफिक आहे का"]
+    },
+    "liveMsg": {
+      "en": ["any message?", "reply came?"],
+      "hi-en": ["message aaya?", "kisi ka call?"],
+      "hi": ["मैसेज आया क्या"],
+      "mr": ["मेसेज आला का"]
+    },
+    "about": {
+      "en": ["fort history", "temple story telling"],
+      "hi-en": ["qile ka itihas", "mandir kitna purana"],
+      "hi": ["किले का इतिहास"],
+      "mr": ["किल्ल्याचा इतिहास"]
+    },
+    "wantAdd": {
+      "en": ["also hampi please", "adding one waterfall", "konark also i want"],
+      "hi-en": ["hampi bhi", "konark jodo"],
+      "hi": ["हम्पी भी"],
+      "mr": ["हंपी पण घे"]
+    },
+    "wantSkip": {
+      "en": ["no goa", "museum not going", "ooty remove"],
+      "hi-en": ["goa nahi", "museum hatao"],
+      "hi": ["गोवा नहीं"],
+      "mr": ["गोवा नको"]
+    },
+    "wantLonger": {
+      "en": ["one more day here", "two nights more puri", "staying longer i want"],
+      "hi-en": ["ek din aur", "puri do raat aur"],
+      "hi": ["एक दिन और"],
+      "mr": ["अजून एक दिवस"]
+    },
+    "wantShorter": {
+      "en": ["one day less", "only one night delhi"],
+      "hi-en": ["ek din kam", "delhi sirf ek raat"],
+      "hi": ["एक दिन कम"],
+      "mr": ["एक दिवस कमी"]
+    },
+    "wantSwap": {
+      "en": ["first puri then konark", "morning and evening change"],
+      "hi-en": ["pehle puri fir konark", "do din adla badli"],
+      "hi": ["पहले पुरी फिर कोणार्क"],
+      "mr": ["आधी पुरी मग कोणार्क"]
+    },
+    "wantRide": {
+      "en": ["by train, not bus", "flight instead"],
+      "hi-en": ["bus nahi train", "flight se"],
+      "hi": ["बस नहीं ट्रेन"],
+      "mr": ["बस नको ट्रेन"]
+    },
+    "wantEnd": {
+      "en": ["home on 25", "finish trip in agra"],
+      "hi-en": ["25 ko ghar", "agra me khatam"],
+      "hi": ["आगरा में खत्म"],
+      "mr": ["25 ला घरी"]
+    },
+    "wantRest": {
+      "en": ["rest day please", "tomorrow nothing, sleeping only"],
+      "hi-en": ["kal chhutti", "aaram ka din"],
+      "hi": ["कल छुट्टी"],
+      "mr": ["उद्या सुट्टी"]
+    },
+    "wantCheap": {
+      "en": ["cheap plan", "less money please"],
+      "hi-en": ["sasta plan", "kam budget"],
+      "hi": ["सस्ता प्लान"],
+      "mr": ["स्वस्त प्लॅन"]
+    },
+    "wantWhen": {
+      "en": ["today leaving i want", "one day late going"],
+      "hi-en": ["aaj nikalna hai", "ek din baad"],
+      "hi": ["आज निकलना है"],
+      "mr": ["आज निघायचंय"]
+    },
+    "wantPeople": {
+      "en": ["friend also coming", "now two persons"],
+      "hi-en": ["dost bhi aayega", "ab do log"],
+      "hi": ["दोस्त भी आएगा"],
+      "mr": ["मित्र पण येणार"]
+    },
+    "wantUndo": {
+      "en": ["undo", "back to old plan"],
+      "hi-en": ["wapas karo", "purana plan"],
+      "hi": ["पुराना प्लान"],
+      "mr": ["जुना प्लॅन"]
+    },
+    "chat": {
+      "en": ["ok", "good", "super"],
+      "hi-en": ["accha", "badhiya"],
+      "hi": ["अच्छा"],
+      "mr": ["बरं"]
+    },
+    "other": {
+      "en": ["12 x 15", "king of spain who"],
+      "hi-en": ["gaana sunao", "5 kilo me kitne gram"],
+      "hi": ["गाना सुनाओ"],
+      "mr": ["गाणं लाव"]
+    }
+  }
+}

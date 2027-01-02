@@ -533,7 +533,7 @@
   { "id": 233, "lang": "hinglish", "at": "d5 21:00", "q": "bhook lagi hai kuch batao", "say": ["Lemon rice"] },
   { "id": 234, "lang": "hinglish", "at": "d5 10:00", "q": "suraj kab doobega", "say": ["17:"] },
   { "id": 235, "lang": "hinglish", "at": "d5 10:00", "q": "kohima mein kitne din rukna hai", "say": ["Sun 17 Jan"] },
-  { "id": 236, "lang": "hinglish", "at": "d5 10:00", "q": "paani safe hai kya peene ka", "say": ["did not understand"] },
+  { "id": 236, "lang": "hinglish", "at": "d5 10:00", "q": "paani safe hai kya peene ka", "say": ["Not from the tap", "sealed bottle"] },
   { "id": 237, "lang": "hi", "at": "d5 10:00", "q": "मेरी सीट कौन सी है", "say": ["S4 23"] },
   { "id": 238, "lang": "hi", "at": "d5 10:00", "q": "नागालैंड के लिए परमिट लगेगा क्या", "say": ["Yes", "Nagaland"], "act": "/permits" },
   { "id": 239, "lang": "hi", "at": "d5 10:00", "q": "मेरा सामान चोरी हो गया", "say": ["112"], "act": "/help/robbed-or-lost-wallet" },
@@ -674,7 +674,7 @@
   {
     "id": 332,
     "lang": "en",
-    "at": "d5 10:00",
+    "at": "d5 21:00",
     "q": "no hotel has a room tonight",
     "say": ["waiting room"],
     "act": "/help/no-room-midnight"
@@ -1104,16 +1104,16 @@
     "lang": "en",
     "at": "d5 10:00",
     "q": "is my train 2 hours late",
-    "say": ["I cannot see that without a network"],
+    "say": ["I cannot see that here"],
     "act": "online"
   },
-  { "id": 560, "lang": "en", "at": "d5 10:00", "q": "kitna late hai?", "say": ["I cannot see that without a network"], "act": "online" },
+  { "id": 560, "lang": "en", "at": "d5 10:00", "q": "kitna late hai?", "say": ["I cannot see that here"], "act": "online" },
   {
     "id": 561,
     "lang": "hi-en",
     "at": "d5 10:00",
     "q": "train 2 ghante late hai kya",
-    "say": ["I cannot see that without a network"],
+    "say": ["I cannot see that here"],
     "act": "online"
   },
   {
@@ -1121,7 +1121,7 @@
     "lang": "mr",
     "at": "d5 10:00",
     "q": "gadi don tas ushira ahe ka",
-    "say": ["I cannot see that without a network"],
+    "say": ["I cannot see that here"],
     "act": "online"
   },
   { "id": 563, "lang": "en", "at": "d5 10:00", "q": "what if my train is 2 hours late", "not": ["leaves at about"] },
@@ -1448,7 +1448,7 @@
     "act": "/ask?q=How%20much%20did%20I%20spend%20so%20far%3F"
   },
   { "id": 697, "lang": "en", "at": "d5 21:00", "q": "spent 900 on a shawl, gift for mum", "say": ["₹900"] },
-  { "id": 698, "lang": "en", "at": "d5 21:00", "q": "water from tap ok here?", "say": ["I am not sure"] },
+  { "id": 698, "lang": "en", "at": "d5 21:00", "q": "water from tap ok here?", "say": ["Not from the tap", "sealed bottle"] },
   {
     "id": 699,
     "lang": "en",
@@ -1516,7 +1516,7 @@
     "q": "tatkal lagau ya rehne du goa ke liye, wl 14 tha last time dekha tab",
     "act": "/ask?q=When%20does%20Tatkal%20open%20for%20my%20train%20to%20Goa%3F"
   },
-  { "id": 724, "lang": "hi-en", "at": "d5 16:00", "q": "chadar takiya milta h kya", "say": ["did not understand"] },
+  { "id": 724, "lang": "hi-en", "at": "d5 16:00", "q": "chadar takiya milta h kya", "say": ["AC sleeping classes", "bring your own"] },
   {
     "id": 725,
     "lang": "hi-en",
@@ -2687,7 +2687,7 @@
   },
   { "id": 987, "lang": "hi", "at": "d5 10:00", "q": "47 गुणा 18 कितना हुआ", "say": ["did not understand"] },
   { "id": 988, "lang": "hi", "at": "d5 21:00", "q": "पेट गड़बड़ है कुछ दवाई बता", "say": ["Make ORS: one sachet in 1 litre of clean water"] },
-  { "id": 989, "lang": "hi", "at": "d5 16:00", "q": "लेट है क्या", "say": ["I cannot see that without a network"] },
+  { "id": 989, "lang": "hi", "at": "d5 16:00", "q": "लेट है क्या", "say": ["I cannot see that here"] },
   { "id": 990, "lang": "hi", "at": "d5 10:00", "q": "पटना से रायपुर कितना दूर पड़ता है", "say": ["300 km by the ride in your plan, 6 h"] },
   { "id": 991, "lang": "mr", "at": "d5 10:00", "q": "गाडीच्या आधी इथे काय बघून होईल", "act": "/ask?q=What%20can%20I%20see%20here%3F" },
   { "id": 992, "lang": "mr", "at": "d5 21:00", "q": "पैसे किती उरले", "say": ["₹54,080 is left of ₹56,000"] },
@@ -4381,7 +4381,7 @@
     "at": "d5 10:00",
     "set": "papers",
     "q": "lens wala bag cloak room me rakh sakte h kya 3 ghante",
-    "say": ["I have no rule about that saved"]
+    "say": ["Cloak Room"]
   },
   {
     "id": 1287,
@@ -4469,7 +4469,15 @@
     "has": ["Hyderabad to Chennai"]
   },
   { "id": 1307, "lang": "mr", "at": "d5 21:00", "set": "papers", "q": "बिग बॉस कोण जिंकलं यंदा", "say": ["did not understand"] },
-  { "id": 1308, "lang": "mr", "at": "d5 21:00", "set": "papers", "q": "pay murgalalay sujlay thoda kay lavu", "say": ["Stop for today"] },
+  {
+    "id": 1308,
+    "lang": "mr",
+    "at": "d5 21:00",
+    "set": "papers",
+    "q": "pay murgalalay sujlay thoda kay lavu",
+    "say": ["take the weight off"],
+    "act": "112"
+  },
   { "id": 1309, "lang": "mr", "at": "d5 10:00", "set": "papers", "q": "1275 la 3 ne bhagla tar kiti", "say": ["did not understand"] },
   { "id": 1310, "lang": "mr", "at": "d5 10:00", "set": "papers", "q": "shubh prabhat", "say": ["Hello"] },
   {
@@ -7563,12 +7571,12 @@
   {
     "id": 1816,
     "lang": "en",
-    "at": "d5 10:00",
+    "at": "d5 21:00",
     "q": "nobody comes, where do I sleep now",
     "say": ["Stay inside the station"]
   },
   { "id": 1817, "lang": "en", "at": "d5 10:00", "q": "no one came to pick me up at the station", "say": ["Ring Hotel Test"] },
-  { "id": 1818, "lang": "hi", "at": "d5 10:00", "q": "hotel me room nahi hai", "say": ["Stay inside the station"] },
+  { "id": 1818, "lang": "hi", "at": "d5 21:00", "q": "hotel me room nahi hai", "say": ["Stay inside the station"] },
   {
     "id": 1819,
     "lang": "hi",

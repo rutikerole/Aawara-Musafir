@@ -26,8 +26,18 @@ export function landsAt(arrives: string | undefined, departs: number): number | 
 /** The ride he sits in now, as far as anybody can know: it has left, and it is not there yet. */
 export const sitsIn = <B extends Going & { arrives: number; timed?: boolean; wrongDay?: string }>(list: B[], now: number): B | undefined =>
   list.findLast(
-    (b) => b.option.rough && !b.wrongDay && b.departs <= now && now < b.arrives && (b.timed || b.option.rough.home || thereOn(b) > b.date),
+    (b) =>
+      b.option.rough &&
+      !b.wrongDay &&
+      b.departs <= now &&
+      now < b.arrives &&
+      (b.timed || b.option.rough.home || b.option.rough.left || thereOn(b) > b.date),
   )
+/** He is off it and in the next town: he has said so, or the latest hour of the guess is over. Home is home only when he says it. */
+export const isOff = (b: Going & { arrives: number; wrongDay?: string }, now: number): boolean =>
+  Boolean(b.option.rough && !b.option.rough.home && !b.wrongDay && b.departs <= now && b.arrives <= now)
+/** So late in the night he still looks for a bed. Whoever is on the road for longer sleeps in the bus. */
+export const DEEP = 3 * 3600_000
 /** The day of arriving on a ticket that names only the hour: the one day that fits the guess from the map. Two that fit are none. */
 export function dayOfArriving(date: string, dep: string, arr: string, hours?: [number, number]): string | undefined {
   const start = istToMs(date, dep)

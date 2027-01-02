@@ -47,3 +47,28 @@ Call the hostel before we come`),
   })
   it('a price on a printed page is no budget', () => expect(read(HILLS.replace('Budget Rs 9000', 'Room Rs 9000')).budget).toBeNull())
 })
+
+describe('a place nobody knows', () => {
+  const notes = (q: string) => readPlan(q, '2031-01-02').notes.join(' ')
+  it.each([
+    ['Pune to Solapur then Xanadupur then Pandharpur', 'Xanadupur'],
+    ['1 Feb: Pune to Solapur bus\n3 Feb: Solapur to Xanadupur bus\n5 Feb: Xanadupur to Pune bus', 'Xanadupur'],
+    ['पुणे से सोलापुर फिर झनदुपुर फिर पंढरपुर, 6 दिन', 'झनदुपुर'],
+  ])('is named, never dropped in silence: %s', (q, name) => expect(notes(q)).toContain(`I do not know ${name}, so it is not in the list`))
+  it.each([
+    'पुणे से बस से गोवा जाना है 5 दिन',
+    'from Pune to Goa by bus, then Chill at the beach',
+    'पुणे से गोवा और फिर वापस घर',
+    'pune se goa phir hampi jana hai',
+  ])('is not made out of an ordinary word: %s', (q) => expect(notes(q)).not.toContain('do not know'))
+  it('the hours of a list are not lost in silence', () => {
+    expect(notes('1 Feb: Pune to Solapur, train 06:15\n3 Feb: Solapur to Pandharpur, bus 07:00')).toContain(
+      'The hours in your plan are not taken over',
+    )
+    expect(notes('Pune to Goa, 5 days')).toBe('')
+  })
+  it('the towns people really go to are on the map', () => {
+    for (const n of ['Latur', 'Tuljapur', 'Trimbakeshwar', 'Sonamarg', 'Velankanni', 'Osmanabad'])
+      expect(readPlan(`from Pune to ${n}, 3 days`, '2031-01-02').stops, n).toHaveLength(1)
+  })
+})

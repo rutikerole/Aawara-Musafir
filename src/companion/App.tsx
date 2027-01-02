@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { eyesInTime } from '../ask/ready'
 import { STATES } from '../atlas/states'
 import { backupName, makeBackup } from '../core/backup'
 import { BAG, inside } from '../core/bag'
@@ -600,6 +601,8 @@ function Everything({ path }: { path: string }) {
   }, [to, at1])
   const view = doors ? 'full' : (VIEW[a] ?? 'plain')
   useTitle(TITLES[a])
+  // The reader of pictures is useless if it is missing in front of a board without signal.
+  useEffect(() => (online ? eyesInTime() : undefined), [online])
   const app = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = app.current

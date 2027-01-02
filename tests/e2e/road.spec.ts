@@ -787,6 +787,8 @@ test('a waitlisted ticket never sounds like an order to board', async ({ page })
   await expect(page.locator('h1')).toHaveText('Do not board yet')
   await page.getByRole('button', { name: 'It says CNF or RAC' }).click()
   await expect(page.locator('h1')).not.toHaveText('Do not board yet')
+  // The tall red sheet is not tilted: its foot would make the page wider than the phone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
 
 test('"I am ill" answers at once, even between two ticks of the clock on the screen', async ({ page }) => {

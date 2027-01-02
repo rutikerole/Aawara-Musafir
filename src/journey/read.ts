@@ -114,10 +114,40 @@ const TALK = new Set(
     ' ',
   ),
 )
+/** Words of Hindi and Marathi that stand where a town could stand. */
+const TALK_HI =
+  /^(?:बस|ट्रेन|गाड़ी|गाडी|कार|बाइक|फ्लाइट|विमान|सुबह|सकाळी|दोपहर|दुपारी|शाम|संध्याकाळी|रात|रात्री|निकल\S*|शुरू|सुरू|जाना|जाऊ\S*|जाण\S*|जायच\S*|वापस|वापसी|परत|घर|घूम\S*|फिर|फिरा\S*|मुझे|मला|आम्ही|हम|चल\S*|लेकर|होकर|पहले|पहिले|बाद|नंतर|सिर्फ|फक्त|दिन|दिवस|कल|उद्या|आज|परसों|सीधे|सीधा|थेट|दूर|पास|जवळ|आगे|पुढे|कहीं|कुठे|दोस्त\S*|मित्र\S*|परिवार|कुटुंब|अकेल\S*|एकट\S*|समुद्र|मंदिर|मंदिरे|पहाड़|डोंगर|पहुंच\S*|पहुँच\S*|पोहोच\S*|छुट्टी|शादी|लग्न|रेल\S*|स्टेशन|स्टैंड|स्टँड|हवाई|टैक्सी|जीप|ऑटो|रिक्शा|अपन\S*|आपल\S*|हमार\S*|मेर\S*|माझ\S*|आमच\S*|उसके|त्यानंतर|इसके|किसी|कोई|कोणत\S*)$/u
+/** "Solapur to Tuljapur", "सोलापुर से तुलजापुर फिर": one end is a town, so the other one is a place as well. */
+function beside(t: string, found: Hit[]): string[] {
+  const out: string[] = []
+  const LINK = '(?:\\s*(?:→|->|–|—)\\s*|\\s+(?:to|then|and|via|se|phir|fir|aur|ani|mag|से|फिर|और|मग|आणि|नंतर|तक)\\s+)'
+  const NAME = "([\\p{L}][\\p{L}\\p{M}'’]{3,})"
+  const right = new RegExp(`^(${LINK})${NAME}(?![\\p{L}\\p{M}])`, 'iu')
+  const left = new RegExp(`(?:^|[\\s,:–—-])${NAME}(${LINK})$`, 'iu')
+  const free = (from: number, to: number) => !found.some((h) => h.from < to && h.to > from)
+  const ok = (w: string) =>
+    !(isName(w) || TALK.has(w.toLowerCase()) || NEVER.has(w.toLowerCase()) || TALK_HI.test(w)) &&
+    !(ridesIn(w).length || datesIn(w, '2026-01-01').length || soonIn(w, '2026-01-01').length) &&
+    // In Latin letters a name begins with a big one.
+    (/^\p{Lu}\p{Ll}/u.test(w) || /^\p{Script=Devanagari}/u.test(w))
+  // After "then" and "and" anything can come. There the word has to stand alone: the row ends, or goes on with "then".
+  const firm = (link = '') => !/फिर|और|मग|आणि|नंतर|phir|fir|aur|ani|mag|then|and/i.test(link)
+  const ends = new RegExp(`^(?:\\s*(?:$|[,.;\\n])|${LINK}\\S)`, 'iu')
+  for (const h of found) {
+    const r = t.slice(h.to, h.to + 50).match(right)
+    const from = h.to + (r?.[1]?.length ?? 0)
+    if (r?.[2] && free(from, from + r[2].length) && ok(r[2]) && (firm(r[1]) || ends.test(t.slice(from + r[2].length)))) out.push(r[2])
+    const l = t.slice(Math.max(0, h.from - 50), h.from).match(left)
+    const to = h.from - (l?.[2]?.length ?? 0)
+    if (l?.[1] && free(to - l[1].length, to) && ok(l[1]) && firm(l[2])) out.push(l[1])
+  }
+  return out
+}
 /** What stands between two commas like a place, and is none that we know. */
 function strange(t: string, found: Hit[]): string[] {
-  // A page out of a camera is full of such words. Only what he typed himself is looked at.
-  if (t.length > 400 || !found.length) return []
+  if (!found.length) return []
+  // A page out of a camera is full of such words. There only the two ends of a ride are looked at.
+  if (t.length > 400) return [...new Set(beside(t, found))]
   const out: string[] = []
   let at = 0
   const parts = t.split(/([,;\n/]|\b(?:and|then|to|aur|phir|fir|se|ani|from)\b)/i).map((part) => {
@@ -143,7 +173,7 @@ function strange(t: string, found: Hit[]): string[] {
     )
       out.push(words.join(' '))
   }
-  return [...new Set(out)]
+  return [...new Set([...out, ...beside(t, found)])]
 }
 
 const WHOLE = /\b(?:total|whole|overall|altogether|all in all|kul)\b|\b(?:trip|journey|tour)\b|कुल|एकूण/iu
@@ -252,7 +282,15 @@ export function readPlan(text: string, today = istDate(now())): Reading {
     }
   }
   const unknown = strange(t, named)
-  if (unknown.length) notes.push(`I do not know ${unknown.slice(0, 4).join(', ')}. Add the next bigger town instead.`)
+  if (unknown.length) {
+    const many = unknown.length > 1
+    notes.push(
+      `I do not know ${unknown.slice(0, 4).join(', ')}, so ${many ? 'they are' : 'it is'} not in the list. Put ${many ? 'them' : 'it'} in with "Add a place": under its own name, or the next bigger town.`,
+    )
+  }
+  // Without this the hours of a list would be lost in silence.
+  if (dates.length > 1 && [...t.matchAll(/(?<![\d:.])\d{1,2}[:.]\d\d(?![\d:.])/g)].length > 1)
+    notes.push('The hours in your plan are not taken over. Write them on the tickets. Then the whole app goes by them.')
 
   // A list with numbers is read by its numbers, whatever order the lines came in.
   const num = found.map((h) => {

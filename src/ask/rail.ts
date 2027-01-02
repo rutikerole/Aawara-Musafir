@@ -19,7 +19,7 @@ const read = (s: string) =>
       .map(([k = '', ...n]) => [k, n.join(' ')] as const),
   )
 export const STATIONS = read(
-  'HWH Howrah;SDAH Sealdah;KOAA Kolkata;SHM Shalimar;SRC Santragachi;NDLS New Delhi;DLI Old Delhi;NZM Hazrat Nizamuddin;ANVT Anand Vihar Terminal;DEE Delhi Sarai Rohilla;DEC Delhi Cantt;CSMT Mumbai CSMT;DR Dadar;LTT Lokmanya Tilak Terminus;BDTS Bandra Terminus;MMCT Mumbai Central;BVI Borivali;KYN Kalyan;TNA Thane;PNVL Panvel;SBC KSR Bengaluru;YPR Yesvantpur;SMVB SMVT Bengaluru;BNC Bengaluru Cantt;MAS MGR Chennai Central;MS Chennai Egmore;TBM Tambaram;KCG Kacheguda;CHZ Charlapalli;KYQ Kamakhya;NBQ New Bongaigaon;NCB New Cooch Behar;NOQ New Alipurduar;RNY Rangiya;LMG Lumding;NTSK New Tinsukia;BPB Badarpur;PPTA Patliputra;DNR Danapur;RJPB Rajendra Nagar Terminal;DDU Pt Deen Dayal Upadhyaya;BSB Varanasi;BSBS Banaras;LKO Lucknow;LJN Lucknow Junction;CNB Kanpur Central;ALD Prayagraj;JHS Jhansi;AGC Agra Cantt;AF Agra Fort;RKMP Rani Kamlapati;ET Itarsi;HTE Hatia;KUR Khurda Road;PTKC Pathankot Cantt;ERS Ernakulam Junction;ERN Ernakulam Town;MAQ Mangaluru Central;THVM Thivim;KRMI Karmali;KUDL Kudal;SWV Sawantwadi Road;GTL Guntakal;RU Renigunta;GDR Gudur;KZJ Kazipet;BPQ Balharshah;AWB Aurangabad;MMR Manmad;BSL Bhusaval;AK Akola;MAO Madgaon;VGLJ Jhansi',
+  'HWH Howrah;SDAH Sealdah;KOAA Kolkata;SHM Shalimar;SRC Santragachi;NDLS New Delhi;DLI Old Delhi;NZM Hazrat Nizamuddin;ANVT Anand Vihar Terminal;DEE Delhi Sarai Rohilla;DEC Delhi Cantt;CSMT Mumbai CSMT;DR Dadar;LTT Lokmanya Tilak Terminus;BDTS Bandra Terminus;MMCT Mumbai Central;BVI Borivali;KYN Kalyan;TNA Thane;PNVL Panvel;SBC KSR Bengaluru;YPR Yesvantpur;SMVB SMVT Bengaluru;BNC Bengaluru Cantt;MAS MGR Chennai Central;MS Chennai Egmore;TBM Tambaram;KCG Kacheguda;CHZ Charlapalli;KYQ Kamakhya;NBQ New Bongaigaon;NCB New Cooch Behar;NOQ New Alipurduar;RNY Rangiya;LMG Lumding;NTSK New Tinsukia;BPB Badarpur;PPTA Patliputra;DNR Danapur;RJPB Rajendra Nagar Terminal;DDU Pt Deen Dayal Upadhyaya;BSB Varanasi;BSBS Banaras;LKO Lucknow;LJN Lucknow Junction;CNB Kanpur Central;ALD Prayagraj;JHS Jhansi;AGC Agra Cantt;AF Agra Fort;RKMP Rani Kamlapati;ET Itarsi;HTE Hatia;KUR Khurda Road;PTKC Pathankot Cantt;ERS Ernakulam Junction;ERN Ernakulam Town;MAQ Mangaluru Central;THVM Thivim;KRMI Karmali;KUDL Kudal;SWV Sawantwadi Road;GTL Guntakal;RU Renigunta;GDR Gudur;KZJ Kazipet;BPQ Balharshah;AWB Aurangabad;CPSN Chhatrapati Sambhajinagar;MMR Manmad;BSL Bhusaval;AK Akola;MAO Madgaon;VGLJ Jhansi',
 )
 /** The same letters can be a station and an airport, so these count on flights only. */
 export const AIRPORTS = read(
@@ -267,8 +267,9 @@ export function days(raw: string, today: string): Found[] {
   return out.sort((a, b) => a.from - b.from)
 }
 const HOURS = [
+  // "5: 14:00": the first number belongs to a label nobody could read. The hour is the one behind it.
   new RegExp(
-    `(?<![\\w./-]|\\d:|₹ ?|\\brs\\.? ?|(?<!\\d)[01] (?=\\d[:;.]))(${D}{1,2}) ?([:;.]) ?(${D}{2})(?::\\d\\d)?(?: ?([ap])\\.? ?[mn]\\b\\.?| ?(hrs?|hours|h)\\b)?(?![\\w:/]|\\.\\d|-\\d\\d-)`,
+    `(?<![\\w./-]|\\d:|₹ ?|\\brs\\.? ?|(?<!\\d)[01] (?=\\d[:;.]))(${D}{1,2})(?! ?[:;] +\\d\\d?[:.]\\d\\d) ?([:;.]) ?(${D}{2})(?::\\d\\d)?(?: ?([ap])\\.? ?[mn]\\b\\.?| ?(hrs?|hours|h)\\b)?(?![\\w:/]|\\.\\d|-\\d\\d-)`,
     'gi',
   ),
   /(?<![\w:./-])()()([01]\d[0-5]\d|2[0-3][0-5]\d) ?(?:hrs?|hours|h)\b()/gi,
@@ -886,6 +887,17 @@ export function ticketOf(p: Page): Ticket {
   const seats = [...new Set(list.flatMap((x) => (x.seat ? [x.seat] : [])))]
   // Two people and only one seat: one of the rows could not be read.
   const people = p.rows.filter((r) => /(?<![\d:/])\d{1,3} +(?:M|F|male|female)\b/i.test(r.s)).length
+  if (!seats.length && people < 2 && mode === 'train' && !list.some((x) => x.s !== 'booked')) {
+    // In columns, with a bar between them, or the seat first: each one under its own label.
+    const coach = first(spots(p, /\bcoach\b(?: ?(?:no|number))?/), (o) =>
+      o.s.match(new RegExp(`^${COACH}(?![\\w/])`, 'i'))?.[0].toUpperCase(),
+    )
+    const n = first(
+      spots(p, /(?<!\bof )\b(?:seat|berth)\b(?: ?\/ ?berth)?(?: ?(?:no|number))?/),
+      (o) => o.s.match(/^[1-9]\d?(?![\d:/.])(?! ?(?:km|rs|hrs?|min)\b)/i)?.[0],
+    )
+    if (coach && n) t.seat = { value: `${coach} ${n}`, sure: false }
+  }
   if (seats.length) t.seat = { value: seats.join(', '), sure: list.every((x) => x.sure) && people <= seats.length }
   else if (mode !== 'train') {
     const seat = first(spots(p, /(?<!\bof )\bseats?\b(?: ?(?:nos?|numbers?))?(?:\(s\))?/), (o) => {
@@ -954,7 +966,14 @@ export function ticketOf(p: Page): Ticket {
   }
   // Two flights on one paper: I read the first, and he has to say which one it is.
   const flights = air ? [...p.all.matchAll(/(?<!\w)(6E|AI|IX|QP|SG|9I|S5|S9) ?-? ?(\d{3,4})(?![\w:])/g)].map((m) => `${m[1]}${m[2]}`) : []
-  if (new Set(flights).size > 1) for (const f of [t.number, t.from, t.to, t.date, t.dep, t.arr]) if (f) f.sure = false
+  if (new Set(flights).size > 1) {
+    for (const f of [t.number, t.from, t.to, t.date, t.dep, t.arr]) if (f) f.sure = false
+    const mine = t.number?.value.replace(/\W/g, '')
+    t.also = {
+      numbers: [...new Set(flights)].filter((n) => n !== mine),
+      days: [...new Set(p.rows.flatMap((r) => days(r.s, p.today).flatMap((d) => d.v || [])))],
+    }
+  }
   if (t.status?.value === 'cancelled') return t
   if (price) t.price = price
   // Only a part of it, if a total stands there and could not be read.
@@ -991,6 +1010,9 @@ function when(p: Page, t: Ticket) {
     }
   }
   if (day && worst > top) day = undefined
+  // The words around it are in letters nobody here can read, and it is the only day on the page. He sees it with "Look at this".
+  const only = all.length === 1 && all[0]?.role === 'odd' && all[0].v && all[0].v >= p.today ? all[0] : undefined
+  if (!day && only) day = { ...only, sure: false }
   const booked = all.filter((d) => d.v && d.role === 'book').map((d) => d.v)
   if (day && booked.some((b) => b > (day?.v ?? ''))) day = undefined
   // A day without a clear label counts only if no other day is on the page, not even one that could not be read.
@@ -1042,6 +1064,7 @@ function when(p: Page, t: Ticket) {
       arr = { value: b.v, sure: b.sure && a.row === b.row }
     } else if (free.length === 1 && free[0]) dep = { value: free[0].v, sure: free[0].sure && free[0].role === 'date' }
   }
+  if (!dep && !arr && clock.length === 1 && clock[0]?.role === 'odd') dep = { value: clock[0].v, sure: false }
   const mins = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))
   if (dep && arr) {
     // The form often says how long it takes. If that does not fit, one of the hours was misread.

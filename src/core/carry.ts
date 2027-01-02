@@ -55,6 +55,24 @@ function optionIn(to: Leg, o: LegOption, i: number): number {
   return pick.includes(i) ? i : (pick[0] ?? -1)
 }
 
+/**
+ * The trip file keeps the rides of every shortcut, also of those he did not take. A ticket that hangs on such a ride, while the same train
+ * or flight is on his road, belongs to the one on the road.
+ */
+export function ontoRoad(pack: TripPack, ops: PlanOp[], t: TicketRow): TicketRow {
+  const taken = new Set(ops.flatMap((o) => (o.kind === 'cut' ? [o.cutId] : [])))
+  const off = (l: Leg) => Boolean(l.cutId && !taken.has(l.cutId))
+  const at = pack.legs.find((l) => l.id === t.legId)
+  const o = at && optionsOf(at)[t.option]
+  if (!at || !o || !off(at)) return t
+  const to = pack.legs
+    .filter((l) => !off(l) && sameWay(at, l) && optionIn(l, o, t.option) >= 0)
+    .sort((a, b) => Math.abs(daysBetween(t.date, a.date)) - Math.abs(daysBetween(t.date, b.date)))[0]
+  if (!to) return t
+  const option = optionIn(to, o, t.option)
+  return { ...t, id: ticketId(to.id, option), legId: to.id, option }
+}
+
 /** A ticket that had no journey in the last plan, and has one again in this one. */
 function comeHome(to: TripPack, t: TicketRow): TicketRow {
   if (!t.legId?.startsWith('old-')) return t

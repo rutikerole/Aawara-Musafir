@@ -1,0 +1,602 @@
+{
+  "voice": "a young man with a backpack, small letters, plain",
+  "rows": {
+    "next": {
+      "en": ["what do i do after this", "ok done with lunch, whats the next thing", "after kolhapur which town is it"],
+      "hi-en": ["iske baad kya karna hai", "nashik ke baad kahan jaana hai"],
+      "hi": ["अब इसके बाद क्या है"]
+    },
+    "plan": {
+      "en": ["whats on for tomorrow", "show me the plan for friday", "what all is there today"],
+      "hi-en": ["aaj ka plan batao", "parso ka schedule kya hai"],
+      "hi": ["आज दिन भर का क्या प्लान है"]
+    },
+    "leave": {
+      "en": ["what time does my bus go", "when should i leave the hostel tomorrow", "train kab hai, i mean what time does it leave"],
+      "hi-en": ["kal kitne baje nikalna hai", "meri train kitne baje chalegi"],
+      "hi": ["मेरी बस कितने बजे छूटेगी"]
+    },
+    "beAt": {
+      "en": [
+        "when do i have to be at the station",
+        "how early should i get to the airport",
+        "by what time should i report at the bus stand"
+      ],
+      "hi-en": ["station kitne baje tak pahunchna padega", "airport kitna pehle jaana chahiye"],
+      "hi": ["स्टेशन पर कितनी देर पहले पहुँचूँ"]
+    },
+    "platform": {
+      "en": ["which platform is it", "where does the bus to madurai start from", "what gate for my flight"],
+      "hi-en": ["konse platform pe aayegi train", "bus kahan se milegi"],
+      "hi": ["गाड़ी किस प्लेटफॉर्म से जाएगी"]
+    },
+    "arrive": {
+      "en": ["when do i reach bhopal", "what time does this train get in", "when do we arrive tomorrow"],
+      "hi-en": ["bhopal kab pahunchenge", "kitne baje utarenge wahan"],
+      "hi": ["हम जबलपुर कितने बजे पहुँचेंगे"]
+    },
+    "off": {
+      "en": ["where do i get off", "which station do i get down at", "how will i know its my stop"],
+      "hi-en": ["mujhe kahan utarna hai", "kaunse stop pe utru"],
+      "hi": ["मुझे किस स्टेशन पर उतरना है"]
+    },
+    "stops": {
+      "en": ["whats the next stop", "how long does the train stop at itarsi", "does this bus halt for dinner"],
+      "hi-en": ["agla station kaunsa hai", "beech me kitne stop hai"],
+      "hi": ["गाड़ी बीच में कहाँ कहाँ रुकती है"]
+    },
+    "long": {
+      "en": ["how long is the bus ride tomorrow", "how many hours to hampi by train", "how much longer are we on this bus"],
+      "hi-en": ["kitne ghante ka safar hai", "aur kitna time lagega pahunchne me"],
+      "hi": ["सफर कितने घंटे का है"]
+    },
+    "late": {
+      "en": ["is the train on time", "where is my train right now", "my bus is running 40 minutes late"],
+      "hi-en": ["train kitni late hai", "gaadi abhi kahan tak pahunchi"],
+      "hi": ["मेरी ट्रेन समय पर है क्या"]
+    },
+    "noshow": {
+      "en": ["bus was supposed to be here an hour ago, nothing", "the cab never showed up", "nobody came to pick me up from the station"],
+      "hi-en": ["bus aayi hi nahi abhi tak", "driver aaya nahi, phone bhi nahi utha raha"],
+      "hi": ["एक घंटे से खड़ा हूँ बस नहीं आई"]
+    },
+    "missed": {
+      "en": ["i missed the bus", "train left without me, now what", "just missed my flight"],
+      "hi-en": ["train chhoot gayi yaar", "bus nikal gayi mere saamne se"],
+      "hi": ["मेरी गाड़ी छूट गई"]
+    },
+    "catch": {
+      "en": ["can i still make the 6 pm train", "will i get there in time for the flight", "do i have time to eat before the bus"],
+      "hi-en": ["train pakad paunga kya", "itne time me station pahunch jaunga kya"],
+      "hi": ["क्या मैं अभी भी ट्रेन पकड़ सकता हूँ"]
+    },
+    "others": {
+      "en": ["is there a later bus", "any other train to jhansi tonight", "whats the next one after this one"],
+      "hi-en": ["iske baad koi aur bus hai kya", "subah wali koi train hai kya"],
+      "hi": ["इसके अलावा कोई और ट्रेन है क्या"]
+    },
+    "count": {
+      "en": ["how many trains do i take in total", "list all my buses", "how many nights am i sleeping in trains"],
+      "hi-en": ["total kitni train hai is trip me", "saari bus dikhao"],
+      "hi": ["कुल कितनी ट्रेनें हैं"]
+    },
+    "which": {
+      "en": ["what train am i on tomorrow", "is the next one a bus or a train", "whats the number of my train"],
+      "hi-en": ["agli wali bus hai ya train", "meri train ka naam kya hai"],
+      "hi": ["कल कौन सी ट्रेन है"]
+    },
+    "sleep": {
+      "en": ["where do i sleep tonight", "which hostel am i in tomorrow", "where is my stay on saturday"],
+      "hi-en": ["aaj raat kahan rukna hai", "kal ka hotel kaunsa hai"],
+      "hi": ["आज रात कहाँ सोना है"]
+    },
+    "desk": {
+      "en": ["when is check out", "can i check in at 9 in the morning", "till what time can i keep the room"],
+      "hi-en": ["checkout kitne baje hai", "room kab milega, check in time kya hai"],
+      "hi": ["चेक इन कितने बजे से है"]
+    },
+    "bedPhone": {
+      "en": ["whats the hotels number", "give me the hostel phone number", "i need to call my hotel"],
+      "hi-en": ["hotel ka number do", "hostel walo ka phone number kya hai"],
+      "hi": ["होटल का फोन नंबर दो"]
+    },
+    "bedAt": {
+      "en": ["whats the address of my hotel", "where exactly is the hostel", "what do i show the auto driver"],
+      "hi-en": ["hotel ka address batao", "auto wale ko kya dikhau"],
+      "hi": ["होटल का पता क्या है"]
+    },
+    "bedRef": {
+      "en": ["is my hotel booked", "whats my hotel booking id", "did i pay for the room already"],
+      "hi-en": ["hotel ki booking ho gayi hai na", "room ka booking number kya hai"],
+      "hi": ["क्या मेरा होटल बुक है"]
+    },
+    "pnr": {
+      "en": ["whats my pnr", "which seat do i have", "what coach am i in"],
+      "hi-en": ["mera pnr number batao", "meri seat kaunsi hai"],
+      "hi": ["मेरा कोच और सीट नंबर क्या है"]
+    },
+    "booked": {
+      "en": ["is my ticket confirmed", "do i have a ticket for the 12th", "is the jodhpur train booked"],
+      "hi-en": ["meri ticket confirm hai kya", "kal ki bus book hai na"],
+      "hi": ["मेरा टिकट कन्फर्म हुआ या नहीं"]
+    },
+    "toBook": {
+      "en": ["what do i still have to book", "which tickets are left to buy", "anything not booked yet"],
+      "hi-en": ["kya kya book karna baki hai", "kaunsi ticket leni baaki hai"],
+      "hi": ["अभी कौन सा टिकट लेना बाकी है"]
+    },
+    "tatkal": {
+      "en": ["when does tatkal open", "how do i get a tatkal ticket for tomorrow", "what time is ac tatkal booking"],
+      "hi-en": ["tatkal kitne baje khulta hai", "kal ke liye tatkal kab book karu"],
+      "hi": ["तत्काल बुकिंग कितने बजे शुरू होती है"]
+    },
+    "fare": {
+      "en": ["how much is my train ticket", "what did the flight cost", "how much will the bus to ooty be"],
+      "hi-en": ["ticket kitne ki hai", "bus ka kiraya kitna hai"],
+      "hi": ["मेरी टिकट कितने की है"]
+    },
+    "money": {
+      "en": ["how much money do i have left", "am i over budget", "is my budget ok"],
+      "hi-en": ["kitne paise bache hai", "budget se zyada to nahi ho gaya"],
+      "hi": ["मेरे पास कितने पैसे बचे हैं"]
+    },
+    "perday": {
+      "en": ["how much can i spend per day", "whats my daily budget", "how much can i spend today"],
+      "hi-en": ["ek din me kitna kharch kar sakta hu", "roz ka budget kitna hai"],
+      "hi": ["रोज कितना खर्च कर सकता हूँ"]
+    },
+    "spent": {
+      "en": ["how much have i spent so far", "what did i spend yesterday", "how much went on food"],
+      "hi-en": ["ab tak kitna kharcha hua", "khane pe kitna udaya maine"],
+      "hi": ["अब तक कुल कितना खर्च हुआ"]
+    },
+    "log": {
+      "en": ["paid 120 for lunch", "add 60 rupees auto", "spent 850 on the room"],
+      "hi-en": ["200 chai nashte ka likh lo", "auto ke 80 diye"],
+      "hi": ["खाने पर 150 खर्च हुए लिख लो"]
+    },
+    "loss": {
+      "en": [
+        "what do i lose if i stay one more day",
+        "if i skip ajmer what happens to the tickets",
+        "what would it cost me to cancel the jaipur part"
+      ],
+      "hi-en": ["agar ek din aur ruka to kya kya jayega", "udaipur chhod du to kitna nuksan hoga"],
+      "hi": ["अगर एक दिन और रुकूँ तो क्या नुकसान होगा"]
+    },
+    "where": {
+      "en": ["where am i right now", "what town is this", "where am i on sunday"],
+      "hi-en": ["main abhi kahan hu", "sunday ko kahan honge hum"],
+      "hi": ["मैं अभी किस शहर में हूँ"]
+    },
+    "whenIn": {
+      "en": ["when am i in varkala", "how many days do i have in udaipur", "is pushkar in my plan"],
+      "hi-en": ["udaipur me kitne din hai", "kya plan me orchha hai"],
+      "hi": ["मैं अमृतसर कब हूँ"]
+    },
+    "day": {
+      "en": ["what day is it today", "which day of the trip is this", "how many days are left"],
+      "hi-en": ["aaj kaunsa din hai", "trip ka kitna din ho gaya"],
+      "hi": ["आज कौन सी तारीख है"]
+    },
+    "states": {
+      "en": ["how many states have i done", "which states are left", "what state comes next"],
+      "hi-en": ["kitne state ho gaye", "kaunse rajya baki hai"],
+      "hi": ["अब तक कितने राज्य पूरे हुए"]
+    },
+    "home": {
+      "en": ["when am i back home", "what date do i get home", "how many days till home"],
+      "hi-en": ["ghar kab pahunchunga", "wapsi kab hai"],
+      "hi": ["घर वापसी कब है"]
+    },
+    "see": {
+      "en": ["what is there to see here", "any good places nearby", "what should i do this evening"],
+      "hi-en": ["yahan ghumne layak kya hai", "sham ko kahan jau"],
+      "hi": ["यहाँ क्या क्या देखने लायक है"]
+    },
+    "eat": {
+      "en": ["what should i eat here", "where do i get good dosa", "whats the local food"],
+      "hi-en": ["yahan ka famous khana kya hai", "acha khana kahan milega"],
+      "hi": ["यहाँ खाने में क्या मशहूर है"]
+    },
+    "open": {
+      "en": ["is the palace open on monday", "when does the fort close", "what are the timings of the museum"],
+      "hi-en": ["mandir kitne baje khulta hai", "qila kis din band rehta hai"],
+      "hi": ["संग्रहालय किस दिन बंद रहता है"]
+    },
+    "permit": {
+      "en": ["do i need a permit for arunachal", "where do i get the inner line permit", "they said no to my permit"],
+      "hi-en": ["nagaland ke liye permit chahiye kya", "permit kahan banta hai"],
+      "hi": ["क्या मिजोरम के लिए परमिट चाहिए"]
+    },
+    "todo": {
+      "en": ["what do i still have to do", "whats on my to do list", "anything pending for today"],
+      "hi-en": ["kya kya karna baki hai", "koi kaam reh gaya kya"],
+      "hi": ["अभी क्या काम बाकी है"]
+    },
+    "pack": {
+      "en": ["what should i pack", "do i need a jacket", "is there anything left to pack"],
+      "hi-en": ["kya kya saman le jau", "garam kapde lene padenge kya"],
+      "hi": ["साथ में क्या क्या रखूँ"]
+    },
+    "weather": {
+      "en": ["will it rain tomorrow", "how cold is it at night there", "whats the weather in shimla"],
+      "hi-en": ["kal baarish hogi kya", "wahan kitni thand hai"],
+      "hi": ["कल मौसम कैसा रहेगा"]
+    },
+    "sun": {
+      "en": ["when is sunset today", "what time does the sun come up", "best time for sunrise here"],
+      "hi-en": ["suraj kab doobega", "sunrise kitne baje hai"],
+      "hi": ["सूर्यास्त कितने बजे है"]
+    },
+    "wake": {
+      "en": ["when do i have to wake up tomorrow", "what time should i set the alarm", "do i need to get up early tomorrow"],
+      "hi-en": ["kal kitne baje uthna hai", "alarm kitne baje ka lagau"],
+      "hi": ["कल सुबह कितने बजे उठूँ"]
+    },
+    "way": {
+      "en": ["how do i get to the hotel from the station", "how do i reach the fort", "which bus goes to the beach"],
+      "hi-en": ["station se hotel kaise jau", "mandir tak kaise pahunchu"],
+      "hi": ["होटल तक कैसे जाऊँ"]
+    },
+    "far": {
+      "en": ["how far is the hotel", "how many km to mysore", "can i walk to the lake or is it too far"],
+      "hi-en": ["yahan se kitna door hai", "beach kitne km hai"],
+      "hi": ["यहाँ से किला कितनी दूर है"]
+    },
+    "offline": {
+      "en": ["what works without internet", "can i use this offline", "no network, can i still see my tickets"],
+      "hi-en": ["bina net ke kya kya chalega", "net nahi hai to app chalega kya"],
+      "hi": ["बिना इंटरनेट के क्या चलेगा"]
+    },
+    "net": {
+      "en": ["will i have signal in spiti", "does jio work there", "is there network in the village"],
+      "hi-en": ["wahan network aata hai kya", "airtel chalega kya pahad pe"],
+      "hi": ["वहाँ नेटवर्क मिलेगा क्या"]
+    },
+    "cash": {
+      "en": ["do i need cash there", "how much cash should i carry", "do they take upi in the village"],
+      "hi-en": ["cash rakhna padega kya", "wahan upi chalta hai kya"],
+      "hi": ["कितना कैश साथ रखूँ"]
+    },
+    "atm": {
+      "en": ["where is the nearest atm", "any atm around here", "the atm has no money, is there another one"],
+      "hi-en": ["paas me atm kahan hai", "atm me paise nahi hai, dusra kahan hai"],
+      "hi": ["यहाँ एटीएम कहाँ है"]
+    },
+    "chemist": {
+      "en": ["where can i buy medicine", "is there a pharmacy near", "need a chemist"],
+      "hi-en": ["dawai ki dukaan kahan hai", "paas me medical store hai kya"],
+      "hi": ["दवा की दुकान कहाँ है"]
+    },
+    "hospital": {
+      "en": ["where is the nearest hospital", "is there a doctor here", "which clinic is near the hotel"],
+      "hi-en": ["doctor kahan milega", "paas me hospital hai kya"],
+      "hi": ["अस्पताल कहाँ है"]
+    },
+    "police": {
+      "en": ["where is the police station", "how do i file a complaint with the police", "nearest thana"],
+      "hi-en": ["police station kahan hai", "fir kahan likhwau"],
+      "hi": ["थाना कहाँ है"]
+    },
+    "toilet": {
+      "en": ["where is a toilet", "i need to pee, any washroom here", "is there a toilet on the bus"],
+      "hi-en": ["toilet kahan hai", "yahan washroom hai kya"],
+      "hi": ["शौचालय कहाँ है"]
+    },
+    "water": {
+      "en": ["where can i get drinking water", "can i drink the tap water here", "is there a water filter at the station"],
+      "hi-en": ["peene ka pani kahan milega", "nal ka pani pee sakte hai kya"],
+      "hi": ["पीने का पानी कहाँ मिलेगा"]
+    },
+    "numbers": {
+      "en": ["whats the police number", "which number do i call for an ambulance", "railway helpline number please"],
+      "hi-en": ["ambulance ka number kya hai", "women helpline number batao"],
+      "hi": ["पुलिस का नंबर क्या है"]
+    },
+    "can": {
+      "en": ["what can you do", "how do you work", "what can i ask you"],
+      "hi-en": ["tum kya kya kar sakte ho", "isme kya kya puch sakta hu"],
+      "hi": ["तुम क्या कर सकते हो"]
+    },
+    "cannotBook": {
+      "en": ["book me a cab", "can you book the train for me", "call the hotel for me"],
+      "hi-en": ["mere liye ticket book kar do", "ola bula do"],
+      "hi": ["मेरे लिए होटल बुक कर दो"]
+    },
+    "words": {
+      "en": ["how do i say thank you in tamil", "what is water in malayalam", "translate this to kannada"],
+      "hi-en": ["bangla me kitna hua kaise bolte hai", "telugu me namaste kaise bolu"],
+      "hi": ["तमिल में धन्यवाद कैसे बोलते हैं"]
+    },
+    "news": {
+      "en": ["who won the cricket match", "any news today", "what is the score"],
+      "hi-en": ["match kaun jeeta", "aaj ki khabar kya hai"],
+      "hi": ["आज का स्कोर क्या है"]
+    },
+    "noroom": {
+      "en": ["the hotel is full, they wont give me a room", "they say they dont have my booking", "no rooms anywhere, where do i sleep"],
+      "hi-en": ["hotel wale bol rahe room nahi hai", "kahin room nahi mil raha"],
+      "hi": ["होटल में कमरा नहीं मिल रहा"]
+    },
+    "robbed": {
+      "en": ["someone stole my wallet", "my bag is gone", "i was robbed"],
+      "hi-en": ["mera purse chori ho gaya", "kisi ne bag utha liya mera"],
+      "hi": ["मेरा बटुआ चोरी हो गया"]
+    },
+    "leftBag": {
+      "en": ["i left my bag on the bus", "forgot my jacket in the hotel room", "my headphones are still in the train"],
+      "hi-en": ["mera bag bus me reh gaya", "charger hotel me bhool gaya"],
+      "hi": ["मेरा बैग ट्रेन में छूट गया"]
+    },
+    "lostPhone": {
+      "en": ["i lost my phone", "my phone got stolen", "cant find my mobile anywhere"],
+      "hi-en": ["mera phone kho gaya", "phone chori ho gaya mera"],
+      "hi": ["मेरा फोन खो गया"]
+    },
+    "lostPapers": {
+      "en": ["i lost my aadhaar card", "my passport is missing", "cant find my id anywhere"],
+      "hi-en": ["mera aadhar card kho gaya", "id card nahi mil raha"],
+      "hi": ["मेरा आधार कार्ड खो गया"]
+    },
+    "lostTicket": {
+      "en": ["i lost my ticket", "i deleted the ticket message", "cant find my bus ticket"],
+      "hi-en": ["ticket kho gayi", "ticket ka msg delete ho gaya"],
+      "hi": ["मेरी टिकट खो गई"]
+    },
+    "deadPhone": {
+      "en": ["my phone is about to die", "3 percent battery left", "phone is not charging"],
+      "hi-en": ["phone band hone wala hai", "battery khatam ho rahi hai"],
+      "hi": ["फोन की बैटरी खत्म हो रही है"]
+    },
+    "blocked": {
+      "en": ["the road is closed because of a landslide", "highway is blocked, nothing is moving", "road ahead is washed away"],
+      "hi-en": ["aage rasta band hai", "landslide ho gaya hai, road block hai"],
+      "hi": ["आगे सड़क बंद है"]
+    },
+    "bandh": {
+      "en": ["there is a strike tomorrow", "is there a bandh today", "curfew in the town, what should i do"],
+      "hi-en": ["kal bandh hai kya", "aaj hadtal hai, kuch nahi chal raha"],
+      "hi": ["कल शहर बंद है"]
+    },
+    "cancelled": {
+      "en": ["my train got cancelled", "they cancelled the flight", "the bus is not running today, they cancelled it"],
+      "hi-en": ["meri train cancel ho gayi", "bus cancel kar di unhone"],
+      "hi": ["मेरी ट्रेन रद्द हो गई"]
+    },
+    "refund": {
+      "en": ["how do i cancel my ticket", "how much do i get back if i cancel", "when will the refund come"],
+      "hi-en": ["ticket cancel karne pe kitna milega", "paisa wapas kab aayega"],
+      "hi": ["टिकट कैंसिल करने पर कितना पैसा वापस मिलेगा"]
+    },
+    "wrongPlace": {
+      "en": ["i got on the wrong train", "i got down one station too early", "i slept past my stop"],
+      "hi-en": ["galat train me baith gaya", "galat station pe utar gaya"],
+      "hi": ["मैं गलत बस में बैठ गया"]
+    },
+    "broken": {
+      "en": ["my shoe broke", "my bag strap is torn", "phone fell in water"],
+      "hi-en": ["chappal toot gayi", "bag ki chain kharab ho gayi"],
+      "hi": ["मेरा जूता फट गया"]
+    },
+    "breakdown": {
+      "en": ["the bus broke down", "we have a flat tyre on the highway", "train has been standing in the middle of nowhere for 2 hours"],
+      "hi-en": ["bus kharab ho gayi raste me", "gaadi ka tyre puncture ho gaya"],
+      "hi": ["बस रास्ते में खराब हो गई"]
+    },
+    "cheat": {
+      "en": ["auto guy wants 500 for 2 km", "how do i not get ripped off by taxis", "i think the shop cheated me"],
+      "hi-en": ["auto wala zyada paise maang raha hai", "dukaan wale ne thag liya"],
+      "hi": ["ऑटो वाला ज्यादा पैसे माँग रहा है"]
+    },
+    "ill": {
+      "en": ["i have a fever", "my stomach is really bad", "i feel sick since morning"],
+      "hi-en": ["bukhar aa raha hai", "pet kharab hai mera"],
+      "hi": ["मुझे बुखार है"]
+    },
+    "body": {
+      "en": ["im so tired", "i havent slept properly in days", "am i doing too much"],
+      "hi-en": ["bahut thak gaya hu", "neend puri nahi ho rahi"],
+      "hi": ["बहुत थक गया हूँ"]
+    },
+    "dangerPeople": {
+      "en": ["someone is following me", "a man is trying to get into my room", "these guys wont let me leave"],
+      "hi-en": ["koi mera peecha kar raha hai", "ye log mujhe jaane nahi de rahe"],
+      "hi": ["कोई मेरा पीछा कर रहा है"]
+    },
+    "dangerMedical": {
+      "en": ["i cant breathe properly", "a snake bit me", "there is a lot of blood and it wont stop"],
+      "hi-en": ["saans nahi aa rahi", "saanp ne kaat liya"],
+      "hi": ["साँप ने काट लिया"]
+    },
+    "dangerDriver": {
+      "en": ["our driver is drunk", "the driver is falling asleep at the wheel", "cab is going the wrong way and he wont stop"],
+      "hi-en": ["driver ne sharab pi rakhi hai", "driver ko neend aa rahi hai chalate hue"],
+      "hi": ["ड्राइवर नशे में है"]
+    },
+    "dangerWild": {
+      "en": ["im lost in the forest", "its dark and i cant find the trail down", "we are stuck on the mountain and its snowing"],
+      "hi-en": ["jungle me raasta bhatak gaya", "andhera ho gaya aur rasta nahi mil raha pahad pe"],
+      "hi": ["जंगल में रास्ता भटक गया हूँ"]
+    },
+    "dangerFire": {
+      "en": ["there is a fire in the hotel", "i smell gas in the room", "someone is drowning"],
+      "hi-en": ["hotel me aag lag gayi", "koi doob raha hai"],
+      "hi": ["होटल में आग लग गई है"]
+    },
+    "dangerSelf": {
+      "en": ["i dont want to live anymore", "i feel like ending it", "i want to hurt myself"],
+      "hi-en": ["jeene ka mann nahi karta", "main khatam kar dena chahta hu sab apne saath"],
+      "hi": ["मैं जीना नहीं चाहता"]
+    },
+    "ruleId": {
+      "en": ["is aadhaar on the phone ok for the train", "do i need a printout of the ticket", "which id for the flight"],
+      "hi-en": ["train me kaunsi id chalegi", "ticket ka print lena zaroori hai kya"],
+      "hi": ["ट्रेन में कौन सा पहचान पत्र चलेगा"]
+    },
+    "ruleTicket": {
+      "en": ["can i travel on a waiting ticket", "what does rac mean", "what is the fine without a ticket"],
+      "hi-en": ["waiting ticket pe ja sakte hai kya", "chart kab banta hai"],
+      "hi": ["वेटिंग टिकट पर सफर कर सकते हैं क्या"]
+    },
+    "ruleLuggage": {
+      "en": ["how much luggage can i take on the flight", "can i carry a power bank in the plane", "is alcohol allowed on the train"],
+      "hi-en": ["flight me kitna kilo le ja sakte hai", "train me gas stove le ja sakte hai kya"],
+      "hi": ["फ्लाइट में कितना सामान ले जा सकते हैं"]
+    },
+    "ruleTrain": {
+      "en": ["someone is sitting on my seat", "until when can i keep the middle berth down", "people are playing loud music in the coach"],
+      "hi-en": ["meri seat pe koi aur baitha hai", "coach bahut ganda hai kahan shikayat karu"],
+      "hi": ["मेरी सीट पर कोई और बैठा है"]
+    },
+    "bagKeep": {
+      "en": [
+        "where can i leave my bag for the day",
+        "is there a cloak room at the station",
+        "how do i keep my bag safe on the night train"
+      ],
+      "hi-en": ["bag kahan rakh sakta hu kuch ghante", "cloak room hai kya station pe"],
+      "hi": ["सामान कुछ घंटे कहाँ रख सकता हूँ"]
+    },
+    "wash": {
+      "en": ["where can i get my clothes washed", "is there somewhere to shower after checkout", "any laundry here"],
+      "hi-en": ["kapde kahan dhulwau", "nahane ki jagah milegi kya station pe"],
+      "hi": ["कपड़े कहाँ धुलवाऊँ"]
+    },
+    "berth": {
+      "en": ["which berth is best for sleeping", "is sleeper class ok for a long ride", "do you get a blanket in 3ac"],
+      "hi-en": ["upper berth acha hai ya lower", "sleeper me chadar milti hai kya"],
+      "hi": ["कौन सी बर्थ सबसे अच्छी है"]
+    },
+    "customs": {
+      "en": ["can i wear shorts in the temple", "do i have to take my shoes off", "is it ok to take photos inside"],
+      "hi-en": ["mandir me photo le sakte hai kya", "gurudwara me sar dhakna padta hai kya"],
+      "hi": ["मंदिर में चप्पल उतारनी पड़ती है क्या"]
+    },
+    "stayWell": {
+      "en": ["how do i avoid getting sick on the bus", "is street food safe here", "how do i keep mosquitoes away"],
+      "hi-en": ["bus me ulti na ho iske liye kya karu", "machhar se kaise bachu"],
+      "hi": ["पहाड़ पर तबीयत खराब न हो इसके लिए क्या करूँ"]
+    },
+    "phoneCare": {
+      "en": ["where can i charge my phone", "my recharge is over, how do i top up", "phone storage is full what do i do"],
+      "hi-en": ["phone kahan charge karu", "recharge khatam ho gaya, kahan karau"],
+      "hi": ["फोन कहाँ चार्ज कर सकता हूँ"]
+    },
+    "alone": {
+      "en": ["is it safe to walk around here at night", "is this area ok for a solo traveller", "any places i should avoid"],
+      "hi-en": ["raat ko akele ghumna safe hai kya", "ye area theek hai kya"],
+      "hi": ["रात में अकेले घूमना सुरक्षित है क्या"]
+    },
+    "note": {
+      "en": ["remind me to buy sunscreen", "write down that the room is 204", "add call mom to my list"],
+      "hi-en": ["yaad dilana ki torch leni hai", "note kar lo locker ka code 4417"],
+      "hi": ["याद दिलाना कि दवा लेनी है"]
+    },
+    "showPaper": {
+      "en": ["show me my ticket", "open the photo of my aadhaar", "where did i save the flight ticket"],
+      "hi-en": ["meri ticket dikhao", "aadhar ki photo kholo"],
+      "hi": ["मेरी टिकट दिखाओ"]
+    },
+    "liveSeats": {
+      "en": ["are there seats left on the evening bus", "is there a room free tonight", "can i still get a ticket for tomorrow"],
+      "hi-en": ["kal ki train me seat khali hai kya", "room available hai kya aaj"],
+      "hi": ["कल की ट्रेन में सीट खाली है क्या"]
+    },
+    "livePrice": {
+      "en": ["how much is a taxi to the airport", "what does a room cost here", "price of petrol today"],
+      "hi-en": ["auto ka kitna lagega station tak", "petrol kitne ka hai aaj"],
+      "hi": ["यहाँ कमरा कितने का मिलेगा"]
+    },
+    "liveOpen": {
+      "en": ["is the cafe open right now", "is it crowded at the temple today", "how long is the queue"],
+      "hi-en": ["abhi market khula hai kya", "mandir me bheed hai kya abhi"],
+      "hi": ["अभी दुकान खुली है क्या"]
+    },
+    "liveRoad": {
+      "en": ["how is the traffic to the airport", "is the rohtang pass open", "is the ferry running today"],
+      "hi-en": ["highway pe jam hai kya", "aaj rasta khula hai kya pass ka"],
+      "hi": ["आज घाट का रास्ता खुला है क्या"]
+    },
+    "liveMsg": {
+      "en": ["did the hotel reply", "any message from my friend", "did mom call"],
+      "hi-en": ["hotel walo ka jawab aaya kya", "kisi ne phone kiya tha kya"],
+      "hi": ["होटल से कोई मैसेज आया क्या"]
+    },
+    "about": {
+      "en": ["who built this fort", "why is this temple famous", "how old is the palace"],
+      "hi-en": ["ye qila kisne banwaya", "is mandir ki kahani kya hai"],
+      "hi": ["यह मंदिर किसने बनवाया"]
+    },
+    "wantAdd": {
+      "en": ["add pondicherry to the trip", "can we also go to coorg", "i want to see ellora too"],
+      "hi-en": ["plan me gokarna bhi daal do", "khajuraho bhi jana hai mujhe"],
+      "hi": ["ओरछा भी जोड़ दो"]
+    },
+    "wantSkip": {
+      "en": ["skip agra", "i dont want to go to the museum", "take bikaner out of the plan"],
+      "hi-en": ["kota hata do plan se", "fort nahi jana, chhod do"],
+      "hi": ["अजमेर छोड़ दो"]
+    },
+    "wantLonger": {
+      "en": ["i want to stay here another day", "give me 2 more nights in munnar", "make it three days in hampi"],
+      "hi-en": ["yahan ek din aur rukna hai", "manali me do din badha do"],
+      "hi": ["यहाँ एक दिन और रुकना है"]
+    },
+    "wantShorter": {
+      "en": ["one day less in chennai", "only one night in kanpur please", "make goa shorter"],
+      "hi-en": ["delhi me ek din kam kar do", "indore me sirf ek raat rakho"],
+      "hi": ["दिल्ली में एक दिन कम कर दो"]
+    },
+    "wantSwap": {
+      "en": ["go to ooty first and then mysore", "move the fort to the evening", "switch saturday and sunday"],
+      "hi-en": ["pehle agra phir jaipur kar do", "museum subah kar do sham ki jagah"],
+      "hi": ["पहले मथुरा फिर आगरा कर दो"]
+    },
+    "wantRide": {
+      "en": ["i want to take the train instead of the bus", "make the next one a bus", "can we fly to kochi"],
+      "hi-en": ["bus ki jagah train kar do", "flight se jana hai mujhe"],
+      "hi": ["बस की जगह ट्रेन कर दो"]
+    },
+    "wantEnd": {
+      "en": ["i want to go home on the 20th", "end the trip in kochi", "finish two days earlier"],
+      "hi-en": ["trip do din pehle khatam kar do", "kolkata me hi khatam karte hai trip"],
+      "hi": ["यात्रा गोवा में खत्म करो"]
+    },
+    "wantRest": {
+      "en": ["i need a rest day", "make tomorrow an easy day", "nothing for tomorrow please"],
+      "hi-en": ["kal aaram karna hai", "kal kuch mat rakho"],
+      "hi": ["कल आराम का दिन रखो"]
+    },
+    "wantCheap": {
+      "en": ["make the trip cheaper", "i cant afford these hotels, find cheaper ones", "cut the costs"],
+      "hi-en": ["plan thoda sasta karo", "saste hotel rakho"],
+      "hi": ["सस्ता प्लान बनाओ"]
+    },
+    "wantWhen": {
+      "en": ["i want to leave today", "lets leave a day later", "start the trip on the 5th instead"],
+      "hi-en": ["aaj hi nikalna hai", "ek din baad nikalte hai"],
+      "hi": ["हम कल सुबह ही निकल जाते हैं"]
+    },
+    "wantPeople": {
+      "en": ["my brother is coming along from nagpur", "we are now three people", "my friend is leaving the trip tomorrow"],
+      "hi-en": ["mera dost bhi aa raha hai saath", "ab hum do log hai"],
+      "hi": ["मेरा दोस्त भी साथ आ रहा है"]
+    },
+    "wantUndo": {
+      "en": ["undo that", "put it back the way it was", "no i didnt want that change"],
+      "hi-en": ["wapas pehle jaisa kar do", "ye change hata do"],
+      "hi": ["पहले जैसा कर दो"]
+    },
+    "chat": {
+      "en": ["hi", "thanks man", "haha nice"],
+      "hi-en": ["kaise ho bhai", "maza aa gaya"],
+      "hi": ["धन्यवाद"]
+    },
+    "other": {
+      "en": ["what is 15 percent of 800", "write a poem about rain", "who is the president of france"],
+      "hi-en": ["mera homework kar do", "2 plus 2 kitna hota hai"],
+      "hi": ["भारत का प्रधानमंत्री कौन है"]
+    }
+  }
+}

@@ -108,7 +108,7 @@ function fromLog(csv: string, journey: string): Card[] {
     return [
       {
         // The same file brought back twice has the same name on the shelf.
-        id: `back-${sha || `${at}-${file}`}`,
+        id: `back-${sha ? `${code}-${kind}-${sha}` : `${at}-${file}`}`,
         journey,
         code,
         kind,
@@ -173,11 +173,17 @@ export interface ProofBack {
 }
 export async function bringProof(b: ProofBox, say: (n: number, of: number) => void = () => {}): Promise<ProofBack> {
   const r: ProofBack = { came: 0, had: 0, bad: 0, left: 0 }
-  const seals = new Set((await facts.facts.toArray()).flatMap((f) => f.sha || []))
-  await shelf.proof.each((x) => x.sha && seals.add(x.sha))
+  // The same film may stand for two states. It is there already only if it is there for this state.
+  const mark = (x: { journey: string; code: string; kind: string }, sha: string) => `${x.journey}|${x.code}|${x.kind}|${sha}`
+  const sealed = new Map((await facts.facts.toArray()).flatMap((f) => (f.sha ? [[f.id, f.sha] as const] : [])))
+  const seals = new Set<string>()
+  await shelf.proof.each((x) => {
+    const sha = x.sha || sealed.get(x.id)
+    if (sha) seals.add(mark(x, sha))
+  })
   for (const [i, c] of b.cards.entries()) {
     say(i, b.cards.length)
-    if ((await shelf.proof.get(c.id)) || (c.sha && seals.has(c.sha))) {
+    if ((await shelf.proof.get(c.id)) || (c.sha && seals.has(mark(c, c.sha)))) {
       r.had++
       continue
     }
@@ -196,7 +202,7 @@ export async function bringProof(b: ProofBox, say: (n: number, of: number) => vo
       r.left++
       continue
     }
-    seals.add(sha)
+    seals.add(mark(c, sha))
     r.came++
     await facts.facts
       .put({

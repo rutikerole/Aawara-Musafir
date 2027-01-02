@@ -4,6 +4,7 @@ import type { Trip } from '../companion/store'
 import { addDays, istDate, istTime, istToMs, prettyDate, tripDay } from '../core/clock'
 import { dayWord, type Glance, glance, rideDues } from '../core/glance'
 import { type Moment, nightAt, type PlanDay, whereAt } from '../core/planner'
+import { isOff } from '../core/rough'
 import { dueList } from '../core/todo'
 import type { Claim, EmergencyNumber, Rule, Source, StateCode, TripDay, TripPack, Trouble } from '../core/types'
 import data from '../data/help.json'
@@ -43,6 +44,8 @@ export interface Ask {
   checks?: ReadonlySet<string>
   /** The papers that hold a number or a picture, by their label on the page of his papers. */
   papers?: ReadonlySet<string>
+  /** What a second listener thinks he asks: topics of answer.ts, 2 for as sure as one clear word. */
+  guesses?: readonly { id: string; n: number }[]
   /** A journey he made himself: nobody has looked up a train, an hour or a price. */
   own: boolean
   /** The day he asks about, if he named one. */
@@ -247,8 +250,14 @@ export function spotAt(a: Pick<Ask, 't' | 'own'>, at: number): Spot | undefined 
   const { t } = a
   if (a.own) {
     const src = srcOn(t, istDate(at))
-    const town = src && (hits(src.base)[0]?.town ?? undefined)
-    return src ? { name: src.base, lat: town?.lat, lng: town?.lng } : undefined
+    if (!src) return undefined
+    // On a day with a ride he is where it starts until it is over, and from then on where it goes.
+    const rides = t.bookings.filter((b) => b.date === src.date && !b.wrongDay)
+    const off = rides.findLast((b) => isOff(b, at))
+    const still = rides.find((b) => !isOff(b, at))
+    const name = off?.leg.to ?? (still && !same({ name: src.base }, { name: still.leg.to }) ? still.leg.from : src.base)
+    const town = hits(name)[0]?.town ?? undefined
+    return { name, lat: town?.lat, lng: town?.lng }
   }
   const w = whereAt(t.line, at, t.done)
   if (w.riding) {

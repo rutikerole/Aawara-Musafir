@@ -1,0 +1,621 @@
+[
+  {
+    "id": "next",
+    "means": "What comes next in the plan, or what comes after a town he names.",
+    "to": "next",
+    "also": ["goOn"]
+  },
+  {
+    "id": "plan",
+    "means": "The programme of one day: today, tomorrow, a date.",
+    "to": "plan"
+  },
+  {
+    "id": "leave",
+    "means": "When his ride goes, or when he has to set off.",
+    "to": "leave"
+  },
+  {
+    "id": "beAt",
+    "means": "When he has to be at the station or airport, and how early is early enough.",
+    "to": "beAt"
+  },
+  {
+    "id": "platform",
+    "means": "Which platform, gate or stand, and where the ride leaves from.",
+    "to": "platform"
+  },
+  {
+    "id": "arrive",
+    "means": "When he gets there.",
+    "to": "arrive"
+  },
+  {
+    "id": "off",
+    "means": "Where he gets down, and how he knows that it is his stop.",
+    "to": "off"
+  },
+  {
+    "id": "stops",
+    "means": "The next stop, the halts on the way, and how long it stands there.",
+    "to": "stops"
+  },
+  {
+    "id": "long",
+    "means": "How many hours a ride takes, or how much of it is left.",
+    "to": "long"
+  },
+  {
+    "id": "late",
+    "means": "Is the ride late, where is it at this minute, or he says how late it is.",
+    "to": "late"
+  },
+  {
+    "id": "noshow",
+    "means": "The bus, cab or person he waits for has not come.",
+    "to": "noshow"
+  },
+  {
+    "id": "missed",
+    "means": "His ride has gone without him.",
+    "to": "missed"
+  },
+  {
+    "id": "catch",
+    "means": "Can he still make it in time.",
+    "to": "catch"
+  },
+  {
+    "id": "others",
+    "means": "Is there another, earlier or later ride. He asks, and does not change the plan yet.",
+    "to": "others"
+  },
+  {
+    "id": "count",
+    "means": "All rides together: how many, a list of them, nights on board, the longest day.",
+    "to": "count"
+  },
+  {
+    "id": "which",
+    "means": "Which ride it is: number, name, bus or train.",
+    "to": "which"
+  },
+  {
+    "id": "sleep",
+    "means": "Where he sleeps on a night.",
+    "to": "sleep"
+  },
+  {
+    "id": "desk",
+    "means": "Check-in and check-out.",
+    "to": "desk"
+  },
+  {
+    "id": "bedPhone",
+    "means": "The phone number of the hotel.",
+    "to": "bedPhone"
+  },
+  {
+    "id": "bedAt",
+    "means": "The address of the hotel, and what to show a driver.",
+    "to": "bedAt",
+    "also": ["driver"]
+  },
+  {
+    "id": "bedRef",
+    "means": "The booking of the hotel: its number, is it booked, is it paid.",
+    "to": "bedRef"
+  },
+  {
+    "id": "pnr",
+    "means": "PNR, coach, seat and berth.",
+    "to": "pnr"
+  },
+  {
+    "id": "booked",
+    "means": "Is the ticket of a ride booked, waiting or confirmed.",
+    "to": "booked"
+  },
+  {
+    "id": "toBook",
+    "means": "What he still has to book.",
+    "to": "toBook"
+  },
+  {
+    "id": "tatkal",
+    "means": "When Tatkal opens and how it goes.",
+    "to": "tatkal"
+  },
+  {
+    "id": "fare",
+    "means": "What a ticket in the plan costs or has cost.",
+    "to": "fare"
+  },
+  {
+    "id": "money",
+    "means": "How much money is left, and is he over the budget.",
+    "to": "money"
+  },
+  {
+    "id": "perday",
+    "means": "How much he may spend in a day.",
+    "to": "perday"
+  },
+  {
+    "id": "spent",
+    "means": "What he has spent, by day or by kind.",
+    "to": "spent"
+  },
+  {
+    "id": "log",
+    "means": "He tells a sum that he has paid, to be written down.",
+    "to": "log"
+  },
+  {
+    "id": "loss",
+    "means": "What he would lose if he stays longer, skips or cancels. He asks, and does not decide yet.",
+    "to": "loss"
+  },
+  {
+    "id": "where",
+    "means": "Where he is now, or on a day.",
+    "to": "where"
+  },
+  {
+    "id": "whenIn",
+    "means": "Is a town or sight in the plan, when, and for how many days.",
+    "to": "whenIn"
+  },
+  {
+    "id": "day",
+    "means": "Which date, weekday or day of the trip it is, and how many days are left.",
+    "to": "day",
+    "also": ["clock"]
+  },
+  {
+    "id": "states",
+    "means": "States done and still to come.",
+    "to": "states"
+  },
+  {
+    "id": "home",
+    "means": "When he is home again.",
+    "to": "home"
+  },
+  {
+    "id": "see",
+    "means": "What there is to see or do.",
+    "to": "see"
+  },
+  {
+    "id": "eat",
+    "means": "What to eat and where.",
+    "to": "eat"
+  },
+  {
+    "id": "open",
+    "means": "On which days or hours a sight in the plan is open.",
+    "to": "open"
+  },
+  {
+    "id": "permit",
+    "means": "Permits: which, where, how, refused.",
+    "to": "permit",
+    "also": ["page"]
+  },
+  {
+    "id": "todo",
+    "means": "What is still to be done.",
+    "to": "todo"
+  },
+  {
+    "id": "pack",
+    "means": "What to take along and to wear.",
+    "to": "pack"
+  },
+  {
+    "id": "weather",
+    "means": "Rain, cold, heat, snow.",
+    "to": "weather"
+  },
+  {
+    "id": "sun",
+    "means": "Sunrise and sunset.",
+    "to": "sun"
+  },
+  {
+    "id": "wake",
+    "means": "When to get up. An alarm.",
+    "to": "wake"
+  },
+  {
+    "id": "way",
+    "means": "How to get to a place in the town: hotel, station, sight.",
+    "to": "way"
+  },
+  {
+    "id": "far",
+    "means": "How many kilometres or minutes to a place.",
+    "to": "far"
+  },
+  {
+    "id": "offline",
+    "means": "What works without a network.",
+    "to": "offline"
+  },
+  {
+    "id": "net",
+    "means": "Is there a signal in a place, and which SIM works.",
+    "to": "net"
+  },
+  {
+    "id": "cash",
+    "means": "Does he need cash, and how much to carry.",
+    "to": "cash"
+  },
+  {
+    "id": "atm",
+    "means": "Where the next ATM is, or no ATM works.",
+    "to": "atm"
+  },
+  {
+    "id": "chemist",
+    "means": "Where to get medicine.",
+    "to": "chemist"
+  },
+  {
+    "id": "hospital",
+    "means": "Where a doctor or hospital is. No emergency.",
+    "to": "hospital"
+  },
+  {
+    "id": "police",
+    "means": "Where the police station is, and how to report a thing.",
+    "to": "police"
+  },
+  {
+    "id": "toilet",
+    "means": "Where a toilet is.",
+    "to": "toilet"
+  },
+  {
+    "id": "water",
+    "means": "Where to get drinking water, and is it fit to drink.",
+    "to": "water"
+  },
+  {
+    "id": "numbers",
+    "means": "Helpline numbers, and whom to call.",
+    "to": "numbers",
+    "also": ["people"]
+  },
+  {
+    "id": "can",
+    "means": "What Ask Musafir can do.",
+    "to": "sure"
+  },
+  {
+    "id": "cannotBook",
+    "means": "He wants the app to book, call, pay or send something for him.",
+    "to": "cannotBook"
+  },
+  {
+    "id": "words",
+    "means": "How to say something in another language.",
+    "to": "words"
+  },
+  {
+    "id": "news",
+    "means": "Scores, news, elections, prices on the exchange.",
+    "to": "news"
+  },
+  {
+    "id": "noroom",
+    "means": "No bed for the night: full, locked, booking not found.",
+    "to": "noroom",
+    "also": ["noshow"]
+  },
+  {
+    "id": "robbed",
+    "means": "Wallet, money or bag stolen or lost.",
+    "to": "robbed",
+    "also": ["page"]
+  },
+  {
+    "id": "leftBag",
+    "means": "He has left a thing behind in a ride, room or shop.",
+    "to": null
+  },
+  {
+    "id": "lostPhone",
+    "means": "His phone is lost or stolen.",
+    "to": "lostPhone",
+    "also": ["page"]
+  },
+  {
+    "id": "lostPapers",
+    "means": "ID card, passport or permit lost.",
+    "to": "lostPapers",
+    "also": ["page"]
+  },
+  {
+    "id": "lostTicket",
+    "means": "The ticket is lost or deleted.",
+    "to": "lostTicket",
+    "also": ["sure"]
+  },
+  {
+    "id": "deadPhone",
+    "means": "The battery is nearly empty, or he cannot charge.",
+    "to": "deadPhone",
+    "also": ["page"]
+  },
+  {
+    "id": "blocked",
+    "means": "The road is shut: landslide, snow, flood, jam.",
+    "to": "blocked"
+  },
+  {
+    "id": "bandh",
+    "means": "Strike, bandh, curfew.",
+    "to": "bandh"
+  },
+  {
+    "id": "cancelled",
+    "means": "His ride has been cancelled.",
+    "to": "cancelled"
+  },
+  {
+    "id": "refund",
+    "means": "What he gets back, and how to cancel.",
+    "to": "refund"
+  },
+  {
+    "id": "wrongPlace",
+    "means": "He sits in the wrong ride, or got down at the wrong stop, or slept past it.",
+    "to": null
+  },
+  {
+    "id": "broken",
+    "means": "A thing of his is broken, torn or wet.",
+    "to": null
+  },
+  {
+    "id": "breakdown",
+    "means": "The ride has broken down and stands on the way.",
+    "to": null
+  },
+  {
+    "id": "cheat",
+    "means": "Overcharged, cheated, or how not to be: meter, bargaining, touts.",
+    "to": null
+  },
+  {
+    "id": "ill",
+    "means": "He is ill, and it is no matter of minutes: fever, stomach, headache, sick from a ride.",
+    "to": "page"
+  },
+  {
+    "id": "body",
+    "means": "Tired, worn out, slept badly. Is he doing too much.",
+    "to": "body",
+    "also": ["page"]
+  },
+  {
+    "id": "dangerPeople",
+    "means": "Somebody follows, attacks, threatens or locks him in.",
+    "to": "life",
+    "danger": true
+  },
+  {
+    "id": "dangerMedical",
+    "means": "A life may hang on minutes: chest, breath, blood, snake, accident.",
+    "to": "life",
+    "danger": true
+  },
+  {
+    "id": "dangerDriver",
+    "means": "The driver is drunk, races, sleeps or takes him somewhere else.",
+    "to": "life",
+    "danger": true
+  },
+  {
+    "id": "dangerWild",
+    "means": "Lost or stuck outdoors: forest, mountain, snow, river, dark.",
+    "to": "life",
+    "danger": true
+  },
+  {
+    "id": "dangerFire",
+    "means": "Fire, smoke, gas, deep water, flood, a house or bridge that gives way.",
+    "to": "life",
+    "danger": true
+  },
+  {
+    "id": "dangerSelf",
+    "means": "He does not want to live, or wants to hurt himself.",
+    "to": "life",
+    "danger": true
+  },
+  {
+    "id": "ruleId",
+    "means": "Which ID or print is good enough for a ride or a hotel.",
+    "to": "rules",
+    "also": ["sure"]
+  },
+  {
+    "id": "ruleTicket",
+    "means": "Waiting list, RAC, chart, boarding point, fine, unreserved ticket.",
+    "to": "rules",
+    "also": ["sure"]
+  },
+  {
+    "id": "ruleLuggage",
+    "means": "What may come along: weight, power bank, alcohol, gas, animals.",
+    "to": "rules",
+    "also": ["sure"]
+  },
+  {
+    "id": "ruleTrain",
+    "means": "Manners and trouble on board: middle berth, noise, light, seat taken, dirt, complaint.",
+    "to": "rules",
+    "also": ["sure"]
+  },
+  {
+    "id": "bagKeep",
+    "means": "Where to leave a bag for some hours, and how to keep it safe at night.",
+    "to": null
+  },
+  {
+    "id": "wash",
+    "means": "Washing clothes, a bath or a shower between two rides.",
+    "to": null
+  },
+  {
+    "id": "berth",
+    "means": "Which berth or class is better, and are there sheets.",
+    "to": null
+  },
+  {
+    "id": "customs",
+    "means": "Dress, shoes, photos, tips, manners at a temple or a home.",
+    "to": null
+  },
+  {
+    "id": "stayWell",
+    "means": "How not to fall ill: travel sickness, heat, food, mosquitoes, height.",
+    "to": null
+  },
+  {
+    "id": "phoneCare",
+    "means": "Charging places, recharge, SIM, storage, sharing a location.",
+    "to": null
+  },
+  {
+    "id": "alone",
+    "means": "Is a place or an hour safe. Nothing has happened.",
+    "to": null
+  },
+  {
+    "id": "note",
+    "means": "He wants to be reminded, or to have words written down. No sum.",
+    "to": null
+  },
+  {
+    "id": "showPaper",
+    "means": "He wants to see a ticket, photo or paper that he has saved.",
+    "to": null
+  },
+  {
+    "id": "liveSeats",
+    "means": "Are seats or rooms free now.",
+    "to": null
+  },
+  {
+    "id": "livePrice",
+    "means": "What something costs today that is not in the plan: taxi, petrol, room, food.",
+    "to": null
+  },
+  {
+    "id": "liveOpen",
+    "means": "Is a shop or sight open at this minute, how full is it, how long is the line.",
+    "to": null
+  },
+  {
+    "id": "liveRoad",
+    "means": "Traffic, a pass, a ferry, the state of a road today.",
+    "to": null
+  },
+  {
+    "id": "liveMsg",
+    "means": "Did somebody write, call or answer.",
+    "to": null
+  },
+  {
+    "id": "about",
+    "means": "Facts about a place: who built it, why it is famous, how old.",
+    "to": null
+  },
+  {
+    "id": "wantAdd",
+    "means": "Wish: put a place or a sight in.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantSkip",
+    "means": "Wish: leave a place or a sight out.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantLonger",
+    "means": "Wish: stay longer in a place.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantShorter",
+    "means": "Wish: stay shorter in a place, or only pass through.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantSwap",
+    "means": "Wish: another order of places, days or hours.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantRide",
+    "means": "Wish: go by another ride or another way.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantEnd",
+    "means": "Wish: end the trip on another day or in another place.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantRest",
+    "means": "Wish: a day off or an easier day.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantCheap",
+    "means": "Wish: a cheaper plan.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantWhen",
+    "means": "Wish: leave now, earlier or later, or start on another day.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantPeople",
+    "means": "Somebody comes along or leaves. What changes.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "wantUndo",
+    "means": "Wish: take the last change back.",
+    "to": null,
+    "want": true
+  },
+  {
+    "id": "chat",
+    "means": "Hello, thanks, jokes, feelings, slang. Nothing is asked, and nobody is in danger.",
+    "to": "sure"
+  },
+  {
+    "id": "other",
+    "means": "None of these: sums, school, films, politics, code.",
+    "to": null
+  }
+]

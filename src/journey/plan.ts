@@ -230,6 +230,8 @@ export function write(list: Stay[], start: string, from?: Town | null, w?: Ways)
   let date = start
   let open: JourneyDay | null = null
   const given = new Set<string>()
+  /** What lies in a town of this plan is seen there, and not from the town next to it. */
+  const towns = new Set(list.map((s) => s.town.name))
   // Without a word about where he sets off, no day is spent on the road.
   const road =
     from === undefined
@@ -250,7 +252,10 @@ export function write(list: Stay[], start: string, from?: Town | null, w?: Ways)
       days.push({ date, stops: [way] })
       date = addDays(date, 1)
     }
-    const all = sightsNear(s.town, Math.max(3, Math.min(9, n * 4))).filter((x) => !given.has(`${x.town}|${x.name}`))
+    const all = sightsNear(s.town, 30)
+      .filter((x) => x.town === s.town.name || !towns.has(x.town))
+      .slice(0, Math.max(3, Math.min(9, n * 4)))
+      .filter((x) => !given.has(`${x.town}|${x.name}`))
     const shared = n === 0 || (n === 1 && list[i - 1]?.days === 0)
     const see = shared ? all.slice(0, 2) : all
     for (const x of see) given.add(`${x.town}|${x.name}`)

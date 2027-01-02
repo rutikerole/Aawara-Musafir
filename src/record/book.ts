@@ -122,6 +122,12 @@ export function tally(rows: Proof[], codes: StateCode[]): { by: Map<StateCode, T
   }
   return { by, full, half, bytes: rows.reduce((n, r) => n + r.size, 0) }
 }
+/** What the page shows first. The state under his feet is there too when the plan does not count it: a picture can only be taken now. */
+export function opensOn(codes: StateCode[], here: StateCode | undefined, held: StateCode | null, open: StateCode | undefined) {
+  const loose = here && !codes.includes(here) ? here : undefined
+  const may = (c: StateCode | null | undefined) => Boolean(c && (codes.includes(c) || c === loose))
+  return { loose, now: (may(held) ? held : here) || open }
+}
 /** States he has pictures of although his plan does not count them any more. What he has taken never goes out of sight. */
 export const uncounted = (rows: { code: StateCode }[], codes: StateCode[]) =>
   [...new Set(rows.map((r) => r.code))].filter((c) => !codes.includes(c))

@@ -125,3 +125,8 @@ Newest last. Each one says what was chosen, and why.
 121. **A guess carries its label.** Ask gives its best answer as "If you mean …: …", so a wrong guess is seen at once. Never a guess: yes or no, a sum, "you need no permit".
 122. **Ask learns from examples.** An independent exam of 150 new questions gave 38 right, 38 useful questions back, 55 useless ones, 19 wrong. More rules by hand do not cure that. A small classifier, trained from thousands of written sentences and kept on the phone, helps the rules to choose.
 
+123. **An unknown place is named, never dropped.** A new plan says "I do not know X, so it is not in the list", also in Hindi, Marathi and from a file, and that the hours of a list are not taken over. 64 towns were added, with places from Wikipedia, Wikidata and OpenStreetMap. Short names that are one letter from a daily word (Chail, Jalna, Akola) count only when they are spelt exactly.
+124. **The reader of pictures comes before it is needed:** half a minute after the app is open on a good line, about 5 MB, never on data saver or 2G. "Keep it safe" says whether it is there.
+125. **Nothing that could not be read is called "not on it".** The only day and hour on a ticket in other letters are offered with "Look at this".
+126. **A ticket hangs on the ride that is on the road.** The trip file also keeps the rides of shortcuts nobody took. After an undo a ticket goes back to the same train or flight on the road, or the app would call a good ticket "not in your plan".
+127. **Only states that count are counted,** in Ask, on the map and at the end. Those where the time was too short are named beside it.

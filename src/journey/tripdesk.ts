@@ -2,12 +2,14 @@ import { useMemo } from 'react'
 import { STATES } from '../atlas/states'
 import { packMark, type Step, setOps, useLive, useTrip } from '../companion/store'
 import type { BookingView } from '../core/bookings'
-import { carry, type Saved } from '../core/carry'
+import { carry, ontoRoad, type Saved } from '../core/carry'
 import { addDays, dowOf, istDate, istTime, prettyDate } from '../core/clock'
 import { db, Said, type TicketRow } from '../core/db'
 import { readSaved, rehearse, savePack } from '../core/pack'
 import {
+  arrival,
   buildPlan,
+  isBerth,
   leaves,
   type Moment,
   moments,
@@ -22,7 +24,9 @@ import {
   wrote,
 } from '../core/planner'
 import { backSay, backTo, begun } from '../core/steps'
-import type { TripPack } from '../core/types'
+import { mergeTickets } from '../core/tickets'
+import type { Leg, LegOption, TripPack } from '../core/types'
+import { km } from './atlas'
 import type { Booked } from './change'
 import type { Desk, Look } from './desk'
 import { putDown } from './journeys'
@@ -79,6 +83,9 @@ export function knotsOf(
     const date = b.date ?? addDays(pack.startDate, n - 1)
     const h = sleepsAt(c, date)
     if (!h || h.home || h.when === 'past' || !b.name || date < today) continue
+    // The page this room was booked for is out of the plan, and that night he is somewhere else. It is not a room in that town.
+    const own = pack.days.find((d) => d.day === n)
+    if (own?.stay?.lat != null && own.stay.lng != null && !isBerth(own) && km({ lat: own.stay.lat, lng: own.stay.lng }, h) > 60) continue
     const until = b.until && b.until > date ? b.until : date
     const last = nights.at(-1)
     if (last && last.key === h.key && last.title === b.name && last.until && addDays(last.until, 1) === date) last.until = until
@@ -113,10 +120,31 @@ export function previewTrip(
   tickets: Saved['tickets'],
   stamp: string,
 ): TripLook {
+  const one = lookOnce(t, c, th, changes, booked, released, tickets, stamp)
+  if (!one.swap?.size) return one.look
+  // Some rides give way to others that are there at another hour. The days after them are laid once more, from that hour.
+  const then = { ...t, swap: one.swap }
+  const two = lookOnce(then, c, threadOfTrip(then, c, th.knots), changes, booked, released, tickets, stamp).look
+  // He asked for one day more, and another bus must not make two of it.
+  const last = (x: TripLook) => x.laid.halts.at(-1)?.arr ?? ''
+  return two.laid.cannot || last(two) > last(one.look) ? one.look : two
+}
+function lookOnce(
+  t: TripNow,
+  c: Chain,
+  th: Thread,
+  changes: Change[],
+  booked: Booked[],
+  released: ReadonlySet<string>,
+  tickets: Saved['tickets'],
+  stamp: string,
+): { look: TripLook; swap?: Map<string, { option: number; date: string }> } {
   const laid = pull(th, changes, released)
   const moves = compare(th, laid)
-  const no = (say: string): TripLook => ({ laid: { ...laid, cannot: say }, moves, check: [], told: [], rides: [] })
-  if (laid.cannot) return { laid, moves, check: [], told: [], rides: [] }
+  const no = (say: string) => ({ look: { laid: { ...laid, cannot: say }, moves, check: [], told: [], rides: [] } })
+  if (laid.cannot) return { look: { laid, moves, check: [], told: [], rides: [] } }
+  /** Trains found for another day, for the second look. */
+  const swap = new Map<string, { option: number; date: string }>()
   const leaving = leavesNow(changes)
   if (leaving) {
     const i = laid.halts.findIndex((h) => h.when === 'here')
@@ -152,6 +180,20 @@ export function previewTrip(
       tickets.filter((x) => (x.status === 'booked' || x.status === 'waitlisted') && !released.has(x.id)).map((x) => x.legId),
     )
     const stuck = (l: Moment[]) => l.filter((m) => m.cannot && m.cannot.why !== 'unsure').length
+    const gives = (leg: Leg, old: LegOption, to: LegOption, date: string) => {
+      const on = c.ways.findIndex((w) => w.legs.some((l) => l.leg?.id === leg.id))
+      const key = c.parts[on]?.halt.key
+      if (key) other[key] = `${plainName(to)}${to.dep ? `, ${to.dep}` : ''}`
+      rides.push(
+        `${prettyDate(date)}, ${leg.from} to ${leg.to}: ${plainName(to)}${to.dep ? `, ${to.dep}` : ''}. ${plainName(old)} does not go on ${DAYS[dowOf(date)] ?? 'that day'}.`,
+      )
+    }
+    // Those of the first look are in the plan already.
+    for (const [id, x] of t.swap ?? []) {
+      const leg = sewn.pack.legs.find((l) => l.id === id)
+      const to = leg && [leg.primary, ...leg.planB][x.option]
+      if (leg && to && leg.date === x.date && plan.options[id] === x.option) gives(leg, optionOf(leg, t.plan), to, x.date)
+    }
     // A ride that does not go on its new day gives way to one that does, if somebody has looked that up too.
     for (const x of problemsIn(sewn.pack, plan, [], t.now)) {
       if (!x.fix || x.fix.look || !x.legId || held.has(x.legId) || x.date < t.today) continue
@@ -166,12 +208,10 @@ export function previewTrip(
       sewn = { ...sewn, ops }
       plan = then.p
       line = then.l
-      const on = c.ways.findIndex((w) => w.legs.some((l) => l.leg?.id === leg.id))
-      const key = c.parts[on]?.halt.key
-      if (key) other[key] = `${plainName(to)}${to.dep ? `, ${to.dep}` : ''}`
-      rides.push(
-        `${prettyDate(x.date)}, ${leg.from} to ${leg.to}: ${plainName(to)}${to.dep ? `, ${to.dep}` : ''}. ${plainName(old)} does not go on ${DAYS[dowOf(x.date)] ?? 'that day'}.`,
-      )
+      const [was, is] = [arrival(old, leg.date), arrival(to, leg.date)]
+      // There a day later: then the days stay as they are, and he has less of the next one.
+      if (was && is && was !== is && istDate(was) === istDate(is)) swap.set(leg.id, { option: x.fix.option, date: leg.date })
+      gives(leg, old, to, x.date)
     }
     for (const x of sewn.later) {
       other[x.key] ??= `${x.now}${x.dep ? `, ${x.dep}` : ''}`
@@ -181,6 +221,9 @@ export function previewTrip(
   } catch {
     return no('I cannot work this one out. Your plan stays as it is. Try it in smaller steps.')
   }
+  // A state he only passes is lost like one he does not come to. It is the count of every other page.
+  moves.lost = t.plan.states.filter((s) => !plan.states.includes(s))
+  moves.gained = plan.states.filter((s) => !t.plan.states.includes(s))
   const before = new Set(problemsIn(t.pack, t.plan, [], t.now).map((x) => x.text))
   const fresh = problemsIn(sewn.pack, plan, [], t.now).filter((x) => x.date >= t.today && !before.has(x.text))
   const missed = (l: Moment[]) =>
@@ -212,8 +255,10 @@ export function previewTrip(
     check.push(
       `${open1.length === 1 ? `${open1[0]?.from} to ${open1[0]?.to}` : `${open1.length} rides`} on other dates: I do not know if ${open1.length === 1 ? 'it runs' : 'they run'} that day. ${open1.length === 1 ? 'Look it up.' : 'Look each one up before you buy.'}`,
     )
-  for (const x of fresh) if (x.soft) check.push(x.text)
-  return {
+  // What costs a state is read first.
+  check.unshift(...fresh.filter((x) => x.soft && / will not count /.test(x.text)).map((x) => x.text))
+  for (const x of fresh) if (x.soft && !check.includes(x.text)) check.push(x.text)
+  const look: TripLook = {
     laid,
     moves,
     check,
@@ -227,6 +272,7 @@ export function previewTrip(
     ],
     sewn,
   }
+  return { look, ...(t.swap ? {} : { swap }) }
 }
 const DAYS: Record<string, string> = {
   Mon: 'Mondays',
@@ -242,7 +288,9 @@ const DAYS: Record<string, string> = {
 export function moveSaved(c: Saved & { news: string[] }, mine: Saved, old: TripPack, s: Sewn) {
   const has = new Set(s.pack.legs.map((l) => l.id))
   const kept = mine.tickets.filter((t) => t.legId && has.has(t.legId))
-  const other = carry(old, s.pack, { ...mine, ops: [], opsPast: [], checks: [], tickets: mine.tickets.filter((t) => !kept.includes(t)) })
+  // The rides of a shortcut he does not take are in the file, and no road of his. A ticket for the same way belongs to none of them.
+  const road = { ...s.pack, legs: s.pack.legs.filter((l) => !l.cutId) }
+  const other = carry(old, road, { ...mine, ops: [], opsPast: [], checks: [], tickets: mine.tickets.filter((t) => !kept.includes(t)) })
   const date = new Map(s.pack.legs.map((l) => [l.id, l.date]))
   const was = new Map(old.legs.map((l) => [l.id, l.date]))
   // A ride after midnight leaves on the day after its page.
@@ -259,7 +307,9 @@ export function moveSaved(c: Saved & { news: string[] }, mine: Saved, old: TripP
   })
   c.tickets = [...kept, ...other.tickets.filter((t) => !kept.some((k) => k.id === t.id))]
   c.beds = other.beds
-  c.news = [...news, ...other.news]
+  const over = Object.entries(mine.beds).filter(([n, b]) => (b.date ?? old.days.find((d) => d.day === Number(n))?.date ?? '') < s.today)
+  const slept = (x: string) => x.startsWith('Your hotel ') && over.some(([, b]) => b.name && x.includes(b.name))
+  c.news = [...news, ...other.news.filter((x) => !slept(x))]
   c.ops = s.ops
   c.opsPast = []
   c.checks = mine.checks.flatMap((x) => {
@@ -332,7 +382,13 @@ export async function tripBack(k: Kept, now: TripPack, d = db, done: ReadonlySet
         checks: [],
         tickets: mine.tickets.filter((t) => !kept.includes(t)),
       })
-      c.tickets = [...kept, ...other.tickets.filter((t) => !kept.some((x) => x.id === t.id))]
+      // A ride of a shortcut is in every trip file, also when the shortcut is taken back. The ticket goes back to the ride on the road.
+      const back = new Map<string, TicketRow>()
+      for (const t of [...kept, ...other.tickets.filter((t) => !kept.some((x) => x.id === t.id))].map((t) => ontoRoad(k.pack, c.ops, t))) {
+        const there = back.get(t.id)
+        back.set(t.id, there ? mergeTickets(there, t) : t)
+      }
+      c.tickets = [...back.values()]
       c.beds = { ...k.saved.beds, ...other.beds }
       c.news = other.news.filter((x) => !Object.values(c.beds).some((b) => b.name && x.includes(b.name)))
       const checks = new Map(k.saved.checks.map((x) => [x.id, x]))

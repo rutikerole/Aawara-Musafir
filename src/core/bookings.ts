@@ -105,18 +105,27 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       const own = typed
         ? istToMs(date, typed)
         : (departure(option, sits) ?? istToMs(date, rough ? '23:59' : option.mode === 'flight' ? '21:00' : '09:00'))
-      const departs = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
+      const planned1 = own + (late?.from === 'start' ? late.mins * 60_000 : 0)
+      // What he says himself beats the clock: he can sit in an earlier one, and be there before the guess.
+      const gone = rough?.there ?? (typed ? undefined : rough?.left)
+      const departs = gone ? Math.min(planned1, gone) : planned1
       const there = thereOn({ option, date })
       const way = (late?.from === 'start' ? 0 : (late?.mins ?? 0)) * 60_000
       const ridden = departs + (rough?.hours[1] ?? 0) * 3600_000 + way
       const onPaper = good && landsAt(good.arrives, own)
       const lands = onPaper && onPaper + (late?.mins ?? 0) * 60_000
       // With an hour he sits in it as long as the guess from the map goes. Without one only the days of the plan are left.
-      const guess = rough?.home ? Math.max(istToMs(there, '23:59'), ridden) : there > date && !typed ? istToMs(there) : ridden
+      const guess = rough?.home
+        ? Math.max(istToMs(there, '23:59'), ridden)
+        : there > date && !typed && !rough?.left
+          ? istToMs(there)
+          : ridden
       const arrives = rough
-        ? rough.came && departs <= at
-          ? Math.min(lands ?? guess, at)
-          : (lands ?? guess)
+        ? rough.there
+          ? Math.min(lands ?? guess, rough.there)
+          : rough.came && departs <= at
+            ? Math.min(lands ?? guess, at)
+            : (lands ?? guess)
         : (arrival(option, sits) ?? own + (option.durationMin ?? 360) * 60_000) + (late?.mins ?? 0) * 60_000
       const opens = opensAt(option, date, planned)
       const chart = option.mode === 'train' && !dayOnly ? chartFor(option, date, planned, departs) : Number.POSITIVE_INFINITY
@@ -172,7 +181,8 @@ export function bookings(pack: TripPack, plan: Plan, tickets: TicketRow[], at: n
       if (wrongDay && departs > at) say = `Your ticket is for ${prettyDate(wrongDay)}. ${say}`
       out.push({
         wrongDay,
-        timed: Boolean(typed),
+        // Gone before the hour of his ticket: then that hour is not the one he left at.
+        timed: Boolean(typed) && departs === planned1,
         leg,
         option,
         optionIndex,

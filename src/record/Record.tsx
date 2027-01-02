@@ -13,6 +13,7 @@ import {
   finishOld,
   mega,
   missing,
+  opensOn,
   type Proof,
   setPlace,
   setWitness,
@@ -172,7 +173,8 @@ function Box({
 }: {
   code: StateCode
   t: Tally
-  no: number
+  /** Its number in the count. Empty for one that is not in it. */
+  no: number | ''
   here: boolean
   day?: string
   onOpen: () => void
@@ -499,7 +501,7 @@ export default function Record({
   useEffect(() => hold(here ?? null), [here])
   const every = useBook(ANY)
   const first = book ? (codes.find((c) => (tally(book.rows, codes).by.get(c)?.has ?? 0) < 2) ?? codes[0]) : undefined
-  const now = held && codes.includes(held) ? held : here && codes.includes(here) ? here : first
+  const { now, loose } = opensOn(codes, here, held, first)
   useEffect(() => {
     if (!held && now) hold(now)
   }, [held, now])
@@ -515,8 +517,9 @@ export default function Record({
     )
   const t = tally(book.rows, codes)
   /** Left out of the plan later. The picture is still his. */
-  const rest = uncounted(book.rows, codes)
-  const off = tally(book.rows, rest)
+  const all = uncounted(book.rows, codes)
+  const rest = all.filter((c) => c !== loose)
+  const off = tally(book.rows, loose ? [...rest, loose] : rest)
   const at = (c: StateCode) => (t.by.get(c) ?? off.by.get(c)) as Tally
   const next = here ? undefined : codes.find((c) => c !== now && at(c).has < 2)
   const whole = every ? tally(every.rows, Object.keys(STATES) as StateCode[]) : null
@@ -622,7 +625,14 @@ export default function Record({
           onOpen={() => setOpen(now)}
         />
       )}
+      {loose && now === loose && (
+        <p className="warn" role="note">
+          You are in {STATES[loose].name} now. By your plan it may not count: it takes four hours awake there and one place by daylight.
+          Take the photo and the reel all the same, they stay yours.
+        </p>
+      )}
       <ol className="r-wall" aria-label="All states">
+        {loose && <Box key={loose} code={loose} t={at(loose)} no="" here onOpen={() => setOpen(loose)} />}
         {codes.map((c, n) => (
           <Box key={c} code={c} t={at(c)} no={n + 1} here={c === here} day={days[c]} onOpen={() => setOpen(c)} />
         ))}

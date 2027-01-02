@@ -86,6 +86,22 @@ describe('the record comes back from its own box', () => {
     // An old box does not know the name a picture has on the shelf. Its seal tells.
     expect(await bringProof((await openProof(blob, 'trip'))!)).toMatchObject({ came: 0, had: 2 })
   })
+  for (const card of [true, false])
+    it(`brings one film back for every state it stands for, ${card ? 'new' : 'old'} box`, async () => {
+      await put('c', 'a long film', { kind: 'video', code: 'GA', type: 'video/mp4', at: AT + 9000 })
+      const { blob } = await pack(card)
+      await wipe()
+      const box = await openProof(blob, 'trip')
+      expect(await bringProof(box!)).toMatchObject({ came: 3, had: 0, bad: 0 })
+      expect(
+        (await readBook('trip')).rows
+          .filter((r) => r.kind === 'video')
+          .map((r) => r.code)
+          .sort(),
+      ).toEqual(['GA', 'KA'])
+      // And a second time nothing is doubled.
+      expect(await bringProof(box!)).toMatchObject({ came: 0, had: 3 })
+    })
   it('does not let a changed picture in under the old seal', async () => {
     const { blob } = await pack(true)
     const b = new Uint8Array(await blob.arrayBuffer())

@@ -1,7 +1,7 @@
 import { STATES } from '../atlas/states'
-import { addDays, daysBetween, prettyDate } from '../core/clock'
+import { addDays, daysBetween, istDate, istToMs, prettyDate } from '../core/clock'
 import type { TicketRow } from '../core/db'
-import { NOBODY } from '../core/rough'
+import { DEEP, landsAt, NOBODY } from '../core/rough'
 import type { By, JourneyRow, JourneyStop } from '../core/shelf'
 import type { Leg, LegOption, Mode, Permit, Point, StateCode, TripDay, TripPack } from '../core/types'
 import { hop, PERMIT, type Town, townOf } from './atlas'
@@ -98,6 +98,7 @@ export function packOf(j: JourneyRow, tickets: TicketRow[] = []): TripPack {
     const n = used.get(id) ?? 0
     used.set(id, n + 1)
     const by = rideOf(j, a.town, b.town) ?? (townOf(a.town)?.stn && townOf(b.town)?.stn ? 'train' : 'bus')
+    const says = (o: LegOption) => saidOf(j, n ? `${id}_${n + 1}` : id, date, o)
     legs.push({
       id: n ? `${id}_${n + 1}` : id,
       day: Math.min(Math.max(daysBetween(start, date) + 1, 1), j.days.length),
@@ -105,9 +106,9 @@ export function packOf(j: JourneyRow, tickets: TicketRow[] = []): TripPack {
       from: a.town,
       to: b.town,
       states: b.ut || home ? [] : [b.code],
-      primary: onlyDays(rideOption(by, a, b, nights), by, a, b, home, came),
+      primary: says(onlyDays(rideOption(by, a, b, nights), by, a, b, home, came)),
       planB: WAYS.filter((w) => w !== by && !(j.ground && w === 'flight')).map((w) =>
-        onlyDays(rideOption(w, a, b, nights), w, a, b, home, came),
+        says(onlyDays(rideOption(w, a, b, nights), w, a, b, home, came)),
       ),
       ifItBreaks: 'Take the next one, or stay a night. Then change the plan: the rest moves with it.',
     })
@@ -148,10 +149,16 @@ export function packOf(j: JourneyRow, tickets: TicketRow[] = []): TripPack {
         !tickets.some((y) => y.legId === l.id && y.status !== 'cancelled'),
     )
     const old = same < 0 ? undefined : legs.splice(same, 1)[0]
-    const home = Boolean(from && to1.town === from.name && from1.town !== from.name)
+    const door = stays.findLast((l) => l.stop.home)?.stop.town ?? from?.name
+    const home = Boolean(door && to1.town === door && from1.town !== door)
     const by = way.mode ?? rideOf(j, from1.town, to1.town) ?? 'bus'
     const known = Boolean(a && b)
-    const o = onlyDays(rideOption(by, from1, to1, 0), by, from1, to1, home, Boolean(old?.primary.rough?.came))
+    const o = saidOf(
+      j,
+      x.legId as string,
+      x.date,
+      onlyDays(rideOption(by, from1, to1, 0), by, from1, to1, home, Boolean(old?.primary.rough?.came)),
+    )
     const hours: [number, number] = known ? (o.rough?.hours ?? [0, 0]) : [1, 24]
     const sets = way.dep ? Number(way.dep.slice(0, 2)) : 20
     const nights = x.arrives ? daysBetween(x.date, x.arrives.slice(0, 10)) : Math.floor((sets + (hours[0] + hours[1]) / 2) / 24)
@@ -176,6 +183,7 @@ export function packOf(j: JourneyRow, tickets: TicketRow[] = []): TripPack {
       ifItBreaks: 'Take the next one, or stay a night. Then change the plan: the rest moves with it.',
     })
   }
+  const nights = sleeps(legs, tickets)
   const days: TripDay[] = j.days.map((d, i) => {
     const real = d.stops.filter((s) => !s.home && !s.on)
     const last = d.stops.at(-1) as JourneyStop
@@ -186,6 +194,7 @@ export function packOf(j: JourneyRow, tickets: TicketRow[] = []): TripPack {
       states: [...new Set(real.filter((s) => !s.ut).map((s) => s.code))],
       title: real.length ? real.map((s) => s.town).join(', ') : `On the way to ${last.town}`,
       base,
+      ...((nights.get(d.date) ?? base) !== base ? { sleep: nights.get(d.date) as string } : {}),
       covering: '',
       energyCost: 1,
       plannedSleepH: 8,
@@ -236,6 +245,35 @@ export function packOf(j: JourneyRow, tickets: TicketRow[] = []): TripPack {
     },
     todo: [],
   }
+}
+/** What he has said of this ride. When the plan has moved it since then, it no longer counts. */
+function saidOf(j: JourneyRow, id: string, date: string, o: LegOption): LegOption {
+  const { left, there } = j.told?.[id] ?? {}
+  const good = (ms?: number) => Boolean(ms && istDate(ms) >= date && daysBetween(date, istDate(ms)) < 7)
+  if (!o.rough || (!good(left) && !good(there))) return o
+  return {
+    ...o,
+    rough: { ...o.rough, ...(good(left) ? { left: left as number } : {}), ...(good(there) ? { there: there as number } : {}) },
+  }
+}
+/** Where he sleeps on a day on which he rides, when it is the town he comes to: by the hour on his ticket, or because he is there. */
+function sleeps(legs: Leg[], tickets: TicketRow[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const l of legs) {
+    const held = tickets.find(
+      (x) => x.legId === l.id && (x.status === 'booked' || x.status === 'waitlisted') && (!x.date || x.date === l.date),
+    )
+    const o = (held?.option && l.planB[held.option - 1]) || l.primary
+    const { rough } = o
+    if (!rough) continue
+    const dep = held?.boardAt || (held && o.dep)
+    const departs = dep && /^\d\d:\d\d$/.test(dep) ? istToMs(l.date, dep) : rough.left
+    const end =
+      rough.there ?? (departs && (landsAt(held?.arrives, departs) ?? (rough.hours[1] ? departs + rough.hours[1] * 3600_000 : undefined)))
+    // A short way home without an hour is made on that evening. That is how the plan counts it, too.
+    if (end ? end <= istToMs(addDays(l.date, 1)) + DEEP : rough.home && !o.arrDayOffset) out.set(l.date, l.to)
+  }
+  return out
 }
 const endOf = (t: Town): End => ({ town: t.name, code: t.code, lat: t.lat, lng: t.lng, ...(t.ut ? { ut: t.ut } : {}) })
 /** Days that go by on the road before he stands in this town. */

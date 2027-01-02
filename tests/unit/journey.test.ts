@@ -327,8 +327,8 @@ describe('what people really type', () => {
     expect(read('from Mumbai').stops).toEqual([])
   })
   it('names what it does not know, and stays quiet about ordinary words', () => {
-    expect(read('Rishikesh, Chopta, Tungnath, Auli 6 days').notes.join()).toContain('Chopta, Tungnath')
-    expect(read('Rishikesh, Chopta, Tungnath, Auli 6 days').stops.at(-1)?.read).toBe('Auli')
+    expect(read('Rishikesh, Deoriatal, Tungnath, Auli 6 days').notes.join()).toContain('Deoriatal, Tungnath')
+    expect(read('Rishikesh, Deoriatal, Tungnath, Auli 6 days').stops.at(-1)?.read).toBe('Auli')
     expect(read('i want to go kerla and tamilnadu 6 days from pune').notes).toEqual([])
     expect(read('Pune, Goa, then Kerala for 10 days with my family').notes).toEqual([])
   })

@@ -1,8 +1,9 @@
+import { STATES } from '../atlas/states'
 import { addDays } from '../core/clock'
 import { ownPlace, townOf } from './atlas'
 import { type Hit, hits, isName } from './names'
 import type { Change } from './route'
-import { type By, budgetIn, datesIn, ridesIn, soonIn, tidy, VALUE, WORDS } from './when'
+import { type By, budgetIn, datesIn, rideIn, ridesIn, soonIn, tidy, VALUE, WORDS } from './when'
 
 /** What he wants to know. `log` is no question, but something he has just paid. */
 export type AskKind =
@@ -256,7 +257,13 @@ export function talk(text: string, c: Context): Said {
     .replace(/\s+/g, ' ')
     .trim()
   const t = more(tidy(raw))
-  const found = hits(t).flatMap((h) => inState(h, c.towns))
+  // "Pahunch gaya": there the word is no town.
+  const all1 = hits(t)
+  const found = all1.flatMap((h) =>
+    /^gaya$/i.test(h.said) && /(?:^|\s)(?:pa?hu?n?ch|poho?nch|nikal|chh?oo?t|ho|aa|reh)\s+$/i.test(t.slice(0, h.from))
+      ? []
+      : inState(h, c.towns),
+  )
   const known = new Set(c.towns)
   const name = (h?: Hit) => h?.town?.name
   const paid = t.match(RUPEES)
@@ -273,8 +280,10 @@ export function talk(text: string, c: Context): Said {
     return { change: [], ask: { kind: 'log', amount: sum, tag: tagOf(t) } }
 
   if (!strong && !found.some((h) => name(h) !== c.from && name(h) !== c.here)) {
-    const first = starts(t)
+    const all = shifts(t)
+    const first = /\beverything\b/i.test(t) ? 0 : starts(t)
     if (first) return { change: [{ do: 'start', by: first }] }
+    if (all) return { change: [{ do: 'shift', by: all }] }
     // "I cannot leave today" is the opposite of leaving.
     if (STUCK.test(t) && !ridesIn(t).length) return { change: [{ do: 'stay', by: 1 }] }
   }
@@ -285,10 +294,17 @@ export function talk(text: string, c: Context): Said {
     if (sooner) return { change: [{ do: 'end', by: sooner }] }
   }
   if (!strong) {
+    const out = removeAll(t, all1, c)
+    if (out) return { change: out }
+    const last = homeward(t, found, c, known)
+    if (last) return { change: [last] }
+    const end = endIn(t, found, c, known)
+    if (end) return { change: [{ do: 'home', place: end }] }
     const put = unknown(t, found, c, known)
     if (put) return { change: [put] }
   }
-  const change = strong ? [] : changes(t, found, c, known)
+  const news = ARRIVED.test(t) && t.split(/\s+/).length < 6
+  const change = strong || news ? [] : changes(t, found, c, known)
   if (change && (change.length || !WEAK_ASK.test(t))) {
     if (change.length) return { change }
     if (NEVER_MIND.test(t) && (found.some((h) => known.has(name(h) ?? '')) || stem(REMOVE).test(t))) return { change: [] }
@@ -300,6 +316,66 @@ export function talk(text: string, c: Context): Said {
   if (kind === 'when' && place && place === c.from) return { change: [], ask: { kind: 'home' } }
   if (kind === 'next' && place) return { change: [], ask: { kind: 'when', place } }
   return { change: [], ask: { kind, ...told } }
+}
+/** In a list of what goes, a state stands for every town he has there. One he has no town in is named as it is, and the plan says so. */
+const townsOf = (h: Hit, towns: string[]) => {
+  if (h.town || !h.state) return []
+  const all = [...new Set(towns.filter((x) => townOf(x)?.code === h.state && !townOf(x)?.ut))]
+  return all.length ? all : [STATES[h.state].name]
+}
+/** What may stand beside a name in a list, and says nothing more. */
+const LINK = /\b(?:the|both|dono|donon|ko|bhi|too|also|as well|please|pls|state|states|city|town)\b|दोनों|दोन्ही|को|भी|ला|पण|[\s.,!]/giu
+/** "Leave out Goa and Kerala", "Goa aur Kerala chhod do", "skip A, B and C": one wish for all of them. Null if it is no such list. */
+function removeAll(t: string, all: Hit[], c: Context): Change[] | null {
+  if (all.length < 2) return null
+  const has = (x: string) => new RegExp(`${L}(?:${REMOVE})`, 'iu').test(x)
+  if (
+    !has(t) ||
+    new RegExp(`${L}${NOT}${R}|${L}(?:instead|but|par|lekin|keep|नहीं|ऐवजी|लेकिन|पर)${R}`, 'iu').test(
+      t.replace(/don'?t want[^,.]*?to (?:go to|see|visit)/iu, ''),
+    )
+  )
+    return null
+  // Between the names stands nothing but "and", or he says something about each of them.
+  for (const [i, h] of all.entries()) {
+    const next = all[i + 1]
+    if (
+      next &&
+      t
+        .slice(h.to, next.from)
+        .replace(LINK, '')
+        .replace(/^(?:and|aur|ani|aani|or|&|\+|और|आणि|व)$/iu, '')
+    )
+      return null
+  }
+  const [lead, tail] = [t.slice(0, all[0]?.from), t.slice(all.at(-1)?.to)]
+  if (ridesIn(t).length || (!has(lead) && !has(tail)) || new RegExp(`${N}\\s*${DAY}`, 'iu').test(t)) return null
+  // "Skip Goa and go on": what comes behind the names is another wish.
+  if (/^\s*(?:and|then|aur|phir|और|फिर|आणि)\s/iu.test(tail)) return null
+  return [...new Set(all.flatMap((h) => h.town?.name ?? townsOf(h, c.towns)))].map((place) => ({ do: 'remove', place }))
+}
+
+/** "Home by flight from Jaipur", "ghar train se jaunga", "go home directly from Hampi": the last ride, and not the next one. */
+function homeward(t: string, found: Hit[], c: Context, known: Set<string>): Change | null {
+  const HOMES = `(?:home|ghar(?:i)?|घर|घरी)`
+  if (!new RegExp(`${L}${HOMES}${R}`, 'iu').test(t) || datesIn(t, c.today).length || new RegExp(`${N}\\s*${DAY}`, 'iu').test(t)) return null
+  // "From home", "ghar se": there he sets off. "I am home", "home is ...": news.
+  if (/\b(?:from|at|is|am|near)\s+home\b|\bhome\s+is\b|ghar(?:i)? se(?=\s)|घर से|घरून|gharun|ghar ?pe|घर पर/iu.test(t) || has1(t, REMOVE))
+    return null
+  const towns = found.filter((h) => h.town && h.town.name !== c.from)
+  if (towns.length > 1) return null
+  const [h] = towns
+  const from = h?.town?.name
+  const leaves =
+    h &&
+    (h.leaves ||
+      /\b(?:from|after)\s+(?:the\s+)?$/iu.test(t.slice(0, h.from)) ||
+      /^\s*(?:se|hun|hoon|varun|pasun|ke baad|nantar|से|हून|वरून|पासून|के बाद|नंतर)(?![\p{L}\p{M}])/iu.test(t.slice(h.to)))
+  if (h && (!leaves || !known.has(from ?? ''))) return null
+  const by = rideIn(t)
+  const straight = /\b(?:direct(?:ly)?|straight|seedh[aei]|sidh[aei]|thet)\b|सीध[ाेी]|थेट|डायरेक्ट/iu.test(t)
+  if (!by && !(from && (straight || /\b(?:go|going|return|head|jana|jaana|jaunga|jaungi|jau|jaychay?)\b|जा/iu.test(t)))) return null
+  return { do: 'homeward', ...(from ? { from } : {}), ...(by ? { by } : {}) }
 }
 /** A state is as good as the one town he has in it. With two of them he has to say which, and that is asked elsewhere. */
 function inState(h: Hit, towns: string[]): Hit[] {
@@ -332,6 +408,27 @@ function starts(t: string): number {
   )
   return bare ? (bare[1]?.toLowerCase() === 'later' ? 1 : -1) : 0
 }
+/**
+ * "Move everything two days later", "sab kuch 2 din aage badha do", "सगळं दोन दिवस पुढे ढकला": days by which all that comes moves.
+ * "Aage" is later here, and not "on to the next town".
+ */
+function shifts(t: string): number {
+  const n = t.match(new RegExp(`${L}${N}\\s*(?:more\\s*)?${DAY}`, 'iu'))
+  // "Start", "shuru": he speaks of the first day, and that has its own rule.
+  if (!n || new RegExp(`${L}(?:start|begin|shuru|suru|शुरू|शुरु|सुरू)`, 'iu').test(t)) return 0
+  const all =
+    '(?:everything|all|whole|entire|rest|dates?|plan|trip|journey|sab|saara|sara|poora|pura|sagla|sagle|sagala|sarv|tarikhe?n?|सब|सारा|सारी|सारे|पूरा|पूरी|सगळ\\S*|सर्व|संपूर्ण|प्लान|प्लॅन|यात्रा|सफर|ट्रिप|तारीख\\S*)'
+  const later = '(?:later|back|ahead|postpone|delay|aage|baad|pudhe|pudhae|nantar|ushira|आगे|बाद|पुढे|नंतर|उशिरा|टाल\\S*)'
+  const sooner = '(?:earlier|sooner|bring|pehle|pahle|jaldi|aadhi|adhi|lavkar|alikade|पहले|जल्दी|आधी|लवकर|अलीकडे)'
+  const move =
+    '(?:move|moving|shift|push|postpone|delay|bring|put|make|badha\\S*|khiska\\S*|khisak\\S*|sarka\\S*|dhaka?l\\S*|dhakel\\S*|taal\\S*|tal do|kar(?:o| do| de| dena|a)?|बढ़ा\\S*|बढा\\S*|खिसका\\S*|सरका\\S*|सरकव\\S*|ढकल\\S*|धकेल\\S*|टाल\\S*|कर(?:ो|ा| दो| दे| देना)?|ने|न्या|घ्या|घे)'
+  const has = (re: string) => new RegExp(`${L}${re}${R}`, 'iu').test(t)
+  const push = has(
+    '(?:aage (?:badha|khis|dhak|kar)\\S*|pudhe (?:dhak|sark|kar|ne|ghe)\\S*|आगे (?:बढ|खिस|धके|कर)\\S*|पुढे (?:ढक|सरक|कर|ने|न्य|घ)\\S*|postpone|टाल\\S*|taal\\S*)',
+  )
+  if (!has(move) || !(has(all) || push)) return 0
+  return has(sooner) ? -Number(n[1]) : has(later) ? Number(n[1]) : 0
+}
 const BUDGET = /\bbudget\b|बजट|बजेट/iu
 /** "Home one day sooner", "ghar ek din jaldi jana hai". */
 function homeBy(t: string): number {
@@ -344,6 +441,46 @@ function homeBy(t: string): number {
   )
   return n ? (/^(?:later|late|baad|nantar|der|बाद|नंतर|देर)/iu.test(n[2] as string) ? 1 : -1) * Number(n[1]) : 0
 }
+/**
+ * Another end than the town he set off from: "home is not Pune, I go to Mumbai", "end in Mumbai, not Pune", "घर पुणे नहीं, मुंबई जाना है".
+ * Where he speaks of the start, or of a day, it is something else.
+ */
+function endIn(t: string, found: Hit[], c: Context, known: Set<string>): string | undefined {
+  const name = (h: Hit) => h.town?.name
+  const towns = found.filter((h) => h.town)
+  const old = towns.find((h) => name(h) === c.from)
+  const others = [...new Set(towns.flatMap((h) => (name(h) !== c.from ? [name(h) as string] : [])))]
+  const to = others.length === 1 ? towns.find((h) => name(h) === others[0]) : undefined
+  if (!to || towns.length > 2 || new RegExp(`${N}\\s*${DAY}|${L}(?:start|begin|shuru|suru|शुरू|शुरु|सुरू)`, 'iu').test(t)) return undefined
+  const town = name(to)
+  const [pre, post] = [t.slice(0, to.from), t.slice(to.to)]
+  if (to.leaves || /\bfrom\s*$/iu.test(pre) || /^\s*(?:se|से)(?=\s|$)/iu.test(post)) return undefined
+  const END =
+    '(?:end(?:s|ing)?|finish(?:es|ing)?|home|last|return(?:ing)?|ghar(?:i)?|shevti?|shevat|aakhir\\S*|akhir\\S*|khatam|wapas|vapas|laut\\S*|parat|घर|घरी|शेवट\\S*|आखिर\\S*|आख़िर\\S*|अंत|खत्म|ख़त्म|वापस|लौट\\S*|परत)'
+  const ends = new RegExp(`${L}${END}${R}`, 'iu').test(t)
+  if (old && (ends || /\b(?:go(?:ing)?|back)\b|जा|jaa?n|jaych/iu.test(t))) {
+    const [before, after] = [t.slice(0, old.from), t.slice(old.to)]
+    const not =
+      new RegExp(`${L}(?:not|instead of|rather than)\\s+(?:in |to |at )?$`, 'iu').test(before) ||
+      new RegExp(
+        `^\\s*(?:ko |la |को |ला |me |mein |में |मध्ये )?(?:nahi|nahin|nako|not|ki jagah|ke badle|नहीं|नही|नाही|नको|की जगह|के बदले|ऐवजी)${R}`,
+        'iu',
+      ).test(after) ||
+      /ऐवजी|aivaji/iu.test(old.said)
+    if (not && ends) return town
+    return undefined
+  }
+  if (old || known.has(town ?? '')) return undefined
+  if (/\b(?:end|finish|wrap up)(?:s|es|ing)?\b(?: (?:it|this|the|my|whole|trip|journey|plan))* (?:in|at)\s*$/iu.test(pre)) return town
+  if (/(?:^|\s)(?:go |going |come |get )?home (?:is |to |in )+$/iu.test(pre)) return town
+  return /(?:^|\s)(?:mera |mujhe |mala |मेरा |मुझे |मला |माझं )?(?:ghar|ghari|घर|घरी)\s*$/iu.test(pre) &&
+    /^\s*(?:(?:ko|la|को|ला|me|mein|में|hai|है|आहे|aahe)\s*)*(?:ja|jay|hai|है|जा|आहे|aahe|[.!]*$)/iu.test(post)
+    ? town
+    : undefined
+}
+/** "एलोरा पहुंच गया", "reached Ellora", "वेरूळला पोहोचलो": news, and no wish. */
+export const ARRIVED =
+  /\b(?:reached|arrived|got (?:to|in|down)|(?:main?|hum|ham)?\s*pa?hu?n?ch (?:ga[iy]\w*|chuk\w*)|poh?o?n?ch\w*l(?:o|e|oy|ey|i|a))\b|पहु[ँंन]?च (?:गय\S*|गई|गए|चुक\S*)|पो(?:हो|हों)?[चं]च?ल\S*/iu
 /** Things one can add or go to that are no town. */
 const THING = new Set(
   'for to from in on at of by about and but or if so was were did does are not no yes ok okay will can could should would have has had what when where which who why how die the my our your his her some any all karo kar karna karke karein karen karu kara dena dijiye lo le mummy papa mom dad maa baba bhai didi dost wife husband baby rest day days night nights ticket tickets hotel room bed money note photo photos picture reel cash amount budget museum temple beach market bazaar hospital doctor clinic station airport toilet bank shop mall food lunch dinner breakfast home back there here it them that this one two more extra another stop stops place places town city village gaon gaav jagah shehar something somewhere anything ghar wapas kahin kahan yahan wahan idhar udhar abhi aaj kal parso jaldi aage ticket paisa paise dawai dawa reminder entry page list task item bag train bus flight cab taxi car bike time hours hour week month plan trip journey road ride mujhe mala hume sabse fir phir bhi also please now today tomorrow next last first then after before with without leave stay aana jana jaana chahiye ladki friend friends family waterfall fort lake trek trekking shopping swimming state states new nayi naya nava navin'.split(
@@ -823,6 +960,8 @@ function one(p: string, mine: Hit[], at: Part, c: Context, known: Set<string>, a
       if (side) x[side] = name(by)
       else if (ends.from && known.has(ends.from)) x.after = ends.from
     }
+    const day = dates.length === 1 && !x.after && !x.before ? dates[0]?.date : undefined
+    if (day && day > c.today) x.on = day
     const ride = ridesIn(p).find((r) => !r.no)
     if (has(new RegExp(`${L}(?:${ADD})`, 'iu')) || days || by || !mine.some((h) => known.has(name(h))))
       return ride ? [x, { do: 'ride', by: ride.by, place }] : [x]

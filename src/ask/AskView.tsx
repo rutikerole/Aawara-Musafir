@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { saved, setOps, type Trip, useChecks, useLive, useOnline, useTrip } from '../companion/store'
 import { big } from '../core/backup'
+import { BAG } from '../core/bag'
 import { duration, now, prettyDate, rehearsalOffset } from '../core/clock'
-import { db } from '../core/db'
+import { db, whyNot } from '../core/db'
 import { inr, TAGS } from '../core/money'
 import { setDelay } from '../core/planner'
 import { hand } from '../journey/handoff'
+import { tellRide } from '../journey/journeys'
 import { Call, Sheet, Top, toast } from '../ui/kit'
 import { go, link } from '../ui/router'
 import { Walker } from '../ui/Walker'
 import { AskLine } from './AskLine'
-import { answer } from './answer'
+import { answer, moneyKept } from './answer'
 import { Look } from './Look'
 import { allow, answerOf, clockOf, isNo, isOn, LEFT, mayAsk, noSay, questionOf, send } from './online'
 import { openEyes } from './ready'
@@ -53,6 +55,16 @@ export async function late(t: Trip, leg: string, mins: number, from: 'start' | '
   go('/go')
   toast(`The plan counts with ${duration(mins * 60_000)} now.`, () => setOps(before))
 }
+/** He is off the bus. Today shows the town he is in now. */
+async function amThere(leg: string, town: string) {
+  try {
+    const back = await tellRide(BAG, leg, 'there')
+    go('/go')
+    toast(`Good. You are in ${town} now.`, back)
+  } catch (e) {
+    toast(whyNot(e), undefined, true)
+  }
+}
 /** Opens the place where he says yes. Nothing is changed, paid or sent by an answer itself. */
 export function doer(t: Trip, pay: (a: Extract<Act, { do: 'money' }>) => void, online: () => void) {
   return (a: Act) => {
@@ -63,6 +75,7 @@ export function doer(t: Trip, pay: (a: Extract<Act, { do: 'money' }>) => void, o
     else if (a.do === 'money') pay(a)
     else if (a.do === 'online') online()
     else if (a.do === 'late') late(t, a.leg, a.mins, a.from)
+    else if (a.do === 'there') amThere(a.leg, a.town)
     else if (a.do === 'copy')
       navigator.clipboard?.writeText(a.text).then(
         () => toast('Copied.'),
@@ -162,7 +175,17 @@ function Outside({ a, no, onAct, small }: { a?: Answer; no?: string; onAct: (a: 
 }
 
 /** What he paid, filled in from his words or from a bill. It is written down when he says so. */
-export function Pay({ it, onClose, onKept }: { it: Extract<Act, { do: 'money' }>; onClose: () => void; onKept?: () => void }) {
+export function Pay({
+  it,
+  onClose,
+  onKept,
+  onUndo,
+}: {
+  it: Extract<Act, { do: 'money' }>
+  onClose: () => void
+  onKept?: (sum: { amount: number; tag: string; note: string }) => void
+  onUndo?: () => void
+}) {
   const [amount, setAmount] = useState(it.amount ? String(it.amount) : '')
   const [tag, setTag] = useState<string>(it.tag)
   const [note, setNote] = useState(it.note)
@@ -181,9 +204,9 @@ export function Pay({ it, onClose, onKept }: { it: Extract<Act, { do: 'money' }>
           })
           if (!ok) return
           onClose()
-          onKept?.()
+          onKept?.({ amount: n, tag, note: note.trim() })
           toast(`${inr(n)} on ${tag.toLowerCase()}`, () => {
-            if (key !== undefined) saved(() => db.money.delete(key as number))
+            if (key !== undefined) saved(() => db.money.delete(key as number)).then((gone) => gone && onUndo?.())
           })
         }}
       >
@@ -281,7 +304,7 @@ export default function AskView() {
   const online = useOnline()
   const [turns, set] = useState<Turn[]>(read)
   const [shot, show] = useState<File | null>(null)
-  const [pay, setPay] = useState<Extract<Act, { do: 'money' }> | null>(null)
+  const [pay, setPay] = useState<{ it: Extract<Act, { do: 'money' }>; turn?: Turn } | null>(null)
   const [asking, setAsking] = useState<Turn | null>(null)
   const [net, setNet] = useState(false)
   /** He has said: do not ask me again. */
@@ -353,10 +376,14 @@ export default function AskView() {
     // "Did you mean this?" is asked right here.
     const again = a.do === 'open' ? a.to.match(/^\/ask\?q=(.+)$/)?.[1] : undefined
     if (again) return ask(decodeURIComponent(again))
-    doer(t, setPay, () => {
-      if (mayAsk()) look(turn)
-      else setAsking(turn)
-    })(a)
+    doer(
+      t,
+      (it) => setPay({ it, turn }),
+      () => {
+        if (mayAsk()) look(turn)
+        else setAsking(turn)
+      },
+    )(a)
   }
 
   // Said elsewhere, answered here. The address forgets it, or Back would ask again.
@@ -380,7 +407,7 @@ export default function AskView() {
           t={t}
           net={net}
           checks={checks}
-          onPay={setPay}
+          onPay={(it) => setPay({ it })}
           onClose={() => show(null)}
         />
       ) : now1 ? (
@@ -457,7 +484,18 @@ export default function AskView() {
         </p>
       )}
       {/* A bill that is written down goes away. Lying there with its button, it would be written down twice. */}
-      {pay && <Pay it={pay} onClose={() => setPay(null)} onKept={() => shot && show(null)} />}
+      {pay && (
+        <Pay
+          it={pay.it}
+          onClose={() => setPay(null)}
+          onKept={(sum) => {
+            // The question "Shall I write it down?" is answered. Standing there, it would be written down twice.
+            if (pay.turn) put({ ...pay.turn, a: moneyKept(sum) })
+            else if (shot) show(null)
+          }}
+          onUndo={() => pay.turn && put(pay.turn)}
+        />
+      )}
       {asking && (
         <MaySend
           x={questionOf(asking.q, t)}

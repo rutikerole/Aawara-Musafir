@@ -30,12 +30,27 @@ export const seesAlone = () =>
     (l) => !l.length,
     () => false,
   )
+/** Slow lines and lines he pays for by the bit. There it waits until he asks for it. */
+const thin = () => {
+  const line = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+  return Boolean(line?.saveData || /2g/.test(line?.effectiveType ?? ''))
+}
+/** He has the app open and a good line: the reader comes before he needs it. Until now it came only with his first visit to Ask. */
+export function eyesInTime(after = 30_000): () => void {
+  const stop = new AbortController()
+  const id = setTimeout(() => openEyes(stop.signal), after)
+  return () => {
+    clearTimeout(id)
+    stop.abort()
+  }
+}
 /** One file after the other, so that it never stands in the way of what he is doing. Breaks off without a word: the next visit goes on. */
-export async function openEyes(signal: AbortSignal): Promise<void> {
-  const line = (navigator as { connection?: { saveData?: boolean } }).connection
-  if (!navigator.onLine || line?.saveData || !navigator.serviceWorker?.controller) return
+export async function openEyes(signal: AbortSignal, asked = false): Promise<void> {
+  if (!navigator.onLine || (!asked && thin()) || !navigator.serviceWorker?.controller) return
   try {
     for (const u of await missing()) await (await fetch(u, { signal, priority: 'low' } as RequestInit)).arrayBuffer()
+    // The page has the last file a moment before it lies in the store.
+    for (let i = 0; i < 20 && !signal.aborted && (await missing()).length; i++) await new Promise((r) => setTimeout(r, 250))
   } catch {
     /* no signal, or he went on */
   }

@@ -212,3 +212,106 @@ test('the arrival can be typed on the ticket too, and he is on the way until the
   await at(page, `${plus(first, 1)}T22:30`, `/j/${id}`)
   await expect(page.locator('main')).not.toContainText('On the way to Jaipur')
 })
+
+test.describe('on a small phone', () => {
+  test.use({ viewport: { width: 360, height: 640 } })
+  const TEXT = 'From Pune by bus: Nashik 2 days, Ellora 2 days, and back home'
+  const leaving = async (page: Page, id: string) =>
+    (await days(page, id)).findLast((d) => d.stops.some((s) => s.town === 'Nashik' && !s.on))?.date as string
+
+  test('a ticket page is no wider than the phone', async ({ page }) => {
+    const id = await make(page, TEXT, '2027-03-05T07:30')
+    await page.goto(`/j/${id}/tickets/r_nashik_ellora`)
+    await expect(page.getByLabel('When is it there?')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    for (const name of ['At what time?', 'When is it there?', 'Where do you get on?']) {
+      const box = await page.getByLabel(name).boundingBox()
+      expect((box?.x ?? 0) + (box?.width ?? 999), name).toBeLessThanOrEqual(360)
+    }
+  })
+
+  test('after the ride he is in the next town: by his word, by a tap, or when the guess is over', async ({ page }) => {
+    const id = await make(page, TEXT, '2027-03-05T07:30')
+    const day = await leaving(page, id)
+    await page.getByRole('button', { name: 'I have left' }).click()
+    await expect(page.locator('h1')).toHaveText('On the way to Nashik')
+    await page.getByRole('button', { name: 'I am in Nashik', exact: true }).click()
+    await expect(page.locator('h1')).toHaveText('Nashik')
+    await at(page, `${day}T09:00`, `/j/${id}/tickets/r_nashik_ellora`)
+    await page.getByRole('button', { name: 'Booked', exact: true }).click()
+    await page.getByLabel('At what time?').fill('14:15')
+    await page.getByLabel('At what time?').blur()
+    await expect(page.locator('.kicker')).toContainText('14:15')
+    await at(page, `${day}T16:00`, `/j/${id}`)
+    await expect(page.locator('h1')).toHaveText('On the way to Ellora')
+    await expect(page.getByRole('button', { name: 'I am in Ellora', exact: true })).toBeVisible()
+    // The guess is over.
+    await at(page, `${day}T21:30`, `/j/${id}`)
+    await expect(page.locator('h1')).toHaveText('Ellora')
+    await expect(page.locator('.j-see')).toContainText('Kailasa Temple')
+    await expect(await ask(page, id, 'आज रात कहां सोना है')).toContainText('In Ellora, tonight')
+    await page.getByRole('button', { name: 'Write down my hotel' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Ellora')
+    // Before that, his own word.
+    await at(page, `${day}T16:30`, `/j/${id}`)
+    await expect(page.locator('h1')).toHaveText('On the way to Ellora')
+    const card = await ask(page, id, 'एलोरा पहुंच गया')
+    await expect(card).toContainText('Then you are in Ellora from now on')
+    await card.getByRole('button', { name: 'I am in Ellora' }).click()
+    await expect(page.locator('h1')).toHaveText('Ellora')
+    await page.goto(`/j/${id}/change`)
+    await expect(page.locator('.c-slips .here')).toContainText('Ellora')
+  })
+
+  test('another end is one tap on the way home, or one sentence', async ({ page }) => {
+    const id = await make(page, TEXT, '2027-03-05T07:30')
+    await page.goto(`/j/${id}/change`)
+    await page.getByRole('button', { name: /^Home to Pune.*Another end/ }).click()
+    await page.getByRole('button', { name: /It ends in another town/ }).click()
+    await page.getByRole('dialog').getByRole('textbox').fill('Mumbai')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Mumbai/ })
+      .first()
+      .click()
+    await expect(page.locator('.c-bar')).toContainText('Home to Mumbai, not Pune')
+    await page.getByRole('button', { name: 'Take back' }).click()
+    for (const text of [
+      'घर पुणे नहीं, मुंबई जाना है',
+      'शेवटी पुण्याला नाही, मुंबईला जायचंय',
+      'end in Mumbai, not Pune',
+      'ghar Pune nahi, Mumbai jana hai',
+    ]) {
+      await page.locator('.ask-line input[type=text]').fill(text)
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.c-bar'), text).toContainText('Home to Mumbai, not Pune')
+      if (!text.startsWith('ghar')) await page.getByRole('button', { name: 'Take back' }).click()
+    }
+    await page.getByRole('button', { name: 'Look and save' }).click()
+    await page.getByRole('button', { name: 'Save the new plan' }).click()
+    await expect(page.getByRole('button', { name: /^Home to Mumbai.*Another end/ })).toBeVisible()
+    expect((await days(page, id)).at(-1)?.stops.at(-1)).toMatchObject({ town: 'Mumbai', home: true })
+  })
+
+  test('everything two days later, in his own words', async ({ page }) => {
+    const id = await make(page, TEXT, '2027-03-05T07:30')
+    const was = (await days(page, id)).at(-1)?.date as string
+    const day = await leaving(page, id)
+    await page.getByRole('button', { name: 'I have left' }).click()
+    for (const [text, by] of [
+      ['सब कुछ दो दिन आगे बढ़ा दो', 2],
+      ['सगळं दोन दिवस पुढे ढकला', 2],
+      ['मैं कल निकलूंगा', 1],
+      ['I leave tomorrow', 1],
+    ] as const) {
+      await at(page, `${day}T09:00`, `/j/${id}/change`)
+      await page.locator('.ask-line input[type=text]').fill(text)
+      await page.keyboard.press('Enter')
+      await page.getByRole('button', { name: 'Look and save' }).click()
+      await expect(page.locator('.c-end'), text).toContainText(`${Number(plus(was, by).slice(8))} Mar`)
+      await expect(page.locator('.c-end')).toContainText('later')
+      await page.getByRole('button', { name: 'Not yet' }).click()
+      await page.getByRole('button', { name: 'Take back' }).click()
+    }
+  })
+})

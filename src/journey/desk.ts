@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTrip } from '../companion/store'
 import { addDays, daysBetween } from '../core/clock'
 import { db, kvGet, kvSet } from '../core/db'
+import { isOff, sitsIn } from '../core/rough'
 import { type JourneyRow, shelf } from '../core/shelf'
 import { backSay } from '../core/steps'
 import { type Booked, preview, threadOf } from './change'
@@ -75,14 +76,18 @@ export function useOwnDesk(j: JourneyRow): Desk {
     for (const [n, b] of [...t.beds].sort((x, y) => x[0] - y[0])) {
       const day = j.days[n - 1]
       const town = day?.stops.findLast((s) => !s.on && !s.home)?.town
-      if (!day || !town || !b.name) continue
+      // A room in the town he only comes to that evening. His ticket holds that day.
+      if (!day || !town || !b.name || t.pack.days[n - 1]?.sleep) continue
       const last = nights.at(-1)
       if (last && last.from === town && last.title === b.name && last.until && addDays(last.until, 1) === day.date) last.until = day.date
       else nights.push({ id: `bed-${day.date}`, title: b.name, from: town, date: day.date, until: day.date })
     }
     return [...rides, ...nights]
-  }, [t.bookings, t.beds, j.days])
-  const thread = useMemo(() => threadOf(j, t.today, booked), [j, t.today, booked])
+  }, [t.bookings, t.beds, j.days, t.pack.days])
+  const arrived = t.bookings.findLast((b) => b.date === t.today && isOff(b, t.now))?.leg.to
+  const riding = sitsIn(t.bookings, t.now)?.leg.to
+  const road = useMemo(() => ({ arrived, riding }), [arrived, riding])
+  const thread = useMemo(() => threadOf(j, t.today, booked, road), [j, t.today, booked, road])
   return {
     id: j.id,
     title: j.title,
@@ -90,7 +95,7 @@ export function useOwnDesk(j: JourneyRow): Desk {
     booked,
     past,
     look: (changes, released) => {
-      const p = preview(j, t.today, changes, booked, released)
+      const p = preview(j, t.today, changes, booked, released, road)
       return {
         ...p,
         save: async (say) => {

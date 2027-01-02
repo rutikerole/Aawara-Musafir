@@ -91,3 +91,30 @@ describe('what must never happen', () => {
     expect([t?.price, t?.seat]).toEqual([undefined, undefined])
   })
 })
+
+describe('a ticket that is hard to read', () => {
+  const ticket = (t: string) => see(linesOf(t, 80), { today: '2031-01-08', kind: 'ticket' }).ticket
+  it.each(['Coach\nD4\nSeat\n45', 'Coach D4 | Seat 45', 'Seat 45 Coach D4', 'Coach D4   Seat No 45'])('finds the seat in "%s"', (s) => {
+    expect(ticket(`Train 90005\nDate 09/01/2031 Dep 14:15\n${s}`)?.seat?.value).toBe('D4 45')
+  })
+  it('gives no seat to somebody on the waiting list, whatever else stands there', () => {
+    expect(ticket('Train 90005\nCoach D4 Seat 45 Status: WL 12')?.seat).toBeUndefined()
+  })
+  it('shows the only day and hour when the words around them are in other letters, and never as certain', () => {
+    const t = ticket('IR er gag Ticket\nq: REE deb: gol\nara fafer: 13/01/2031 5: 14:00\nie dar: 21 fam: 515 30')
+    expect(t?.date).toEqual({ value: '2031-01-13', sure: false })
+    expect(t?.dep).toEqual({ value: '14:00', sure: false })
+  })
+  it('does not choose between two days it cannot name', () => {
+    expect(ticket('Ticket\nara fafer: 13/01/2031\nqeb gol: 11/01/2031')?.date).toBeUndefined()
+  })
+  it('names the other flight of one booking, and the days on the paper', () => {
+    const t = see(linesOf('IndiGo Itinerary PNR: ABC2DE\n6E 9001 IXA to CCU 19/01/2031 12:05\n6E 9002 CCU to GAU 20/01/2031 16:35'), {
+      today: '2031-01-08',
+      kind: 'ticket',
+    }).ticket
+    expect(t?.number?.sure).toBe(false)
+    expect([t?.number?.value, ...(t?.also?.numbers ?? [])].map((x) => x?.replace(/\W/g, '')).sort()).toEqual(['6E9001', '6E9002'])
+    expect(t?.also?.days).toEqual(['2031-01-19', '2031-01-20'])
+  })
+})

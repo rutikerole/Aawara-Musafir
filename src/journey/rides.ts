@@ -1,8 +1,8 @@
 import type { BookingView } from '../core/bookings'
 import { daysBetween, istDate, istTime, prettyDate } from '../core/clock'
-import { daysSay, thereOn } from '../core/rough'
+import { daysSay, isOff, thereOn } from '../core/rough'
 import type { By, JourneyDay, JourneyRow, JourneyStop } from '../core/shelf'
-import { townOf } from './atlas'
+import { sightsNear, townOf } from './atlas'
 import { type Leg, legsOf, rideOf } from './plan'
 
 /**
@@ -62,6 +62,10 @@ export function ridesOn(j: J, list: BookingView[], at: number, today: string, in
   return { today: leaving, ...(riding ? { in: riding } : {}), ...(next ? { next } : {}) }
 }
 
+/** The ride of today he is off again, or the one that was to bring him later. He is in the town it goes to. */
+export const landedOn = (r: DayRides, now: number): BookingView | undefined =>
+  [...(r.in ? [r.in] : []), ...r.today].findLast((b) => isOff(b, now))
+
 const MODE: Partial<Record<string, By>> = { train: 'train', bus: 'bus', flight: 'flight' }
 /** By what he goes, if he has said it or holds a ticket. Otherwise the plan only guesses, and says nothing. */
 export function byOf(j: Pick<JourneyRow, 'by' | 'rides' | 'ground'>, b: BookingView): By | undefined {
@@ -100,7 +104,7 @@ export function staySay(l: Leg, days: JourneyDay[]): string {
   return x.split(' ')[1] === y.split(' ')[1] ? `${x.split(' ')[0]} to ${y}` : `${x} to ${y}`
 }
 
-/** What he did not tick on the days before, while he is still in the same town. */
+/** What he did not tick on the days before, while he is still in the same town, and what lies here but stands on the day of another town. */
 export interface Open {
   day: number
   stop: number
@@ -112,6 +116,16 @@ export function leftOver(days: JourneyDay[], at: number, town: string, today: nu
   const out: Open[] = []
   const here = new Set(days[at]?.stops.filter((s) => s.town === town).flatMap((s) => s.see.map((x) => x.name)))
   const stays = (i: number) => days[i]?.stops.some((s) => s.town === town && !s.on && !s.home)
+  const t = townOf(town)
+  const own = new Set(t ? sightsNear(t, 30).flatMap((x) => (x.town === town ? [x.name] : [])) : [])
+  days.forEach((d, i) => {
+    d.stops.forEach((s, stop) => {
+      if (s.town === town || i === at) return
+      s.see.forEach((x, k) => {
+        if (!x.done && own.has(x.name) && !here.has(x.name)) out.push({ day: i, stop, k, name: x.name })
+      })
+    })
+  })
   for (let i = at - 1; i >= 0 && stays(i); i--) {
     if (i >= today) continue
     days[i]?.stops.forEach((s, stop) => {

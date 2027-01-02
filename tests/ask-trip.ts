@@ -221,6 +221,11 @@ const ownPack = () => {
 }
 export const RICH = rich()
 export const OWN = ownPack()
+/** The same journey with a bus ticket for every ride, each with its hour. Nobody has looked up what else goes. */
+const BUSES: TicketRow[] = OWN.legs.map((l, i) => ({
+  ...row(1, 0, { id: `b-${i}`, legId: l.id, title: 'Test Bus', date: l.date, boardAt: i === OWN.legs.length - 1 ? '14:00' : '19:30' }),
+  way: { from: l.from, to: l.to, mode: 'bus' },
+}))
 export const ALL = { tickets: TICKETS, money: MONEY, beds: BEDS }
 export const SETS: Record<string, [TripPack, Setting]> = {
   plain: [RICH, ALL],
@@ -234,6 +239,7 @@ export const SETS: Record<string, [TripPack, Setting]> = {
   // One state is gone, because he left it out.
   short: [RICH, { ...ALL, ops: [{ kind: 'cut', id: 'x', cutId: 'c12' }] }],
   own: [OWN, {}],
+  buses: [OWN, { tickets: BUSES }],
 }
 export const words = (a: Answer) => [a.say, ...(a.more ?? [])].join('\n')
 const APP = readFileSync('src/companion/App.tsx', 'utf8')

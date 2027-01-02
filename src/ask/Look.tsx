@@ -99,6 +99,8 @@ export function Look({
     (): Care | null => (shot ? careOf(shot.lines, shot.lines.length ? see(shot.lines, ctx.current) : null, kind) : null),
     [shot, kind],
   )
+  // What the first look alone could tell. His tap says what it is, and makes no letter clearer.
+  const puzzled = useMemo(() => Boolean(shot?.lines.length && see(shot.lines, ctx.current).kindSure < 0.5), [shot])
   const joined = useMemo(() => {
     const first = mine ?? (theirs && { ...theirs, text: [] })
     if (!first) return null
@@ -153,12 +155,14 @@ export function Look({
       {why && <p className="lead">{why}</p>}
       {pic && (
         <>
-          {!from && shot && foreign(shot.lines) && (
+          {!from && shot && (foreign(shot.lines) || puzzled) && (
             <p className="warn">
-              Most of this is in letters I cannot read on this phone. I know only English ones here. What you see below can be wrong.
+              {foreign(shot.lines)
+                ? 'Most of this is in letters I cannot read on this phone. I know only English ones here. What you see below can be wrong.'
+                : 'I cannot make out what this is. On this phone I read only English letters. Compare every line below with the picture.'}
             </p>
           )}
-          <p className="kicker">{unsure ? 'What is this?' : 'I think this is'}</p>
+          <p className="kicker">{unsure ? 'What is this?' : kind ? 'You say this is' : 'I think this is'}</p>
           {unsure ? null : <h2 className="a-kind">{nameOf(shown)}</h2>}
           {from && (
             <p className="a-from">
@@ -279,7 +283,7 @@ function Fields({
               type={type ?? 'text'}
               inputMode={k === 'price' || k === 'total' ? 'decimal' : undefined}
               value={f?.value ?? ''}
-              placeholder="Not on it"
+              placeholder="Not found"
               onChange={(e) => onChange(k, e.target.value)}
             />
           </label>
@@ -336,6 +340,7 @@ function TicketSeen({ pic, t, file, onClose, onType }: Inner) {
   const [busy, setBusy] = useState(false)
   const [count, setCount] = useState(true)
   const [ownTime, setOwnTime] = useState(false)
+  const [both, setBoth] = useState(true)
   const k = { ...(pic.ticket ?? { mode: '' as const }), ...(f as object) } as NonNullable<Picture['ticket']>
   // A ride of this morning can still get its ticket. It is his proof for the refund.
   const coming = t.bookings.filter((b) => b.departs > t.now - 12 * 3600_000)
@@ -365,6 +370,14 @@ function TicketSeen({ pic, t, file, onClose, onType }: Inner) {
     ].filter(Boolean)
   const price = num(f.price)
   const { own } = t.pack
+  /** One booking, two flights. The other one is in the plan as well, on a day that stands on the paper. */
+  const flown = pic.ticket?.also
+  const bare = (s?: string | null) => (s ?? '').replace(/\W/g, '').toUpperCase()
+  const others = (flown?.numbers ?? []).flatMap((n) => {
+    const b = coming.find((x) => x !== mine?.b && x.option.mode === 'flight' && bare(x.option.number) === n && flown?.days.includes(x.date))
+    return b ? [b] : []
+  })
+  const loose = (flown?.numbers ?? []).filter((n) => n !== bare(way?.number) && !others.some((b) => bare(b.option.number) === n))
   const back = pick === null && !mine && homeward(t.pack, k)
   /** When he is there. The day stands on the ticket, or only one day fits. Otherwise nothing is kept of it. */
   const arrives = (date: string, hours?: [number, number]) => {
@@ -408,6 +421,19 @@ function TicketSeen({ pic, t, file, onClose, onType }: Inner) {
           ...(own && !gone ? { arrives: arrives(mine.date, way.rough?.hours) } : {}),
         }
       })
+      // The price stands for both, so it is written only once.
+      for (const b of both ? others : []) {
+        const at = { ...ticketFor(b, b.optionIndex), date: b.date }
+        const had = b.ticket
+        await attachTicket(at, file, file.name)
+        await saveTicket(at, (x) =>
+          addPaper(
+            had ? { ...x, status: had.status, date: had.date } : { ...x, status: 'to-book' as const },
+            { pnr: text(f.pnr), status: state, date: b.date, note: '', costInr: null },
+            b.date,
+          ),
+        )
+      }
       await paid(`${mine.b.leg.from} to ${mine.b.leg.to}`)
       const leg = mine.b.leg.id
       const later = t.plan.later[leg] ?? 0
@@ -559,6 +585,19 @@ function TicketSeen({ pic, t, file, onClose, onType }: Inner) {
           {mine.off !== 0 && !gone && (
             <p className="warn">
               The plan has this ride on {prettyDate(mine.b.date)}. I show you next what it moves. Nothing changes before you save it there.
+            </p>
+          )}
+          {others.length > 0 && (
+            <label className="a-count">
+              <input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} />
+              {others.map((b) => `${b.option.number}, ${b.leg.from} to ${b.leg.to}, ${prettyDate(b.date)}`).join('; ')}{' '}
+              {others.length > 1 ? 'are' : 'is'} on it too. Keep it for both.
+            </label>
+          )}
+          {loose.length > 0 && (
+            <p className="warn">
+              {loose.join(', ')} {loose.length > 1 ? 'are' : 'is'} on this paper too, and not kept with this ride. Show me the picture again
+              for it.
             </p>
           )}
           <button type="button" className={busy ? 'btn wide main busy' : 'btn wide main'} disabled={busy || !state} onClick={save}>

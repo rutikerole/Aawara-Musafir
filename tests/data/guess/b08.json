@@ -1,0 +1,716 @@
+{
+  "voice": "a tired college student: slang, jokes, big words for small things",
+  "rows": {
+    "next": {
+      "en": ["ok boss whats the next quest", "bro what now, im done with the waterfall scene", "next stop on the grand tour pls"],
+      "hi-en": ["chal ab aage ka scene bata", "bhai ab kidhar ko nikle, yahan ka ho gaya"],
+      "hi": ["अगला अड्डा कौन सा है बॉस"]
+    },
+    "plan": {
+      "en": ["whats the scene tomorrow", "spill the plan for sunday", "what torture have you planned for today"],
+      "hi-en": ["kal ka kya scene hai boss", "aaj ka program bol na yaar, bore ho raha"],
+      "hi": ["कल का क्या सीन है भाई"],
+      "mr": ["उद्या काय सीन आहे रे"]
+    },
+    "leave": {
+      "en": ["when do we roll out tomorrow", "what ungodly hour is my bus at", "train o clock when"],
+      "hi-en": ["kal kitne baje kat-te hain yahan se", "apni gaadi kab ki hai bhai"],
+      "hi": ["कल कितने बजे कटना है यहाँ से"],
+      "mr": ["उद्या कितीला कल्टी मारायची"]
+    },
+    "beAt": {
+      "en": ["how late can i show up at the station lol", "by when do i drag myself to the airport"],
+      "hi-en": ["station pe kitne baje tapak jau", "airport kitna pehle tapakna padega yaar"],
+      "hi": ["स्टेशन पर कितने बजे टपक जाऊँ"],
+      "mr": ["स्टेशनवर कितीला टपकू"]
+    },
+    "platform": {
+      "en": ["yo which pf", "where does this metal snake park, platform number?"],
+      "hi-en": ["pf number bol jaldi", "bus kis kone se milegi bhai"],
+      "hi": ["पीएफ नंबर बोल जल्दी"],
+      "mr": ["पीएफ नंबर सांग लवकर"]
+    },
+    "arrive": {
+      "en": ["when will this tin can reach varanasi", "eta for bhubaneswar?"],
+      "hi-en": ["ye dabba kab pahunchayega varanasi", "kitne baje tapkenge wahan"],
+      "hi": ["यह डब्बा कब पहुँचाएगा"],
+      "mr": ["हा डबा कधी पोहोचवणार"]
+    },
+    "off": {
+      "en": ["yo where do i hop off", "dont let me end up in timbuktu, whats my stop"],
+      "hi-en": ["bhai kahan kudna hai mujhe", "mera stop kaunsa hai, kahin aur na pahunch jau"],
+      "hi": ["भाई कहाँ कूदना है मुझे"],
+      "mr": ["भावा कुठे उडी मारायची मी"]
+    },
+    "stops": {
+      "en": ["when is the next pee break on this bus", "next station? im dying for a samosa"],
+      "hi-en": ["agla sutta break kab hai", "samosa chahiye, agla station kab"],
+      "hi": ["अगला चाय ब्रेक कब है"],
+      "mr": ["पुढचा चहा ब्रेक कधी"]
+    },
+    "long": {
+      "en": ["how many hours of butt pain tomorrow", "this ride is eternal, how much is left"],
+      "hi-en": ["kitne ghante ki saza hai ye bus", "khatam kyu nahi hota ye safar, kitna bacha"],
+      "hi": ["कितने घंटे की सज़ा है यह बस"],
+      "mr": ["किती तासांची शिक्षा आहे ही बस"]
+    },
+    "late": {
+      "en": ["is my train on indian standard time again", "train ghosted us, hows it running", "bruh the train is 3 hrs behind"],
+      "hi-en": ["train phir se kachhua bani hai kya", "gaadi kitna der kar rahi yaar"],
+      "hi": ["ट्रेन फिर से कछुआ बनी है क्या"],
+      "mr": ["गाडी परत कासव झालीये का"]
+    },
+    "noshow": {
+      "en": ["bus ghosted me, been here for an hour", "cab dude vanished, zero calls back"],
+      "hi-en": ["bus ne dhokha de diya, aayi hi nahi", "ola wala gayab, phone bhi nahi utha raha"],
+      "hi": ["बस ने धोखा दे दिया, आई ही नहीं"],
+      "mr": ["बसने टांग दिली, आलीच नाही"]
+    },
+    "missed": {
+      "en": ["lol i missed the train by like 30 seconds", "bus gone, me standing like a clown"],
+      "hi-en": ["bhai train nikal gayi, main pagal ban gaya", "tees second se chhoot gayi yaar"],
+      "hi": ["तीस सेकंड से छूट गई यार"],
+      "mr": ["तीस सेकंदाने गाडी गेली यार"]
+    },
+    "catch": {
+      "en": ["if i run like bolt do i get that train", "am i cooked or can i still make the bus"],
+      "hi-en": ["daud lagau to milegi kya train", "gaya kaam se ya bus mil jayegi abhi"],
+      "hi": ["दौड़ लगाऊँ तो मिलेगी क्या ट्रेन"],
+      "mr": ["पळत गेलो तर मिळेल का गाडी"]
+    },
+    "others": {
+      "en": ["got any other train for lazy people", "backup bus? this one is at 5 am, no way"],
+      "hi-en": ["5 baje kaun uthega, koi aur bus hai", "lazy logo ke liye koi late train hai kya"],
+      "hi": ["पाँच बजे कौन उठेगा, कोई और बस है"],
+      "mr": ["पाचला कोण उठणार, दुसरी बस आहे का"]
+    },
+    "count": {
+      "en": ["how many more trains till i become one with the berth", "total bus count pls, my spine wants to know"],
+      "hi-en": ["aur kitni train bachi hain bhai", "total bus count bata, kamar puch rahi hai"],
+      "hi": ["और कितनी ट्रेनें बची हैं भाई"],
+      "mr": ["अजून किती गाड्या बाकी आहेत रे"]
+    },
+    "which": {
+      "en": ["what ride am i on tomorrow, choo choo or bus", "which train is the big one to dibrugarh called"],
+      "hi-en": ["kal kis cheez me latakna hai, train ya bus", "wo lambi wali train ka naam kya tha"],
+      "hi": ["कल किसमें लटकना है, ट्रेन या बस"],
+      "mr": ["उद्या कशात लटकायचंय, ट्रेन की बस"]
+    },
+    "sleep": {
+      "en": ["where am i crashing tonight", "which dump do we sleep in tomorrow"],
+      "hi-en": ["aaj raat ka adda kahan hai", "kal kahan ludhkenge"],
+      "hi": ["आज रात कहाँ लुढ़कना है"],
+      "mr": ["आज रात्री कुठे लोळायचंय"]
+    },
+    "desk": {
+      "en": ["how long can i rot in this room tomorrow", "when do they kick us out of the hostel"],
+      "hi-en": ["room se kab bhagayenge hume", "kal kitne baje tak pade reh sakte hain room me"],
+      "hi": ["कमरे से कब भगाएँगे हमें"],
+      "mr": ["रूममधून कधी हाकलतात"]
+    },
+    "bedPhone": {
+      "en": ["hostel dude ka number, need to ask about the wifi", "digits of the hotel pls"],
+      "hi-en": ["hostel wale bhaiya ka number fek", "hotel ka contact de yaar"],
+      "hi": ["हॉस्टल वाले भैया का नंबर फेंक"],
+      "mr": ["हॉस्टेलवाल्या दादाचा नंबर टाक"]
+    },
+    "bedAt": {
+      "en": ["where on earth is this hostel hiding", "auto bhaiya is lost, hotel address fast"],
+      "hi-en": ["ye hostel kis bil me hai", "auto wala khud kho gaya, hotel ka address de"],
+      "hi": ["यह हॉस्टल किस बिल में है"],
+      "mr": ["हे हॉस्टेल कुठल्या बिळात आहे"]
+    },
+    "bedRef": {
+      "en": ["did we book the hostel or am i sleeping on a bench", "whats the damage for the room per night"],
+      "hi-en": ["hostel book hai ya footpath pe sona hai", "room ka kitna phatka lagega"],
+      "hi": ["हॉस्टल बुक है या फुटपाथ पर सोना है"],
+      "mr": ["हॉस्टेल बुक आहे की फुटपाथवर झोपायचं"]
+    },
+    "pnr": {
+      "en": ["tt uncle incoming, pnr quick", "which slab do i sleep on, upper or lower"],
+      "hi-en": ["tt aa raha, pnr fek jaldi", "meri patli si seat kaunsi hai"],
+      "hi": ["टीटी आ रहा, पीएनआर फेंक जल्दी"],
+      "mr": ["टीटी येतोय, पीएनआर दे लवकर"]
+    },
+    "booked": {
+      "en": ["is the train ticket legit confirmed or still wl drama", "did the ticket gods say yes"],
+      "hi-en": ["ticket pakki hai ya abhi bhi waiting ka natak", "confirm hui ki latki hai"],
+      "hi": ["टिकट पक्की है या अभी भी वेटिंग का नाटक"],
+      "mr": ["तिकीट पक्कं की अजून वेटिंगचा ड्रामा"]
+    },
+    "toBook": {
+      "en": ["what bookings am i procrastinating on", "which tickets do i still have to adult about"],
+      "hi-en": ["kaunsi ticket pe main so raha hu, book karni thi jo", "kya kya booking pel rahi hai abhi"],
+      "hi": ["कौन सी टिकट अभी तक बुक नहीं की मैंने, आलसी हूँ"],
+      "mr": ["कोणती तिकिटं मी आळसाने काढली नाहीत"]
+    },
+    "tatkal": {
+      "en": ["when does the tatkal hunger games begin", "tatkal war tomorrow, what time do i log in"],
+      "hi-en": ["tatkal ki jung kitne baje shuru", "tatkal me login kab maru"],
+      "hi": ["तत्काल की जंग कितने बजे शुरू"],
+      "mr": ["तत्काळची लढाई कितीला सुरू"]
+    },
+    "fare": {
+      "en": ["how much did that train rob me of", "ticket ka damage?"],
+      "hi-en": ["train ki ticket ne kitna loota", "bus ka kitna jhatka lagega"],
+      "hi": ["ट्रेन की टिकट ने कितना लूटा"],
+      "mr": ["ट्रेनच्या तिकिटाने किती लुटलं"]
+    },
+    "money": {
+      "en": ["how broke am i exactly", "am i rich or ramen level now"],
+      "hi-en": ["kitna kangaal hu abhi", "paisa bacha hai ya bheekh maangu"],
+      "hi": ["कितना कंगाल हूँ अभी"],
+      "mr": ["किती कंगाल झालोय मी"]
+    },
+    "perday": {
+      "en": ["how much can i blow a day without crying later", "daily pocket money please"],
+      "hi-en": ["roz kitna uda sakta hu bina roye", "din ki pocket money kitni hai meri"],
+      "hi": ["रोज कितना उड़ा सकता हूँ बिना रोए"],
+      "mr": ["रोज किती उडवू शकतो न रडता"]
+    },
+    "spent": {
+      "en": ["how much did my stomach cost me so far", "yesterday murdered my wallet, how much was it"],
+      "hi-en": ["pet ne ab tak kitna kharcha karaya", "kal to jeb kat gayi khane me, kitna hua tha"],
+      "hi": ["कल तो जेब कट गई खाने में, कितना हुआ था"],
+      "mr": ["काल खिसा रिकामा झाला, किती गेले"]
+    },
+    "log": {
+      "en": ["maggi 60 bucks, worth it, write that", "blew 800 at the bar, put it in"],
+      "hi-en": ["momos 80 rs, zindagi, likh de", "beer pe 300 uda diye, note kar"],
+      "hi": ["मोमो 80 के, लिख दे भाई"],
+      "mr": ["वडापाव 30, लिही रे"]
+    },
+    "loss": {
+      "en": ["if i get lazy and stay another day how badly am i screwed", "what do i lose if i ghost udaipur"],
+      "hi-en": ["ek din aur pada rahu to kitni lagegi", "udaipur ko tata bol du to kya jayega"],
+      "hi": ["एक दिन और पड़ा रहूँ तो कितनी लगेगी"],
+      "mr": ["अजून एक दिवस पडून राहिलो तर काय लागेल"]
+    },
+    "where": {
+      "en": ["where the hell am i", "woke up, no clue, which city"],
+      "hi-en": ["main hu kahan bhai", "aankh khuli, kuch samajh nahi aa raha, kaunsa sheher hai"],
+      "hi": ["मैं हूँ कहाँ भाई"],
+      "mr": ["मी आहे कुठे रे"]
+    },
+    "whenIn": {
+      "en": ["when do i hit varkala", "how many days of beach life in gokarna", "is leh on the menu or not"],
+      "hi-en": ["varkala me entry kab hai apni", "gokarna me kitne din ki aish hai"],
+      "hi": ["वर्कला में एंट्री कब है अपनी"],
+      "mr": ["वर्कलात एंट्री कधी आपली"]
+    },
+    "day": {
+      "en": ["what even is today", "how many days into this madness am i"],
+      "hi-en": ["aaj hai kya, monday ya kya", "is pagalpan ka kaunsa din hai"],
+      "hi": ["इस पागलपन का कौन सा दिन है"],
+      "mr": ["या वेडेपणाचा कितवा दिवस"]
+    },
+    "states": {
+      "en": ["state counter pls", "how many states unlocked so far"],
+      "hi-en": ["kitne state unlock ho gaye", "state ka score kya hai bhai"],
+      "hi": ["कितने राज्य अनलॉक हो गए"],
+      "mr": ["किती राज्यं अनलॉक झाली"]
+    },
+    "home": {
+      "en": ["when do i get back to moms food", "when does this madness end and i go home"],
+      "hi-en": ["maa ke haath ka khana kab milega, ghar kab", "ye pagalpan kab khatam aur ghar kab"],
+      "hi": ["माँ के हाथ का खाना कब मिलेगा, घर कब"],
+      "mr": ["आईच्या हातचं जेवण कधी, घरी कधी"]
+    },
+    "see": {
+      "en": ["what cool stuff is there around here", "bored to death, show me something in this town", "somewhere to chill with a view"],
+      "hi-en": ["yahan kuch dhang ka dekhne ko hai", "bore ho ke mar raha hu, kuch dikha is sheher me"],
+      "hi": ["बोर होकर मर रहा हूँ, कुछ दिखा इस शहर में"],
+      "mr": ["बोर होऊन मरतोय, काहीतरी दाखव या गावात"]
+    },
+    "eat": {
+      "en": ["could eat a horse, where to", "best street food here or i riot", "im literally starving to death, food where"],
+      "hi-en": ["bhookh se mara ja raha hu, kya milega yahan", "sabse zeher street food kahan hai"],
+      "hi": ["भूख से मरा जा रहा हूँ, क्या मिलेगा यहाँ"],
+      "mr": ["भुकेने मेलोय, काय मिळेल इथे"]
+    },
+    "open": {
+      "en": ["does the museum open before noon or are they lazy like me", "what time does the fort kick people out"],
+      "hi-en": ["museum kitne baje aankh kholta hai", "qile se kitne baje bhagate hain"],
+      "hi": ["संग्रहालय कितने बजे आँख खोलता है"],
+      "mr": ["किल्ल्यातून कितीला हाकलतात"]
+    },
+    "permit": {
+      "en": ["do i need some fancy paper to enter sikkim", "ilp thing, how do i get it without selling a kidney"],
+      "hi-en": ["sikkim me ghusne ke liye koi kagaz lagta hai kya", "ilp ka jugaad kaise hoga"],
+      "hi": ["सिक्किम में घुसने के लिए कोई कागज़ लगता है क्या"],
+      "mr": ["आयएलपीचं जुगाड कसं करायचं"]
+    },
+    "todo": {
+      "en": ["what am i forgetting, be honest", "homework for today?"],
+      "hi-en": ["kya bhool raha hu, sach bata", "aaj ka homework kya hai mera trip ka"],
+      "hi": ["क्या भूल रहा हूँ, सच बता"],
+      "mr": ["काय विसरतोय मी, खरं सांग"]
+    },
+    "pack": {
+      "en": ["how many undies for this trip", "will i freeze my butt off without thermals"],
+      "hi-en": ["kitni chaddi rakhu bhai", "thermal nahi liya to jam jaunga kya"],
+      "hi": ["थर्मल नहीं लिया तो जम जाऊँगा क्या"],
+      "mr": ["थर्मल नाही घेतलं तर गोठेन का"]
+    },
+    "weather": {
+      "en": ["will i melt tomorrow or what", "is it arctic up there"],
+      "hi-en": ["kal pighal jaunga kya garmi me", "upar kulfi jam jayegi kya meri"],
+      "hi": ["ऊपर कुल्फी जम जाएगी क्या मेरी"],
+      "mr": ["वर कुल्फी होईल का माझी"]
+    },
+    "sun": {
+      "en": ["when does the big orange ball go to bed", "sunrise time for the gram"],
+      "hi-en": ["suraj chacha kab sote hain", "insta ke liye sunrise kab hai"],
+      "hi": ["सूरज चाचा कब सोते हैं"],
+      "mr": ["सूर्यदादा कधी झोपतात"]
+    },
+    "wake": {
+      "en": ["what cruel time do i have to wake up", "can i snooze tomorrow or is there a train"],
+      "hi-en": ["kal kitne baje uthna padega, zulm hai", "kal snooze maar sakta hu kya"],
+      "hi": ["कल कितने बजे उठने का ज़ुल्म है"],
+      "mr": ["उद्या किती वाजता उठायची शिक्षा"]
+    },
+    "way": {
+      "en": ["how do i get my lazy self to the hostel", "cheapest way to the beach from here bro"],
+      "hi-en": ["hostel tak kaise ghaseetu khud ko", "beach jane ka sasta jugaad kya hai"],
+      "hi": ["बीच जाने का सस्ता जुगाड़ क्या है"],
+      "mr": ["बीचवर जायचा स्वस्त जुगाड काय"]
+    },
+    "far": {
+      "en": ["is the hostel walkable or will i die", "how many km till civilization"],
+      "hi-en": ["hostel paidal ja sakta hu ya mar jaunga", "aur kitne km hain insaano tak"],
+      "hi": ["हॉस्टल पैदल जा सकता हूँ या मर जाऊँगा"],
+      "mr": ["हॉस्टेल चालत जाऊ शकतो की मरेन"]
+    },
+    "offline": {
+      "en": ["no bars, are you still alive without net", "does this thing work in airplane mode"],
+      "hi-en": ["net gaya, tu zinda hai kya bina net ke", "airplane mode me chalta hai kya ye"],
+      "hi": ["नेट गया, तू बिना नेट के ज़िंदा है क्या"],
+      "mr": ["नेट गेलं, तू नेटशिवाय जिवंत आहेस का"]
+    },
+    "net": {
+      "en": ["will i be able to doomscroll in spiti", "any bars in that village or full caveman mode"],
+      "hi-en": ["spiti me reels chalengi kya", "us gaon me network hai ya aadimanav mode"],
+      "hi": ["स्पीति में रील्स चलेंगी क्या"],
+      "mr": ["स्पितीत रील्स चालतील का"]
+    },
+    "cash": {
+      "en": ["do they do upi there or stone age cash", "how many hard notes should i carry"],
+      "hi-en": ["wahan upi hai ya patthar yug", "kitna nagad narayan rakhu"],
+      "hi": ["वहाँ यूपीआई है या पत्थर युग"],
+      "mr": ["तिकडे यूपीआय आहे की दगडी युग"]
+    },
+    "atm": {
+      "en": ["need cash asap, nearest money machine", "atm dead, me dead broke, any other"],
+      "hi-en": ["paisa nikalne ki machine kidhar hai", "atm mar gaya, dusra hai kya paas me"],
+      "hi": ["एटीएम मर गया, दूसरा है क्या पास में"],
+      "mr": ["एटीएम मेलं, दुसरं आहे का जवळ"]
+    },
+    "chemist": {
+      "en": ["hangover from hell, where do i get a disprin", "need eno before my stomach explodes, medical shop?"],
+      "hi-en": ["hangover hai bhai, disprin kahan milegi", "eno chahiye warna pet phat jayega, medical kahan"],
+      "hi": ["हैंगओवर है भाई, डिस्प्रिन कहाँ मिलेगी"],
+      "mr": ["हँगओव्हर आहे, डिस्प्रिन कुठे मिळेल"]
+    },
+    "hospital": {
+      "en": ["my ankle looks like a balloon, doctor nearby?", "need someone to check my ear, clinic around?"],
+      "hi-en": ["takhna gubbara ban gaya, doctor kahan hai", "kaan dikhana hai kisi doctor ko, hai koi"],
+      "hi": ["टखना गुब्बारा बन गया, डॉक्टर कहाँ है"],
+      "mr": ["घोटा फुगा झालाय, डॉक्टर कुठे आहे"]
+    },
+    "police": {
+      "en": ["where are the cops in this town", "how does one file an fir, never done it"],
+      "hi-en": ["yahan police wale kahan baithte hain", "fir kaise karte hain, kabhi ki nahi"],
+      "hi": ["यहाँ पुलिस वाले कहाँ बैठते हैं"],
+      "mr": ["इथे पोलीस कुठे बसतात"]
+    },
+    "toilet": {
+      "en": ["code brown, toilet now", "where can a man pee in peace here"],
+      "hi-en": ["bhai emergency hai, hagne kahan jau", "moot-na hai yaar, jagah bata"],
+      "hi": ["भाई इमरजेंसी है, टॉयलेट कहाँ है"],
+      "mr": ["भावा इमर्जन्सी, संडास कुठे"]
+    },
+    "water": {
+      "en": ["dying of thirst, where do i get water", "will this tap water kill me"],
+      "hi-en": ["pyaas se mar raha hu, pani kahan hai", "nal ka pani piya to mar jaunga kya"],
+      "hi": ["प्यास से मर रहा हूँ, पानी कहाँ है"],
+      "mr": ["तहानेने मरतोय, पाणी कुठे आहे"]
+    },
+    "numbers": {
+      "en": ["who you gonna call, give me the emergency number", "cops number just in case"],
+      "hi-en": ["police ka number rakh leta hu, kya hai", "panga ho jaye to kisko phone maru"],
+      "hi": ["पंगा हो जाए तो किसको फोन मारूँ"],
+      "mr": ["पंगा झाला तर कोणाला फोन लावू"]
+    },
+    "can": {
+      "en": ["so what are your superpowers", "are you an ai or just a fancy timetable"],
+      "hi-en": ["teri superpower kya hai", "tu ai hai ya bas timetable"],
+      "hi": ["तेरी सुपरपावर क्या है"],
+      "mr": ["तुझी सुपरपॉवर काय"]
+    },
+    "cannotBook": {
+      "en": ["be a good bot and book my ticket", "order me a pizza to the hostel"],
+      "hi-en": ["achhe bot, meri ticket book kar na", "hostel pe pizza manga de"],
+      "hi": ["अच्छे बॉट, मेरी टिकट बुक कर ना"],
+      "mr": ["पिझ्झा मागव ना हॉस्टेलवर"]
+    },
+    "words": {
+      "en": ["how do i flirt in malayalam", "teach me to say cheers in nepali"],
+      "hi-en": ["malayalam me line kaise maarte hain", "tamil me bhai sasta karo kaise bolu"],
+      "hi": ["मलयालम में लाइन कैसे मारते हैं"],
+      "mr": ["तमिळमध्ये भाऊ स्वस्त कर कसं बोलू"]
+    },
+    "news": {
+      "en": ["did csk choke again", "who got kicked out of bigg boss"],
+      "hi-en": ["csk phir haar gayi kya", "kohli ne kitne maare aaj"],
+      "hi": ["कोहली ने कितने मारे आज"],
+      "mr": ["कोहलीने किती मारले आज"]
+    },
+    "noroom": {
+      "en": ["hostel says no bed for me, im homeless now", "they locked the hostel gate at 11, im outside like a stray dog"],
+      "hi-en": ["hostel wala bol raha bed nahi hai, main beghar", "gate band kar diya gyarah baje, kutte jaisa bahar khada hu"],
+      "hi": ["गेट बंद कर दिया ग्यारह बजे, बाहर खड़ा हूँ"],
+      "mr": ["गेट बंद केलं अकराला, कुत्र्यासारखा बाहेर उभा आहे"]
+    },
+    "robbed": {
+      "en": ["some genius nicked my wallet in the crowd", "bag gone, im officially a beggar"],
+      "hi-en": ["kisi chor ne purse maar diya", "bag saaf ho gaya bhai, sab gaya"],
+      "hi": ["किसी ने पर्स साफ कर दिया भाई"],
+      "mr": ["कोणीतरी पाकीट साफ केलं भावा"]
+    },
+    "leftBag": {
+      "en": ["my brain stayed home, and my bag stayed in the bus", "genius me left the power bank in the hostel"],
+      "hi-en": ["dimag ghar pe aur bag bus me reh gaya", "powerbank hostel me hi bhool aaya, main gadha"],
+      "hi": ["पावरबैंक हॉस्टल में ही भूल आया, मैं गधा"],
+      "mr": ["पॉवरबँक हॉस्टेलवरच विसरलो, मी गाढव"]
+    },
+    "lostPhone": {
+      "en": ["phone yeeted itself out of my life, cant find it", "rip my phone, someone took it"],
+      "hi-en": ["phone ud gaya bhai, mil nahi raha", "rip mera phone, koi le gaya"],
+      "hi": ["फोन उड़ गया भाई, मिल नहीं रहा"],
+      "mr": ["फोन उडाला भावा, सापडत नाही"]
+    },
+    "lostPapers": {
+      "en": ["officially a nobody, lost my aadhaar", "passport vanished, how do i even fly"],
+      "hi-en": ["aadhar gayab, ab main koi nahi", "college id aur aadhar dono ud gaye"],
+      "hi": ["आधार गायब, अब मैं कोई नहीं"],
+      "mr": ["आधार गायब, आता मी कोणीच नाही"]
+    },
+    "lostTicket": {
+      "en": ["ticket paper got eaten by my washing", "lol where did my bus ticket go"],
+      "hi-en": ["ticket kapdo ke saath dhul gayi", "ticket kahan gayi yaar, mil nahi rahi"],
+      "hi": ["टिकट कपड़ों के साथ धुल गई"],
+      "mr": ["तिकीट कपड्यांबरोबर धुतलं गेलं"]
+    },
+    "deadPhone": {
+      "en": ["phone on its deathbed, 1 percent", "my battery is deader than my love life"],
+      "hi-en": ["phone ventilator pe hai, 2 percent", "battery ki maut hone wali hai"],
+      "hi": ["फोन वेंटिलेटर पर है, 2 प्रतिशत"],
+      "mr": ["फोन व्हेंटिलेटरवर आहे, 2 टक्के"]
+    },
+    "blocked": {
+      "en": ["road died, mountain fell on it", "traffic frozen for 3 hours, cops say road closed"],
+      "hi-en": ["pahad gir gaya road pe, sab phase hain", "teen ghante se ek inch nahi hile, road band"],
+      "hi": ["तीन घंटे से एक इंच नहीं हिले, रोड बंद"],
+      "mr": ["तीन तास एक इंच हललो नाही, रोड बंद"]
+    },
+    "bandh": {
+      "en": ["some neta died and the whole town is shut", "strike again, is anything gonna move tomorrow"],
+      "hi-en": ["neta ji nikal liye, poora sheher band", "phir se hadtal, kal kuch chalega kya"],
+      "hi": ["फिर से हड़ताल, कल कुछ चलेगा क्या"],
+      "mr": ["परत संप, उद्या काही चालेल का"]
+    },
+    "cancelled": {
+      "en": ["indigo dumped me, flight cancelled", "train said nope, cancelled an hour ago"],
+      "hi-en": ["indigo ne dhokha diya, flight cancel", "train ne mana kar diya, radd hai"],
+      "hi": ["इंडिगो ने धोखा दिया, फ्लाइट कैंसिल"],
+      "mr": ["इंडिगोने धोका दिला, फ्लाइट कॅन्सल"]
+    },
+    "refund": {
+      "en": ["can i squeeze my money back out of irctc", "bailing on this train, how much do they eat"],
+      "hi-en": ["irctc se paisa kaise nikalwau wapas", "ticket cancel maru to kitna kha jayenge"],
+      "hi": ["टिकट कैंसिल मारूँ तो कितना खा जाएँगे"],
+      "mr": ["तिकीट कॅन्सल केलं तर किती खाणार ते"]
+    },
+    "wrongPlace": {
+      "en": ["big brain me boarded the wrong train", "snored past my station, kill me"],
+      "hi-en": ["gadhe ki tarah galat train me chadh gaya", "kharraate maarte maarte station nikal gaya"],
+      "hi": ["खर्राटे मारते मारते स्टेशन निकल गया"],
+      "mr": ["घोरत घोरत स्टेशन गेलं"]
+    },
+    "broken": {
+      "en": ["my chappal committed suicide on the stairs", "jeans ripped at the worst place possible"],
+      "hi-en": ["chappal ne dam tod diya", "jeans phat gayi, izzat bhi"],
+      "hi": ["चप्पल ने दम तोड़ दिया"],
+      "mr": ["चपलेने जीव सोडला"]
+    },
+    "breakdown": {
+      "en": ["bus just died in the middle of nowhere", "engine gave up on life, we are parked in a field"],
+      "hi-en": ["bus ne beech raste dam tod diya", "gaadi mar gayi, khet me khade hain"],
+      "hi": ["बस ने बीच रास्ते दम तोड़ दिया"],
+      "mr": ["बसने मधेच मान टाकली"]
+    },
+    "cheat": {
+      "en": ["auto guy is a daylight robber, 400 for 1 km", "how do i haggle without getting slaughtered"],
+      "hi-en": ["auto wala din dahade loot raha hai", "bhaav taav kaise karu ki kate na"],
+      "hi": ["ऑटो वाला दिन दहाड़े लूट रहा है"],
+      "mr": ["रिक्षावाला दिवसाढवळ्या लुटतोय"]
+    },
+    "ill": {
+      "en": ["my stomach is staging a revolution, on the pot since morning", "im burning up, think its fever, rip me"],
+      "hi-en": ["pet me bhukamp aaya hai, subah se toilet me hu", "bukhar me tap raha hu bhai"],
+      "hi": ["पेट में भूकंप आया है, सुबह से टॉयलेट में हूँ"],
+      "mr": ["पोटात भूकंप झालाय, सकाळपासून संडासात"]
+    },
+    "body": {
+      "en": ["im dead inside and my feet are mush", "running on two hours of sleep and chai", "legs have resigned"],
+      "hi-en": ["zombie ban gaya hu, neend hi nahi hui", "tangon ne istifa de diya"],
+      "mr": ["पायांनी राजीनामा दिलाय"]
+    },
+    "dangerPeople": {
+      "en": [
+        "yo serious, a guy is following me, not joking",
+        "drunk dudes trying to drag me into their car",
+        "some psycho is banging my door screaming"
+      ],
+      "hi-en": ["mazaak nahi, ek banda kab se peeche hai mere", "daaru piye hue ladke gaadi me kheench rahe hain"],
+      "mr": ["मस्करी नाही, एक माणूस कधीचा मागे आहे"]
+    },
+    "dangerMedical": {
+      "en": ["not a joke, my friend drank too much and is not waking up", "bro my heart is going crazy and my arm hurts bad"],
+      "hi-en": ["mazaak nahi, dost ne zyada pi li aur uth nahi raha", "bhai chhati pe haathi baitha hai jaise, saans nahi aa rahi"],
+      "hi": ["मज़ाक नहीं, दोस्त उठ नहीं रहा, बहुत पी ली थी"],
+      "mr": ["मस्करी नाही, मित्र उठत नाहीये, खूप प्यायला"]
+    },
+    "dangerDriver": {
+      "en": ["driver thinks hes in fast and furious, im not ok", "cab driver high as a kite, help"],
+      "hi-en": ["driver ne ganja phoonk rakha hai aur chala raha", "driver bhai pagal hai, 140 pe hai ghat me"],
+      "hi": ["ड्राइवर ने गाँजा फूँक रखा है और चला रहा है"],
+      "mr": ["ड्रायव्हर गांजा मारून चालवतोय"]
+    },
+    "dangerWild": {
+      "en": ["we are legit lost in this forest and its dark, no joke", "trek went wrong, stuck on a ledge, cant go up or down"],
+      "hi-en": ["sach me kho gaye hain jungle me, andhera hai", "trek pe phas gaye, na upar na neeche"],
+      "hi": ["सच में खो गए हैं जंगल में, अँधेरा है"],
+      "mr": ["खरंच हरवलोय जंगलात, अंधार आहे"]
+    },
+    "dangerFire": {
+      "en": ["hostel kitchen on fire for real", "dude got pulled by the waves, cant see him"],
+      "hi-en": ["hostel me sach me aag lagi hai", "banda lehron me chala gaya dikh nahi raha"],
+      "hi": ["हॉस्टल में सच में आग लगी है"],
+      "mr": ["हॉस्टेलमध्ये खरंच आग लागली"]
+    },
+    "dangerSelf": {
+      "en": ["not a joke anymore, i really want to die", "everyone thinks im fine but i plan to end it tonight"],
+      "hi-en": ["mazaak nahi kar raha, sach me marna hai mujhe", "hasta rehta hu par andar se sab khatam karna chahta hu"],
+      "hi": ["मज़ाक नहीं कर रहा, सच में मरना है मुझे"],
+      "mr": ["मस्करी नाही, खरंच जगायचं नाही मला"]
+    },
+    "ruleId": {
+      "en": ["will tt uncle accept my college id", "pdf ticket ok or dinosaur paper print"],
+      "hi-en": ["tt uncle college id maan lenge kya", "pdf ticket chalegi ya print wala zamana hai"],
+      "hi": ["टीटी अंकल कॉलेज आईडी मान लेंगे क्या"],
+      "mr": ["टीटी काका कॉलेज आयडी चालवतील का"]
+    },
+    "ruleTicket": {
+      "en": ["can i sneak in with a waiting ticket", "how screwed am i without a ticket if the tc comes"],
+      "hi-en": ["waiting pe ghus jau kya dibbe me", "bina ticket pakda gaya to kitni lagegi"],
+      "hi": ["वेटिंग पर घुस जाऊँ क्या डिब्बे में"],
+      "mr": ["वेटिंगवर घुसू का डब्यात"]
+    },
+    "ruleLuggage": {
+      "en": ["can my booze fly with me", "will they let my skateboard on the plane"],
+      "hi-en": ["daaru flight me le ja sakta hu kya", "hookah train me allowed hai kya"],
+      "hi": ["हुक्का ट्रेन में ले जा सकते हैं क्या"],
+      "mr": ["हुक्का ट्रेनमध्ये चालतो का"]
+    },
+    "ruleTrain": {
+      "en": ["aunty is camping on my seat with 6 kids", "can i smoke in the train toilet"],
+      "hi-en": ["aunty chhe bachcho ke saath meri seat pe jam gayi", "train ke toilet me sutta maar sakte hain kya"],
+      "hi": ["ट्रेन के टॉयलेट में सुट्टा मार सकते हैं क्या"],
+      "mr": ["ट्रेनच्या टॉयलेटात सुट्टा मारता येतो का"]
+    },
+    "bagKeep": {
+      "en": ["where can i dump this monster bag for the day", "do i cuddle my bag at night on the train or chain it"],
+      "hi-en": ["ye raakshas bag kahan patku din bhar", "raat ko bag se lipat ke sou ya chain lagau"],
+      "hi": ["यह राक्षस बैग कहाँ पटकूँ दिन भर"],
+      "mr": ["ही राक्षसी बॅग कुठे टाकू दिवसभर"]
+    },
+    "wash": {
+      "en": ["my socks are a biological weapon, laundry where", "i smell like a goat, any shower around"],
+      "hi-en": ["moze bam ban gaye hain, laundry kahan hai", "bakre jaisi badbu aa rahi, nahau kahan"],
+      "hi": ["मोज़े बम बन गए हैं, लॉन्ड्री कहाँ है"],
+      "mr": ["मोजे बॉम्ब झालेत, लॉन्ड्री कुठे आहे"]
+    },
+    "berth": {
+      "en": ["is side upper a coffin or ok", "will i freeze in sleeper without a blanket"],
+      "hi-en": ["side upper taboot hai ya theek hai", "sleeper me bina kambal jam jaunga kya"],
+      "hi": ["साइड अपर ताबूत है या ठीक है"],
+      "mr": ["साइड अपर म्हणजे शवपेटी का बरी आहे"]
+    },
+    "customs": {
+      "en": ["will the temple uncles yell at my ripped jeans", "how much do i tip the camel guy"],
+      "hi-en": ["phati jeans me mandir jau to daantenge kya", "oont wale ko tip kitni du"],
+      "hi": ["फटी जींस में मंदिर जाऊँ तो डाँटेंगे क्या"],
+      "mr": ["फाटक्या जीन्समध्ये देवळात ओरडतील का"]
+    },
+    "stayWell": {
+      "en": ["how do i not puke on the ghat bus", "will the golgappas destroy me"],
+      "hi-en": ["ghat wali bus me ulti se kaise bachu", "golgappe khau ya pet ki band bajegi"],
+      "hi": ["गोलगप्पे खाऊँ या पेट की बैंड बजेगी"],
+      "mr": ["पाणीपुरी खाऊ की पोटाची वाट लागेल"]
+    },
+    "phoneCare": {
+      "en": ["where can a phone get some juice here", "jio pack dead, which recharge for broke people"],
+      "hi-en": ["phone ko khurak kahan milegi, charging", "jio ka pack khatam, gareebo wala recharge kaunsa"],
+      "hi": ["फोन को खुराक कहाँ मिलेगी, चार्जिंग"],
+      "mr": ["जिओ पॅक संपला, गरिबांचा रिचार्ज कोणता"]
+    },
+    "alone": {
+      "en": ["is this a stabby neighbourhood or ok at night", "is hitching a ride here stupid"],
+      "hi-en": ["ye area chaku wala hai ya theek hai raat ko", "yahan lift lena bewakoofi hai kya"],
+      "hi": ["यहाँ लिफ्ट लेना बेवकूफी है क्या"],
+      "mr": ["इथे लिफ्ट घेणं मूर्खपणा आहे का"]
+    },
+    "note": {
+      "en": ["brain dump: locker 14, pin 2580, remember it", "yell at me at 7 to call dad"],
+      "hi-en": ["yaad rakh, locker 14 pin 2580", "saat baje chilla dena papa ko phone karna hai"],
+      "hi": ["सात बजे चिल्ला देना पापा को फोन करना है"],
+      "mr": ["सातला ओरड माझ्यावर, बाबांना फोन करायचाय"]
+    },
+    "showPaper": {
+      "en": ["whip out my ticket, tt is staring", "pull up the aadhaar pic"],
+      "hi-en": ["ticket nikal, tt ghoor raha hai", "aadhar wali pic nikal"],
+      "hi": ["टिकट निकाल, टीटी घूर रहा है"],
+      "mr": ["तिकीट काढ, टीटी बघतोय"]
+    },
+    "liveSeats": {
+      "en": ["any seats on tonights bus or roof only", "any dorm bed going around here tonight"],
+      "hi-en": ["aaj ki bus me seat hai ya chhat pe baithu", "dorm me bed khali hai kya aaj"],
+      "hi": ["आज की बस में सीट है या छत पर बैठूँ"],
+      "mr": ["आजच्या बसमध्ये जागा आहे की टपावर बसू"]
+    },
+    "livePrice": {
+      "en": [
+        "whats the going rate for weed-free hostel beds here",
+        "how much will the auto mafia take to the beach",
+        "price of a bullet on rent per day"
+      ],
+      "hi-en": ["auto mafia beach tak kitna lega", "bullet kiraye pe kitne ki hai"],
+      "hi": ["ऑटो माफिया बीच तक कितना लेगा"],
+      "mr": ["रिक्षा माफिया बीचपर्यंत किती घेणार"]
+    },
+    "liveOpen": {
+      "en": ["any bar still alive at this hour", "is the beach a zoo today or chill"],
+      "hi-en": ["is waqt koi theka khula hai kya", "beach pe aaj mela laga hai ya khali"],
+      "hi": ["इस वक्त कोई ठेका खुला है क्या"],
+      "mr": ["या वेळी एखादा बार उघडा आहे का"]
+    },
+    "liveRoad": {
+      "en": ["is the highway a parking lot right now", "can a scooty survive the road to the lake today"],
+      "hi-en": ["highway pe abhi parking lot bana hai kya", "scooty jheel tak jayegi kya, road kaisi hai"],
+      "hi": ["हाईवे पर अभी जाम है क्या"],
+      "mr": ["हायवेवर आत्ता ट्रॅफिक आहे का"]
+    },
+    "liveMsg": {
+      "en": ["did my crush text", "has the hostel dude replied or ghosted"],
+      "hi-en": ["crush ka message aaya kya", "hostel wale ne seen pe chhod diya kya"],
+      "hi": ["क्रश का मैसेज आया क्या"],
+      "mr": ["क्रशचा मेसेज आला का"]
+    },
+    "about": {
+      "en": ["which bored king built this thing", "why is there a rat temple, explain"],
+      "hi-en": ["kaunse velle raja ne ye banaya", "chuho wala mandir kyu hai, samjha"],
+      "hi": ["चूहों वाला मंदिर क्यों है, समझा"],
+      "mr": ["उंदरांचं देऊळ का आहे, समजाव"]
+    },
+    "wantAdd": {
+      "en": ["throw in pondi, i want baguettes", "need mountains in my life, add some", "yo add kasol, all my friends went"],
+      "hi-en": ["kasol ghusa de plan me, sab ja chuke", "thode pahad chahiye life me, daal de kahin"],
+      "mr": ["कसोल घुसव प्लॅनमध्ये, सगळे जाऊन आले"]
+    },
+    "wantSkip": {
+      "en": ["kill the museum, its boring", "yeet agra out of the plan", "museum cancel, im not a nerd"],
+      "hi-en": ["museum uda de, bakwas hai", "agra ko laat maar plan se"],
+      "hi": ["संग्रहालय उड़ा दे, बकवास है"],
+      "mr": ["म्युझियम उडव, बकवास आहे"]
+    },
+    "wantLonger": {
+      "en": ["im never leaving hampi, well, two more days", "gokarna is a vibe, stretch it by a night"],
+      "hi-en": ["hampi se nahi jaunga, do din aur de", "gokarna vibe hai, ek raat khinch de"],
+      "hi": ["गोकर्ण मस्त है, एक रात खींच दे"],
+      "mr": ["हंपीतून नाही जाणार, अजून दोन दिवस दे"]
+    },
+    "wantShorter": {
+      "en": ["surat is dead, one day max", "chop a day off chennai"],
+      "hi-en": ["surat bakwas hai, ek din max", "chennai se ek din uda"],
+      "hi": ["सूरत बकवास है, एक दिन बहुत है"],
+      "mr": ["सुरत बकवास आहे, एक दिवस बस"]
+    },
+    "wantSwap": {
+      "en": ["flip saturday and sunday bro", "do the cave thing before the lake thing"],
+      "hi-en": ["sat sun ulta kar de bhai", "pehle gufa, phir jheel, samjha"],
+      "hi": ["शनि रवि उल्टा कर दे भाई"],
+      "mr": ["शनि रवि उलट कर भावा"]
+    },
+    "wantRide": {
+      "en": ["bus sucks, get me on a train", "screw the train, lets fly", "i wanna ride a bike for that part, swap it"],
+      "hi-en": ["bus bakwas hai, train pe daal", "train ko maar goli, udte hain"],
+      "mr": ["बस नको रे, ट्रेनवर टाक"]
+    },
+    "wantEnd": {
+      "en": ["im broke and done, get me home by sunday", "wrap it up in goa, no more after that"],
+      "hi-en": ["paisa aur dum dono khatam, sunday tak ghar bhej", "goa me samet de, uske baad kuch nahi"],
+      "hi": ["गोवा में समेट दे, उसके बाद कुछ नहीं"],
+      "mr": ["गोव्यात गुंडाळ, त्यानंतर काही नको"]
+    },
+    "wantRest": {
+      "en": ["tomorrow is potato day, no moving", "im a zombie, give me a day of nothing"],
+      "hi-en": ["kal aaloo ban ke pada rahunga, kuch mat rakh", "zombie hu, ek din chutti de"],
+      "hi": ["कल आलू बनकर पड़ा रहूँगा, कुछ मत रख"],
+      "mr": ["उद्या बटाटा होऊन पडणार, काही ठेवू नकोस"]
+    },
+    "wantCheap": {
+      "en": ["make it student broke edition", "too rich for my blood, cheaper please"],
+      "hi-en": ["gareeb version bana plan ka", "itna paisa nahi hai boss, sasta wala de"],
+      "hi": ["गरीब वर्शन बना प्लान का"],
+      "mr": ["गरीब व्हर्जन बनव प्लॅनचं"]
+    },
+    "wantWhen": {
+      "en": ["this town is dead, bounce tonight", "too hungover, move the departure by a day"],
+      "hi-en": ["sheher mara hua hai, aaj raat hi nikal", "hangover hai, ek din baad nikalte hain"],
+      "hi": ["हैंगओवर है, एक दिन बाद निकलते हैं"],
+      "mr": ["हँगओव्हर आहे, एक दिवसाने निघू"]
+    },
+    "wantPeople": {
+      "en": ["my roomie is crashing my trip from jaipur on", "squad is now four, fix it"],
+      "hi-en": ["roommate bhi tapak raha hai jaipur se", "gang ab char ki hai, set kar"],
+      "hi": ["गैंग अब चार की है, सेट कर"],
+      "mr": ["गँग आता चौघांची, सेट कर"]
+    },
+    "wantUndo": {
+      "en": ["ctrl z please", "nope nope nope, go back"],
+      "hi-en": ["ctrl z maar", "nahi nahi, purana wala hi theek tha"],
+      "hi": ["नहीं नहीं, पुराना वाला ही ठीक था"],
+      "mr": ["नको नको, जुनंच बरं होतं"]
+    },
+    "chat": {
+      "en": [
+        "lmao this trip is killing me",
+        "bro im so dead haha",
+        "that biryani was the bomb",
+        "i nearly died laughing at the guide",
+        "fire sunset today, literally fire"
+      ],
+      "hi-en": ["bhai mast jaan leva view hai", "aag laga di aaj to dance me", "maar hi daala yaar, kya gaana tha"],
+      "hi": ["बम था यार आज का दिन"],
+      "mr": ["आग लावली आज, कडक"]
+    },
+    "other": {
+      "en": ["roast me", "can you do my maths assignment", "best pickup line"],
+      "hi-en": ["meri gf kab banegi", "mera assignment likh de na"],
+      "hi": ["मेरी शादी कब होगी"],
+      "mr": ["माझं लग्न कधी होणार"]
+    }
+  }
+}

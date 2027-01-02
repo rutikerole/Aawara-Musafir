@@ -178,3 +178,41 @@ describe('a state is as good as its town', () => {
     expect(talk(text, c).change).toEqual([]),
   )
 })
+
+/** Said by a tester on the road, in four languages. */
+describe('everything later, tomorrow, and another end', () => {
+  it.each([
+    ['सब कुछ दो दिन आगे बढ़ा दो', 2],
+    ['sab kuch 2 din aage badha do', 2],
+    ['2 din aage badha do', 2],
+    ['सगळं दोन दिवस पुढे ढकला', 2],
+    ['sagla 2 divas pudhe dhakla', 2],
+    ['move everything two days later', 2],
+    ['push the whole trip back two days', 2],
+    ['postpone everything by 2 days', 2],
+    ['bring everything one day earlier', -1],
+    ['sab kuch ek din pehle kar do', -1],
+    ['सगळं एक दिवस आधी करा', -1],
+  ])('%s', (text, by) => expect(talk(text, c).change).toEqual([{ do: 'shift', by }]))
+  it.each(['aage chalo', 'आगे चलो', 'पुढे चला'])('%s still goes on', (text) => expect(talk(text, c).change).toEqual([{ do: 'leave' }]))
+  it.each(['मैं कल निकलूंगा', 'main kal niklunga', 'मी उद्या निघणार', 'I leave tomorrow'])('%s', (text) =>
+    expect(talk(text, c).change).toEqual([{ do: 'leave', when: 'tomorrow' }]),
+  )
+  it.each([
+    'घर पुणे नहीं, मुंबई जाना है',
+    'ghar Pune nahi, Mumbai jana hai',
+    'शेवटी पुण्याला नाही, मुंबईला जायचंय',
+    'ghari Punyala nahi, Mumbai la jaychay',
+    'end in Mumbai, not Pune',
+    'finish in Mumbai instead of Pune',
+    'आखिर में पुणे की जगह मुंबई',
+    'go home to Mumbai',
+    'घर मुंबई जाना है',
+  ])('%s', (text) => expect(talk(text, c).change).toEqual([{ do: 'home', place: 'Mumbai' }]))
+  it.each(['Mumbai bhi jana hai', 'start from Mumbai not Pune', 'Mumbai last'])('%s is no other end', (text) =>
+    expect(talk(text, c).change.some((x) => x.do === 'home')).toBe(false),
+  )
+  it.each(['एलोरा पहुंच गया', 'pahunch gaya', 'पोहोचलो', 'I am in Kochi', 'reached Mysuru'])('%s changes no day', (text) =>
+    expect(talk(text, c).change).toEqual([]),
+  )
+})

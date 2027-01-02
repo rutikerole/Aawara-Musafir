@@ -703,6 +703,10 @@ for (const [w, h] of [
     })
     test('shows him whole, from turban to boots', async ({ page }) => {
       await page.goto('/')
+      // The walk is built a moment after the page. Before that there is nobody to look at.
+      await page.waitForFunction(() => Boolean((window as never as { __world?: { him?: unknown } }).__world?.him), null, {
+        timeout: 12_000,
+      })
       await expect(page.locator('.strike')).toHaveCount(0, { timeout: 12_000 })
       const hint = page.locator('.hint')
       await expect(hint).toBeVisible()

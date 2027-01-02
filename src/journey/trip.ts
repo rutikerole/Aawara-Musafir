@@ -1,6 +1,7 @@
 import { STATES } from '../atlas/states'
 import { addDays, daysBetween, istDate, istTime, istToMs } from '../core/clock'
 import {
+  arrival,
   BE_THERE,
   entered,
   isBerth,
@@ -37,6 +38,8 @@ export interface TripNow {
   now: number
   today: string
   done: ReadonlySet<string>
+  /** Rides that do not go on their new day, and the one of the same way that does: the day it is for, and when it is there. */
+  swap?: ReadonlyMap<string, { option: number; date: string }>
 }
 /** One line of a page, with the day it stands on in the plan as it is now. */
 interface Tok {
@@ -294,6 +297,8 @@ interface Ride {
   came: number
   /** Nothing goes on the day he wants to leave. */
   wait?: boolean
+  /** Another train than planned brings him there, because that one does not go on this day. */
+  swap?: { legId: string; option: number }
   /** The ride he had planned has left by then. This is a later one of the same day. */
   later?: boolean
 }
@@ -328,6 +333,19 @@ export function rideTo(
   const whole = (toks: Tok[], legs: Tok[], side: 'dep' | 'arr', from: string, last: Tok): Ride => {
     const one = legs[0] as Tok
     if (minuteOf(one.at) < soon && istDate(one.at) === from) return WAIT
+    // Another train on that day is there at another hour, and all that follows is laid from that hour.
+    const sw = last.leg && t.swap?.get(last.leg.id)
+    const day = addDays(last.date, daysBetween(istDate(one.at), a.dep))
+    const other = sw && sw.date === day && last.leg ? [last.leg.primary, ...last.leg.planB][sw.option] : undefined
+    const end = other && arrival(other, day)
+    if (sw && end && last.leg)
+      return {
+        old: { toks, side },
+        swap: { legId: last.leg.id, option: sw.option },
+        at: istTime(one.at),
+        gap: daysBetween(a.dep, istDate(end)),
+        came: minuteOf(end),
+      }
     return { old: { toks, side }, at: istTime(one.at), gap: daysBetween(from, istDate(last.end)), came: minuteOf(last.end) }
   }
   if (kept && !by && pa && pb && out) {
@@ -412,7 +430,13 @@ export function rideTo(
   // The longer the ride, the closer to the slow end of the guess.
   const length = Math.max(20, Math.round((h.from + (h.to - h.from) * (h.to > 14 ? 0.8 : 0.5)) * 12) * 5)
   const five = (m: number) => Math.round(m / 5) * 5
-  const ready = five(Math.max(soon, 6 * 60) + 2)
+  // A train that is late every day: the page says when he really steps out, and nothing leaves before that.
+  const last = a.arr === a.dep ? c.ways[i]?.legs.at(-1) : undefined
+  const steps = [...(c.ways[i]?.toks ?? []), ...(pa?.toks ?? [])].findLast(
+    (x) => !x.leg && x.item.arrives && x.item.arrives === last?.leg?.id,
+  )
+  const out1 = last && steps && steps.at > last.end && istDate(steps.at) === istDate(last.end) ? minuteOf(steps.at) + 30 : 0
+  const ready = five(Math.max(soon, out1, 6 * 60) + 2)
   const planned = pa && out?.legs[0] ? minuteOf(out.legs[0].at) : 19 * 60
   const leave = five(Math.max(leaving ? ready : planned, ready))
   const need = pb ? (pb.halt.came ?? 13 * 60) : 13 * 60
@@ -571,6 +595,8 @@ export interface Sewn {
   later: { key: string; from: string; to: string; date: string; was: string; now: string; dep: string }[]
   /** Sights of a kept place for which there is no time any more. */
   missed: string[]
+  /** The day it was made on. Nobody has to cancel a night that is slept. */
+  today: string
 }
 const room = (h: At): Stay => ({
   area: `Near the station or the bus stand, ${h.town}`,
@@ -621,6 +647,7 @@ export function sew(
   const used = new Set<string>()
   /** The ride with which he comes to each place. */
   const ends: string[] = []
+  const came = new Map<string, { ride: Out; end: number }>()
   /** A step that only leads to the next ride. */
   const leads = (x?: Out) => Boolean(x?.src && !x.leg && !x.item.ride && toRide(x.item))
   laid.halts.forEach((h, n) => {
@@ -662,10 +689,11 @@ export function sew(
         }
         const x = r.option === undefined ? undefined : r.old.toks.find((q) => q.leg)
         if (r.option !== undefined) options.push({ legId: x?.leg?.id ?? '', option: r.option })
+        if (r.swap) options.push(r.swap)
         const other = r.later && x?.leg && [x.leg.primary, ...x.leg.planB][r.option ?? 0]
         if (other && x?.option)
           later.push({ key: h.key, from: a.town, to: h.town, date, was: plainName(x.option), now: plainName(other), dep: other.dep ?? '' })
-        if (!same) there = istToMs(addDays(date, r.gap), clock(r.came))
+        if (!same || r.swap) there = istToMs(addDays(date, r.gap), clock(r.came))
       } else if (r.leg) {
         let id = r.leg.cutId || r.leg.id.startsWith('x_') ? r.leg.id : `x_${slug(r.leg.from)}_${slug(r.leg.to)}`
         while (used.has(id) || (!r.leg.cutId && t.pack.legs.some((l) => l.id === id)))
@@ -714,11 +742,30 @@ export function sew(
             }),
           })
     }
-    ends[n] = out.findLast((x) => x.leg)?.leg?.id ?? ''
+    const into = out.findLast((x) => x.leg)
+    ends[n] = into?.leg?.id ?? ''
+    if (into) came.set(h.key, { ride: into, end: there || into.end || 0 })
     // ---------- what happens there ----------
     const put = (list: Out[]) => {
       let free = there + 15 * MIN
+      // He comes sooner than it was written: the taxi into town does not wait for the hour of the old flight. Lunch and the sights keep theirs.
+      const was = part && there ? istToMs(istDate(there), clock(part.halt.came ?? 0)) : 0
+      let soon = was - there > 30 * MIN
       for (const x of list) {
+        if (
+          soon &&
+          !x.leg &&
+          x.item.kind !== 'eat' &&
+          x.item.kind !== 'see' &&
+          x.item.kind !== 'sleep' &&
+          x.at >= was &&
+          x.at <= was + HOUR
+        ) {
+          const at = x.at - (was - there)
+          out.push({ ...x, at, date: istDate(at), item: { ...x.item, at: istTime(at) } })
+          continue
+        }
+        soon = false
         if (there && !x.leg && x.at < there) {
           // He comes later than it was written. The room waits for him, the fort does not.
           if (x.item.kind !== 'rest' && x.item.kind !== 'sleep') {
@@ -767,10 +814,11 @@ export function sew(
     if (h.when !== 'next' || h.home || !h.states.length || out.some((x) => x.halt?.key === h.key && x.item.kind === 'see')) continue
     const old = c.parts[byKey.get(h.key) ?? -1]
     if (old && !old.toks.some((x) => x.item.kind === 'see')) continue
-    const q = out.findLastIndex((x) => x.leg && x.end && istDate(x.end) === h.arr)
-    const ride = out[q]
-    if (!ride?.end) continue
-    const at = ride.end + 10 * MIN
+    // Right after the ride that brings him there, and not after the next one that ends on the same day.
+    const on = came.get(h.key)
+    const q = on ? out.indexOf(on.ride) : -1
+    if (!on?.end || q < 0) continue
+    const at = on.end + 10 * MIN
     out.splice(q + 1, 0, {
       date: istDate(at),
       at,
@@ -778,7 +826,19 @@ export function sew(
       item: line(istTime(at), 'see', `Take your ${STATES[h.code].name} photo and a short reel.`, h, { mins: 20 }),
     })
   }
-  return bind(t, c, laid, out, { stops, options, rides, later, missed, reasons, why: o.why, stamp: o.stamp })
+  // "Tatkal opens for 12345" is a chore for nothing when he has given up that ride. What he has done, or what is behind him, stays as it was.
+  const numbers = new Set(out.flatMap((x) => (x.leg ? [x.leg.primary, ...x.leg.planB].flatMap((o) => o.number ?? []) : [])))
+  const idle = (x: Out) => {
+    const named = !x.leg && /\bTatkal\b/.test(x.item.text) ? x.item.text.match(/\b\d{5}\b/g) : null
+    return Boolean(named && x.at > t.now && !t.done.has(x.key ?? '') && !named.some((n) => numbers.has(n)))
+  }
+  return bind(
+    t,
+    c,
+    laid,
+    out.filter((x) => !idle(x)),
+    { stops, options, rides, later, missed, reasons, why: o.why, stamp: o.stamp },
+  )
 }
 
 /** The lines of one place on their new days. More days become free ones, fewer days take out whole pages. */
@@ -985,7 +1045,7 @@ function bind(
               ? room(inTown)
               : null))
     const halts = [...new Set(list.flatMap((x) => x.halt ?? []))]
-    const states = [
+    const found = [
       ...new Set([
         ...halts.flatMap((h) => {
           const p = c.parts.find((x) => x.halt.key === h.key)
@@ -998,6 +1058,9 @@ function bind(
         ...(date === start ? (pack.days[0]?.states ?? []).filter((q) => q === c.from.code) : []),
       ]),
     ]
+    // The state he sleeps in stands last. The other pages read the town of each state from that order.
+    const bedIn = inTown && !inTown.home && !inTown.ut ? inTown.code : undefined
+    const states = bedIn && found.includes(bedIn) ? [...found.filter((q) => q !== bedIn), bedIn] : found
     const names = [...new Set(halts.filter((h) => !h.home).map((h) => h.town))]
     const going = list.findLast((x) => x.leg)?.leg
     // A page that stands on its own day and has only lost some lines keeps its name.
@@ -1125,5 +1188,5 @@ function bind(
   })
   for (const z of o.options) ops.push({ kind: 'option', id: `opt-${z.legId}`, legId: z.legId, option: z.option })
   if (o.why) ops.push({ kind: 'still', id: `still-${t.now}`, at: t.now, ...(o.why === 'ill' ? { ill: true } : {}) })
-  return { pack: next, ops, keys, days: numbers, rides: o.rides, later: o.later, missed: [...new Set(o.missed)] }
+  return { pack: next, ops, keys, days: numbers, rides: o.rides, later: o.later, missed: [...new Set(o.missed)], today: t.today }
 }

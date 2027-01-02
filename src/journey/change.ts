@@ -19,8 +19,13 @@ export interface Booked {
 }
 type Row = Pick<JourneyRow, 'from' | 'days' | 'by' | 'ground' | 'rides' | 'back' | 'end' | 'not' | 'out'>
 
+/** What the hours of today say: the town he has come to, although the plan counts it from tomorrow, and the one he sits in the bus to. */
+export interface Road {
+  arrived?: string | undefined
+  riding?: string | undefined
+}
 /** A journey as a thread. The key of a place is its number in the plan of this moment. */
-export function threadOf(j: Row, today: string, booked: Booked[] = []): Thread {
+export function threadOf(j: Row, today: string, booked: Booked[] = [], road: Road = {}): Thread {
   const legs = legsOf(j.days)
   /** He has not left yet. The ride out and the first day can still be changed. */
   const waits = atHome(j, today)
@@ -33,7 +38,11 @@ export function threadOf(j: Row, today: string, booked: Booked[] = []): Thread {
     /** He sits on the way there already: that ride is no longer a plan. */
     const off = (j.days[l.first]?.date as string) <= today && first > l.first
     // Two places on one day: he is in the later one from that day on.
-    const gone = dep < today || (dep === today && next?.first === l.last && !next.stop.home)
+    const gone =
+      dep < today || (dep === today && !next?.stop.home && (next?.first === l.last || Boolean(next && next.stop.town === road.arrived)))
+    // The short way home is made in the evening of the last day. Until he is off he can still stay.
+    const evening = l.stop.home && dep === today && i > 0 && l.first === legs[i - 1]?.last && road.riding !== l.stop.town
+    const came = l.stop.town === road.arrived && !l.stop.home && i > 0 && j.days[legs[i - 1]?.last ?? 0]?.date === today
     return {
       key: `p${i}`,
       town: l.stop.town,
@@ -44,7 +53,7 @@ export function threadOf(j: Row, today: string, booked: Booked[] = []): Thread {
       arr,
       dep,
       states: l.stop.ut || l.stop.home ? [] : [l.stop.code],
-      when: waits ? 'next' : gone ? 'past' : arr <= today || off ? 'here' : 'next',
+      when: waits ? 'next' : gone ? 'past' : evening ? 'next' : arr <= today || off || came ? 'here' : 'next',
       ...(l.stop.home ? { home: true as const } : {}),
       min: 0,
     }
@@ -86,10 +95,21 @@ function knotOf(b: Booked, halts: Halt[], home: string, start: string): Knot[] {
 export function daysOf(j: Row, t: Thread, l: Laid): JourneyDay[] {
   const legs = legsOf(j.days)
   const old = new Map(t.halts.map((h, i) => [h.key, { h, leg: legs[i] as (typeof legs)[number] }]))
-  /** What stands anywhere in the plan already. A new day never offers the same sight twice. */
-  const given = new Set(
-    l.halts.flatMap((h) => (old.has(h.key) ? stopsOf(j, old.get(h.key)?.leg).flatMap((s) => s.see.map((x) => x.name)) : [])),
-  )
+  /** What lies in a town he still comes to is seen there, and not from the town next to it. */
+  const live = new Set(l.halts.filter((h) => h.when !== 'past' && !h.home).map((h) => h.town))
+  const moved = new Map<string, string[]>()
+  const away = (h: Halt, x: JourneyStop['see'][number]) => {
+    const town = x.done ? undefined : sightsNear(h, 30).find((s) => s.name === x.name)?.town
+    return town && town !== h.town && live.has(town) ? town : undefined
+  }
+  const given = new Set<string>()
+  for (const h of l.halts)
+    for (const x of old.has(h.key) ? stopsOf(j, old.get(h.key)?.leg).flatMap((s) => s.see) : []) {
+      const town = away(h, x)
+      if (town) moved.set(town, [...(moved.get(town) ?? []), x.name])
+      // What stands anywhere in the plan already. A new day never offers the same sight twice.
+      else given.add(x.name)
+    }
   const days = new Map<string, JourneyStop[]>()
   const put = (date: string, s: JourneyStop) => days.set(date, [...(days.get(date) ?? []), s])
   l.halts.forEach((h, i) => {
@@ -112,8 +132,20 @@ export function daysOf(j: Row, t: Thread, l: Laid): JourneyDay[] {
     }
     for (let d = first; d < h.arr; d = addDays(d, 1)) put(d, { ...base, see: [], on: from })
     const n = daysBetween(h.arr, h.dep) + 1
-    const was = o ? stopsOf(j, o.leg).filter((s) => !s.on) : []
+    const was = (o ? stopsOf(j, o.leg).filter((s) => !s.on) : []).map((s) =>
+      s.see.some((x) => away(h, x)) ? { ...s, see: s.see.filter((x) => !away(h, x)) } : s,
+    )
+    const own = [...new Set(moved.get(h.town) ?? [])].filter((x) => !given.has(x))
+    moved.delete(h.town)
+    for (const x of own) given.add(x)
     if (was.length === n) {
+      // Each of them goes to the emptiest day that is still to come.
+      for (const name of own) {
+        const k = was.map((_, k) => k).filter((k) => addDays(h.arr, k) >= t.today || k === n - 1)
+        const to = k.reduce((a, b) => ((was[b]?.see.length ?? 0) < (was[a]?.see.length ?? 0) ? b : a))
+        const s = was[to] as JourneyStop
+        was[to] = { ...s, see: [...s.see, { name }] }
+      }
       was.forEach((s, k) => {
         put(addDays(h.arr, k), s)
       })
@@ -124,11 +156,11 @@ export function daysOf(j: Row, t: Thread, l: Laid): JourneyDay[] {
     const rest = was.slice(gone.length)
     const left = n - gone.length
     const ticked = rest.flatMap((s) => s.see.filter((x) => x.done))
-    const open = rest.flatMap((s) => s.see.filter((x) => !x.done))
+    const open = [...own.map((name) => ({ name })), ...rest.flatMap((s) => s.see.filter((x) => !x.done))]
     const want = Math.max(3, Math.min(9, n * 4)) - gone.flatMap((s) => s.see).length - ticked.length
     for (const x of sightsNear(h, 15)) {
       if (open.length >= want) break
-      if (given.has(x.name)) continue
+      if (given.has(x.name) || (x.town !== h.town && live.has(x.town))) continue
       given.add(x.name)
       open.push({ name: x.name })
     }
@@ -174,8 +206,9 @@ export function preview(
   changes: Change[],
   booked: Booked[] = [],
   released: ReadonlySet<string> = new Set(),
+  road: Road = {},
 ): Preview {
-  const t = threadOf(j, today, booked)
+  const t = threadOf(j, today, booked, road)
   const laid = pull(t, changes, released)
   const moves = compare(t, laid)
   if (laid.cannot) return { laid, moves, row: j, check: [], told: [] }

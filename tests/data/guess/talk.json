@@ -1,0 +1,169 @@
+{
+  "voice": "the wishes of tests/data/talk*.json, labelled by intent",
+  "rows": {
+    "wantLonger": {
+      "en": [
+        "I'm sick, stay here one more day",
+        "not feling well since morning, can we stop here 2 more days please",
+        "this place is unreal!! one more day here pls",
+        "Can you please add a day to Kochi?",
+        "One more day in Hampi please",
+        "got food poisoning from last nights dinner, need 1 extra day here to recover",
+        "I'd like to extend Mysuru by two days",
+        "the boulders here are insane, I'm staying an extra day",
+        "been throwing up all night, keep me here another day",
+        "Stretch Madurai by a day, i want to see the night ceremony at the temple"
+      ],
+      "hi-en": [
+        "tabiyat kharab hai yaar, ek din aur yahin rukte hai",
+        "pet kharab ho gaya hai bhai, do din extra chahiye yahan",
+        "yahan ka sunset dekh ke dil nahi bhara, ek din extra rakh lo yahan",
+        "ulti ho rahi hai subah se, aur do din yahin rehne do"
+      ],
+      "hi": [
+        "कोच्चि में एक दिन और बढ़ा दो",
+        "बुखार है, यहीं दो दिन और रुकना है",
+        "उल्टी और चक्कर आ रहे हैं, यहां का ठहराव एक दिन बढ़ा दीजिए",
+        "पेट बहुत खराब है, एक दिन और यहीं रहने दो"
+      ],
+      "mr": [
+        "इथे अजून एक दिवस थांबूया, तब्येत बरी नाहीये",
+        "सर्दी ताप झालाय, इथला मुक्काम दोन दिवसांनी वाढवा",
+        "mala bara vatat nahiye, ajun don divas ithech rahu",
+        "कोचीत आणखी दोन दिवस हवेत"
+      ]
+    },
+    "wantRest": {
+      "en": [
+        "so tired today i just want to rest here one extra day",
+        "my legs are dead after all that climbing, gimme another day here to rest",
+        "my legs are dead, give me a lazy extra day in hampi"
+      ],
+      "hi-en": ["bahut thak gaya hu, yahan ek din aur ruk jate hai", "kab se nonstop ghoom rahe hai, ek din extra aaram chahiye yahan"],
+      "hi": ["सफर से बहुत थकान हो गई है, यहां एक दिन ज़्यादा रुककर आराम करूंगा"]
+    },
+    "wantShorter": {
+      "en": ["cut one day from kochi", "Kochi feels too long, shave a day off it"],
+      "mr": ["कोचीला एक दिवस कमी करा", "mysore madhla ek divas kami kara, evdha vel nahiye"],
+      "hi": ["मैसूर से एक दिन घटा दो"]
+    },
+    "wantSkip": {
+      "en": [
+        "remove madurai",
+        "pls cancel Kochi, my friend is not there anymore",
+        "scrap the madurai stop, temples are not my thing",
+        "skip madurai this time, we'll do it next year",
+        "so i talked to my wife and we wont be going to mysore anymore, take it off the list"
+      ],
+      "hi-en": [
+        "Kochi cancel kar do",
+        "yaar mysore jaane ka mann nahi hai ab, usko nikaal do plan se",
+        "mysore wala plan drop karo, mummy ne mana kiya"
+      ],
+      "hi": ["मदुरै हटा दीजिए", "कोच्चि वाला प्लान कैंसिल, वहां बहुत बारिश हो रही है", "कोच्चि अब नहीं जाना है, उसे लिस्ट से निकाल दो"],
+      "mr": ["कोची रद्द करा", "मदुराईला जायचा कंटाळा आलाय, ते काढून टाका", "मदुराई काढून टाक, तेवढा वेळ नाहीये"]
+    },
+    "wantAdd": {
+      "en": [
+        "Add Ooty for 2 days after Mysuru",
+        "can we squeeze in Badami somewhere",
+        "i want to see munnar also, 2 days, before kochi",
+        "add alleppey 1 day aftr cochin",
+        "friends told me Gokarna is a must, put it in before Mysuru please",
+        "hi sorry to bother you again, my wife now wants to see Kodaikanal as well, so can we do two days there once Madurai is over? thanks a ton",
+        "After Kochi slot in Varkala, 2 days",
+        "My cousin just moved to Ooty, so fit it in for a day before we go to Kochi"
+      ],
+      "hi-en": [
+        "Mysore ke baad Ooty daal do do din",
+        "gokarna bhi ghusa do beech me, hampi ke baad, 2 din",
+        "dost bangalore me hai, mysore se pehle ek din wahan rukna hai",
+        "kochi ke baad munnar bhi ghusa do 2 din",
+        "gokarna bhi jod do ek din ka"
+      ],
+      "hi": ["मैसूर के बाद ऊटी जोड़ दो, दो दिन के लिए", "मां कह रही हैं रामेश्वरम भी हो आओ, मदुरै के बाद एक दिन वहां का जोड़ लो"],
+      "mr": ["म्हैसूरनंतर उटी टाका दोन दिवस", "बदामी पण बघायचंय, म्हैसूरच्या आधी एक दिवस तिकडे जाऊ", "म्हैसूरच्या आधी बदामी घे, एक दिवस"]
+    },
+    "wantSwap": {
+      "en": [
+        "do Kochi before Mysuru",
+        "keep mysore for the end",
+        "go to Madurai first, then the rest",
+        "interchange Mysuru and Kochi",
+        "I'd prefer Kochi to come after Madurai",
+        "lets finish the trip with mysore, visit everything else before it",
+        "what if Kochi and Madurai switched places? yeah do that",
+        "shift madurai to right after mysuru",
+        "leave kochi till last",
+        "mysuru and madurai should switch places"
+      ],
+      "hi": ["मैसूर और कोच्चि की अदला बदली कर दो", "कोच्चि को पहले नंबर पर ले आओ, मेरा दोस्त वहां बस इसी हफ्ते है", "मदुरै को सबसे पहले कर लेते हैं"],
+      "mr": ["कोची शेवटी ठेवा", "म्हैसूर आणि मदुराई यांची जागा एकमेकांशी बदला"],
+      "hi-en": ["Madurai ko Mysuru se pehle le aao", "Madurai ko Kochi se pehle rakh do"]
+    },
+    "wantWhen": {
+      "en": [
+        "lets go to the next place today itself",
+        "ok im done here, leave tommorow morning",
+        "Had enough of Hampi, get me out of here tonight",
+        "we check out first thing tomorow and head to the next city",
+        "seen enough ruins, lets get moving right now",
+        "checking out tmrw first thing, take me to the next stop"
+      ],
+      "hi-en": [
+        "chalo aaj hi nikalte hai next jagah",
+        "kal subah nikal jaate hai yaha se",
+        "kal check out karke aage badhte hai",
+        "abhi ke abhi nikalna hai, hampi dekh liya pura"
+      ],
+      "mr": ["आजच पुढच्या ठिकाणी निघूया", "उद्या सकाळी लवकर इथून निघायचंय"],
+      "hi": ["आज शाम को ही यहां से निकल लेते हैं", "कल सवेरे ही यहां से निकलना है"]
+    },
+    "wantRide": {
+      "en": [
+        "Take a bus to Mysuru instead of the train",
+        "i'd rather fly to kochi",
+        "next one by car please, no more trains",
+        "the trian to Mysuru got cancelled, put me on a bus",
+        "these train rides are killing my back, make the next leg a flight",
+        "Hire a cab for the Mysuru leg"
+      ],
+      "hi-en": [
+        "mysore bus se jaunga, train nahi",
+        "bus me ulti hoti hai mujhe, kochi ke liye cab kar do",
+        "flight bahut mehengi hai, agla safar train se hi karenge",
+        "next wala safar bike se karenge"
+      ],
+      "hi": ["अगली जगह ट्रेन से नहीं, फ्लाइट से जाना है", "मैसूर तक बाइक से जाऊंगा, सुना है रास्ता बहुत सुंदर है", "कोच्चि हवाई जहाज से जाऊंगा"],
+      "mr": ["Mysore la bus ne jaycha ahe", "कोचीला विमानाने जाऊ, ट्रेनला फार वेळ लागतो", "पुढचा प्रवास बसने नको, ट्रेनने करूया"]
+    },
+    "wantEnd": {
+      "en": [
+        "I need to be home by 12th feb",
+        "boss called. must reach Pune by thursday",
+        "make the whole trip 2 days shorter",
+        "My sister's engagement got fixed for the 11th, so I have to be back in Pune by the 10th",
+        "office gave me 3 more days off!! stretch the trip by that much",
+        "office wants me back early, cut the whole trip short by a day"
+      ],
+      "hi-en": [
+        "12 tarikh tak ghar pahunchna hai",
+        "papa hospital me hai, monday tak pune wapas aana padega",
+        "paise khatam ho rahe hai, poori trip ek din chhoti kar do",
+        "9 tareekh tak wapas pune aana padega, ghar pe shaadi hai"
+      ],
+      "hi": ["छुट्टी बढ़ गई है, पूरा सफर दो दिन लंबा कर दो", "11 फरवरी तक घर पहुंचना जरूरी है", "बुधवार को मेरी परीक्षा है, मंगलवार तक हर हाल में पुणे पहुंचाओ"],
+      "mr": ["१२ तारखेपर्यंत पुण्याला पोहोचायचं आहे", "बुधवारपर्यंत घरी पोहोचायला हवं"]
+    },
+    "wantUndo": {
+      "en": ["undo that", "oops wrong one, put it back how it was", "no no, revert what you just did", "scratch that last change"],
+      "hi-en": [
+        "arre galti ho gayi, wapas pehle jaisa kar do",
+        "jo abhi abhi badla na, wo cancel karo",
+        "abhi jo change kiya na woh wapas le lo"
+      ],
+      "hi": ["पिछला बदलाव वापस ले लो", "अभी जो किया वो हटाओ, पहले वाला ही ठीक था"],
+      "mr": ["आत्ता केलेला बदल नको, आधीसारखं कर"]
+    }
+  }
+}

@@ -102,18 +102,26 @@ interface Stays {
 /** A hotel that holds its nights in the big trip, in words. */
 const bedSay = (k: Knot) => `${k.say}: ${spanSay(k.date, k.until ?? k.date)}`
 /** What he has saved for the nights in this place. On the day he goes on he sleeps in the next one. */
-function staysAt(h: Halt, all: Halt[], beds: ReadonlyMap<number, { name: string }>, start: string): Stays[] {
+function staysAt(
+  h: Halt,
+  all: Halt[],
+  beds: ReadonlyMap<number, { name: string }>,
+  start: string,
+  sleeps: (day: number) => string | undefined,
+): Stays[] {
   const out: Stays[] = []
   for (const [day, bed] of [...beds].sort((a, b) => a[0] - b[0])) {
     const date = addDays(start, day - 1)
-    if (haltOn(all, date)?.key !== h.key) continue
+    if (haltOn(all, date, sleeps(day))?.key !== h.key) continue
     const last = out.at(-1)
     if (last?.name === bed.name) last.nights.push(date)
     else out.push({ day, name: bed.name, nights: [date] })
   }
   return out
 }
-const haltOn = (all: Halt[], date: string) => all.findLast((h) => h.arr <= date && date <= h.dep)
+/** The place of a day. `sleep`: he rides on that day, and sleeps where he comes to. */
+const haltOn = (all: Halt[], date: string, sleep?: string) =>
+  (sleep && all.find((h) => h.town === sleep && !h.home && h.arr > date)) || all.findLast((h) => h.arr <= date && date <= h.dep)
 const nightsSay = (s: Stays) => s.nights.map(prettyDate).join(', ')
 /** He gets there in the small hours. Then the night before that day is slept here too, as the paper card says it. */
 const late = (h: Halt) =>
@@ -165,6 +173,8 @@ export function Table({ desk }: { desk: Desk }) {
   const [tapped, tap] = useState<string | null>(null)
   const [adding, add] = useState<{ after?: string } | null>(null)
   const [swapping, swap] = useState<string | null>(null)
+  /** He chooses another town for the end. */
+  const [ending, setEnding] = useState(false)
   const [asking, ask] = useState(false)
   const [older, showOlder] = useState(false)
   const [whole, showWhole] = useState(false)
@@ -247,12 +257,15 @@ export function Table({ desk }: { desk: Desk }) {
     const c = take()
     if (c.length) first.current(c)
   }, [])
-  const { beds } = useTrip()
-  const stays = (h: Halt) => (BAG ? staysAt(h, t.halts, beds, t.start) : [])
+  const { beds, pack } = useTrip()
+  const sleeps = (day: number) => pack.days[day - 1]?.sleep
+  const stays = (h: Halt) => (BAG ? staysAt(h, t.halts, beds, t.start, sleeps) : [])
+  const sleepsOn = useRef(sleeps)
+  sleepsOn.current = sleeps
   // "Open that day", said on another page: the place he is in on that day, and its bed.
   const [asked, setAsked] = useState(() => (BAG ? Number(new URLSearchParams(location.search).get('day')) : 0))
   useEffect(() => {
-    const h = asked ? haltOn(now.current.thread.halts, addDays(now.current.thread.start, asked - 1)) : undefined
+    const h = asked ? haltOn(now.current.thread.halts, addDays(now.current.thread.start, asked - 1), sleepsOn.current(asked)) : undefined
     if (h && !h.home) tap(h.key)
   }, [asked])
 
@@ -434,6 +447,7 @@ export function Table({ desk }: { desk: Desk }) {
           label={end.home ? `Home to ${end.town}` : 'Last day'}
           date={end.dep}
           was={t.halts.at(-1)?.dep ?? end.dep}
+          onTap={BAG ? () => (end.home ? tap(end.key) : setEnding(true)) : undefined}
           onStep={(by) => apply({ do: 'end', by })}
         />
       )}
@@ -476,7 +490,8 @@ export function Table({ desk }: { desk: Desk }) {
           onChange={apply}
           onSwap={() => {
             tap(null)
-            swap(card.key)
+            if (card.home) setEnding(true)
+            else swap(card.key)
           }}
           onAdd={() => {
             tap(null)
@@ -494,6 +509,19 @@ export function Table({ desk }: { desk: Desk }) {
           onPick={(town) => {
             add(null)
             apply({ do: 'add', place: town.name, ...(adding.after ? { after: `#${adding.after}` } : {}) })
+          }}
+        />
+      )}
+      {ending && (
+        <TownSheet
+          title="Where does it end?"
+          label="Town or state"
+          near={places.at(-1)?.town}
+          skip={end?.home ? [end.town] : []}
+          onClose={() => setEnding(false)}
+          onPick={(town) => {
+            setEnding(false)
+            apply({ do: 'home', place: town.name })
           }}
         />
       )}
@@ -567,21 +595,46 @@ export function Table({ desk }: { desk: Desk }) {
 }
 const startOf = (draft: Change[], start: string) =>
   draft.reduce(
-    (d, c) => (c.do === 'start' ? (c.date ?? new Date(Date.parse(d) + (c.by ?? 0) * 864e5).toISOString().slice(0, 10)) : d),
+    (d, c) =>
+      c.do === 'start' || c.do === 'shift'
+        ? (('date' in c ? c.date : undefined) ?? new Date(Date.parse(d) + (c.by ?? 0) * 864e5).toISOString().slice(0, 10))
+        : d,
     start,
   )
 
 /** The first and the last day: the two ends of the thread. */
-function Edge({ label, date, was, onStep }: { label: string; date: string; was: string; onStep: (by: number) => void }) {
+function Edge({
+  label,
+  date,
+  was,
+  onTap,
+  onStep,
+}: {
+  label: string
+  date: string
+  was: string
+  onTap?: (() => void) | undefined
+  onStep: (by: number) => void
+}) {
+  const words = (
+    <>
+      <b>{label}</b>
+      <small>
+        {prettyDate(date)}
+        {was !== date && <s>{prettyDate(was)}</s>}
+        {onTap && <u>Another end</u>}
+      </small>
+    </>
+  )
   return (
     <div className="c-edge">
-      <span>
-        <b>{label}</b>
-        <small>
-          {prettyDate(date)}
-          {was !== date && <s>{prettyDate(was)}</s>}
-        </small>
-      </span>
+      {onTap ? (
+        <button type="button" className="c-end-in" onClick={onTap}>
+          {words}
+        </button>
+      ) : (
+        <span>{words}</span>
+      )}
       <Step label={label} say="" onStep={onStep} />
     </div>
   )
@@ -820,6 +873,12 @@ function Card({
             <button type="button" onClick={() => act({ do: 'end', by: -1 })}>
               <b>Home a day sooner</b>
             </button>
+            {BAG && h.when === 'next' && (
+              <button type="button" onClick={onSwap}>
+                <b>It ends in another town</b>
+                <span>Not in {h.town}</span>
+              </button>
+            )}
           </>
         ) : (
           <button type="button" onClick={() => act({ do: 'stay', by: 1, place, ...(h.when === 'here' ? { why: 'rest' as const } : {}) })}>
@@ -916,6 +975,7 @@ export function Before({
   return (
     <Sheet title="Before you save" onClose={onClose}>
       <p className="lead">{laid.say}.</p>
+      <States title="You lose" list={moves.lost} bad />
       {laid.broken.length > 0 && (
         <section className="c-break">
           <h3>{laid.broken.length === 1 ? 'This booking breaks' : 'These bookings break'}</h3>
@@ -947,7 +1007,6 @@ export function Before({
           ))}
         </section>
       )}
-      <States title="You lose" list={moves.lost} bad />
       <States title="You gain" list={moves.gained} />
       <section>
         <h3>What moves</h3>

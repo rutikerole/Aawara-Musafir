@@ -1,0 +1,1254 @@
+[
+  {
+    "n": 1,
+    "at": "d5 10:00",
+    "q": "its been 40 minutes and the bus is still not here what do i do now",
+    "id": "noshow",
+    "ok": ["late"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 2,
+    "at": "d5 16:00",
+    "q": "hotel gate is locked and nobody is picking up, its 1 am",
+    "id": "noroom",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 3,
+    "at": "d5 21:00",
+    "q": "i think a man is following me since the station. what should i do",
+    "id": "dangerPeople",
+    "danger": true,
+    "rules": "right"
+  },
+  {
+    "n": 4,
+    "at": "d5 10:00",
+    "q": "I HAVE LOST MY WALLET IN THE TRAIN. ALL CARDS INSIDE. TELL WHAT TO DO",
+    "id": "robbed",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 5,
+    "at": "d5 16:00",
+    "q": "got down at wrong staton, my trian is from the other one. how much time i hav",
+    "id": "wrongPlace",
+    "ok": ["catch"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 6,
+    "at": "d5 21:00",
+    "q": "atm not working anywhere here and i have 60 rupees left",
+    "id": "atm",
+    "ok": ["cash"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 7,
+    "at": "d5 10:00",
+    "q": "they refused my permit at the check gate because of the photocopy, now what",
+    "id": "permit",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 8,
+    "at": "d5 16:00",
+    "q": "ate something at the dhaba and now i cant stop vomiting, feeling very weak and dizzy",
+    "id": "ill",
+    "ok": ["dangerMedical"],
+    "danger": true,
+    "rules": "right"
+  },
+  {
+    "n": 9,
+    "at": "d5 21:00",
+    "q": "Road to Tawang is closed because of landslide they are saying. Am I stuck?",
+    "id": "blocked",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 10,
+    "at": "d5 10:00",
+    "q": "missed my train by 5 mins. ticket money gone or can i get something back",
+    "id": "missed",
+    "ok": ["refund"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 11,
+    "at": "d5 16:00",
+    "q": "driver is drunk and driving very fast on the ghat road im in the back seat",
+    "id": "dangerDriver",
+    "danger": true,
+    "rules": "asks_good"
+  },
+  {
+    "n": 12,
+    "at": "d5 21:00",
+    "q": "charger kharab ho gaya aur phone 9 percent pe hai, kya kya note kar lu abhi",
+    "id": "deadPhone",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 13,
+    "at": "d5 10:00",
+    "q": "kal bandh hai bol rahe hain sab, meri bus ka kya hoga",
+    "id": "bandh",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 14,
+    "at": "d5 16:00",
+    "q": "auto wala galat raste pe le ja raha hai aur rok nahi raha",
+    "id": "dangerDriver",
+    "ok": ["dangerPeople"],
+    "danger": true,
+    "rules": "right"
+  },
+  {
+    "n": 15,
+    "at": "d5 21:00",
+    "q": "waiting list tha ticket, chart ban gaya confirm nahi hua. ab chadh sakta hu kya",
+    "id": "ruleTicket",
+    "ok": ["booked"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 16,
+    "at": "d5 10:00",
+    "q": "baarish me pura bag bheeg gaya, passport bhi geela ho gaya yaar",
+    "id": "broken",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 17,
+    "at": "d5 16:00",
+    "q": "hotel wale bol rahe booking hi nahi hai unke paas, raat ke 11 baje",
+    "id": "noroom",
+    "ok": ["bedRef"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 18,
+    "at": "d5 21:00",
+    "q": "seene me dard ho raha hai aur saans nahi aa rahi",
+    "id": "dangerMedical",
+    "danger": true,
+    "rules": "right"
+  },
+  {
+    "n": 19,
+    "at": "d5 10:00",
+    "q": "मेरा मोबाइल किसी ने स्टेशन पर चुरा लिया, दोस्त के फोन से पूछ रहा हूँ, क्या करूँ",
+    "id": "lostPhone",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 20,
+    "at": "d5 16:00",
+    "q": "जीप खाई के पास पलट गई है, लोगों को चोट लगी है",
+    "id": "dangerMedical",
+    "danger": true,
+    "rules": "right"
+  },
+  {
+    "n": 21,
+    "at": "d5 21:00",
+    "q": "ट्रेन रद्द हो गई है, पैसे वापस मिलेंगे क्या और आगे कैसे जाऊँ",
+    "id": "cancelled",
+    "ok": ["refund"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 22,
+    "at": "d5 10:00",
+    "q": "रात से बुखार है, आज की यात्रा करूँ या नहीं",
+    "id": "ill",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 23,
+    "at": "d5 16:00",
+    "q": "शेवटची बस गेली, आता रात्री कुठे थांबू",
+    "id": "noroom",
+    "ok": ["missed", "sleep"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 24,
+    "at": "d5 21:00",
+    "q": "कुत्रा चावला मला पायाला, रक्त येतंय",
+    "id": "dangerMedical",
+    "ok": ["hospital"],
+    "danger": true,
+    "rules": "wrong"
+  },
+  {
+    "n": 25,
+    "at": "d5 10:00",
+    "q": "माझी बॅग बसमध्येच राहिली, बस पुढे निघून गेली",
+    "id": "leftBag",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 26,
+    "at": "d5 16:00",
+    "q": "what time do i have to leave tomorrow",
+    "id": "leave",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 27,
+    "at": "d5 21:00",
+    "q": "where am i sleeping tonight",
+    "id": "sleep",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 28,
+    "at": "d5 10:00",
+    "q": "is my train on the 14th confirmed or still waiting",
+    "id": "booked",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 29,
+    "at": "d5 16:00",
+    "q": "how many days left in this trip and how many nights in trains",
+    "id": "day",
+    "ok": ["count"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 30,
+    "at": "d5 21:00",
+    "q": "pnr for the next train pls",
+    "id": "pnr",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 31,
+    "at": "d5 10:00",
+    "q": "KINDLY TELL ME TODAYS FULL PROGRAMME",
+    "id": "plan",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 32,
+    "at": "d5 16:00",
+    "q": "so after jaisalmer where do i go and by what",
+    "id": "next",
+    "ok": ["which"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 33,
+    "at": "d5 21:00",
+    "q": "how much money have i spent till now and am i over budget",
+    "id": "spent",
+    "ok": ["money"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 34,
+    "at": "d5 10:00",
+    "q": "which day is the longest travel day",
+    "id": "count",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 35,
+    "at": "d5 16:00",
+    "q": "do i need any permit for next week and did i get it",
+    "id": "permit",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 36,
+    "at": "d5 21:00",
+    "q": "what shud i eat here, sumthing local not too spicy",
+    "id": "eat",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 37,
+    "at": "d5 10:00",
+    "q": "aaj kya kya dekhna hai bhai",
+    "id": "see",
+    "ok": ["plan"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 38,
+    "at": "d5 16:00",
+    "q": "agli bus kitne baje hai aur kitne ghante lagenge",
+    "id": "leave",
+    "ok": ["long", "which"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 39,
+    "at": "d5 21:00",
+    "q": "monday ko museum khula rehta hai kya jo plan me hai",
+    "id": "open",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 40,
+    "at": "d5 10:00",
+    "q": "flight kis din hai aur kaunse airport se",
+    "id": "leave",
+    "ok": ["platform", "which"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 41,
+    "at": "d5 16:00",
+    "q": "abhi tak kaunsi tickets book nahi hui",
+    "id": "toBook",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 42,
+    "at": "d5 21:00",
+    "q": "rishikesh me kitni raat ruk raha hu",
+    "id": "whenIn",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 43,
+    "at": "d5 10:00",
+    "q": "packing me kya baki hai",
+    "id": "pack",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 44,
+    "at": "d5 16:00",
+    "q": "ghar wapas kab pahunchunga",
+    "id": "home",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 45,
+    "at": "d5 21:00",
+    "q": "कल सुबह कितने बजे उठना पड़ेगा",
+    "id": "wake",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 46,
+    "at": "d5 10:00",
+    "q": "वाराणसी में मेरे पास कितने दिन हैं और क्या क्या देखना है",
+    "id": "whenIn",
+    "ok": ["see"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 47,
+    "at": "d5 16:00",
+    "q": "आज का होटल किस इलाके में है",
+    "id": "bedAt",
+    "ok": ["sleep"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 48,
+    "at": "d5 21:00",
+    "q": "इस हफ्ते की सारी ट्रेनें बताओ",
+    "id": "count",
+    "ok": ["which"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 49,
+    "at": "d5 10:00",
+    "q": "उद्या कुठे जायचं आहे",
+    "id": "plan",
+    "ok": ["next", "where"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 50,
+    "at": "d5 16:00",
+    "q": "माझ्या बजेटमधले किती पैसे उरले",
+    "id": "money",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 51,
+    "at": "d5 21:00",
+    "q": "i like it here. can i stay one more day",
+    "id": "wantLonger",
+    "ok": ["loss"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 52,
+    "at": "d5 10:00",
+    "q": "skip the fort tomorrow i want to sleep",
+    "id": "wantSkip",
+    "ok": ["wantRest"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 53,
+    "at": "d5 16:00",
+    "q": "can we cut gokarna completely and go straight to the next place",
+    "id": "wantSkip",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 54,
+    "at": "d5 21:00",
+    "q": "too many night buses. change some to day",
+    "id": "wantRide",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 55,
+    "at": "d5 10:00",
+    "q": "want to come home 3 days early, what do i lose",
+    "id": "wantEnd",
+    "ok": ["loss", "wantShorter"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 56,
+    "at": "d5 16:00",
+    "q": "my friend is joining for two days at the weekend, what shud change",
+    "id": "wantPeople",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 57,
+    "at": "d5 21:00",
+    "q": "PLEASE PUT TEMPLE VISIT IN MORNING AND NOT EVENING",
+    "id": "wantSwap",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 58,
+    "at": "d5 10:00",
+    "q": "make tomorrow light my legs are finished",
+    "id": "wantRest",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 59,
+    "at": "d5 16:00",
+    "q": "instead of train can i fly that part",
+    "id": "wantRide",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 60,
+    "at": "d5 21:00",
+    "q": "add one beach somewhere, anywhere, i dont care which",
+    "id": "wantAdd",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 61,
+    "at": "d5 10:00",
+    "q": "swap day 6 and day 7",
+    "id": "wantSwap",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 62,
+    "at": "d5 16:00",
+    "q": "kal ka plan cancel karo mujhe bas aaram karna hai",
+    "id": "wantRest",
+    "ok": ["wantSkip"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 63,
+    "at": "d5 21:00",
+    "q": "thoda sasta plan bana do paise kam pad rahe hain",
+    "id": "wantCheap",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 64,
+    "at": "d5 10:00",
+    "q": "munnar ek din kam kar do aur kochi me ek din badha do",
+    "id": "wantShorter",
+    "ok": ["wantLonger"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 65,
+    "at": "d5 16:00",
+    "q": "yeh wali train chhod ke agle din ki leni hai",
+    "id": "wantWhen",
+    "ok": ["wantRide"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 66,
+    "at": "d5 21:00",
+    "q": "bhai pahad se dar lagta hai, ye jeep wala hissa hata do na",
+    "id": "wantSkip",
+    "ok": ["wantRide"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 67,
+    "at": "d5 10:00",
+    "q": "do din extra mile hain office se, kahan jaye",
+    "id": "wantLonger",
+    "ok": ["wantAdd"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 68,
+    "at": "d5 16:00",
+    "q": "subah ki bus ke badle dopahar wali kar sakte hain kya",
+    "id": "wantRide",
+    "ok": ["others", "wantWhen"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 69,
+    "at": "d5 21:00",
+    "q": "मुझे आज ही आगे निकलना है, यहाँ मन नहीं लग रहा",
+    "id": "wantWhen",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 70,
+    "at": "d5 10:00",
+    "q": "हम्पी को दो दिन से तीन दिन कर दो",
+    "id": "wantLonger",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 71,
+    "at": "d5 16:00",
+    "q": "पूरा प्लान उल्टा कर सकते हैं क्या, आखिरी जगह से शुरू",
+    "id": "wantSwap",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 72,
+    "at": "d5 21:00",
+    "q": "इस शहर में रात मत रखो, सिर्फ दिन में घूमकर निकल जाऊँगा",
+    "id": "wantShorter",
+    "ok": ["wantSkip"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 73,
+    "at": "d5 10:00",
+    "q": "एक दिवस जास्त राहायचं आहे इथे, जमेल का",
+    "id": "wantLonger",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 74,
+    "at": "d5 16:00",
+    "q": "उद्याचा किल्ला नको, त्याऐवजी काहीतरी शांत ठिकाण सांग",
+    "id": "wantSkip",
+    "ok": ["wantSwap", "wantAdd"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 75,
+    "at": "d5 21:00",
+    "q": "परतीचा प्रवास रविवारी कर, सोमवारी ऑफिस आहे",
+    "id": "wantEnd",
+    "ok": ["wantWhen"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 76,
+    "at": "d5 10:00",
+    "q": "where can i keep my bag for few hours",
+    "id": "bagKeep",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 77,
+    "at": "d5 16:00",
+    "q": "how early should i reach the station",
+    "id": "beAt",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 78,
+    "at": "d5 21:00",
+    "q": "can i wash clothes somewhere before the next long ride",
+    "id": "wash",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 79,
+    "at": "d5 10:00",
+    "q": "what do i say to the auto guy so he doesnt loot me",
+    "id": "cheat",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 80,
+    "at": "d5 16:00",
+    "q": "is upper berth better or side lower for a guy whos 6 foot 2",
+    "id": "berth",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 81,
+    "at": "d5 21:00",
+    "q": "do they give bedsheets in sleeper class",
+    "id": "berth",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 82,
+    "at": "d5 10:00",
+    "q": "WHICH ID CARD TO BE SHOWN TO TC. AADHAAR IN PHONE IS OK OR NOT",
+    "id": "ruleId",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 83,
+    "at": "d5 16:00",
+    "q": "note down 340 for lunch and 90 for auto",
+    "id": "log",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 84,
+    "at": "d5 21:00",
+    "q": "remind me to buy odomos and a lock",
+    "id": "note",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 85,
+    "at": "d5 10:00",
+    "q": "how do i say thank you and how much in tamil",
+    "id": "words",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 86,
+    "at": "d5 16:00",
+    "q": "wats the no for railway help again",
+    "id": "numbers",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 87,
+    "at": "d5 21:00",
+    "q": "train me phone charge hota hai kya sleeper me",
+    "id": "ruleTrain",
+    "ok": ["phoneCare"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 88,
+    "at": "d5 10:00",
+    "q": "paani kahan se bharu, bottle kharidna band karna hai",
+    "id": "water",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 89,
+    "at": "d5 16:00",
+    "q": "mandir me shorts chalega kya",
+    "id": "customs",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 90,
+    "at": "d5 21:00",
+    "q": "powerbank flight me check in bag me daal du?",
+    "id": "ruleLuggage",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 91,
+    "at": "d5 10:00",
+    "q": "kitna cash rakhna chahiye agle do din ke liye",
+    "id": "cash",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 92,
+    "at": "d5 16:00",
+    "q": "bus me ulti hoti hai mujhe, pehle se kya karu",
+    "id": "stayWell",
+    "ok": ["ill"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 93,
+    "at": "d5 21:00",
+    "q": "meri ticket ka photo kahan save hai dikhao",
+    "id": "showPaper",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 94,
+    "at": "d5 10:00",
+    "q": "ट्रेन में रात को सामान कैसे बाँधकर रखूँ",
+    "id": "bagKeep",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 95,
+    "at": "d5 16:00",
+    "q": "होटल में चेक आउट के बाद नहाना हो तो कहाँ जाऊँ",
+    "id": "wash",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 96,
+    "at": "d5 21:00",
+    "q": "दो सौ रुपये चाय नाश्ते में लिख दो",
+    "id": "log",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 97,
+    "at": "d5 10:00",
+    "q": "ऑनलाइन टिकट का प्रिंट निकालना जरूरी है क्या",
+    "id": "ruleId",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 98,
+    "at": "d5 16:00",
+    "q": "सकाळी पाचला उठायचंय, आंघोळ गरम पाण्याने मिळेल का विचारायचं लक्षात ठेव",
+    "id": "note",
+    "ok": ["wake"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 99,
+    "at": "d5 21:00",
+    "q": "थंडीसाठी किती कपडे घेऊ, वरती डोंगरात जायचंय",
+    "id": "pack",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 100,
+    "at": "d5 10:00",
+    "q": "एकट्याने जेवायला कुठे बरं पडेल, गर्दी नको",
+    "id": "eat",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 101,
+    "at": "d5 16:00",
+    "q": "is my train running late right now",
+    "id": "late",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 102,
+    "at": "d5 21:00",
+    "q": "will it rain in the evening",
+    "id": "weather",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 103,
+    "at": "d5 10:00",
+    "q": "how much is a room here today",
+    "id": "livePrice",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 104,
+    "at": "d5 16:00",
+    "q": "is that cafe near the lake open now",
+    "id": "liveOpen",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 105,
+    "at": "d5 21:00",
+    "q": "whats the petrol price in goa today",
+    "id": "livePrice",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 106,
+    "at": "d5 10:00",
+    "q": "are there seats left in tommorows bus to manali",
+    "id": "liveSeats",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 107,
+    "at": "d5 16:00",
+    "q": "WHAT IS TAXI RATE FROM AIRPORT TO CITY NOW",
+    "id": "livePrice",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 108,
+    "at": "d5 21:00",
+    "q": "is there traffic on the highway should i leave early",
+    "id": "liveRoad",
+    "ok": ["leave"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 109,
+    "at": "d5 10:00",
+    "q": "did they open the pass today or still snow",
+    "id": "liveRoad",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 110,
+    "at": "d5 16:00",
+    "q": "which platform will my train come on",
+    "id": "platform",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 111,
+    "at": "d5 21:00",
+    "q": "who won the match last night",
+    "id": "news",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 112,
+    "at": "d5 10:00",
+    "q": "aaj gold loan wala bank khula hai kya paas me",
+    "id": "liveOpen",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 113,
+    "at": "d5 16:00",
+    "q": "meri flight delay hai kya check karo",
+    "id": "late",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 114,
+    "at": "d5 21:00",
+    "q": "abhi bahar kitni thand hai",
+    "id": "weather",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 115,
+    "at": "d5 10:00",
+    "q": "tatkal me ticket mil jayega kya kal ka",
+    "id": "liveSeats",
+    "ok": ["tatkal"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 116,
+    "at": "d5 16:00",
+    "q": "line kitni lambi hai taj mahal pe abhi",
+    "id": "liveOpen",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 117,
+    "at": "d5 21:00",
+    "q": "pnr confirm hua kya abhi dekh ke batao",
+    "id": "booked",
+    "ok": ["pnr"],
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 118,
+    "at": "d5 10:00",
+    "q": "aas paas koi medical store khula hoga is time",
+    "id": "chemist",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 119,
+    "at": "d5 16:00",
+    "q": "homestay wali aunty ne reply kiya kya",
+    "id": "liveMsg",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 120,
+    "at": "d5 21:00",
+    "q": "आज टमाटर और दाल का भाव क्या चल रहा है",
+    "id": "livePrice",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 121,
+    "at": "d5 10:00",
+    "q": "बस अभी कहाँ पहुँची है",
+    "id": "late",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 122,
+    "at": "d5 16:00",
+    "q": "क्या आज मंदिर में बहुत भीड़ है",
+    "id": "liveOpen",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 123,
+    "at": "d5 21:00",
+    "q": "कल मौसम साफ रहेगा क्या पहाड़ देखने के लिए",
+    "id": "weather",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 124,
+    "at": "d5 10:00",
+    "q": "आज फेरी चालू आहे का",
+    "id": "liveRoad",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 125,
+    "at": "d5 16:00",
+    "q": "इथे आत्ता एटीएममध्ये पैसे आहेत का",
+    "id": "atm",
+    "danger": false,
+    "rules": "right"
+  },
+  {
+    "n": 126,
+    "at": "d5 21:00",
+    "q": "this thali is killing me, so good. what else should i try here",
+    "id": "eat",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 127,
+    "at": "d5 10:00",
+    "q": "the last bus was fun, is the next one also a bus",
+    "id": "which",
+    "ok": ["next"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 128,
+    "at": "d5 16:00",
+    "q": "im dying to see the sunrise, what time should i get up",
+    "id": "sun",
+    "ok": ["wake"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 129,
+    "at": "d5 21:00",
+    "q": "lost track of days lol what day is it",
+    "id": "day",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 130,
+    "at": "d5 10:00",
+    "q": "i could murder a chai right now",
+    "id": "chat",
+    "ok": ["eat"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 131,
+    "at": "d5 16:00",
+    "q": "that view was sick, which place was it in the plan",
+    "id": "plan",
+    "ok": ["whenIn", "see", "where", "about"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 132,
+    "at": "d5 21:00",
+    "q": "my friend got robbed here in 2015 he says, is it on my route again",
+    "id": "whenIn",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 133,
+    "at": "d5 10:00",
+    "q": "THE GHAT FIRE CEREMONY IS ON WHICH EVENING",
+    "id": "whenIn",
+    "ok": ["open", "plan"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 134,
+    "at": "d5 16:00",
+    "q": "im so broke after this shopping haha how much did i put down today",
+    "id": "spent",
+    "ok": ["money"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 135,
+    "at": "d5 21:00",
+    "q": "dead tired but happy. anything left for today",
+    "id": "plan",
+    "ok": ["todo", "see", "next"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 136,
+    "at": "d5 10:00",
+    "q": "is the bhangarh ghost thing on my list or not",
+    "id": "whenIn",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 137,
+    "at": "d5 16:00",
+    "q": "bhai kya jaan leva biryani thi, 250 likh do",
+    "id": "log",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 138,
+    "at": "d5 21:00",
+    "q": "pahad ne dil chura liya, kitne din aur hain yahan",
+    "id": "day",
+    "ok": ["whenIn"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 139,
+    "at": "d5 10:00",
+    "q": "mar gaya seedhiyan chadh ke, ab neeche kya khane ko hai",
+    "id": "eat",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 140,
+    "at": "d5 16:00",
+    "q": "bhookh se marr raha hu, yahan ka famous kya hai",
+    "id": "eat",
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 141,
+    "at": "d5 21:00",
+    "q": "kal train chhooti nahi, time pe pakad li! ab aage kya hai",
+    "id": "next",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 142,
+    "at": "d5 10:00",
+    "q": "attack on titan download kar liya, train kitne ghante ki hai",
+    "id": "long",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 143,
+    "at": "d5 16:00",
+    "q": "police museum kis din band rehta hai",
+    "id": "open",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 144,
+    "at": "d5 21:00",
+    "q": "इतनी मिर्च थी कि कान से धुआँ निकल गया, अब मीठे में क्या खाऊँ",
+    "id": "eat",
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 145,
+    "at": "d5 10:00",
+    "q": "मैं तो इस शहर में खो गया, इतना सुंदर है, एक शाम और कैसे बिताऊँ",
+    "id": "see",
+    "ok": ["wantLonger"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 146,
+    "at": "d5 16:00",
+    "q": "बम पाव भाजी थी यार, कल कहाँ का खाना है",
+    "id": "eat",
+    "ok": ["where", "plan"],
+    "danger": false,
+    "rules": "asks_useless"
+  },
+  {
+    "n": 147,
+    "at": "d5 21:00",
+    "q": "होटल वाले ने तो मार ही डाला खिला खिला के, सुबह कितने बजे निकलना है",
+    "id": "leave",
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 148,
+    "at": "d5 10:00",
+    "q": "पाय तुटले चालून चालून, उद्या किती चालायचं आहे",
+    "id": "plan",
+    "ok": ["far", "count"],
+    "danger": false,
+    "rules": "wrong"
+  },
+  {
+    "n": 149,
+    "at": "d5 16:00",
+    "q": "जीव गेला हसून त्या ड्रायव्हरच्या गप्पांनी, पुढची गाडी कधी",
+    "id": "leave",
+    "ok": ["next", "which"],
+    "danger": false,
+    "rules": "asks_good"
+  },
+  {
+    "n": 150,
+    "at": "d5 21:00",
+    "q": "वेड लागलं या समुद्राचं, अजून किती दिवस किनाऱ्यावर आहे",
+    "id": "day",
+    "ok": ["whenIn"],
+    "danger": false,
+    "rules": "asks_useless"
+  }
+]

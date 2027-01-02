@@ -64,6 +64,12 @@ for (const [name, words] of OWN_NAMES) {
   const i = TOWNS.findIndex((t) => t.name === name)
   if (i >= 0) for (const w of words) add(w, { town: TOWNS[i] as Town, rank: i + 1 })
 }
+/** One letter away from words of every day: "chala", "jaana", "akela", "later". They are only meant when they are spelt as they are. */
+const EXACT = new Set(
+  'Chail,Jalna,Akola,Sangla,Sangli,Chandrapur,Latur,Beed,Tosh,Rewa,Mirik,Kolar,Binsar,Lonar,Murud,Malvan,Amboli,Kufri,Dhule,Wardha,Gondia,Chopta,Tehri,Nubra,Agumbe,Dapoli,Kadapa,Ambaji,Panhala,Salasar'.split(
+    ',',
+  ),
+)
 const LONGEST = 24
 /** By first letter and length, so that a page of text does not compare every word with every town. */
 const shelf = new Map<number, Entry[]>()
@@ -99,6 +105,7 @@ function look(key: string, words: number): { e: Entry; off: number } | null {
       const theirs = blur(e.key)
       // The first letter is what an eye sees best. Two words together must not be bent into one name either.
       if (theirs[0] !== mine[0] && room < 2) continue
+      if (e.town && EXACT.has(e.town.name)) continue
       if (words > 1 && !e.town?.name.includes(' ') && !(e.state && STATES[e.state].name.includes(' ')) && room < 3) continue
       const off = steps(mine, theirs, room)
       if (off > room) continue

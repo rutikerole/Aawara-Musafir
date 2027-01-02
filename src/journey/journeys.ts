@@ -1,5 +1,6 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
+import { now } from '../core/clock'
 import { isQuotaError, NoRoom, TooSlow } from '../core/db'
 import { type JourneyRow, shelf } from '../core/shelf'
 import type { StateCode } from '../core/types'
@@ -37,4 +38,15 @@ export async function putDown<T>(write: () => PromiseLike<T>): Promise<T> {
   } finally {
     clearTimeout(id)
   }
+}
+
+/** He has left with this ride, or he is there. Gives back the way to undo it. */
+export async function tellRide(id: string, leg: string, what: 'left' | 'there', more: Partial<JourneyRow> = {}): Promise<() => void> {
+  const j = await shelf.journeys.get(id)
+  if (!j) return () => {}
+  // The pages look at the clock once a minute. With the seconds it would lie ahead of them, and the tap would seem to do nothing.
+  const at = now() - (now() % 60_000)
+  const told = { ...j.told, [leg]: { ...j.told?.[leg], [what]: at } }
+  await putDown(() => shelf.journeys.update(id, { ...more, told, updatedAt: Date.now() }))
+  return () => void putDown(() => shelf.journeys.update(id, { told: j.told, out: j.out, updatedAt: Date.now() })).catch(() => {})
 }

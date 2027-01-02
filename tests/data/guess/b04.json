@@ -1,0 +1,590 @@
+{
+  "voice": "cold thumbs on a small phone, heavy typos, sms words",
+  "rows": {
+    "next": {
+      "en": ["wats nxt", "nxt thng on my lst plz", "wht coms aftr warangal"],
+      "hi-en": ["iske bad kya h", "ab agla kya h bhai"],
+      "hi": ["अब आगे क्य है"]
+    },
+    "plan": {
+      "en": ["tmrw plan pls", "plan 4 sunday", "wht r we doin 2day"],
+      "hi-en": ["kl ka plan bta", "aj kya kya krna h"],
+      "hi": ["आज क प्लन क्या है"]
+    },
+    "leave": {
+      "en": ["wen does my trian leav", "bus timming tmrw mornin", "wat time do i hv 2 leave 2moro"],
+      "hi-en": ["kl kitne bje nikalna h", "gadi kb chhutegi"],
+      "hi": ["ट्रेन कितने बजे छुटेगी"]
+    },
+    "beAt": {
+      "en": ["wen shud i b at d staton", "how erly 2 reach arport", "hw much b4 shud i go 2 the bus stnd"],
+      "hi-en": ["stesan kb tk pahuchna h", "airprt kitne ghnte phle jau"],
+      "hi": ["स्टेसन कितने बजे पहुचना है"]
+    },
+    "platform": {
+      "en": ["wich platfrm", "platfom no of my trian pls", "were does the buss for mount abu start"],
+      "hi-en": ["konsa pltfrm h", "bus kaha se milgi"],
+      "hi": ["कोनसे प्लेटफार्म पे आएगी"]
+    },
+    "arrive": {
+      "en": ["wen do we rech tirunelveli", "arival time plz", "wat tym vl i get ther"],
+      "hi-en": ["kb tk pahuch jaunga", "trian kitne bje pohchegi"],
+      "hi": ["कब पहुचेंगे वहा"]
+    },
+    "off": {
+      "en": ["were do i get of", "wich staion 2 get down", "hw do i no wen my stop coms"],
+      "hi-en": ["kha utrna h muje", "konsa stp pe utrna"],
+      "hi": ["कहा उतरना है मुझे"]
+    },
+    "stops": {
+      "en": ["nxt staton?", "how long it stps at vijaywada", "dos the buss stop 4 food"],
+      "hi-en": ["agla stesan konsa", "bus kaha kaha rukgi"],
+      "hi": ["अगला स्टेसन कोनसा है"]
+    },
+    "long": {
+      "en": ["hw long is the jurney", "how mny hrs in the trian", "stil how mch time lft to rech"],
+      "hi-en": ["kitne ghnte lgenge", "aur kitni der h yr"],
+      "hi": ["कितने घन्टे का सफर है"]
+    },
+    "late": {
+      "en": ["is my trian lte", "were is my trian now", "trn running 1 hr dealyed"],
+      "hi-en": ["trian late h kya", "gadi kaha tk aayi h abi"],
+      "hi": ["ट्रेन लेट है क्य"]
+    },
+    "noshow": {
+      "en": ["buss hasnt cme yet 30 min over", "cab guy nt comin nt pickin fone", "no1 is here 2 pick me"],
+      "hi-en": ["bus ni aayi abi tk", "cab wala aya hi ni"],
+      "hi": ["बस नही आयी अभी तक"]
+    },
+    "missed": {
+      "en": ["missd my trian", "buss lft witout me", "i mised d flight omg"],
+      "hi-en": ["trian chut gyi yr", "bus nikl gyi meri"],
+      "hi": ["ट्रेन छुट गयी मेरी"]
+    },
+    "catch": {
+      "en": ["can i stil ctch the 5 oclok trian", "wil i mke it 2 the buss", "do i hv tym 4 a quik bite b4 trn"],
+      "hi-en": ["trian mil jygi kya", "pahuch jaunga na tym pe"],
+      "hi": ["गाडी मिल जायगी क्या"]
+    },
+    "others": {
+      "en": ["any othr trian tonite", "is ther a ltr buss", "earlyer trian avlbl?"],
+      "hi-en": ["iske bd koi or bus h kya", "koi dusri trian h kya"],
+      "hi": ["कोई ओर ट्रेन है क्या"]
+    },
+    "count": {
+      "en": ["how mny trians total", "lst of all my buses pls", "hw many nites in trian"],
+      "hi-en": ["kitni trian h total", "sari trian dikha"],
+      "hi": ["टोटल कितनी ट्रेन है"]
+    },
+    "which": {
+      "en": ["wich trian tmrw", "is d nxt 1 a bus or trian", "trian nmbr plz"],
+      "hi-en": ["kl konsi trian h", "agli bus h ya trian"],
+      "hi": ["कल कोनसी ट्रेन है"]
+    },
+    "sleep": {
+      "en": ["were do i slep tonite", "wich hotl 2moro", "my stay on satrday?"],
+      "hi-en": ["aj rat kaha rukna h", "kl konsa hotl h"],
+      "hi": ["आज रात कहा रुकना है"]
+    },
+    "desk": {
+      "en": ["chekout time?", "wen can i chek in", "cn i get rum erly"],
+      "hi-en": ["chkout kb h", "rum kb milga"],
+      "hi": ["चेकआउट कितने बजे है"]
+    },
+    "bedPhone": {
+      "en": ["hotl fone no", "contct no of my hostal", "giv me hotl numbr i wana cal"],
+      "hi-en": ["hotl ka no de", "hostal wale ka nmbr bta"],
+      "hi": ["होटल क नम्बर दो"]
+    },
+    "bedAt": {
+      "en": ["hotl adress plz", "wat is the adres of my hostal", "wat 2 show 2 rikshaw driver"],
+      "hi-en": ["hotl ka adres kya h", "auto wle ko kya dikhau"],
+      "hi": ["होटल क पता बताओ"]
+    },
+    "bedRef": {
+      "en": ["is my hotl bookd", "hotl boking id", "did i pay d hotl alredy"],
+      "hi-en": ["hotl book h na", "rum ki boking id kya h"],
+      "hi": ["होटल बुक हे क्या"]
+    },
+    "pnr": {
+      "en": ["my pnr no", "wich seet is mine", "coch no plz"],
+      "hi-en": ["pnr kya h mra", "meri seet konsi h"],
+      "hi": ["मेरी सिट कोनसी है"]
+    },
+    "booked": {
+      "en": ["is my tickt confrmd", "did i buk the buss 4 2moro", "hv i got tikt for 9th"],
+      "hi-en": ["tikt confrm h kya", "kl ka tkt book h na"],
+      "hi": ["टिकिट कन्फर्म है क्य"]
+    },
+    "toBook": {
+      "en": ["wat is stil nt bookd", "wich tkts r left 2 buy", "watever i hv to buk tell"],
+      "hi-en": ["kya kya book krna h abi", "konsi tkt baki h"],
+      "hi": ["कोनसी टिकिट बाकी है"]
+    },
+    "tatkal": {
+      "en": ["tatkl time?", "wen does tatkaal opn", "hw 2 do tatkl booking"],
+      "hi-en": ["tatkl kb khulta h", "tatkal kaise krte h"],
+      "hi": ["ततकाल कब खुलता है"]
+    },
+    "fare": {
+      "en": ["tikt price?", "hw mch is my trian tikt", "cost of d flite i bookd"],
+      "hi-en": ["tkt kitne ki h", "bus ka kiraya ktna h"],
+      "hi": ["टिकिट कितने की है"]
+    },
+    "money": {
+      "en": ["hw mch mony lft", "m i ovr budgt", "balnce?"],
+      "hi-en": ["kitne pese bche", "budgt khtm to ni hua"],
+      "hi": ["कितने पेसे बचे है"]
+    },
+    "perday": {
+      "en": ["hw mch can i spnd a day", "daly budgt?", "per day hw much alowed"],
+      "hi-en": ["1 din me kitna khrch kru", "roj ka budgt kya h"],
+      "hi": ["रोज कितना खरच करू"]
+    },
+    "spent": {
+      "en": ["hw mch did i spnd so far", "totl spendng ystrday", "food expnse til now"],
+      "hi-en": ["ab tk kitna khrch hua", "kl kitna udaya"],
+      "hi": ["अब तक कितना खरच हुआ"]
+    },
+    "log": {
+      "en": ["pd 50 4 chai", "ad 230 dinr", "spnt 1100 on rum"],
+      "hi-en": ["150 auto likh lo bhy", "nasta 70 rs likh"],
+      "hi": ["70 रु चाय लिख ले"]
+    },
+    "loss": {
+      "en": ["wat do i loose if i sty 1 mor day", "if i cancl shilong hw mch gone", "skiping kohima wat hapens 2 my tkts"],
+      "hi-en": ["1 din or ruka to kya kya jyga", "goa chhoda to kitna pesa jayga"],
+      "hi": ["एक दिन ओर रुका तो क्या जाएगा"]
+    },
+    "where": {
+      "en": ["were am i", "wat place is dis", "were wil i b on 14"],
+      "hi-en": ["me kaha hu abi", "sombar ko kaha honge"],
+      "hi": ["मे अभी कहा हु"]
+    },
+    "whenIn": {
+      "en": ["wen am i in darjling", "hw many dys in udaypur", "is rishikesh in d plan"],
+      "hi-en": ["varansi kb h", "jaipr me kitne din h"],
+      "hi": ["जयपुर कब हे"]
+    },
+    "day": {
+      "en": ["wat day is it", "wich day of trip r we on", "dats today?"],
+      "hi-en": ["aj konsa din h", "kitne din bche h trip k"],
+      "hi": ["आज कोनसी तारिख है"]
+    },
+    "states": {
+      "en": ["hw many stats done", "wich stats r lft", "nxt stat?"],
+      "hi-en": ["kitne stat ho gye", "konse rajya bche h"],
+      "hi": ["कितने राज्य हुए"]
+    },
+    "home": {
+      "en": ["wen m i hom", "dat i get bak home", "hw many days 2 home"],
+      "hi-en": ["ghr kb pahuchunga", "wapis kb jana h"],
+      "hi": ["घर कब पहुचेंगे"]
+    },
+    "see": {
+      "en": ["wat 2 see her", "nice placs near by?", "wat shud i do dis evning"],
+      "hi-en": ["yha kya dekhe", "gumne ki jgah bta"],
+      "hi": ["यहा क्या देखे"]
+    },
+    "eat": {
+      "en": ["wat 2 eat her", "gud biryni plc?", "famos food of dis plc"],
+      "hi-en": ["yha khane me kya acha h", "acha khna kaha milga"],
+      "hi": ["यहा खाने मे क्या है"]
+    },
+    "open": {
+      "en": ["is d zoo opn on tusday", "wen dos d palce close", "musuem timngs"],
+      "hi-en": ["mandr kb khulta h", "kila kb bnd hota h"],
+      "hi": ["मन्दिर कब खुलता है"]
+    },
+    "permit": {
+      "en": ["do i ned a prmit 4 arunachl", "wher 2 get ilp", "permitt refusd wat 2 do"],
+      "hi-en": ["permt lgta h kya sikim me", "ilp kaise bnta h"],
+      "hi": ["परमीट लगेगा क्या"]
+    },
+    "todo": {
+      "en": ["wat is stil 2 do", "my to do lst", "anythin pendin?"],
+      "hi-en": ["kya kya krna baki h", "koi kam bcha h kya"],
+      "hi": ["क्या काम बाकि है"]
+    },
+    "pack": {
+      "en": ["wat 2 pack", "do i ned a jaket", "packng list plz"],
+      "hi-en": ["kya kya le jau", "swetar rakhu kya"],
+      "hi": ["क्या क्या समान रखू"]
+    },
+    "weather": {
+      "en": ["wil it rain tmrw", "hw cold is it ther nite", "wether in gangtk"],
+      "hi-en": ["kl barish hogi kya", "waha thnd kitni h"],
+      "hi": ["कल बारीश होगी क्या"]
+    },
+    "sun": {
+      "en": ["sunst time", "wen is sunrse 2moro", "wat tym sun gos dwn"],
+      "hi-en": ["suraj kb dubta h", "sunrise kitne bje h"],
+      "hi": ["सुर्यास्त कब है"]
+    },
+    "wake": {
+      "en": ["wen shud i wke up", "alrm 4 wat time", "do i hv 2 get up erly 2moro"],
+      "hi-en": ["kl kitne bje uthu", "alrm kitne bje lgau"],
+      "hi": ["कल कितने बजे उठु"]
+    },
+    "way": {
+      "en": ["hw 2 get 2 my hotl", "staton 2 hotl hw", "wich buss gos 2 lal qila"],
+      "hi-en": ["hotl kaise jau", "mandr kaise pahuchu"],
+      "hi": ["होटल केसे जाऊ"]
+    },
+    "far": {
+      "en": ["hw far is d beech", "hw mny km 2 bikanr", "cn i wlk 2 d fort"],
+      "hi-en": ["kitna dur h yha se", "kitne km h abi"],
+      "hi": ["कितना दुर है यहा से"]
+    },
+    "offline": {
+      "en": ["wat wrks witout net", "dos dis app wrk ofline", "no intrnet cn i c my tkts"],
+      "hi-en": ["bina net k chlega kya", "net ni h to kya kya chlga"],
+      "hi": ["बिना नेट के चलेगा क्य"]
+    },
+    "net": {
+      "en": ["is ther netwrk in leh", "jio wrks ther?", "wil i hv signl tmrw"],
+      "hi-en": ["waha netwrk ata h kya", "airtl chlega kya"],
+      "hi": ["वहा नेटवर्क आता हे क्या"]
+    },
+    "cash": {
+      "en": ["do i ned csh ther", "hw mch cash 2 cary", "upi wrks ther?"],
+      "hi-en": ["csh rkhna pdega kya", "upi chlta h kya waha"],
+      "hi": ["केश लगेगा क्या वहा"]
+    },
+    "atm": {
+      "en": ["neerest atm", "atm plz", "ths atm is empty othr 1?"],
+      "hi-en": ["atm kaha h", "atm me pese ni h"],
+      "hi": ["एटीएम कहा है"]
+    },
+    "chemist": {
+      "en": ["medcine shop near?", "were cn i by crocin", "ned pharmcy"],
+      "hi-en": ["dwai kaha milgi", "medicl kaha h"],
+      "hi": ["दवाइ की दुकान कहा है"]
+    },
+    "hospital": {
+      "en": ["neerest hosptal", "ned a docter near", "clinc nearby?"],
+      "hi-en": ["docter kaha h", "hosptal kaha h paas me"],
+      "hi": ["हास्पिटल कहा है"]
+    },
+    "police": {
+      "en": ["polce staton were", "neerest polise", "hw 2 fil a fir"],
+      "hi-en": ["thna kaha h", "polic staton kdhr h"],
+      "hi": ["पुलिस स्टेसन कहा है"]
+    },
+    "toilet": {
+      "en": ["toilt?", "were is bathrom", "ned 2 pee washrum plz"],
+      "hi-en": ["toilt kaha h", "bathrom kdr h"],
+      "hi": ["टायलेट कहा है"]
+    },
+    "water": {
+      "en": ["were 2 get drnking watr", "is tap watr ok 2 drnk", "watr botle refil were"],
+      "hi-en": ["pani kaha milga", "nal ka pani pi skte h kya"],
+      "hi": ["पिने का पानी कहा है"]
+    },
+    "numbers": {
+      "en": ["ambulnce no?", "polce numbr plz", "railwy helplin no"],
+      "hi-en": ["ambulnce ka no kya h", "polic ka nmbr"],
+      "hi": ["पुलिस क नम्बर"]
+    },
+    "can": {
+      "en": ["wat cn u do", "hw dos dis wrk", "wat cn i ask u"],
+      "hi-en": ["tu kya kya kr skta h", "isme kya puchu"],
+      "hi": ["तु क्या कर सकता है"]
+    },
+    "cannotBook": {
+      "en": ["buk me a taxi", "cn u buk my trian tkt", "cal d hotl 4 me plz"],
+      "hi-en": ["mre liye cab book kr de", "hotl ko cal kr de"],
+      "hi": ["मेरे लिए टिकिट बुक करदे"]
+    },
+    "words": {
+      "en": ["hw 2 say thx in kanada", "wat is hw much in telgu", "translte 2 tamil plz"],
+      "hi-en": ["tamil me thnk u kaise bolte h", "bengli me pani ko kya bolte"],
+      "hi": ["तमील मे धन्यवाद केसे बोले"]
+    },
+    "news": {
+      "en": ["crickt scor", "who wn ipl mtch", "ne news 2day"],
+      "hi-en": ["mtch kon jita", "aj ki nws kya h"],
+      "hi": ["मेच कोन जीता"]
+    },
+    "noroom": {
+      "en": ["hotl sayin no rum", "al hotls ful, were 2 slep", "hotl cant find my boking"],
+      "hi-en": ["hotl me rum ni h bol rhe", "sb hotl ful h yr"],
+      "hi": ["होटल मे रुम नही है"]
+    },
+    "robbed": {
+      "en": ["my walet got stolen", "sum1 took my bg", "i gt robd"],
+      "hi-en": ["prs chori ho gya", "kisi ne bg chura lia"],
+      "hi": ["मेरा पर्स चोरि हो गया"]
+    },
+    "leftBag": {
+      "en": ["lft my bag in d buss", "forgt my glases at hotl", "my jackt is stil in d trian"],
+      "hi-en": ["bg bus me rh gya", "chshma hotl me chhut gya"],
+      "hi": ["बेग बस मे रह गया"]
+    },
+    "lostPhone": {
+      "en": ["lst my fone", "my mobil is stolen", "cnt find my fon"],
+      "hi-en": ["fone kho gya mra", "mobil chori ho gya"],
+      "hi": ["फोन खो गया मेरा"]
+    },
+    "lostPapers": {
+      "en": ["lst my adhar", "passprt gone cnt find", "my id crd is misng"],
+      "hi-en": ["adhar kho gya", "id ni mil rhi meri"],
+      "hi": ["आधार कार्ड खोगया"]
+    },
+    "lostTicket": {
+      "en": ["lst my tkt", "tikt sms deletd", "cnt find d trian tikt"],
+      "hi-en": ["tikt kho gyi", "tkt ka msg ud gya"],
+      "hi": ["टिकिट खो गयी"]
+    },
+    "deadPhone": {
+      "en": ["bttry 2 percnt", "fone dyin", "my fon isnt chargin"],
+      "hi-en": ["btry khtm hone wali h", "fone band hora h"],
+      "hi": ["बेटरी खतम हो रही है"]
+    },
+    "blocked": {
+      "en": ["rod closd landslid", "hiway blokd by truks", "bridg brokn rod shut"],
+      "hi-en": ["rasta bnd h aage", "landslid hua h jam lga h"],
+      "hi": ["रास्ता बन्द है आगे"]
+    },
+    "bandh": {
+      "en": ["strke 2moro?", "bandh 2day wat 2 do", "curfw in town"],
+      "hi-en": ["kl bandh h kya", "aj hdtal h"],
+      "hi": ["कल बन्द है क्या शहर"]
+    },
+    "cancelled": {
+      "en": ["trian canceld", "my flite got cancld", "buss cancl 2day they say"],
+      "hi-en": ["trian cancl ho gyi", "bus cncl krdi"],
+      "hi": ["ट्रेन केंसल हो गयी"]
+    },
+    "refund": {
+      "en": ["hw 2 cancl my tikt", "refnd hw much", "wen wil refund com"],
+      "hi-en": ["cancl krne pe kitna mlega", "refnd kb aayga"],
+      "hi": ["टिकिट केंसल करने पे कितना मिलेगा"]
+    },
+    "wrongPlace": {
+      "en": ["i m in d wrng trian", "got dwn at wrng staton", "slpt n missd my stop"],
+      "hi-en": ["glt trian me beth gya", "glt stp pe utr gya"],
+      "hi": ["गलत ट्रेन मे बेठ गया"]
+    },
+    "broken": {
+      "en": ["my slipers broke", "bg zip brokn", "fone scren crackd"],
+      "hi-en": ["chpl tut gyi", "bg fat gya"],
+      "hi": ["चप्पल तुट गयी"]
+    },
+    "breakdown": {
+      "en": ["buss brok down", "tyr punctur on hiway", "trian standin since 1 hr no reson"],
+      "hi-en": ["bus khrb ho gyi", "gadi punctr"],
+      "hi": ["बस खराब होगयी"]
+    },
+    "cheat": {
+      "en": ["auto wla askin 2 much", "taxi guy cheatd me", "hw 2 nt get loted by autos"],
+      "hi-en": ["auto wla jyada mang rha h", "dukan wle ne lut lia"],
+      "hi": ["ओटो वाला ज्यादा माग रहा है"]
+    },
+    "ill": {
+      "en": ["i hv fevr", "stomch pain n loos motion", "hedache snce mornng"],
+      "hi-en": ["bukhr h muje", "pet khrb h"],
+      "hi": ["मुझे बुखार हे"]
+    },
+    "body": {
+      "en": ["sooo tird", "no slep since 2 days", "legs hurtin frm walkin"],
+      "hi-en": ["bht thk gya yr", "nind ni hui puri"],
+      "hi": ["बहुत थक गय"]
+    },
+    "dangerPeople": {
+      "en": ["sum1 is folowin me", "a guy tryin 2 brek my door", "dey r threatnin me"],
+      "hi-en": ["koi pcha kr rha h mra", "ye log mar rhe h muje"],
+      "hi": ["कोई पिछा कर रहा है"]
+    },
+    "dangerMedical": {
+      "en": ["cnt breth", "snke bit my leg", "he is unconcious plz hlp"],
+      "hi-en": ["sans ni aa rhi", "sanp ne kat lia"],
+      "hi": ["सास नही आ रही"]
+    },
+    "dangerDriver": {
+      "en": ["drivr is drunk", "cab drivr wnt stop", "bus drvr slepin while drivin"],
+      "hi-en": ["drivr pike chla rha h", "drivr gadi ni rok rha"],
+      "hi": ["डराइवर पीकर चला रहा है"]
+    },
+    "dangerWild": {
+      "en": ["lst in d jungl", "cnt find trek path its drk", "stuk in snow wth no food"],
+      "hi-en": ["jngl me rasta bhul gye", "pahad pe fas gya hu"],
+      "hi": ["जंगल मे खो गये है"]
+    },
+    "dangerFire": {
+      "en": ["fir in d trian", "gas leek in rum", "som1 drownin in d river"],
+      "hi-en": ["aag lg gyi h hotl me", "koi dub rha h"],
+      "hi": ["आग लगगई है"]
+    },
+    "dangerSelf": {
+      "en": ["i wnt 2 die", "dnt wana live nymore", "thnkin of killng myslf"],
+      "hi-en": ["jina ni h muje", "mar jana chahta hu"],
+      "hi": ["मुझे मरना हे"]
+    },
+    "ruleId": {
+      "en": ["adhar on fone ok 4 trian?", "do i ned tikt printout", "wich id 4 flite"],
+      "hi-en": ["trian me konsi id chlti h", "tikt ka prnt chahiye kya"],
+      "hi": ["ट्रेन मे कोनसी आइडी चलेगी"]
+    },
+    "ruleTicket": {
+      "en": ["cn i trvl on waitng tikt", "wat is rac", "witout tikt fine hw much"],
+      "hi-en": ["witing tkt pe ja skte h kya", "chrt kb bnta h"],
+      "hi": ["वेटिग टिकिट पर जा सकते है"]
+    },
+    "ruleLuggage": {
+      "en": ["hw mny kg in flite", "pwrbank in chekin ok?", "beer alowd in trian?"],
+      "hi-en": ["flite me kitna kg", "trian me daru le ja skte h"],
+      "hi": ["फलाइट मे कितना किलो"]
+    },
+    "ruleTrain": {
+      "en": ["sm1 on my seet", "midle brth til wat time", "ppl r playin loud musc cant slep"],
+      "hi-en": ["meri seet pe koi betha h", "trian gndi h complant kha kru"],
+      "hi": ["मेरी सिट पर कोई बेठा है"]
+    },
+    "bagKeep": {
+      "en": ["were 2 kep my bag 4 few hrs", "clok room?", "hw 2 lok bag in trian"],
+      "hi-en": ["bg kaha rkhu thodi der", "clok rum h kya"],
+      "hi": ["समान कहा रखु कुछ घण्टे"]
+    },
+    "wash": {
+      "en": ["lundry near?", "were cn i showr aftr chekout", "clths washin place"],
+      "hi-en": ["kpde kaha dhulwau", "nahana h kaha jau"],
+      "hi": ["कपडे कहा धुलेंगे"]
+    },
+    "berth": {
+      "en": ["uper or lowr brth wich btr", "blankt in slepr clas?", "3ac vs slepr wat 2 tak"],
+      "hi-en": ["konsi brth achi h", "slepr me chdar milti h"],
+      "hi": ["कोनसी बर्थ अछी है"]
+    },
+    "customs": {
+      "en": ["shrts ok in tempel?", "shos of in gurdwra?", "foto alowd in tempel"],
+      "hi-en": ["mandr me foto le skte", "half pant chlga mandr me"],
+      "hi": ["मन्दिर मे फोटो ले सकते है"]
+    },
+    "stayWell": {
+      "en": ["hw 2 avoid vomting in buss", "stret food safe?", "mosqito wat 2 do"],
+      "hi-en": ["bus me ulti na aye kya kru", "macchr se bchne ka"],
+      "hi": ["मछर से केसे बचे"]
+    },
+    "phoneCare": {
+      "en": ["were cn i charg fone", "rechrge over wat do", "storag ful"],
+      "hi-en": ["fone kaha chrge kru", "rechrge kaha hoga"],
+      "hi": ["फोन चारज कहा करू"]
+    },
+    "alone": {
+      "en": ["is it saf at nite her", "alon girl ok in dis area?", "saf 2 walk aftr 10?"],
+      "hi-en": ["rat ko ghumna sef h kya", "ye jgah sef h na"],
+      "hi": ["रात को घुमना सेफ है"]
+    },
+    "note": {
+      "en": ["remnd me 2 by medcine", "note dwn rum 302", "ad sunscrin 2 lst"],
+      "hi-en": ["yad dila dena chrgr lena h", "note kr lo gate no 3"],
+      "hi": ["याद दीलाना पानी लेना है"]
+    },
+    "showPaper": {
+      "en": ["sho my tikt", "opn my adhar pic", "were is my savd tikt"],
+      "hi-en": ["tikt dkha", "adhar ka foto khol"],
+      "hi": ["टिकिट दिखा"]
+    },
+    "liveSeats": {
+      "en": ["seets lft in 2nite buss?", "rum avlbl now?", "cn i get tikt 4 tmrw stil"],
+      "hi-en": ["kl seet mil jygi kya", "rum khali h kya"],
+      "hi": ["सिट खाली है क्या कल"]
+    },
+    "livePrice": {
+      "en": ["taxi prce 2 airprt", "hotl rates her?", "petrl rate"],
+      "hi-en": ["auto kitna lega", "rum kitne ka h yha"],
+      "hi": ["टेक्सी कितना लेगा"]
+    },
+    "liveOpen": {
+      "en": ["is d shop opn nw", "croud at tempel nw?", "hw long is d que"],
+      "hi-en": ["abi mrket khula h kya", "bhid h kya waha"],
+      "hi": ["दुकान खुली हे क्या अभी"]
+    },
+    "liveRoad": {
+      "en": ["trafic on d way 2 airprt?", "is d pass opn 2day", "fery runnin?"],
+      "hi-en": ["jam h kya rste me", "aj rod khula h kya"],
+      "hi": ["रास्ता खुला हे क्या आज"]
+    },
+    "liveMsg": {
+      "en": ["did d hotl rply", "ny msg 4 me", "mom cald?"],
+      "hi-en": ["hotl ka rply aya", "kisi ka msg aya kya"],
+      "hi": ["किसिका मेसेज आया"]
+    },
+    "about": {
+      "en": ["who bilt dis fort", "y is dis tempel famos", "hw old is dis plce"],
+      "hi-en": ["kila kisne bnaya", "ye mandr itna famos kyu h"],
+      "hi": ["किला किसने बनया"]
+    },
+    "wantAdd": {
+      "en": ["ad munar 2 my trip", "wana go hampi also", "put a beech in"],
+      "hi-en": ["goa bhi dal de plan me", "sikim bhi jana h"],
+      "hi": ["गोवा भी जोडो"]
+    },
+    "wantSkip": {
+      "en": ["skp delhi", "remov d musuem", "dnt want agra tak it out"],
+      "hi-en": ["kota hta de", "fort ni jana"],
+      "hi": ["आगरा हटादो"]
+    },
+    "wantLonger": {
+      "en": ["wana sty 1 mor day", "ad 2 nites in goa", "mak jaipur 3 dys"],
+      "hi-en": ["1 din or rukna h", "manali me 2 din bdha"],
+      "hi": ["एक दिन ओर रुकना है"]
+    },
+    "wantShorter": {
+      "en": ["1 day les in mumbay", "only 1 nite in puna", "cut delhi 2 one day"],
+      "hi-en": ["dilli me 1 din km kr", "sirf 1 rat rkh patna me"],
+      "hi": ["एक दिन कम करदो दिल्ली मे"]
+    },
+    "wantSwap": {
+      "en": ["swich monday n tusday", "mysor frst then oty", "mov tempel 2 mornng"],
+      "hi-en": ["phle goa fir hampi kr", "fort sham ko kr de"],
+      "hi": ["पहले गोवा फिर हम्पी करो"]
+    },
+    "wantRide": {
+      "en": ["chng buss 2 trian", "wana fly insted", "mak nxt 1 a cab"],
+      "hi-en": ["bus ni trian kr do", "flite se jana h"],
+      "hi": ["बस नही ट्रेन करदो"]
+    },
+    "wantEnd": {
+      "en": ["wana b home by 20", "end trip in jaipr", "stop d trip 3 days erlier"],
+      "hi-en": ["trip jldi khtm kr do", "15 ko ghr jana h"],
+      "hi": ["यात्रा जल्दी खतम करो"]
+    },
+    "wantRest": {
+      "en": ["ned rest 2moro", "mak tmrw lite plz", "no plan 4 sunday i wana chil"],
+      "hi-en": ["kl aram krna h", "kl kuch ni krna"],
+      "hi": ["कल आराम करना हे"]
+    },
+    "wantCheap": {
+      "en": ["mak it chepr", "2 costly reduc", "chep hotls pls"],
+      "hi-en": ["ssta plan bna", "khrcha km kr"],
+      "hi": ["सस्ता करो प्लान"]
+    },
+    "wantWhen": {
+      "en": ["wana leav 2day", "go 1 day ltr", "strt trip on 3rd insted"],
+      "hi-en": ["aj hi niklte h", "1 din bad jate h"],
+      "hi": ["आज ही निकलते है"]
+    },
+    "wantPeople": {
+      "en": ["my frnd is cumin 2", "now we r 4", "bro leavin d trip"],
+      "hi-en": ["dost bhi arha h sath", "ab 3 log h hum"],
+      "hi": ["दोस्त भी आरहा है"]
+    },
+    "wantUndo": {
+      "en": ["undo plz", "put it bak", "revrt d chang"],
+      "hi-en": ["phle jesa kr de", "wapis kr de"],
+      "hi": ["पहले जेसा करो"]
+    },
+    "chat": {
+      "en": ["hii", "thnx bro", "lolll"],
+      "hi-en": ["kse ho", "mst yr"],
+      "hi": ["धन्यवाद भाइ"]
+    },
+    "other": {
+      "en": ["wat is 12 x 14", "rite a letter 2 my bos", "capitl of austrlia"],
+      "hi-en": ["homewrk kr de mra", "duniya me sbse uncha pahad"],
+      "hi": ["भारत का राजा कोन था"]
+    }
+  }
+}

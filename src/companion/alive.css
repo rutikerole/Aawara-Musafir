@@ -151,6 +151,10 @@
     transform: translateY(-16px) rotate(-3deg);
   }
 }
+/* A long sheet lies straight. Tilted, its foot would stand out at the side and make the whole page wider. */
+.say:has(.block) {
+  transform: none;
+}
 .say .huge {
   font-size: clamp(1.75rem, 8.4vw, 2.6rem);
 }
@@ -494,10 +498,19 @@
 }
 .board {
   display: grid;
-  grid-template-columns: 1fr 8.5rem;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
   gap: 4px 12px;
 }
-.board .dim {
+/* A field for a date asks for more room than a small phone has. It takes the whole line, and never more than that. */
+.board > * {
+  min-width: 0;
+}
+.board input {
+  width: 100%;
+  min-width: 0;
+}
+.board .dim,
+.board .whole {
   grid-column: 1 / -1;
 }
 .buy .big b {

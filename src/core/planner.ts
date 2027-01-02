@@ -1266,6 +1266,8 @@ function draw(pack: TripPack, plan: Plan, hold?: { now: number; done: ReadonlySe
           const by = own2 || BE_THERE.test(x.item.text) ? beThereBy(m) : null
           // Never before he has arrived there.
           const start = Math.max(by ?? x.start + shift, m.cannot ? 0 : (last?.end ?? 0))
+          // It says another place now, so it also lies there. "Take an auto back" lay at the temple, twelve kilometres off.
+          const atGate = { place: option.from.name, lat: option.from.lat, lng: option.from.lng, town: undefined }
           if (m.cannot || option.mode !== leg.primary.mode || m.guess) out.splice(k, 1)
           else
             out[k] = {
@@ -1278,11 +1280,11 @@ function draw(pack: TripPack, plan: Plan, hold?: { now: number; done: ReadonlySe
                 ? {
                     ...x.item,
                     text: `Be at ${option.from.name} for ${/train|flight/.test(option.mode) && option.number ? option.number : plainName(option)}.`,
-                    place: option.from.name,
+                    ...atGate,
                   }
                 : m.delay && by !== null && /\d\d:\d\d/.test(x.item.text)
                   ? // The hours in it were for the train on time.
-                    { ...x.item, text: `Be at ${option.from.name} by ${istTime(by)}. ${plainName(option)} is late.` }
+                    { ...x.item, text: `Be at ${option.from.name} by ${istTime(by)}. ${plainName(option)} is late.`, ...atGate }
                   : x.item,
             }
         }

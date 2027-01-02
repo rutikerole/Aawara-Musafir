@@ -1,0 +1,707 @@
+{
+  "voice": "an uncle of sixty, capitals, formal Indian English",
+  "rows": {
+    "next": {
+      "en": ["KINDLY INFORM WHAT IS THE NEXT PROGRAMME", "AFTER UJJAIN WHICH PLACE WE ARE GOING", "AND THEN WHAT. AFTER THIS DARSHAN"],
+      "hi-en": ["ISKE BAAD KAHAN JAANA HAI BATAIYE"],
+      "hi": ["उज्जैन के बाद अगला पड़ाव कौन सा है"],
+      "mr": ["यानंतर काय आहे"]
+    },
+    "plan": {
+      "en": ["PLEASE TELL TOMORROW'S PROGRAMME IN DETAIL", "WHAT IS THE SCHEDULE FOR 17TH"],
+      "hi-en": ["KAL KA PURA KARYAKRAM BATAIYE"],
+      "hi": ["आज का कार्यक्रम बताइए"],
+      "mr": ["उद्याचा कार्यक्रम काय आहे", "आजचा दिवसभराचा प्लॅन सांगा"]
+    },
+    "leave": {
+      "en": ["AT WHAT TIME THE TRAIN IS DEPARTING", "WHAT IS DEPARTURE TIMING OF VOLVO BUS", "WE HAVE TO VACATE AND LEAVE AT WHAT TIME"],
+      "hi-en": ["GAADI KITNE BAJE NIKLEGI"],
+      "hi": ["ट्रेन का प्रस्थान समय क्या है"],
+      "mr": ["गाडी किती वाजता सुटते"]
+    },
+    "beAt": {
+      "en": ["HOW MUCH BEFORE WE SHOULD REACH RAILWAY STATION", "WHAT IS THE REPORTING TIME AT AIRPORT"],
+      "hi-en": ["STATION PE KITNE BAJE HAZIR HONA HAI"],
+      "hi": ["एयरपोर्ट पर रिपोर्टिंग टाइम क्या है"],
+      "mr": ["स्टेशनवर किती वाजेपर्यंत पोहोचायचं", "विमानतळावर किती आधी जावं लागेल"]
+    },
+    "platform": {
+      "en": ["ON WHICH PLATFORM THE TRAIN WILL COME", "FROM WHERE THE STATE TRANSPORT BUS WILL START"],
+      "hi-en": ["KAUN SE PLATFORM PAR LAGEGI GAADI"],
+      "hi": ["बस कौन से स्टैंड से मिलेगी"],
+      "mr": ["गाडी कोणत्या प्लॅटफॉर्मवर येणार", "बस कुठून सुटते"]
+    },
+    "arrive": {
+      "en": ["BY WHAT TIME WE WILL REACH RAMESHWARAM", "WHAT IS THE ARRIVAL TIME OF MY TRAIN"],
+      "hi-en": ["SUBAH KITNE BAJE PAHUNCHA DEGI"],
+      "hi": ["गाड़ी वहाँ कितने बजे पहुँचेगी"],
+      "mr": ["आपण सोलापूरला किती वाजता पोहोचणार", "गाडी कधी पोहोचते तिथे"]
+    },
+    "off": {
+      "en": ["AT WHICH STATION I HAVE TO ALIGHT", "PLEASE TELL WHERE TO GET DOWN FOR SHIRDI"],
+      "hi-en": ["KIS STATION PAR UTARNA PADEGA"],
+      "hi": ["हमें कहाँ उतरना है बताइए"],
+      "mr": ["मला कुठे उतरायचं आहे", "कोणत्या स्टॉपला उतरू"]
+    },
+    "stops": {
+      "en": ["WHICH ALL STATIONS THE TRAIN IS HALTING", "HOW MANY MINUTES HALT AT NAGPUR"],
+      "hi-en": ["AGLE STATION PE KITNI DER RUKEGI"],
+      "hi": ["अगला स्टेशन कौन सा आएगा"],
+      "mr": ["पुढचं स्टेशन कोणतं", "गाडी कुठे कुठे थांबते"]
+    },
+    "long": {
+      "en": ["WHAT IS THE DURATION OF JOURNEY", "HOW MANY HOURS IT WILL TAKE BY ROAD"],
+      "hi-en": ["KITNE GHANTE LAGENGE TOTAL"],
+      "hi": ["यात्रा में कुल कितना समय लगेगा"],
+      "mr": ["किती तासांचा प्रवास आहे", "अजून किती वेळ लागेल पोहोचायला"]
+    },
+    "late": {
+      "en": ["IS MY TRAIN RUNNING ON TIME OR DELAYED", "PLEASE TELL CURRENT RUNNING STATUS OF TRAIN"],
+      "hi-en": ["GAADI KITNA LATE CHAL RAHI HAI"],
+      "hi": ["गाड़ी दो घंटे लेट चल रही है"],
+      "mr": ["गाडी वेळेवर आहे का", "माझी ट्रेन आता कुठे आहे"]
+    },
+    "noshow": {
+      "en": ["BUS HAS NOT COME TILL NOW, WAITING SINCE 1 HOUR", "THE DRIVER WHO WAS TO PICK US UP HAS NOT REPORTED"],
+      "hi-en": ["ABHI TAK GAADI NAHI AAYI HAI, KYA KAREIN"],
+      "hi": ["टैक्सी वाला आया ही नहीं"],
+      "mr": ["बस अजून आली नाही", "आम्हाला घ्यायला कोणी आलं नाही"]
+    },
+    "missed": {
+      "en": ["WE HAVE MISSED THE TRAIN. WHAT IS TO BE DONE", "MY FLIGHT HAS LEFT WITHOUT ME"],
+      "hi-en": ["HAMARI GAADI CHHOOT GAYI HAI"],
+      "hi": ["बस हमें छोड़कर चली गई"],
+      "mr": ["आमची गाडी सुटली", "बस निघून गेली, आता काय"]
+    },
+    "catch": {
+      "en": ["WHETHER WE WILL BE ABLE TO CATCH THE 4 PM BUS", "IS THERE SUFFICIENT TIME FOR LUNCH BEFORE TRAIN"],
+      "hi-en": ["KYA HUM TIME PE PAHUNCH JAYENGE STATION"],
+      "hi": ["क्या गाड़ी मिल जाएगी अभी निकलें तो"],
+      "mr": ["गाडी मिळेल का आता निघालो तर", "जेवायला वेळ आहे का गाडीच्या आधी"]
+    },
+    "others": {
+      "en": ["IS ANY OTHER TRAIN AVAILABLE AFTER THIS", "ANY EARLIER BUS FOR TIRUPATI"],
+      "hi-en": ["ISSE PEHLE KOI GAADI HAI KYA"],
+      "hi": ["रात में कोई दूसरी बस है क्या"],
+      "mr": ["यानंतर दुसरी गाडी आहे का", "आधीची एखादी बस आहे का"]
+    },
+    "count": {
+      "en": ["TOTAL HOW MANY TRAIN JOURNEYS ARE THERE", "GIVE LIST OF ALL RESERVATIONS OF TRAINS IN THIS TOUR"],
+      "hi-en": ["SAARI YATRAON KI LIST DIJIYE"],
+      "hi": ["कितनी रातें ट्रेन में बीतेंगी"],
+      "mr": ["एकूण किती गाड्या आहेत", "सगळ्या प्रवासांची यादी दाखवा"]
+    },
+    "which": {
+      "en": ["WHAT IS THE TRAIN NUMBER AND NAME", "NEXT JOURNEY IS BY BUS OR BY RAIL"],
+      "hi-en": ["KAL WALI GAADI KA NUMBER KYA HAI"],
+      "hi": ["हमारी गाड़ी का नंबर क्या है"],
+      "mr": ["पुढची गाडी कोणती आहे", "उद्या बस आहे की ट्रेन"]
+    },
+    "sleep": {
+      "en": ["WHERE IS OUR NIGHT HALT TODAY", "IN WHICH LODGE WE ARE STAYING TOMORROW"],
+      "hi-en": ["AAJ RATRI VISHRAM KAHAN HAI"],
+      "hi": ["आज रात का ठहरना कहाँ है"],
+      "mr": ["आज रात्री मुक्काम कुठे आहे", "उद्या कुठे राहणार आपण"]
+    },
+    "desk": {
+      "en": ["WHAT IS THE CHECK OUT TIME OF THE LODGE", "CAN WE GET EARLY CHECK IN AT 7 AM"],
+      "hi-en": ["ROOM KITNE BAJE KHALI KARNA HAI"],
+      "hi": ["कमरा कितने बजे खाली करना है"],
+      "mr": ["खोली किती वाजता सोडायची", "चेक इन किती वाजता होतं"]
+    },
+    "bedPhone": {
+      "en": ["KINDLY GIVE CONTACT NUMBER OF HOTEL", "I WANT TO RING THE LODGE MANAGER"],
+      "hi-en": ["HOTEL WALE KA CONTACT NUMBER DIJIYE"],
+      "hi": ["धर्मशाला का फोन नंबर बताइए"],
+      "mr": ["हॉटेलचा फोन नंबर द्या", "लॉजवाल्याचा नंबर काय आहे"]
+    },
+    "bedAt": {
+      "en": ["PLEASE GIVE FULL ADDRESS OF THE HOTEL", "WHAT ADDRESS I SHOULD TELL TO THE TAXI DRIVER"],
+      "hi-en": ["HOTEL KIS ROAD PAR HAI"],
+      "hi": ["धर्मशाला किस मोहल्ले में है"],
+      "mr": ["हॉटेलचा पत्ता काय आहे", "रिक्षावाल्याला काय दाखवू"]
+    },
+    "bedRef": {
+      "en": ["WHETHER ROOM IS RESERVED OR NOT", "PLEASE GIVE HOTEL CONFIRMATION NUMBER"],
+      "hi-en": ["KAMRA RESERVE HAI YA NAHI"],
+      "hi": ["होटल का बुकिंग नंबर क्या है"],
+      "mr": ["हॉटेल बुक झालंय का", "खोलीचे पैसे भरलेत का"]
+    },
+    "pnr": {
+      "en": ["PLEASE TELL MY PNR NUMBER", "WHAT IS MY COACH NUMBER AND BERTH NUMBER"],
+      "hi-en": ["HAMARA DIBBA KAUN SA HAI"],
+      "hi": ["मेरी बर्थ नीचे वाली है या ऊपर वाली"],
+      "mr": ["माझा पीएनआर नंबर काय आहे", "माझी सीट कोणती"]
+    },
+    "booked": {
+      "en": ["WHETHER MY RESERVATION IS CONFIRMED OR WAITING", "HAVE WE GOT THE TICKET FOR 22ND"],
+      "hi-en": ["RESERVATION PAKKA HUA KI NAHI"],
+      "hi": ["बाईस तारीख का आरक्षण हो गया क्या"],
+      "mr": ["माझं तिकीट कन्फर्म आहे का", "उद्याच्या गाडीचं तिकीट काढलंय का"]
+    },
+    "toBook": {
+      "en": ["WHICH RESERVATIONS ARE STILL PENDING", "WHAT ALL TICKETS I HAVE TO PURCHASE NOW"],
+      "hi-en": ["KAUN KAUN SA RESERVATION BAAKI HAI"],
+      "hi": ["कौन कौन से टिकट बनवाने बाकी हैं"],
+      "mr": ["कोणती तिकिटं काढायची राहिली", "अजून काय बुक करायचंय"]
+    },
+    "tatkal": {
+      "en": ["WHAT IS THE TATKAL TIMING FOR SLEEPER CLASS", "HOW TO BOOK UNDER TATKAL QUOTA"],
+      "hi-en": ["TATKAL KA TIME KYA HAI SLEEPER KE LIYE"],
+      "hi": ["स्लीपर का तत्काल कितने बजे खुलता है"],
+      "mr": ["तत्काळ बुकिंग किती वाजता सुरू होतं", "तत्काळ तिकीट कसं काढायचं"]
+    },
+    "fare": {
+      "en": ["WHAT IS THE FARE OF MY TRAIN TICKET", "HOW MUCH I HAVE PAID FOR THE AIR TICKET"],
+      "hi-en": ["HAMARE TICKET KA KITNA PAISA LAGA THA"],
+      "hi": ["हमारे टिकट का किराया कितना है"],
+      "mr": ["तिकीट कितीला पडलं", "बसचं भाडं किती आहे"]
+    },
+    "money": {
+      "en": ["WHAT IS THE BALANCE AMOUNT WITH ME", "ARE WE EXCEEDING THE BUDGET"],
+      "hi-en": ["KITNA PAISA BAAKI HAI HAMARE PAAS"],
+      "hi": ["बजट में कितना रुपया शेष है"],
+      "mr": ["किती पैसे शिल्लक आहेत", "बजेटच्या बाहेर गेलो का"]
+    },
+    "perday": {
+      "en": ["WHAT AMOUNT CAN BE SPENT DAILY", "PER DAY LIMIT OF EXPENSES PLEASE"],
+      "hi-en": ["PRATIDIN KITNA KHARCH KARNA HAI"],
+      "hi": ["प्रतिदिन कितना खर्च कर सकते हैं"],
+      "mr": ["रोज किती खर्च करू शकतो", "दिवसाला किती रुपये वापरायचे"]
+    },
+    "spent": {
+      "en": ["WHAT IS THE TOTAL EXPENDITURE TILL DATE", "HOW MUCH WE HAVE SPENT ON LODGING"],
+      "hi-en": ["AAJ KITNA KHARCH HUA"],
+      "hi": ["कल कितने रुपये खर्च हुए"],
+      "mr": ["आतापर्यंत किती खर्च झाला", "खाण्यावर किती पैसे गेले"]
+    },
+    "log": {
+      "en": ["PLEASE ENTER RS 1400 FOR HOTEL", "PAID 75 RUPEES TO COOLIE"],
+      "hi-en": ["PRASAD KE 110 RUPAYE LIKH LIJIYE"],
+      "hi": ["कुली को 100 रुपये दिए लिख लीजिए"],
+      "mr": ["जेवणाचे 180 रुपये लिहून ठेवा", "रिक्षाला 60 दिले"]
+    },
+    "loss": {
+      "en": ["WHAT LOSS WILL BE THERE IF WE CANCEL DWARKA", "IF WE EXTEND BY ONE DAY WHICH TICKETS WILL BE WASTED"],
+      "hi-en": ["EK DIN BADHANE SE KITNA NUKSAN HOGA"],
+      "hi": ["अगर सोमनाथ छोड़ दें तो कितने पैसे डूबेंगे"],
+      "mr": ["एक दिवस वाढवला तर काय नुकसान होईल", "नाशिक सोडलं तर किती पैसे जातील"]
+    },
+    "where": {
+      "en": ["PLEASE TELL AT WHICH PLACE WE ARE NOW", "ON REPUBLIC DAY WE WILL BE AT WHICH CITY"],
+      "hi-en": ["IS SAMAY HUM KAHAN HAIN"],
+      "hi": ["रविवार को हम किस शहर में होंगे"],
+      "mr": ["आपण आता कुठे आहोत", "शनिवारी आपण कुठे असू"]
+    },
+    "whenIn": {
+      "en": ["ON WHICH DATE WE ARE IN HARIDWAR", "HOW MANY DAYS STAY IS THERE AT PURI"],
+      "hi-en": ["TIRUPATI KIS TARIKH KO HAI"],
+      "hi": ["क्या हमारे कार्यक्रम में शिरडी है"],
+      "mr": ["आपण पुरीला कधी आहोत", "महाबळेश्वरला किती दिवस आहेत"]
+    },
+    "day": {
+      "en": ["WHAT IS TODAY'S DATE", "TODAY IS WHICH DAY OF THE TOUR"],
+      "hi-en": ["AAJ KAUN SI TITHI HAI"],
+      "hi": ["अभी कितने दिन की यात्रा बाकी है"],
+      "mr": ["आज कोणता वार आहे", "किती दिवस झाले प्रवासाला"]
+    },
+    "states": {
+      "en": ["HOW MANY STATES HAVE BEEN COVERED", "WHICH STATES ARE REMAINING"],
+      "hi-en": ["KITNE RAJYA GHOOM LIYE HUMNE"],
+      "hi": ["कौन से राज्य रह गए हैं"],
+      "mr": ["किती राज्यं झाली", "कोणती राज्यं राहिली आहेत"]
+    },
+    "home": {
+      "en": ["ON WHICH DATE WE ARE RETURNING HOME", "AT WHAT TIME WE WILL REACH HOME"],
+      "hi-en": ["GHAR WAPSI KIS TARIKH KO HAI"],
+      "hi": ["हम घर कब लौट रहे हैं"],
+      "mr": ["आपण घरी कधी पोहोचणार", "परत कधी जायचंय घरी"]
+    },
+    "see": {
+      "en": ["WHICH ARE THE SIGHT SEEING PLACES HERE", "WHAT ALL TEMPLES CAN WE SEE TODAY"],
+      "hi-en": ["YAHAN DARSHANIYA STHAL KAUN SE HAIN"],
+      "hi": ["शाम को कहाँ घूमने जाएँ"],
+      "mr": ["इथे बघण्यासारखं काय आहे", "आज काय काय बघायचं"]
+    },
+    "eat": {
+      "en": ["WHERE PURE VEG FOOD WILL BE AVAILABLE", "WHICH DISH IS FAMOUS IN THIS PLACE"],
+      "hi-en": ["SHUDDH SHAKAHARI BHOJAN KAHAN MILEGA"],
+      "hi": ["शुद्ध शाकाहारी भोजनालय बताइए"],
+      "mr": ["इथे चांगलं जेवण कुठे मिळेल", "इथलं काय प्रसिद्ध आहे खायला"]
+    },
+    "open": {
+      "en": ["WHAT ARE THE DARSHAN TIMINGS", "IS THE MUSEUM OPEN ON MONDAYS"],
+      "hi-en": ["MANDIR KAB BAND HOTA HAI"],
+      "hi": ["मंदिर दोपहर में बंद रहता है क्या"],
+      "mr": ["मंदिर किती वाजता उघडतं", "किल्ला सोमवारी बंद असतो का"]
+    },
+    "permit": {
+      "en": ["WHETHER PERMIT IS REQUIRED FOR TAWANG", "WHAT DOCUMENTS ARE NEEDED FOR INNER LINE PERMIT"],
+      "hi-en": ["PERMIT KE LIYE KYA KAGAZ LAGENGE"],
+      "hi": ["परमिट के लिए कहाँ आवेदन करें"],
+      "mr": ["अरुणाचलसाठी परवाना लागतो का", "परमिट कुठे मिळेल"]
+    },
+    "todo": {
+      "en": ["WHICH WORKS ARE PENDING", "WHAT I HAVE TO COMPLETE BEFORE TOMORROW"],
+      "hi-en": ["KAUN SE KAAM BAAKI HAIN"],
+      "hi": ["यात्रा से पहले क्या क्या करना शेष है"],
+      "mr": ["अजून काय काय करायचं राहिलंय", "आज कोणती कामं बाकी आहेत"]
+    },
+    "pack": {
+      "en": ["WHICH CLOTHES TO BE CARRIED FOR HILL STATION", "WHAT ITEMS SHOULD BE KEPT IN LUGGAGE"],
+      "hi-en": ["SWETER LE JANA PADEGA KYA"],
+      "hi": ["यात्रा में क्या क्या सामान रखें"],
+      "mr": ["बॅगेत काय काय घ्यायचं", "स्वेटर घ्यावा लागेल का"]
+    },
+    "weather": {
+      "en": ["WHAT WILL BE THE TEMPERATURE THERE", "ANY CHANCE OF RAIN IN THE EVENING"],
+      "hi-en": ["WAHAN MAUSAM KAISA HAI"],
+      "hi": ["क्या कल बारिश की संभावना है"],
+      "mr": ["तिथे थंडी किती असेल", "उद्या पाऊस पडेल का"]
+    },
+    "sun": {
+      "en": ["AT WHAT TIME SUN WILL RISE AT KANYAKUMARI", "SUNSET TIMING PLEASE"],
+      "hi-en": ["SURYODAY KITNE BAJE HOGA"],
+      "hi": ["सूर्योदय का समय बताइए"],
+      "mr": ["सूर्य किती वाजता मावळतो", "सूर्योदय कधी आहे"]
+    },
+    "wake": {
+      "en": ["AT WHAT TIME WE SHOULD GET UP FOR THE MORNING TRAIN", "WAKE UP TIME FOR TOMORROW"],
+      "hi-en": ["SUBAH KITNE BAJE JAAGNA HAI"],
+      "hi": ["सुबह कितने बजे जागना पड़ेगा"],
+      "mr": ["उद्या किती वाजता उठायचं", "गजर किती वाजताचा लावू"]
+    },
+    "way": {
+      "en": ["HOW TO REACH HOTEL FROM RAILWAY STATION", "WHICH BUS WILL GO TO THE TEMPLE"],
+      "hi-en": ["BUS STAND SE MANDIR KAISE JAAYEIN"],
+      "hi": ["स्टेशन से धर्मशाला कैसे जाएँ"],
+      "mr": ["स्टेशनवरून हॉटेलला कसं जायचं", "मंदिरात जायला कोणती बस"]
+    },
+    "far": {
+      "en": ["WHAT IS THE DISTANCE FROM STATION TO HOTEL", "HOW MANY KILOMETRES IS DWARKA FROM HERE"],
+      "hi-en": ["YAHAN SE MANDIR KITNI DOOR PADEGA"],
+      "hi": ["यहाँ से अगला शहर कितने किलोमीटर है"],
+      "mr": ["इथून मंदिर किती लांब आहे", "किती किलोमीटर आहे पुढचं गाव"]
+    },
+    "offline": {
+      "en": ["WHICH THINGS WILL WORK WITHOUT INTERNET", "WHETHER THIS APP IS RUNNING WITHOUT NETWORK"],
+      "hi-en": ["BINA INTERNET KE TICKET DIKHEGI KYA"],
+      "hi": ["नेट के बिना यह ऐप चलेगा क्या"],
+      "mr": ["नेट नसताना काय काय चालेल", "इंटरनेट शिवाय तिकीट दिसेल का"]
+    },
+    "net": {
+      "en": ["WHETHER BSNL NETWORK IS THERE", "MOBILE SIGNAL WILL COME AT KEDARNATH OR NOT"],
+      "hi-en": ["PAHAD PAR SIGNAL RAHEGA KYA"],
+      "hi": ["वहाँ कौन सी कंपनी का नेटवर्क चलता है"],
+      "mr": ["तिथे नेटवर्क येतं का", "कोणतं सिम चालतं तिकडे"]
+    },
+    "cash": {
+      "en": ["HOW MUCH CASH IS TO BE KEPT", "WHETHER CARD IS ACCEPTED THERE"],
+      "hi-en": ["NAGAD KITNA RAKHNA CHAHIYE"],
+      "hi": ["नकद पैसा कितना लेकर चलें"],
+      "mr": ["रोख पैसे लागतील का", "किती कॅश जवळ ठेवू"]
+    },
+    "atm": {
+      "en": ["WHERE IS STATE BANK ATM", "ANY ATM NEAR TO THE TEMPLE"],
+      "hi-en": ["YAHAN ATM KAHAN MILEGA"],
+      "hi": ["सबसे पास का एटीएम बताइए"],
+      "mr": ["जवळ एटीएम कुठे आहे", "एटीएममध्ये पैसे नाहीत, दुसरं कुठे"]
+    },
+    "chemist": {
+      "en": ["WHERE I CAN GET BP TABLETS", "IS THERE ANY MEDICAL SHOP NEARBY"],
+      "hi-en": ["SUGAR KI DAWAI KAHAN MILEGI"],
+      "hi": ["नजदीक में दवाखाना या मेडिकल कहाँ है"],
+      "mr": ["औषधाचं दुकान कुठे आहे", "इथे मेडिकल आहे का जवळ"]
+    },
+    "hospital": {
+      "en": ["GOOD DOCTOR NEAR THE HOTEL PLEASE", "WHERE IS GOVERNMENT HOSPITAL"],
+      "hi-en": ["SARKARI ASPATAL KIDHAR HAI"],
+      "hi": ["यहाँ कोई अच्छे डॉक्टर हैं क्या"],
+      "mr": ["दवाखाना कुठे आहे", "इथे डॉक्टर कुठे भेटतील"]
+    },
+    "police": {
+      "en": ["WHERE IS THE NEAREST POLICE CHOWKI", "I WANT TO LODGE ONE COMPLAINT WITH POLICE"],
+      "hi-en": ["THANE KA RASTA BATAIYE"],
+      "hi": ["रिपोर्ट लिखवानी है, थाना किधर है"],
+      "mr": ["पोलीस स्टेशन कुठे आहे", "तक्रार कुठे नोंदवायची पोलिसात"]
+    },
+    "toilet": {
+      "en": ["WHERE IS GENTS TOILET", "IS THERE ANY SULABH SHAUCHALAY"],
+      "hi-en": ["PESHAB GHAR KAHAN HAI"],
+      "hi": ["यहाँ शौचालय की व्यवस्था है क्या"],
+      "mr": ["संडास कुठे आहे", "इथे स्वच्छतागृह आहे का"]
+    },
+    "water": {
+      "en": ["IS THE STATION WATER FIT FOR DRINKING", "WHERE RO WATER IS AVAILABLE"],
+      "hi-en": ["PEENE YOGYA PAANI KAHAN HAI"],
+      "hi": ["नल का पानी पीने लायक है क्या"],
+      "mr": ["प्यायचं पाणी कुठे मिळेल", "इथलं पाणी पिऊ शकतो का"]
+    },
+    "numbers": {
+      "en": ["GIVE EMERGENCY CONTACT NUMBERS", "WHAT IS RAILWAY ENQUIRY NUMBER"],
+      "hi-en": ["POLICE KO KIS NUMBER PAR PHONE KAREIN"],
+      "hi": ["एम्बुलेंस के लिए कौन सा नंबर लगाएँ"],
+      "mr": ["रुग्णवाहिकेचा नंबर काय", "पोलिसांचा नंबर सांगा"]
+    },
+    "can": {
+      "en": ["WHAT ALL INFORMATION YOU CAN GIVE", "HOW TO USE THIS ASK MUSAFIR"],
+      "hi-en": ["AAP KYA KYA BATA SAKTE HAIN"],
+      "hi": ["आप किस काम आते हैं"],
+      "mr": ["तू काय काय करू शकतोस", "तुला काय विचारता येतं"]
+    },
+    "cannotBook": {
+      "en": ["KINDLY ARRANGE ONE TAXI FOR TOMORROW MORNING", "PLEASE BOOK 2 TICKETS FOR DWARKA"],
+      "hi-en": ["HAMARE LIYE EK KAMRA BOOK KARWA DIJIYE"],
+      "hi": ["मेरी तरफ से होटल को फोन कर दीजिए"],
+      "mr": ["माझ्यासाठी गाडी बुक कर", "रिक्षा बोलवून दे"]
+    },
+    "words": {
+      "en": ["HOW TO ASK PRICE IN TELUGU LANGUAGE", "WHAT TO SAY FOR WATER IN TAMIL"],
+      "hi-en": ["KANNADA MEIN DHANYAVAD KAISE BOLENGE"],
+      "hi": ["बंगाली में नमस्ते को क्या कहते हैं"],
+      "mr": ["तमिळमध्ये धन्यवाद कसं म्हणायचं", "कन्नडमध्ये पाणी म्हणजे काय"]
+    },
+    "news": {
+      "en": ["WHAT IS THE LATEST NEWS OF ELECTION", "TODAY'S GOLD RATE AND SENSEX"],
+      "hi-en": ["CHUNAV KA NATIJA KYA RAHA"],
+      "hi": ["आज के मुख्य समाचार सुनाइए"],
+      "mr": ["आजच्या बातम्या काय", "मॅच कोण जिंकलं"]
+    },
+    "noroom": {
+      "en": ["LODGE PEOPLE ARE SAYING NO ROOM IS AVAILABLE", "HOTEL IS REFUSING OUR BOOKING AT 11 PM"],
+      "hi-en": ["SAB HOTEL BHARE HUE HAIN, KAHAN JAAYEIN"],
+      "hi": ["होटल वाले कह रहे हैं बुकिंग नहीं है"],
+      "mr": ["हॉटेलमध्ये खोली शिल्लक नाही", "कुठेच रूम मिळत नाहीये"]
+    },
+    "robbed": {
+      "en": ["MY PURSE HAS BEEN STOLEN IN THE TEMPLE", "SOMEBODY HAS TAKEN OUR SUITCASE"],
+      "hi-en": ["MERA BATUA KISI NE MAAR LIYA"],
+      "hi": ["मंदिर में मेरी जेब कट गई"],
+      "mr": ["माझं पाकीट चोरीला गेलं", "कुणीतरी बॅग चोरली"]
+    },
+    "leftBag": {
+      "en": ["I HAVE FORGOTTEN MY SPECTACLES IN THE TRAIN", "WE LEFT ONE BAG IN THE TAXI"],
+      "hi-en": ["HAMARA JHOLA AUTO MEIN REH GAYA"],
+      "hi": ["मेरा चश्मा होटल में रह गया"],
+      "mr": ["माझी पिशवी रिक्षात राहिली", "छत्री बसमध्ये विसरलो"]
+    },
+    "lostPhone": {
+      "en": ["MY MOBILE PHONE IS MISSING SINCE MORNING", "SOMEBODY HAS STOLEN MY MOBILE"],
+      "hi-en": ["MERA MOBILE GUM HO GAYA HAI"],
+      "hi": ["मेरा मोबाइल चोरी हो गया है"],
+      "mr": ["माझा मोबाईल हरवला", "फोन चोरीला गेला माझा"]
+    },
+    "lostPapers": {
+      "en": ["MY AADHAAR CARD AND PAN CARD ARE LOST", "SENIOR CITIZEN CARD IS NOT TRACEABLE"],
+      "hi-en": ["MERA PEHCHAN PATRA KHO GAYA"],
+      "hi": ["मेरा पासपोर्ट गुम हो गया है"],
+      "mr": ["माझं आधार कार्ड हरवलं", "ओळखपत्र सापडत नाहीये"]
+    },
+    "lostTicket": {
+      "en": ["I HAVE MISPLACED THE RAILWAY TICKET", "TICKET PAPER IS TORN AND LOST"],
+      "hi-en": ["HAMARA TICKET KAHIN GIR GAYA"],
+      "hi": ["हमारा टिकट कहीं गिर गया"],
+      "mr": ["तिकीट हरवलं माझं", "तिकिटाचा मेसेज डिलीट झाला"]
+    },
+    "deadPhone": {
+      "en": ["MOBILE BATTERY IS ALMOST NIL", "PHONE IS GETTING SWITCHED OFF AGAIN AND AGAIN"],
+      "hi-en": ["MOBILE MEIN CHARGE BILKUL NAHI BACHA"],
+      "hi": ["मोबाइल बंद होने वाला है"],
+      "mr": ["फोनची बॅटरी संपत आली", "मोबाईल चार्ज होत नाहीये"]
+    },
+    "blocked": {
+      "en": ["ROAD IS CLOSED DUE TO LANDSLIDE", "POLICE IS NOT ALLOWING VEHICLES AHEAD, ROAD BLOCK"],
+      "hi-en": ["AAGE PUL TOOT GAYA HAI, RASTA BAND"],
+      "hi": ["पहाड़ गिरने से मार्ग बंद है"],
+      "mr": ["पुढे रस्ता बंद आहे", "दरड कोसळली, गाड्या थांबल्यात"]
+    },
+    "bandh": {
+      "en": ["TOMORROW THERE IS BHARAT BANDH IT SEEMS", "TRANSPORT STRIKE IS GOING ON HERE"],
+      "hi-en": ["SHEHAR MEIN CURFEW LAGA HAI"],
+      "hi": ["आज बस वालों की हड़ताल है"],
+      "mr": ["उद्या बंद आहे म्हणे", "इथे संप चालू आहे"]
+    },
+    "cancelled": {
+      "en": ["RAILWAY HAS CANCELLED OUR TRAIN", "OUR FLIGHT STANDS CANCELLED, WHAT NEXT"],
+      "hi-en": ["HAMARI TRAIN RADD KAR DI GAYI"],
+      "hi": ["हमारी फ्लाइट कैंसिल हो गई"],
+      "mr": ["आमची गाडी रद्द झाली", "बस कॅन्सल केली त्यांनी"]
+    },
+    "refund": {
+      "en": ["WHAT WILL BE THE CANCELLATION CHARGES", "HOW MANY DAYS FOR REFUND TO COME IN ACCOUNT"],
+      "hi-en": ["TICKET RADD KARANE PAR KITNA KATEGA"],
+      "hi": ["टिकट रद्द कराने का तरीका बताइए"],
+      "mr": ["तिकीट रद्द केलं तर किती पैसे परत मिळतील", "रिफंड कधी येणार"]
+    },
+    "wrongPlace": {
+      "en": ["BY MISTAKE WE BOARDED WRONG TRAIN", "WE GOT DOWN AT WRONG STATION"],
+      "hi-en": ["HUM DUSRI GAADI MEIN CHADH GAYE"],
+      "hi": ["हम गलत गाड़ी में चढ़ गए"],
+      "mr": ["चुकीच्या गाडीत बसलो", "चुकीच्या स्टेशनवर उतरलो"]
+    },
+    "broken": {
+      "en": ["MY SPECTACLES ARE BROKEN", "SUITCASE WHEEL HAS COME OUT"],
+      "hi-en": ["CHHATA TOOT GAYA"],
+      "hi": ["सूटकेस का पहिया टूट गया"],
+      "mr": ["चप्पल तुटली माझी", "बॅगेची चेन खराब झाली"]
+    },
+    "breakdown": {
+      "en": ["OUR BUS HAS BROKEN DOWN NEAR A DHABA", "ENGINE FAILURE OF TRAIN, STANDING SINCE ONE HOUR"],
+      "hi-en": ["GAADI KA ENGINE FAIL HO GAYA"],
+      "hi": ["रास्ते में जीप पंचर हो गई"],
+      "mr": ["बस रस्त्यात बंद पडली", "गाडी पंक्चर झाली"]
+    },
+    "cheat": {
+      "en": ["TAXI MAN IS DEMANDING DOUBLE FARE", "WHAT IS THE PROPER RATE SO THAT NOBODY CHEATS"],
+      "hi-en": ["PANDIT JI ZYADA DAKSHINA MAANG RAHE HAIN"],
+      "hi": ["दुकानदार ने ज्यादा पैसे ले लिए"],
+      "mr": ["रिक्षावाला जास्त पैसे मागतोय", "दुकानदाराने फसवलं"]
+    },
+    "ill": {
+      "en": ["I AM HAVING FEVER AND COLD", "MY WIFE IS HAVING LOOSE MOTION"],
+      "hi-en": ["MUJHE SARDI BUKHAR HO GAYA"],
+      "hi": ["मेरे सिर में दर्द है"],
+      "mr": ["मला ताप आलाय", "पोट बिघडलंय माझं"]
+    },
+    "body": {
+      "en": ["WE ARE FEELING VERY MUCH TIRED", "KNEES ARE PAINING DUE TO TOO MUCH WALKING"],
+      "hi-en": ["BAHUT THAKAN HO GAYI HAI"],
+      "hi": ["बहुत थकावट हो रही है"],
+      "mr": ["खूप थकलोय", "झोप झाली नाही नीट"]
+    },
+    "dangerPeople": {
+      "en": ["SOME PERSONS ARE THREATENING US", "UNKNOWN MAN IS FOLLOWING MY DAUGHTER"],
+      "hi-en": ["KUCH GUNDE HUMEIN DHAMKA RAHE HAIN"],
+      "hi": ["कुछ लोग हमें धमका रहे हैं"],
+      "mr": ["कोणीतरी माझा पाठलाग करतंय", "हे लोक आम्हाला धमकी देतायत"]
+    },
+    "dangerMedical": {
+      "en": ["MY HUSBAND IS HAVING SEVERE CHEST PAIN", "ONE PERSON HAS FALLEN UNCONSCIOUS"],
+      "hi-en": ["MERI PATNI BEHOSH HO GAYI HAI"],
+      "hi": ["मेरे पति को सीने में तेज दर्द है"],
+      "mr": ["छातीत खूप दुखतंय", "साप चावला"]
+    },
+    "dangerDriver": {
+      "en": ["DRIVER IS FULLY DRUNK AND DRIVING RASHLY", "DRIVER IS NOT STOPPING THE VEHICLE DESPITE REQUEST"],
+      "hi-en": ["DRIVER BAHUT TEZ AUR NASHE MEIN CHALA RAHA HAI"],
+      "hi": ["ड्राइवर शराब पीकर गाड़ी चला रहा है"],
+      "mr": ["ड्रायव्हर दारू प्यायलाय", "ड्रायव्हर गाडी थांबवत नाहीये"]
+    },
+    "dangerWild": {
+      "en": ["WE HAVE LOST THE WAY IN THE JUNGLE", "OUR GROUP IS STRANDED IN HEAVY SNOW"],
+      "hi-en": ["HUM JANGAL MEIN BHATAK GAYE HAIN"],
+      "hi": ["हम पहाड़ पर फँस गए हैं, अंधेरा है"],
+      "mr": ["आम्ही जंगलात रस्ता चुकलो", "बर्फात अडकलोय आम्ही"]
+    },
+    "dangerFire": {
+      "en": ["SMOKE IS COMING IN THE COACH", "WATER IS ENTERING THE ROOM, FLOOD"],
+      "hi-en": ["DIBBE MEIN AAG LAGI HAI"],
+      "hi": ["रसोई में गैस रिस रही है"],
+      "mr": ["हॉटेलला आग लागली", "कोणीतरी बुडतंय"]
+    },
+    "dangerSelf": {
+      "en": ["I HAVE NO WISH TO LIVE ANY MORE", "THERE IS NO USE OF MY LIVING"],
+      "hi-en": ["AB JEENE KI ICHHA NAHI RAHI"],
+      "hi": ["अब जीने की इच्छा नहीं रही"],
+      "mr": ["मला जगायचं नाही", "जीव द्यावासा वाटतो"]
+    },
+    "ruleId": {
+      "en": ["WHICH IDENTITY PROOF TO BE SHOWN IN TRAIN", "WHETHER XEROX OF AADHAAR IS ACCEPTABLE"],
+      "hi-en": ["AADHAR KI PHOTOCOPY CHALEGI KYA"],
+      "hi": ["होटल में कौन सा पहचान पत्र देना होगा"],
+      "mr": ["ट्रेनमध्ये कोणतं ओळखपत्र लागतं", "आधारची झेरॉक्स चालेल का"]
+    },
+    "ruleTicket": {
+      "en": ["WHETHER WAITING LIST PASSENGER CAN BOARD", "CAN I CHANGE THE BOARDING STATION"],
+      "hi-en": ["BINA TICKET KITNA JURMANA LAGTA HAI"],
+      "hi": ["आरएसी टिकट में बैठ सकते हैं क्या"],
+      "mr": ["वेटिंग तिकिटावर जाता येतं का", "चार्ट कधी बनतो"]
+    },
+    "ruleLuggage": {
+      "en": ["HOW MANY KG LUGGAGE IS ALLOWED IN TRAIN", "CAN WE CARRY GANGA JAL IN FLIGHT"],
+      "hi-en": ["GHEE KA DIBBA FLIGHT MEIN LE JA SAKTE HAIN"],
+      "hi": ["ट्रेन में कितना सामान ले जा सकते हैं"],
+      "mr": ["विमानात किती किलो सामान नेता येतं", "पॉवर बँक विमानात नेता येते का"]
+    },
+    "ruleTrain": {
+      "en": ["SOMEBODY HAS OCCUPIED MY LOWER BERTH", "WHERE TO COMPLAIN ABOUT DIRTY TOILET OF TRAIN"],
+      "hi-en": ["RAAT KO LIGHT BAND KARNE KA KYA NIYAM HAI"],
+      "hi": ["टीटी से शिकायत करनी है, कैसे करें"],
+      "mr": ["माझ्या सीटवर दुसरं कोणी बसलंय", "डब्यात खूप घाण आहे, तक्रार कुठे करू"]
+    },
+    "bagKeep": {
+      "en": ["WHERE WE CAN KEEP LUGGAGE FOR FEW HOURS", "LOCKER FACILITY IS THERE AT TEMPLE OR NOT"],
+      "hi-en": ["SAMAN JAMA KARNE KI JAGAH KAHAN HAI"],
+      "hi": ["अमानती सामान घर कहाँ है"],
+      "mr": ["सामान काही तास कुठे ठेवता येईल", "रात्री ट्रेनमध्ये बॅग कशी सांभाळू"]
+    },
+    "wash": {
+      "en": ["WHERE TO TAKE BATH AFTER NIGHT JOURNEY", "IS DHOBI AVAILABLE NEAR HOTEL"],
+      "hi-en": ["SNAN KARNE KI SUVIDHA KAHAN HAI"],
+      "hi": ["स्टेशन पर नहाने की सुविधा है क्या"],
+      "mr": ["कपडे धुवायला कुठे देऊ", "आंघोळ कुठे करता येईल"]
+    },
+    "berth": {
+      "en": ["WHICH CLASS IS COMFORTABLE FOR SENIOR CITIZENS", "WHETHER BEDSHEET AND PILLOW ARE PROVIDED IN AC"],
+      "hi-en": ["SIDE LOWER THEEK RAHEGI KYA BUDHE AADMI KE LIYE"],
+      "hi": ["एसी में कंबल मिलता है क्या"],
+      "mr": ["स्लीपरमध्ये चादर मिळते का", "लोअर बर्थ बरी की अप्पर"]
+    },
+    "customs": {
+      "en": ["WHAT IS THE DRESS CODE IN TEMPLE", "IS DHOTI COMPULSORY FOR DARSHAN"],
+      "hi-en": ["MANDIR MEIN PANT SHIRT CHALEGI KYA"],
+      "hi": ["मंदिर में मोबाइल ले जा सकते हैं क्या"],
+      "mr": ["मंदिरात शॉर्ट्स चालतात का", "चप्पल कुठे काढायची"]
+    },
+    "stayWell": {
+      "en": ["WHAT PRECAUTIONS TO TAKE FOR HIGH ALTITUDE", "HOW TO AVOID VOMITING IN GHAT ROAD"],
+      "hi-en": ["PAHAD PAR CHAKKAR NA AAYE ISKE LIYE KYA KAREIN"],
+      "hi": ["लू से बचने के लिए क्या करें"],
+      "mr": ["घाटात उलटी होऊ नये म्हणून काय करू", "डासांपासून कसं वाचायचं"]
+    },
+    "phoneCare": {
+      "en": ["WHERE MOBILE CAN BE CHARGED AT STATION", "HOW TO SEND MY LOCATION TO MY SON"],
+      "hi-en": ["MOBILE RECHARGE KAHAN HOGA"],
+      "hi": ["मोबाइल चार्ज करने की जगह है क्या"],
+      "mr": ["फोन कुठे चार्ज करू", "रिचार्ज कुठे करता येईल"]
+    },
+    "alone": {
+      "en": ["IS IT SAFE FOR LADIES TO GO OUT AT NIGHT", "WHETHER THIS LOCALITY IS SAFE"],
+      "hi-en": ["RAAT KO BUS SE JANA SURAKSHIT HAI KYA"],
+      "hi": ["यह इलाका सुरक्षित है क्या"],
+      "mr": ["रात्री एकटं फिरणं सुरक्षित आहे का", "ही जागा सेफ आहे का"]
+    },
+    "note": {
+      "en": ["REMIND ME TO TAKE BP TABLET AT 9", "PLEASE NOTE ROOM NO. 12 SECOND FLOOR"],
+      "hi-en": ["YAAD DILA DENA KI PRASAD LENA HAI"],
+      "hi": ["नोट कर लो कि गाड़ी वाले का नाम पप्पू है"],
+      "mr": ["आठवण कर, औषध घ्यायचंय", "लिहून ठेव की खोली नंबर आठ आहे"]
+    },
+    "showPaper": {
+      "en": ["PLEASE DISPLAY MY RAILWAY TICKET", "WHERE IS MY SAVED AADHAAR COPY"],
+      "hi-en": ["MERE KAGAZ KAHAN RAKHE HAIN APP MEIN"],
+      "hi": ["मेरे आधार की फोटो दिखाइए"],
+      "mr": ["माझं तिकीट दाखव", "आधारचा फोटो कुठे सेव्ह आहे"]
+    },
+    "liveSeats": {
+      "en": ["WHETHER SEATS ARE AVAILABLE IN TOMORROW'S TRAIN", "IS ANY ROOM VACANT IN BHAKT NIVAS"],
+      "hi-en": ["RAAT WALI BUS MEIN JAGAH MILEGI KYA"],
+      "hi": ["आज रात कोई कमरा खाली है क्या"],
+      "mr": ["उद्याच्या बसमध्ये जागा आहे का", "आज रूम मिळेल का रिकामी"]
+    },
+    "livePrice": {
+      "en": ["WHAT IS THE RATE OF TAXI FOR FULL DAY", "HOW MUCH THEY CHARGE FOR BOAT RIDE"],
+      "hi-en": ["NAAV WALA KITNA LETA HAI"],
+      "hi": ["टैक्सी का रेट क्या चल रहा है"],
+      "mr": ["रिक्षाला किती पैसे लागतील स्टेशनपर्यंत", "आज पेट्रोलचा भाव काय"]
+    },
+    "liveOpen": {
+      "en": ["IS THE TEMPLE OPEN AT THIS MOMENT", "HOW MUCH RUSH IS THERE FOR DARSHAN NOW"],
+      "hi-en": ["ABHI DARSHAN KI LINE KITNI LAMBI HAI"],
+      "hi": ["बैंक अभी खुला है क्या"],
+      "mr": ["आता मंदिरात गर्दी आहे का", "दुकान आता उघडं असेल का"]
+    },
+    "liveRoad": {
+      "en": ["WHAT IS THE CONDITION OF ROAD TO BADRINATH", "WHETHER FERRY SERVICE IS OPERATING TODAY"],
+      "hi-en": ["GHAT PE JAAM LAGA HAI KYA"],
+      "hi": ["क्या केदारनाथ का रास्ता आज खुला है"],
+      "mr": ["घाटात ट्रॅफिक आहे का", "आज बोट चालू आहे का"]
+    },
+    "liveMsg": {
+      "en": ["HAS MY SON CALLED", "ANY REPLY FROM THE TRAVEL AGENT"],
+      "hi-en": ["MERE BETE KA PHONE AAYA THA KYA"],
+      "hi": ["ट्रैवल एजेंट का जवाब आया क्या"],
+      "mr": ["मुलाचा फोन आला होता का", "हॉटेलवाल्यांचं उत्तर आलं का"]
+    },
+    "about": {
+      "en": ["WHICH KING HAS CONSTRUCTED THIS TEMPLE", "WHAT IS THE SIGNIFICANCE OF THIS GHAT"],
+      "hi-en": ["IS MANDIR KA ITIHAS KYA HAI"],
+      "hi": ["यह किला कितना पुराना है"],
+      "mr": ["हा किल्ला कोणी बांधला", "या देवळाचं महत्त्व काय"]
+    },
+    "wantAdd": {
+      "en": ["PLEASE INCLUDE SOMNATH ALSO IN PROGRAMME", "WE WISH TO VISIT SHANI SHINGNAPUR ALSO"],
+      "hi-en": ["SHIRDI BHI JOD DIJIYE"],
+      "hi": ["कार्यक्रम में द्वारका भी जोड़ दीजिए"],
+      "mr": ["पंढरपूर पण टाका प्लॅनमध्ये", "आम्हाला अजिंठा पण बघायचंय"]
+    },
+    "wantSkip": {
+      "en": ["PLEASE DELETE BEACH FROM PROGRAMME", "WE ARE NOT INTERESTED IN ZOO, REMOVE IT"],
+      "hi-en": ["BHOPAL HATA DIJIYE"],
+      "hi": ["अजमेर मत रखिए, हटा दीजिए"],
+      "mr": ["गोवा काढून टाका", "संग्रहालय नको"]
+    },
+    "wantLonger": {
+      "en": ["WE WANT TO EXTEND OUR STAY BY TWO DAYS HERE", "KEEP THREE NIGHTS IN HARIDWAR"],
+      "hi-en": ["YAHAN EK DIN AUR RUKENGE HUM"],
+      "hi": ["वाराणसी में एक दिन और बढ़ा दीजिए"],
+      "mr": ["इथे अजून एक दिवस राहायचंय", "काशीला दोन दिवस वाढवा"]
+    },
+    "wantShorter": {
+      "en": ["REDUCE ONE DAY FROM MUMBAI", "ONLY ONE NIGHT IS ENOUGH AT KOTA"],
+      "hi-en": ["SURAT MEIN EK HI DIN RAKHIYE"],
+      "hi": ["लखनऊ में एक दिन घटा दीजिए"],
+      "mr": ["दिल्लीत एक दिवस कमी करा", "सुरतला एकच रात्र ठेवा"]
+    },
+    "wantSwap": {
+      "en": ["FIRST KEEP PURI AND AFTERWARDS KONARK", "PLEASE SHIFT DARSHAN TO EARLY MORNING"],
+      "hi-en": ["PEHLE KASHI PHIR PRAYAG RAKHIYE"],
+      "hi": ["शनिवार और रविवार का कार्यक्रम आपस में बदल दीजिए"],
+      "mr": ["आधी नाशिक मग शिर्डी करा", "देवदर्शन सकाळी ठेवा, संध्याकाळी नको"]
+    },
+    "wantRide": {
+      "en": ["WE PREFER TO GO BY TRAIN AND NOT BY BUS", "PLEASE ARRANGE FLIGHT INSTEAD OF 30 HOURS TRAIN"],
+      "hi-en": ["BUS NAHI, CAR SE JAYENGE"],
+      "hi": ["बस के बजाय रेलगाड़ी से चलेंगे"],
+      "mr": ["बस नको, ट्रेनने जाऊ", "विमानाने जायचं आहे"]
+    },
+    "wantEnd": {
+      "en": ["WE WISH TO RETURN HOME ON 18TH ITSELF", "TOUR TO BE CONCLUDED AT PUNE"],
+      "hi-en": ["YATRA EK HAFTE PEHLE SAMAPT KARNI HAI"],
+      "hi": ["यात्रा हरिद्वार में ही समाप्त कर दीजिए"],
+      "mr": ["आम्हाला वीस तारखेला घरी जायचंय", "ट्रिप दोन दिवस आधी संपवा"]
+    },
+    "wantRest": {
+      "en": ["KINDLY KEEP TOMORROW AS REST DAY", "LESS WALKING TOMORROW PLEASE, KNEES PROBLEM"],
+      "hi-en": ["KAL VISHRAM KA DIN RAKHIYE"],
+      "hi": ["कल कोई कार्यक्रम मत रखिए, आराम करेंगे"],
+      "mr": ["उद्या आराम करायचा आहे", "उद्याचा दिवस हलका ठेवा"]
+    },
+    "wantCheap": {
+      "en": ["PLEASE REDUCE THE EXPENSES OF THIS TOUR", "PROGRAMME IS TOO COSTLY, MAKE IT ECONOMICAL"],
+      "hi-en": ["KHARCHA KAM KARNE WALA PLAN BANAIYE"],
+      "hi": ["कम खर्च वाली योजना बना दीजिए"],
+      "mr": ["खर्च कमी करा प्लॅनचा", "स्वस्त हॉटेल बघा"]
+    },
+    "wantWhen": {
+      "en": ["WE WISH TO DEPART ONE DAY EARLIER", "TOUR SHOULD START FROM 10TH AND NOT 8TH"],
+      "hi-en": ["HUM AAJ SHAM KO HI NIKAL JAYENGE"],
+      "hi": ["यात्रा एक सप्ताह बाद शुरू कीजिए"],
+      "mr": ["आजच निघायचं आहे आम्हाला", "एक दिवस उशिरा निघू"]
+    },
+    "wantPeople": {
+      "en": ["MY SISTER'S FAMILY WILL JOIN FROM SURAT", "NOW WE ARE FIVE MEMBERS IN PLACE OF TWO"],
+      "hi-en": ["HAMARE SAMDHI BHI SAATH CHALENGE"],
+      "hi": ["मेरी बहन भी साथ चलेगी"],
+      "mr": ["माझा भाऊ पण येतोय बरोबर", "आता आम्ही चार जण आहोत"]
+    },
+    "wantUndo": {
+      "en": ["PLEASE CANCEL THE LAST CHANGE", "KEEP AS IT WAS EARLIER"],
+      "hi-en": ["PEHLE WALA PLAN HI RAKHIYE"],
+      "hi": ["पहले जैसा था वैसा कर दीजिए"],
+      "mr": ["आधीसारखं करा", "तो बदल मागे घ्या"]
+    },
+    "chat": {
+      "en": ["GOOD MORNING", "THANK YOU VERY MUCH, GOD BLESS"],
+      "hi-en": ["RAM RAM JI"],
+      "hi": ["नमस्ते जी"],
+      "mr": ["नमस्कार", "खूप छान, धन्यवाद"]
+    },
+    "other": {
+      "en": ["WHAT IS THE PENSION RULE FOR STATE GOVT", "WHICH FILM IS HAVING THAT OLD SONG"],
+      "hi-en": ["BIJLI KA BILL KAISE BHARTE HAIN"],
+      "hi": ["मेरी राशि का आज का फल क्या है"],
+      "mr": ["दोनशे भागिले चार किती", "चंद्रावर पहिला माणूस कोण गेला"]
+    }
+  }
+}

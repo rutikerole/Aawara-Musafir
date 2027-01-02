@@ -69,6 +69,8 @@ export interface JourneyRow {
   end?: string
   /** What he said about setting off: not yet, on the way, or there already. Without it the first day is still at home. */
   out?: 'no' | 'left' | 'there'
+  /** When he said of a ride that he has left, or that he is there. By the name of the ride. */
+  told?: Record<string, { left?: number; there?: number }>
   /** He has said that he is home. This was the last day of the journey. */
   home?: string
   createdAt: number

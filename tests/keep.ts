@@ -27,8 +27,8 @@ const ticket = (legId: string, date: string): TicketRow =>
   }) as unknown as TicketRow
 
 /** Save a change and take it back, on a phone that is in use: nothing he has may be lost on either way. */
-export function keepAll(pack: TripPack, cases: [string, string, Change[]][]) {
-  it.each(cases)('%s', { timeout: 30_000 }, async (_, when, changes) => {
+export function keepAll(pack: TripPack, cases: [string, string, Change[], string[]?][]) {
+  it.each(cases)('%s', { timeout: 30_000 }, async (_, when, changes, also = []) => {
     const now = istToMs(when.slice(0, 10), when.slice(11))
     const d = new AawaraDB(`keep-${Math.random()}`)
     await savePack(pack, d)
@@ -39,7 +39,9 @@ export function keepAll(pack: TripPack, cases: [string, string, Change[]][]) {
     const ticks = line.filter((m) => m.start < now).flatMap((m) => [`do.${m.key}`, ...(m.leg ? [`do.${m.key}.off`] : [])])
     await d.checks.bulkPut([...ticks, 'todo.cash', 'sos.seen'].map((id) => ({ id, at: 1 })))
     const ahead = line.filter((m) => m.leg && m.start > now)
-    const held = ahead.filter((_, i) => i % 3 === 1).map((m) => ticket(m.leg?.id as string, istDate(m.start)))
+    const held = ahead
+      .filter((m, i) => i % 3 === 1 || also.includes(m.leg?.id as string))
+      .map((m) => ticket(m.leg?.id as string, istDate(m.start)))
     const used = line.filter((m) => m.leg && m.start <= now).map((m) => ticket(m.leg?.id as string, istDate(m.start)))
     await d.tickets.bulkPut([...used, ...held])
     const bed = pack.days.find(
