@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { STATES } from '../atlas/states'
 import { addDays, duration, istDate, istTime, istToMs, prettyDate } from '../core/clock'
+import { kvGet } from '../core/db'
 import {
   fogHit,
   isEarlier,
@@ -20,7 +21,7 @@ import { Top, Trust, toast, Written } from '../ui/kit'
 import { link } from '../ui/router'
 import { GOOD, Ways } from './Fix'
 import { StayCard, Tonight } from './Now'
-import { setOps, undoOps, useTrip } from './store'
+import { setOps, undoOps, useLive, useTrip } from './store'
 
 export function PlanView() {
   const t = useTrip()
@@ -41,6 +42,8 @@ export function PlanView() {
     if (d?.type !== 'trip' || t.plan.days[i + 1]?.type !== 'free' || !t.plan.still.some((at) => istDate(at) === d.date)) return false
     return !ridesOn(d.date).length && t.line.some((m) => m.leg && m.day === d.src && istDate(m.start) > d.date)
   }
+  /** Small changes made since he moved the plan itself. Those before it lie in the history. */
+  const steps = useLive(async () => ((await kvGet<unknown[]>('opsPast')) ?? []).length)
   const problems = problemsIn(t.pack, t.plan, t.tickets, t.now).filter((p) => p.date >= addDays(t.today, -2))
   return (
     <main className="page">
@@ -56,9 +59,11 @@ export function PlanView() {
             {t.plan.lost.length > 0 && ` Without ${t.plan.lost.map((s) => STATES[s].name).join(', ')}.`}
           </p>
           <div className="row">
-            <button type="button" className="btn" onClick={() => undoOps().then((ok) => ok && toast('Last change undone'))}>
-              Undo last
-            </button>
+            {(!t.pack.mine || steps) && (
+              <button type="button" className="btn" onClick={() => undoOps().then((ok) => ok && toast('Last change undone'))}>
+                Undo last
+              </button>
+            )}
             {!t.pack.mine && (
               <button type="button" className="btn" onClick={() => setOps([]).then((ok) => ok && toast('Back to the first plan'))}>
                 First plan

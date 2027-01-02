@@ -313,8 +313,10 @@ async function insist<T>(write: () => PromiseLike<T>, d: AawaraDB): Promise<T> {
 /** True for everything that means: the phone did not write this down. */
 export const notKept = (e: unknown): boolean =>
   e instanceof NoRoom || e instanceof TooSlow || e instanceof Dexie.DexieError || isQuotaError(e)
+/** An answer in words he can use. It is shown as it stands. */
+export class Said extends Error {}
 export const whyNot = (e: unknown): string =>
-  e instanceof NoRoom || e instanceof TooSlow || e instanceof BadFile
+  e instanceof Said || e instanceof NoRoom || e instanceof TooSlow || e instanceof BadFile
     ? e.message
     : isQuotaError(e)
       ? new NoRoom().message

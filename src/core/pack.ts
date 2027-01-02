@@ -2,8 +2,9 @@ import { bookings } from './bookings'
 import { type Carried, carry, type Saved } from './carry'
 import { daysBetween, istToMs } from './clock'
 import { fromB64u, gunzip, text, unseal } from './crypto'
-import { type AawaraDB, db, keep } from './db'
+import { type AawaraDB, db, keep, Said } from './db'
 import { keepPlan } from './lifeboat'
+import { markOf } from './mark'
 import { buildPlan, moments, nightAt, type PlanOp } from './planner'
 import { STATE_CODES, type TripPack } from './types'
 
@@ -92,7 +93,7 @@ export function rehearse(p: TripPack, s: Pick<Saved, 'ops' | 'tickets'>) {
       bookings(p, plan, s.tickets, at)
     }
   } catch {
-    throw new Error('This plan does not open on this phone. Your old plan is unchanged.')
+    throw new Said('This plan does not open on this phone. Your old plan is unchanged.')
   }
 }
 /**
@@ -101,6 +102,8 @@ export function rehearse(p: TripPack, s: Pick<Saved, 'ops' | 'tickets'>) {
  */
 /** `own`: he changed the plan himself. Then the way back is in his history, and the trip file before this one is left as it is. */
 export async function savePack(p: TripPack, d: AawaraDB = db, fix?: (c: Carried, mine: Saved) => void, own = false): Promise<string[]> {
+  // A plan he has changed has another mark. So the mark of the trip file is kept from before the first change.
+  const mark = p.mine ? await tripMark(d) : await markOf(p)
   const news = await keep(
     () =>
       d.transaction('rw', d.kv, d.tickets, d.checks, d.journal, async () => {
@@ -120,6 +123,7 @@ export async function savePack(p: TripPack, d: AawaraDB = db, fix?: (c: Carried,
             e.day = daysBetween(p.startDate, e.id) + 1
           })
         await d.kv.put({ k: 'pack', v: p })
+        if (mark) await d.kv.put({ k: 'tripMark', v: mark })
         if (c.news.length) await d.kv.put({ k: 'packNews', v: c.news })
         else await d.kv.delete('packNews')
         return c.news
@@ -129,6 +133,13 @@ export async function savePack(p: TripPack, d: AawaraDB = db, fix?: (c: Carried,
   )
   await keepPlan(p)
   return news
+}
+/** The mark of the trip file this phone was given, also after he has changed the plan. null: no trip, or nobody knows any more. */
+export async function tripMark(d: AawaraDB = db): Promise<string | null> {
+  const kept = (await d.kv.get('tripMark'))?.v
+  if (typeof kept === 'string') return kept
+  const p = (await d.kv.get('pack'))?.v as TripPack | undefined
+  return p && !p.mine ? markOf(p) : null
 }
 interface Before {
   pack: TripPack

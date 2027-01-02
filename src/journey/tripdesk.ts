@@ -4,7 +4,7 @@ import { useLive, useTrip } from '../companion/store'
 import type { BookingView } from '../core/bookings'
 import { carry, type Saved } from '../core/carry'
 import { addDays, dowOf, istDate, prettyDate } from '../core/clock'
-import { db } from '../core/db'
+import { db, Said } from '../core/db'
 import { readSaved, rehearse, savePack } from '../core/pack'
 import {
   buildPlan,
@@ -358,7 +358,7 @@ export function useTripDesk(): Desk {
             if (!sewn) return
             const mine = await readSaved(db)
             if (JSON.stringify(mine.ops) !== JSON.stringify(t.ops))
-              throw new Error('The plan has changed in the meantime. Look at it again.')
+              throw new Said('The plan has changed in the meantime. Look at it again.')
             const gone = new Set([...released].filter((x) => x.startsWith('bed-')).map((x) => x.slice(4)))
             const kept: Kept = {
               pack: raw,
@@ -389,7 +389,7 @@ export function useTripDesk(): Desk {
       back: async (r: PastRow) => {
         const k = await unpack<Kept>(r)
         if (wentOn({ pack: k.pack, ops: k.saved.ops }, { pack, line: t.line }, t.now))
-          throw new Error('You have travelled on since then. That plan no longer fits the road behind you.')
+          throw new Said('You have travelled on since then. That plan no longer fits the road behind you.')
         const last = r === past.find((x) => !x.undone)
         const mine = await readSaved(db)
         const id = last

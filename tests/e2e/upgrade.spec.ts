@@ -76,6 +76,14 @@ function same(before: Record<string, string>, after: Record<string, string>, whe
   expect(lost, `records lost or changed ${when}`).toEqual([])
 }
 
+/** The page he wrote on the first day. On a later day it opens to be read. */
+async function words(page: Page) {
+  const [write, read] = [page.getByLabel('Your thoughts'), page.getByText('बस आली.')]
+  await expect(write.or(read).first()).toBeVisible()
+  if (await write.count()) await expect(write).toHaveValue(/बस आली/)
+  else await expect(read.first()).toBeVisible()
+}
+
 async function fill(page: Page, at: string) {
   await page.goto(`${at}/go`)
   await page.setInputFiles('input[type=file] >> nth=0', trip)
@@ -194,16 +202,17 @@ async function update(page: Page, at: string, name: string) {
     .toContain(`core-${name}`)
 }
 
-for (const [say, hour] of [
-  ['before he leaves, in the afternoon', '2026-12-31T16:30'],
-  ['in the middle of the night, on the bus', '2026-12-31T23:10'],
+for (const [say, hour, off] of [
+  ['before he leaves, in the afternoon', '2026-12-31T16:30', 5],
+  ['in the middle of the night, on the bus', '2026-12-31T23:10', 7],
+  ['on the road, in the middle of a day', '2027-01-03T12:40', 9],
 ] as const)
   test(`from the live version to this one, and back: ${say}`, async ({ page }) => {
     test.setTimeout(150_000)
     expect(fs.existsSync(path.join(OLD, 'index.html')), `the live build has to lie in ${OLD}: node scripts/old-build.mjs`).toBe(true)
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aawara-upgrade-'))
     release(OLD, dir, 'old')
-    const port = PORT + (hour.endsWith('16:30') ? 5 : 7)
+    const port = PORT + off
     const srv = spawn('node', ['scripts/serve.mjs', '--port', String(port), '--dir', dir], { stdio: 'ignore' })
     const at = `http://localhost:${port}`
     try {
@@ -251,7 +260,7 @@ for (const [say, hour] of [
       await page.goto(`${at}${ticket}`)
       await expect(page.getByLabel(/PNR/).first()).toHaveValue('UPG4567890')
       await page.goto(`${at}/journal/2026-12-31`)
-      await expect(page.getByLabel('Your thoughts')).toHaveValue(/बस आली/)
+      await words(page)
       await expect(page.locator('main img[src^="blob:"]').first()).toBeVisible()
       await page.goto(`${at}${j}`)
       await expect(page.locator('.j-sight.done')).toHaveCount(1)
@@ -267,7 +276,31 @@ for (const [say, hour] of [
       await page.waitForTimeout(700)
       same(before, await everything(page), 'by going back')
       await page.goto(`${at}/journal/2026-12-31`)
-      await expect(page.getByLabel('Your thoughts')).toHaveValue(/बस आली/)
+      await words(page)
+
+      if (off !== 9) return
+      // On the new version again he moves the plan, and then the bad day comes. The old version has to open what the new one wrote.
+      release(DIST, dir, 'again')
+      await update(page, at, 'again')
+      await page.goto(`${at}/change`)
+      await page.locator('.ask-line input[type=text]').fill('I am ill, one more day here')
+      await page.keyboard.press('Enter')
+      await page.getByRole('button', { name: 'Look and save' }).click()
+      await page.getByRole('button', { name: 'Save the new plan' }).click()
+      await expect(page.locator('.toast')).toContainText('Saved')
+      await page.waitForTimeout(700)
+      const moved = await everything(page)
+      release(OLD, dir, 'back2')
+      await update(page, at, 'back2')
+      for (const p of ['/go', '/plan', '/tickets', '/map', '/lists', '/money', '/paper']) {
+        await page.goto(`${at}${p}`)
+        await expect(page.locator('main')).toBeVisible()
+        await expect(page.locator('main')).not.toContainText('This screen broke')
+      }
+      await page.goto(`${at}${ticket}`)
+      await expect(page.getByLabel(/PNR/).first()).toHaveValue('UPG4567890')
+      await page.waitForTimeout(700)
+      same(moved, await everything(page), 'by going back with a changed plan')
     } finally {
       srv.kill()
       fs.rmSync(dir, { recursive: true, force: true })

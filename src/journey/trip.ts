@@ -915,7 +915,8 @@ function bind(
     ]
     const names = [...new Set(halts.filter((h) => !h.home).map((h) => h.town))]
     const going = list.findLast((x) => x.leg)?.leg
-    const same = s && srcs.length === 1 && list.every((x) => x.src) && bed === s
+    // A page that stands on its own day and has only lost some lines keeps its name.
+    const same = s && srcs.length === 1 && list.every((x) => x.src) && (bed === s || s.date === date)
     const title = same ? s.title : names.length ? names.join(', ') : going ? `On the way to ${going.to}` : (s?.title ?? 'On the way')
     for (const x of srcs) if (!numbers.has(x.day) || x === s) numbers.set(x.day, day)
     return {
