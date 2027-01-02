@@ -186,7 +186,6 @@ async function fill(page: Page, at: string) {
   return { j, ticket }
 }
 async function update(page: Page, at: string, name: string) {
-  const loaded = page.waitForEvent('load')
   // On a busy machine the first look can find the server still putting its files down. The phone looks again too.
   await expect
     .poll(() => page.evaluate(async () => Boolean(await (await navigator.serviceWorker.getRegistration())?.update())).catch(() => false), {
@@ -194,7 +193,11 @@ async function update(page: Page, at: string, name: string) {
     })
     .toBe(true)
   await page.goto(`${at}/more`)
-  await page.getByRole('button', { name: 'A newer version is ready' }).click()
+  const ready = page.getByRole('button', { name: 'A newer version is ready' })
+  await ready.waitFor()
+  // From here on only the app itself loads the page again.
+  const loaded = page.waitForEvent('load')
+  await ready.click()
   await loaded
   await page.waitForLoadState('load')
   await expect
