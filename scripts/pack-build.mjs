@@ -427,6 +427,8 @@ const pack = {
   format: 'aawara-pack',
   version: mine.version ?? 1,
   builtAt: new Date().toISOString(),
+  // The phone stays known to "Ask Musafir" when the trip gets a new version.
+  ...(fs.existsSync('private/ask-mark.txt') ? { ask: fs.readFileSync('private/ask-mark.txt', 'utf8').trim() } : {}),
   researchedOn: '2026-12-29',
   startDate: '2026-12-31',
   days,

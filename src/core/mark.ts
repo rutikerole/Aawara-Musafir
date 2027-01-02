@@ -17,5 +17,6 @@ const hex = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
-/** 64 signs, sent as a token. The server keeps only the hash of it. */
-export const markOf = (pack: object): Promise<string> => hex(`aawara-ask:${steady(pack)}`)
+/** A new version of the trip brings the mark of the first one with it (`ask`), so the phone stays known. 64 signs, sent as a token. The server keeps only the hash of it. */
+export const markOf = async (pack: object & { ask?: string }): Promise<string> =>
+  /^[0-9a-f]{64}$/.test(pack.ask ?? '') ? (pack.ask as string) : hex(`aawara-ask:${steady(pack)}`)

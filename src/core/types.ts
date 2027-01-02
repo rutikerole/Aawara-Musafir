@@ -329,6 +329,8 @@ export interface TripPack {
   format: 'aawara-pack'
   version: number
   builtAt: string
+  /** The mark of the first version of this trip, see core/mark.ts. */
+  ask?: string
   /** When he changed the plan himself, on this phone. A newer trip file knows nothing of that. */
   mine?: string
   /** Days he put in himself, with nothing on them: the date, and why. */

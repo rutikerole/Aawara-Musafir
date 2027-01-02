@@ -11,7 +11,9 @@ describe('the mark of a trip, which the server takes as a key', () => {
     expect(await markOf(p)).toMatch(/^[0-9a-f]{64}$/)
     expect(await markOf(turned)).toBe(await markOf(p))
     expect(await markOf(JSON.parse(JSON.stringify(p)))).toBe(await markOf(p))
-    expect(await markOf({ ...p, route: 'elsewhere' })).not.toBe(await markOf(p))
+    expect(await markOf({ ...p, builtAt: 'later', ask: await markOf(p) } as typeof p)).toBe(await markOf(p))
+    expect(await markOf({ ...p, ask: 'damaged' })).not.toBe('damaged')
+    expect(await markOf({ ...p, route: 'elsewhere' } as typeof p)).not.toBe(await markOf(p))
   })
   it('stays when he changes the plan, also on a phone that had the trip before marks existed', async () => {
     const d = new AawaraDB('aawara-mark')
